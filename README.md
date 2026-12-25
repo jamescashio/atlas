@@ -14,6 +14,7 @@ Each sheet has a live 3D model you can turn, scaled drawings, dimensions in impe
 | `a-01/` to `x-04/` | One folder for each sheet |
 | `img/`, `loop/`, `sfx/` | Card pictures, short preview clips and sound effects |
 | `og/` | Pictures shown when a sheet is shared |
+| `hall/` | The 3D front hall: six models from the sheets as plain geometry, and the code that draws them |
 | `vendor/` | Three.js 0.185.1, used to draw the models |
 | `tools/safety_check.py` | Checks every file for private data and broken links before it is published |
 

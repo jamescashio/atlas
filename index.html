@@ -32,7 +32,68 @@
 @media (max-width:720px){.demo72 a{flex:1 1 calc(50% - 6px);min-width:0;font-size:13px}}
 @media (prefers-reduced-motion:reduce){.demo72 a{transition:none}.demo72 a:hover{transform:none}}
 </style><style>/* wide screens: more cards in a row */
-@media (min-width:1900px){main.wrap{max-width:min(2560px,calc(100vw - 96px))}#cardsTop.sheets{grid-template-columns:repeat(auto-fill,minmax(330px,1fr))}}</style></head><body>
+@media (min-width:1900px){main.wrap{max-width:min(2560px,calc(100vw - 96px))}#cardsTop.sheets{grid-template-columns:repeat(auto-fill,minmax(330px,1fr))}}</style><link rel="modulepreload" href="/atlas/hall/hall.js?v=003c6528"><link rel="modulepreload" href="/atlas/vendor/three@0.185.1/build/three.module.min.js"><link rel="modulepreload" href="/atlas/vendor/three@0.185.1/build/three.core.min.js"><link rel="preload" as="fetch" crossorigin href="/atlas/hall/a-01.bin?v=003c6528"><style id="hallcss">/* the front hall: one live model on a drafting floor, full width, above the register */
+.hall{position:relative;width:100vw;margin:-94px calc(50% - 50vw) 18px!important;background:#06111d;color:#eaf4fa;overflow:hidden;isolation:isolate}
+html.w96 body{overflow-x:clip}html.w96 main.wrap>#hero{display:none!important}
+#topnav{z-index:60}
+.hl-stage,.hl-cv,.hl-lab,.hl-still{position:absolute;inset:0;width:100%;height:100%}
+.hl-still{object-fit:cover;object-position:60% 50%;display:none}.hall.still .hl-still{display:block}
+.hl-cv{display:block;opacity:0;transition:opacity .45s;cursor:grab;touch-action:pan-y;outline:none}
+.hall.live .hl-cv{opacity:1}.hall.held .hl-cv{cursor:grabbing}.hall.still .hl-cv,.hall.still .hl-all,.hall.still .hl-hint{display:none}
+.hl-cv:focus-visible{box-shadow:inset 0 0 0 3px #e8c26a}
+.hl-stage::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,rgba(6,17,29,.86) 0,rgba(6,17,29,.25) 13%,transparent 26%,transparent 74%,rgba(6,17,29,.88) 100%),linear-gradient(90deg,rgba(6,17,29,.82) 0,rgba(6,17,29,.5) 24%,transparent 44%)}
+.hl-lab{pointer-events:none;overflow:hidden;opacity:0;transition:opacity .6s;z-index:1}.hall.done .hl-lab{opacity:1}
+.hl-tag{position:absolute;left:0;top:0;padding:4px 9px;font:600 15px/1.25 var(--f-mono,ui-monospace,monospace);color:#dff1fc;background:rgba(6,17,29,.82);border:1px solid rgba(169,216,242,.4);white-space:nowrap;transition:opacity .25s}
+.hl-tag i{font-style:normal;color:#9fbccd;margin-left:.45em}.hl-tag.est{color:#f3d794;border-color:rgba(232,194,106,.6)}.hl-tag.nm{font:600 17px/1.2 var(--f-disp);letter-spacing:.03em}
+.hl-in{position:relative;min-height:clamp(560px,calc(100svh - 150px),1040px);z-index:2;max-width:min(1320px,calc(100vw - 40px));margin:0 auto;padding:120px 0 22px;display:grid;grid-template-rows:auto 1fr auto;pointer-events:none;box-sizing:border-box}
+.hl-in a,.hl-in button,.hl-in .w6-new a,.hl-in .w6-new button{pointer-events:auto}
+
+html.w96 .hl-top .hero-txt{max-width:none!important;padding:0!important;margin:0!important;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 28px;align-items:start}
+html.w96 .hl-top .eyebrow,html.w96 .hl-top .new3,html.w96 .hl-top .hcue,html.w96 .hl-top .hero-cta,html.w96 .hl-top .demo72{display:none!important}
+html.w96 .hl-top .hero-h1{margin:0!important;grid-column:1;font-size:clamp(40px,3.5vw,72px)!important;line-height:.98!important}
+html.w96 .hl-top .hero-h1 .ln{display:inline!important}
+html.w96 .hl-top .lede{margin:0!important;grid-column:1;font-size:18px!important;line-height:1.45;max-width:34em!important;color:#c5d9e6}
+.hl-top .w6-new{grid-column:2;grid-row:1/3}
+.hl-top .w6-new a,.hl-top .w6-new button{background:rgba(8,24,40,.86)}
+.hl-cap{align-self:end;padding-top:20px;max-width:33rem;margin-bottom:22px}
+.hl-code{margin:0 0 6px;font:600 16px/1.3 var(--w6f);color:#e8c26a}
+.hl-name{margin:0;font:700 clamp(38px,3.4vw,68px)/1 var(--f-disp);letter-spacing:.005em;color:#fff;text-wrap:balance}
+.hl-line{margin:12px 0 0;font:400 18px/1.5 var(--f-body);color:#d3e3ee;text-wrap:pretty;min-height:3em}
+.hl-figs{display:flex;flex-wrap:wrap;gap:8px 26px;margin:16px 0 0;min-height:44px}
+.hl-figs span{display:grid;gap:3px}.hl-figs small{font:600 14px/1.2 var(--w6f);color:#9fbccd}.hl-figs b{font:600 21px/1.15 var(--f-disp);color:#fff}.hl-figs .est b{color:#f0c667}
+.hl-go{display:flex;flex-wrap:wrap;gap:10px;margin-top:20px}
+.hl-go a{display:inline-flex;align-items:center;gap:10px;min-height:50px;padding:0 20px;border-radius:8px;font:700 17px/1 var(--w6f);text-decoration:none;border:1px solid rgba(169,216,242,.55);color:#eaf4fa;background:rgba(8,24,40,.86)}
+.hl-go a:hover{border-color:#fff}.hl-go .hl-demo{background:#e8c26a;border-color:#e8c26a;color:#0a1622}.hl-go .hl-demo:hover{background:#f4d58a}
+.hl-go svg{width:12px;height:12px;fill:currentColor}.hl-go b{font-weight:700}
+.hl-go a:focus-visible,.hl-pick button:focus-visible{outline:3px solid #fff;outline-offset:3px}
+.hall[data-mode="all"] .hl-go .hl-open,.hall[data-mode="all"] .hl-figs{display:none}
+.hl-pick{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding:4px 2px}
+.hl-pick button{all:unset;pointer-events:auto;box-sizing:border-box;cursor:pointer;flex:none;display:flex;align-items:center;gap:12px;min-height:58px;padding-right:16px;border:1px solid rgba(169,216,242,.34);border-radius:8px;overflow:hidden;background:rgba(8,24,40,.86);color:#d6e8f3;font:600 16px/1.1 var(--w6f);transition:border-color .2s,background .2s}
+.hl-pick button:hover{border-color:#a9d8f2;color:#fff}.hl-pick button[aria-current],.hl-pick button[aria-pressed="true"]{border-color:#e8c26a;color:#fff;background:rgba(58,48,26,.9)}
+.hl-pick img{width:96px;height:56px;object-fit:cover;display:block}
+.hl-pick svg{width:30px;height:20px;margin-left:16px;fill:none;stroke:currentColor;stroke-width:1.5}
+.hl-hint{position:absolute;right:0;bottom:92px;margin:0;padding:6px 12px;font:600 15px/1.2 var(--w6f);color:#c5d9e6;background:rgba(6,17,29,.7);border-radius:20px;opacity:0;transition:opacity .5s .4s}.hall.done .hl-hint{opacity:1}.hall.held .hl-hint{opacity:0;transition-delay:0s}
+.hall.wait .hl-name::after{content:"";display:inline-block;width:.42em;height:.42em;margin-left:.35em;border:3px solid rgba(169,216,242,.3);border-top-color:#a9d8f2;border-radius:50%;animation:hlspin .8s linear infinite}@keyframes hlspin{to{transform:rotate(1turn)}}
+@media (min-width:1900px){.hl-in{max-width:min(2560px,calc(100vw - 96px))}html.w96 .hl-top .hero-h1{font-size:80px!important}html.w96 .hl-top .lede{font-size:21px!important}.hl-cap{max-width:39rem}.hl-code{font-size:19px}.hl-name{font-size:84px}.hl-line{font-size:21px}.hl-figs small{font-size:16px}.hl-figs b{font-size:26px}.hl-go a{min-height:58px;font-size:19px;padding:0 26px}.hl-pick button{font-size:18px;min-height:66px}.hl-pick img{width:114px;height:64px}.hl-tag{font-size:18px;padding:6px 12px}.hl-tag.nm{font-size:22px}.hl-hint{font-size:17px;bottom:104px}}
+@media (max-width:1100px){.hl-top .w6-new img{display:none}.hl-top .w6-new span{padding:10px 16px}}
+@media (max-width:899px){
+ .hall{margin-top:-94px!important}
+ .hl-stage{height:min(88vw,48svh);top:182px;bottom:auto}.hl-cv,.hl-lab,.hl-still{height:100%}
+ .hl-stage::after{background:linear-gradient(180deg,#06111d 0,transparent 14%,transparent 84%,#06111d 100%)}
+ .hl-in{min-height:0;display:block;padding:112px 0 16px;max-width:calc(100vw - 32px)}
+ html.w96 .hl-top .hero-txt{grid-template-columns:1fr;gap:6px}html.w96 .hl-top .hero-h1{font-size:34px!important}html.w96 .hl-top .lede{font-size:16px!important;line-height:1.4}
+ .hl-top .w6-new{display:none!important}
+ .hl-cap{margin:min(88vw,48svh) 0 14px;padding-top:0}.hl-line{font-size:17px;min-height:0}.hl-name{font-size:38px}
+ .hl-go a{flex:1 1 auto;justify-content:center;padding:0 14px}
+ .hl-pick{margin:0 -16px;padding:4px 16px;scroll-snap-type:x proximity}.hl-pick button{scroll-snap-align:start;scroll-margin-left:16px}.hl-pick img{width:76px}
+ .hl-hint{right:auto;left:50%;transform:translateX(-50%);bottom:auto;top:calc(182px + min(88vw,48svh) - 44px)}
+ .hl-tag{font-size:13px;padding:3px 7px}.hl-tag.nm{font-size:14px}
+}
+@media (max-width:720px){html.w96 #topnav{position:sticky}}
+@media (min-width:900px) and (max-height:760px){.hl-line{min-height:0;margin-top:8px}.hl-figs{margin-top:10px}.hl-go{margin-top:14px}.hl-cap{margin-bottom:14px}.hl-top .w6-new img{height:64px;width:112px}.hl-name{font-size:40px}}
+@media print{.hall{display:none}}
+/* the New mark was hidden behind the favorites star */
+html.w96 #cardsTop .card .shot .fresh{right:auto!important;left:12px!important;top:12px!important;z-index:4;font:700 15px/1 var(--w6f)!important;letter-spacing:0!important;text-transform:none!important;padding:6px 10px!important;color:#06231a!important;background:#6fe3c0!important;border:0!important;border-radius:4px;opacity:1!important}</style><style id="softnav">@media (prefers-reduced-motion:no-preference){@view-transition{navigation:auto}::view-transition-old(root),::view-transition-new(root){animation-duration:.28s}}</style></head><body>
 <!--W44F--><link rel="apple-touch-icon" href="data:image/png;base64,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"><!--/W44F-->
 <script id="u23">
 /* W89 units switch over W79 both units over W23 Mon Nov 16, 2026 · US customary units at runtime. Same rules as w23/imperial.py, applied to every label the page code writes
@@ -626,10 +687,23 @@ kbd{font:500 10.5px/1 var(--f-mono);color:var(--muted);border:1px solid var(--ru
 <main class="wrap">
   <div class="hbstrip"><a class="hbrand" href="https://cashio.us" target="_blank" rel="noopener" aria-label="cAshIo AI, opens cashio.us" title="cAshIo AI · cashio.us"><svg class="hb-mk" viewBox="0 0 64 64" aria-hidden="true"><rect x="1" y="1" width="62" height="62" rx="14" fill="#111217" stroke="rgba(226,230,238,.38)" stroke-width="2"/><path d="M54 11H31C16 11 7 20 7 32S16 53 31 53H54L47 42H31C23 42 18 38 18 32S23 22 31 22H47Z" fill="#E2E6EE"/><path d="M41 11H54L47 22H34Z" fill="#FF3D55"/><path d="M34 42H47L54 53H41Z" fill="#3578FF"/></svg><span class="hb-wm" aria-hidden="true">c<b>A</b>sh<b>I</b>o<em>AI</em></span></a></div>
   <nav class="topnav" id="topnav" aria-label="Page sections"><a class="tn-home" href="#hero" title="Back to the top">Atlas</a><button type="button" class="tn-menu" id="tnMenu" aria-expanded="false" aria-controls="tnLinks"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 4h12M2 8h12M2 12h12"/></svg>Sections</button><button type="button" class="tn-arr l" aria-label="Scroll sections left" tabindex="-1">‹</button><div class="tn-links" id="tnLinks"><div class="tg"><button type="button" class="tg-b" aria-expanded="false">Sheets</button><div class="tg-p"><a href="#cardsTop" title="All issued sheets, with filters">All sheets</a><a href="#regH" title="Drawing register">Register</a></div></div><div class="tg"><button type="button" class="tg-b" aria-expanded="false">Compare</button><div class="tg-p"><a href="#ladH" title="Size ladder">Size ladder</a><a href="#scaleH" title="Every sheet at one scale">One scale</a><a href="#mtH" title="Middle tier strike at one scale">Middle tier</a><a href="#tnH" title="Old version against new">Then and now</a><a href="#cmpH" title="Compare any two sheets">Compare two</a></div></div><div class="tg"><button type="button" class="tg-b" aria-expanded="false">Collections</button><div class="tg-p"><a href="#spotH" title="Maker spotlight, Anduril">Anduril spotlight</a><a href="#v3H" title="Volume III, space defense">Space defense</a></div></div><div class="tg"><button type="button" class="tg-b" aria-expanded="false">About</button><div class="tg-p"><a href="#revH" title="Latest revisions">Revisions</a><a href="#roadH" title="Roadmap">Roadmap</a><a href="#srcH" title="Sources">Sources</a></div></div></div><button type="button" class="tn-arr r" aria-label="Scroll sections right" tabindex="-1">›</button><button type="button" class="tn-find" id="tnFind" aria-label="Search the sheets or jump to a section, Control K"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="5"/><path d="M11 11l4 4"/></svg><span>Search</span><kbd>Ctrl K</kbd></button><a class="tn-top" id="tnTop" href="#hero" aria-label="Back to the top"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 13V3M3.5 7.5L8 3l4.5 4.5"/></svg><span>Top</span></a></nav>
+<section id="hall" class="hall" data-w6v="sheets" data-v="003c6528" data-mode="one" aria-labelledby="hallName">
+<div class="hl-stage"><img class="hl-still" data-src="/atlas/hall/still.webp" alt="" width="1920" height="900"><canvas class="hl-cv" tabindex="0" role="img" aria-label="Live 3D model. Drag, or use the arrow keys, to turn it."></canvas><div class="hl-lab" aria-hidden="true"></div></div>
+<div class="hl-in">
+<div class="hl-top"></div>
+<div class="hl-cap"><p class="hl-code">Sheet A-01 · United States</p><h2 class="hl-name" id="hallName">F-22A Raptor</h2><p class="hl-line">The air dominance fighter in its 2026 fit. Open the bays, light the burners or fly a sortie on its sheet.</p>
+<div class="hl-figs"><span><small>Length</small><b>62 ft 1 in</b></span><span><small>Span</small><b>44 ft 6 in</b></span><span><small>Height</small><b>16 ft 8 in</b></span></div>
+<div class="hl-go"><a class="hl-demo" href="/atlas/a-01/#demo"><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M1 0L10 5L1 10Z"/></svg><span>Run the guided demo</span></a><a class="hl-open" href="/atlas/a-01/">Open sheet <b>A-01</b></a></div></div>
+<div class="hl-pick" role="group" aria-label="Choose a model"><button type="button" data-k="a-01" aria-current="true"><img src="/atlas/img/f22.jpg" alt="" width="96" height="54" loading="lazy"><span>Raptor</span></button><button type="button" data-k="a-02"><img src="/atlas/img/b21.jpg" alt="" width="96" height="54" loading="lazy"><span>Raider</span></button><button type="button" data-k="a-23"><img src="/atlas/img/x59.jpg" alt="" width="96" height="54" loading="lazy"><span>X-59</span></button><button type="button" data-k="x-04"><img src="/atlas/img/x37b.jpg" alt="" width="96" height="54" loading="lazy"><span>X-37B</span></button><button type="button" data-k="s-05"><img src="/atlas/img/ford.jpg" alt="" width="96" height="54" loading="lazy"><span>Ford</span></button><button type="button" data-k="l-02"><img src="/atlas/img/m1e3.jpg" alt="" width="96" height="54" loading="lazy"><span>Abrams</span></button><button type="button" class="hl-all" aria-pressed="false"><svg viewBox="0 0 24 16" aria-hidden="true"><path d="M1 14h22M2 14V9h4v5M9 14V6h5v8M17 14V2h5v12"/></svg><span>All at one scale</span></button></div>
+<p class="hl-hint" aria-hidden="true">Drag to turn</p>
+</div>
+<p class="vh hl-say" aria-live="polite"></p>
+<script type="application/json" id="hallData">[{"k":"a-01","name":"F-22A Raptor","where":"United States","line":"The air dominance fighter in its 2026 fit. Open the bays, light the burners or fly a sortie on its sheet.","len":"62 ft 1 in","span":"44 ft 6 in","yaw":0.72,"figs":[["Length","62 ft 1 in"],["Span","44 ft 6 in"],["Height","16 ft 8 in"]],"short":"Raptor"},{"k":"a-02","name":"B-21 Raider","where":"United States","line":"The new stealth bomber. The Air Force has published no size, so every figure here is an estimate and shows in amber.","len":"≈ 61 ft","span":"≈ 152 ft","est":1,"yaw":0.66,"pitch":0.24,"figs":[["Length","≈ 61 ft",1],["Span","≈ 152 ft",1],["Height","≈ 15 ft",1]],"short":"Raider"},{"k":"a-23","name":"X-59 Quesst","where":"United States · NASA","line":"NASA’s quiet supersonic jet. The nose is a third of its length, and it is built to turn a sonic boom into a thump.","len":"99 ft 7 in","span":"29 ft 7 in","yaw":0.6,"figs":[["Length","99 ft 7 in"],["Span","29 ft 7 in"],["Height","14 ft"]],"short":"X-59"},{"k":"x-04","name":"X-37B","where":"United States · Space Force","line":"A robot spaceplane that once stayed in orbit for 908 days. Shown with its bay open, floating a little above the floor.","len":"","span":"","lift":5,"yaw":0.75,"pitch":0.26,"figs":[["Length","29 ft 3 in"],["Span","14 ft 11 in"],["Height","9 ft 6 in"]],"short":"X-37B"},{"k":"s-05","name":"Gerald R. Ford","where":"United States · Navy","line":"The largest warship afloat, keel and all. The scale figure is there too: look for a speck near the bow.","len":"1,106 ft","span":"","yaw":0.7,"pitch":0.2,"figs":[["Length","1,106 ft"],["Flight deck","256 ft wide"],["Catapults","4, electric"]],"short":"Ford"},{"k":"l-02","name":"M1E3 Abrams","where":"United States · Army","line":"The next Abrams: three crew in the hull and nobody in the turret. It is still a prototype, so its sizes are estimates.","len":"","span":"","yaw":0.8,"pitch":0.2,"figs":[["Crew","3"],["Weight goal","≈ 60 tons",1],["Drive","Hybrid"]],"short":"Abrams"}]</script>
+</section>
   <header class="mast hero" id="hero">
     <canvas class="hero-fx" aria-hidden="true"></canvas>
     <div class="hero-txt">
-      <div class="eyebrow"><i class="live-dot" aria-hidden="true"></i>Argus Drafting Room · Drawing register · Thu Dec 24, 2026</div>
+      <div class="eyebrow"><i class="live-dot" aria-hidden="true"></i>Argus Drafting Room · Drawing register · Fri Dec 25, 2026</div>
       <h1 class="hero-h1"><span class="ln">Cashio</span><span class="ln ln2">Arms Atlas</span></h1>
       <p class="lede">114 sheets from 20 countries and three joint programs, each a live 3D model with scaled drawings. Public sources, estimates flagged.</p><div class="new3" aria-label="Newest sheets"><span class="n3-t">Newest</span><a href="/atlas/a-23/" target="_blank" rel="noopener"><b>A-23</b><span>X-59 Quesst</span><small>NASA quiet supersonic X-plane</small></a><a href="/atlas/p-32/" target="_blank" rel="noopener"><b>P-32</b><span>Bayraktar TB3</span><small>Folding wing drone for ships</small></a><a href="/atlas/a-22/" target="_blank" rel="noopener"><b>A-22</b><span>SiAW</span><small>Strike missile for the F-35A</small></a></div><div class="demo72" aria-label="Guided demos"><span class="d72-t">Guided demos <em>on all 114 sheets · start here</em></span><div class="d72-r"><a href="/atlas/s-05/" target="_blank" rel="noopener" title="Open Ford and press Run the guided demo"><i class="d72-p" aria-hidden="true"></i><b>S-05</b> Ford</a><a href="/atlas/s-02/" target="_blank" rel="noopener" title="Open Columbia and press Run the guided demo"><i class="d72-p" aria-hidden="true"></i><b>S-02</b> Columbia</a><a href="/atlas/a-04/" target="_blank" rel="noopener" title="Open B-52J and press Run the guided demo"><i class="d72-p" aria-hidden="true"></i><b>A-04</b> B-52J</a><a href="/atlas/a-02/" target="_blank" rel="noopener" title="Open B-21 and press Run the guided demo"><i class="d72-p" aria-hidden="true"></i><b>A-02</b> B-21</a><a href="/atlas/a-01/" target="_blank" rel="noopener" title="Open F-22A and press Run the guided demo"><i class="d72-p" aria-hidden="true"></i><b>A-01</b> F-22A</a><a href="/atlas/a-11/" target="_blank" rel="noopener" title="Open F-47 and press Run the guided demo"><i class="d72-p" aria-hidden="true"></i><b>A-11</b> F-47</a><a href="/atlas/a-10/" target="_blank" rel="noopener" title="Open F-35B and press Run the guided demo"><i class="d72-p" aria-hidden="true"></i><b>A-10</b> F-35B</a><a href="/atlas/l-02/" target="_blank" rel="noopener" title="Open M1E3 Abrams and press Run the guided demo"><i class="d72-p" aria-hidden="true"></i><b>L-02</b> M1E3 Abrams</a><a href="/atlas/l-07/" target="_blank" rel="noopener" title="Open Patriot and press Run the guided demo"><i class="d72-p" aria-hidden="true"></i><b>L-07</b> Patriot</a><a href="/atlas/l-01/" target="_blank" rel="noopener" title="Open Dark Eagle and press Run the guided demo"><i class="d72-p" aria-hidden="true"></i><b>L-01</b> Dark Eagle</a><a href="/atlas/n-01/" target="_blank" rel="noopener" title="Open Sentinel and press Run the guided demo"><i class="d72-p" aria-hidden="true"></i><b>N-01</b> Sentinel</a><a href="/atlas/x-04/" target="_blank" rel="noopener" title="Open X-37B and press Run the guided demo"><i class="d72-p" aria-hidden="true"></i><b>X-04</b> X-37B</a></div></div>
       <div class="hero-cta"><a class="hcta primary" href="/atlas/a-23/" target="_blank" rel="noopener"><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M1 0L10 5L1 10Z"/></svg>Open the newest sheet</a><button type="button" class="hcta reelgo" id="reelGo"><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M1 0L10 5L1 10Z"/></svg>Play the reel</button><a class="hcta" href="#scaleH">Every sheet at one scale</a><a class="hcta ghost" href="#cardsTop">Browse all sheets</a></div>
@@ -651,7 +725,7 @@ EVERY HULL IN THE <b>REGISTER</b></div></div><div class="hullno"><span id="heroC
     <article class="card">
       <a class="shot" href="/atlas/a-01/" target="_blank" rel="noopener" aria-label="Open sheet A-01, F-22A Raptor">
         <img src="img/f22.jpg" alt="An F-22A Raptor on a ramp beside a scale figure and ground equipment" width="960" height="540" loading="eager">
-        <i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i><span class="tag">Live render · on the ramp</span>
+        <i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i><span class="tag">On the ramp</span>
       </a>
       <div class="cbody">
         <div class="eyebrow">Vol I · Air · Sheet A-01 · Rev 17</div>
@@ -665,7 +739,7 @@ EVERY HULL IN THE <b>REGISTER</b></div></div><div class="hullno"><span id="heroC
     <article class="card">
       <a class="shot" href="/atlas/a-02/" target="_blank" rel="noopener" aria-label="Open sheet A-02, B-21 Raider">
         <img src="img/b21.jpg" alt="A B-21 Raider on a ramp seen from above the wing, with a scale figure" width="960" height="540" loading="eager">
-        <i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i><span class="tag">Live render · on the ramp</span>
+        <i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i><span class="tag">On the ramp</span>
       </a>
       <div class="cbody">
         <div class="eyebrow">Vol I · Air · Sheet A-02 · Rev 16</div>
@@ -679,7 +753,7 @@ EVERY HULL IN THE <b>REGISTER</b></div></div><div class="hullno"><span id="heroC
     <article class="card">
       <a class="shot" href="/atlas/a-03/" target="_blank" rel="noopener" aria-label="Open sheet A-03, SR-72 and hypersonic strike">
         <img src="img/sr72.jpg" alt="A notional SR-72 on a runway seen from behind, its two engines glowing" width="960" height="540" loading="eager">
-        <i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i><span class="tag">Live render · on the runway, notional</span>
+        <i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i><span class="tag">On the runway, notional</span>
       </a>
       <div class="cbody">
         <div class="eyebrow">Vol I · Air · Sheet A-03 · Rev 8</div>
@@ -694,7 +768,7 @@ EVERY HULL IN THE <b>REGISTER</b></div></div><div class="hullno"><span id="heroC
     <article class="card">
       <a class="shot" href="/atlas/a-04/" target="_blank" rel="noopener" aria-label="Open sheet A-04, B-52J Stratofortress">
         <img src="img/b52j.jpg" alt="B-52J model on a runway seen from the front quarter, eight F130 engines in four twin pods under the swept wing, with a 6 ft crew figure for scale" width="960" height="540" loading="eager">
-        <i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i><span class="tag">Live render · on the runway</span>
+        <i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i><span class="tag">On the runway</span>
       </a>
       <div class="cbody">
         <div class="eyebrow">Vol I · Air · Sheet A-04 · Rev 10</div>
@@ -709,7 +783,7 @@ EVERY HULL IN THE <b>REGISTER</b></div></div><div class="hullno"><span id="heroC
     <article class="card">
       <a class="shot" href="/atlas/a-05/" target="_blank" rel="noopener" aria-label="Open sheet A-05, Collaborative Combat Aircraft">
         <img src="img/cca.jpg" alt="A YFQ-42A Vengeance and a YFQ-44A Fury on a ramp with a see through F-47 placeholder and a scale figure" width="960" height="540" loading="eager">
-        <i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i><span class="tag">Live render · both on the ramp</span>
+        <i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i><span class="tag">Both on the ramp</span>
       </a>
       <div class="cbody">
         <div class="eyebrow">Vol I · Air · Sheet A-05 · Rev 7</div>
@@ -724,7 +798,7 @@ EVERY HULL IN THE <b>REGISTER</b></div></div><div class="hullno"><span id="heroC
     <article class="card" data-sheet="A-06">
       <a class="shot" href="/atlas/a-06/" target="_blank" rel="noopener" aria-label="Open sheet A-06, EA-18G Growler">
         <img src="img/growler.jpg" alt="An EA-18G Growler on a carrier catapult, jamming pods and tanks under its wings, the blast deflector up behind it" width="960" height="540" loading="lazy">
-        <i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i><span class="tag">Live render · on the catapult</span>
+        <i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i><span class="tag">On the catapult</span>
       </a>
       <div class="cbody">
         <div class="eyebrow">Vol I · Air · Sheet A-06 · Rev 7</div>
@@ -739,7 +813,7 @@ EVERY HULL IN THE <b>REGISTER</b></div></div><div class="hullno"><span id="heroC
     <article class="card" data-sheet="A-07">
       <a class="shot" href="/atlas/a-07/" target="_blank" rel="noopener" aria-label="Open sheet A-07, MQ-25A Stingray">
         <img src="img/mq25.jpg" alt="An MQ-25A Stingray on a carrier catapult with its wings spread, the blast deflector up behind it" width="960" height="540" loading="lazy">
-        <i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i><span class="tag">Live render · on the catapult</span>
+        <i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i><span class="tag">On the catapult</span>
       </a>
       <div class="cbody">
         <div class="eyebrow">Vol I · Air · Sheet A-07 · Rev 6</div>
@@ -754,7 +828,7 @@ EVERY HULL IN THE <b>REGISTER</b></div></div><div class="hullno"><span id="heroC
     <article class="card" data-sheet="A-08">
       <a class="shot" href="/atlas/a-08/" target="_blank" rel="noopener" aria-label="Open sheet A-08, LUCAS">
         <img src="img/lucas.jpg" alt="A white LUCAS drone on the launch rail of a tan truck in the desert, a scale figure beside it" width="960" height="540" loading="lazy">
-        <i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i><span class="tag">Live render · on the launch rail</span>
+        <i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i><span class="tag">On the launch rail</span>
       </a>
       <div class="cbody">
         <div class="eyebrow">Vol I · Air · Sheet A-08 · Rev 5</div>
@@ -769,7 +843,7 @@ EVERY HULL IN THE <b>REGISTER</b></div></div><div class="hullno"><span id="heroC
     <article class="card" data-sheet="A-09">
       <a class="shot" href="/atlas/a-09/" target="_blank" rel="noopener" aria-label="Open sheet A-09, Barracuda and Roadrunner">
         <img src="img/barracuda.jpg" alt="A white Barracuda 500 on a green weapons trailer, with a Roadrunner, its Nest and a scale figure on a desert apron at dusk" width="960" height="540" loading="lazy">
-        <i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i><span class="tag">Live render · at size</span>
+        <i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i><span class="tag">At size</span>
       </a>
       <div class="cbody">
         <div class="eyebrow">Vol I · Air · Sheet A-09 · Rev 6</div>
@@ -784,7 +858,7 @@ EVERY HULL IN THE <b>REGISTER</b></div></div><div class="hullno"><span id="heroC
     <article class="card" data-sheet="A-10">
       <a class="shot" href="/atlas/a-10/" target="_blank" rel="noopener" aria-label="Open sheet A-10, F-35B Lightning II">
         <img src="img/f35b.jpg" alt="An F-35B on a ramp seen from off the nose" width="960" height="540" loading="lazy">
-        <i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i><span class="tag">Live render · on the ramp</span>
+        <i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i><span class="tag">On the ramp</span>
       </a>
       <div class="cbody">
         <div class="eyebrow">Vol I · Air · Sheet A-10 · Rev 6</div>
@@ -799,7 +873,7 @@ EVERY HULL IN THE <b>REGISTER</b></div></div><div class="hullno"><span id="heroC
     <article class="card" data-sheet="A-11">
       <a class="shot" href="/atlas/a-11/" target="_blank" rel="noopener" aria-label="Open sheet A-11, F-47">
         <img src="img/f47.jpg" alt="A notional F-47 parked on a desert apron at sunrise with a boarding ladder and scale figures" width="960" height="540" loading="lazy">
-        <i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i><span class="tag">Live render · on the ramp, notional</span>
+        <i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i><span class="tag">On the ramp, notional</span>
       </a>
       <div class="cbody">
         <div class="eyebrow">Vol I · Air · Sheet A-11 · Rev 4</div>
@@ -814,7 +888,7 @@ EVERY HULL IN THE <b>REGISTER</b></div></div><div class="hullno"><span id="heroC
     <article class="card" data-sheet="A-12">
       <a class="shot" href="/atlas/a-12/" target="_blank" rel="noopener" aria-label="Open sheet A-12, Shield AI X-BAT">
         <img src="img/xbat.jpg" alt="An illustrative X-BAT standing on its tail on its launch trailer, seen on a concrete apron" width="960" height="540" loading="lazy">
-        <i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i><span class="tag">Live render · on its launch trailer</span>
+        <i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i><span class="tag">On its launch trailer</span>
       </a>
       <div class="cbody">
         <div class="eyebrow">Vol I · Air · Sheet A-12 · Rev 6</div>
@@ -829,7 +903,7 @@ EVERY HULL IN THE <b>REGISTER</b></div></div><div class="hullno"><span id="heroC
     <article class="card" data-sheet="A-13">
       <a class="shot" href="/atlas/a-13/" target="_blank" rel="noopener" aria-label="Open sheet A-13, Rapid Dragon">
         <img src="img/rapid.jpg" alt="An illustrative MC-130J on a ramp with a six cell missile box behind it" width="960" height="540" loading="lazy">
-        <i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i><span class="tag">Live render · on the ramp</span>
+        <i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i><span class="tag">On the ramp</span>
       </a>
       <div class="cbody">
         <div class="eyebrow">Vol I · Air · Sheet A-13 · Rev 6</div>
@@ -844,7 +918,7 @@ EVERY HULL IN THE <b>REGISTER</b></div></div><div class="hullno"><span id="heroC
     <article class="card" data-sheet="A-14">
       <a class="shot" href="/atlas/a-14/" target="_blank" rel="noopener" aria-label="Open sheet A-14, Bell X-76">
         <img src="img/x76.jpg" alt="An illustrative Bell X-76 on the ground with its two rotors tilted up and a scale figure" width="960" height="540" loading="lazy">
-        <i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i><span class="tag">Live render · on the ground, rotors up</span>
+        <i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i><span class="tag">On the ground, rotors up</span>
       </a>
       <div class="cbody">
         <div class="eyebrow">Vol I · Air · Sheet A-14 · Rev 5</div>
@@ -859,7 +933,7 @@ EVERY HULL IN THE <b>REGISTER</b></div></div><div class="hullno"><span id="heroC
     <article class="card" data-sheet="A-15">
       <a class="shot" href="/atlas/a-15/" target="_blank" rel="noopener" aria-label="Open sheet A-15, X-68A LongShot">
         <img src="img/longshot.jpg" alt="An illustrative X-68A LongShot on a yellow handling stand with its wings out and a scale figure beside it" width="960" height="540" loading="lazy">
-        <i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i><span class="tag">Live render · on its stand</span>
+        <i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i><span class="tag">On its stand</span>
       </a>
       <div class="cbody">
         <div class="eyebrow">Vol I · Air · Sheet A-15 · Rev 5</div>
@@ -874,7 +948,7 @@ EVERY HULL IN THE <b>REGISTER</b></div></div><div class="hullno"><span id="heroC
     <article class="card" data-sheet="A-16">
       <a class="shot" href="/atlas/a-16/" target="_blank" rel="noopener" aria-label="Open sheet A-16, Gunslinger Malice and JATM">
         <img src="img/aam.jpg" alt="An illustrative F/A-18F Super Hornet on a ramp with long range missiles under its wings" width="960" height="540" loading="lazy">
-        <i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i><span class="tag">Live render · on the ramp</span>
+        <i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i><span class="tag">On the ramp</span>
       </a>
       <div class="cbody">
         <div class="eyebrow">Vol I · Air · Sheet A-16 · Rev 1</div>
@@ -889,7 +963,7 @@ EVERY HULL IN THE <b>REGISTER</b></div></div><div class="hullno"><span id="heroC
     <article class="card" data-sheet="A-17">
       <a class="shot" href="/atlas/a-17/" target="_blank" rel="noopener" aria-label="Open sheet A-17, Talon Blue">
         <img src="img/talon.jpg" alt="An illustrative YFQ-48A Talon Blue on a ramp, with red and white test markings and a scale figure" width="960" height="540" loading="lazy">
-        <i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i><span class="tag">Live render · on the ramp</span>
+        <i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i><span class="tag">On the ramp</span>
       </a>
       <div class="cbody">
         <div class="eyebrow">Vol I · Air · Sheet A-17 · Rev 1</div>
@@ -904,7 +978,7 @@ EVERY HULL IN THE <b>REGISTER</b></div></div><div class="hullno"><span id="heroC
     <article class="card" data-sheet="A-18">
       <a class="shot" href="/atlas/a-18/" target="_blank" rel="noopener" aria-label="Open sheet A-18, Talon-A">
         <img src="img/talona.jpg" alt="An illustrative Talon-A on a ramp, white with a black nose, ground equipment behind it" width="960" height="540" loading="lazy">
-        <i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i><span class="tag">Live render · on the ramp</span>
+        <i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i><span class="tag">On the ramp</span>
       </a>
       <div class="cbody">
         <div class="eyebrow">Vol I · Air · Sheet A-18 · Rev 1</div>
@@ -919,7 +993,7 @@ EVERY HULL IN THE <b>REGISTER</b></div></div><div class="hullno"><span id="heroC
     <article class="card" data-sheet="A-19">
       <a class="shot" href="/atlas/a-19/" target="_blank" rel="noopener" aria-label="Open sheet A-19, Quarterhorse Mk 2.1">
         <img src="img/qh.jpg" alt="An illustrative Quarterhorse Mk 2.1 on a ramp, pale gray with a dark engine nozzle and a scale figure beside it" width="960" height="540" loading="lazy">
-        <i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i><span class="tag">Live render · on the ramp</span>
+        <i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i><span class="tag">On the ramp</span>
       </a>
       <div class="cbody">
         <div class="eyebrow">Vol I · Air · Sheet A-19 · Rev 1</div>
@@ -934,7 +1008,7 @@ EVERY HULL IN THE <b>REGISTER</b></div></div><div class="hullno"><span id="heroC
     <article class="card" data-sheet="A-20">
       <a class="shot" href="/atlas/a-20/" target="_blank" rel="noopener" aria-label="Open sheet A-20, X-65 CRANE">
         <img src="img/x65.jpg" alt="X-65 rolling on jets of air from its effectors, notional" width="960" height="540" loading="lazy">
-        <i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i><span class="tag">Live render · air jet control, notional</span>
+        <i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i><span class="tag">Air jet control, notional</span>
       </a>
       <div class="cbody">
         <div class="eyebrow">Vol I · Air · Sheet A-20 · Rev 1</div>
@@ -949,7 +1023,7 @@ EVERY HULL IN THE <b>REGISTER</b></div></div><div class="hullno"><span id="heroC
     <article class="card">
       <a class="shot" href="/atlas/s-01/" target="_blank" rel="noopener" aria-label="Open sheet S-01, Virginia class with Seawolf compare">
         <img src="img/virginia.jpg" alt="A Virginia Block V submarine on the surface of the open ocean with its masts raised" width="900" height="506" loading="eager">
-        <i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i><span class="tag">Live render · on the surface</span>
+        <i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i><span class="tag">On the surface</span>
       </a>
       <div class="cbody">
         <div class="eyebrow">Vol II · Sea · Sheet S-01</div>
@@ -964,7 +1038,7 @@ EVERY HULL IN THE <b>REGISTER</b></div></div><div class="hullno"><span id="heroC
     <article class="card" data-sheet="S-02">
       <a class="shot" href="/atlas/s-02/" target="_blank" rel="noopener" aria-label="Open sheet S-02, Columbia class SSBN">
         <img src="img/columbia.jpg" alt="A Columbia class submarine at a pier, its sail and masts up" width="960" height="540" loading="lazy">
-        <i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i><span class="tag">Live render · at the pier</span>
+        <i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i><span class="tag">At the pier</span>
       </a>
       <div class="cbody">
         <div class="eyebrow">Vol II · Sea · Sheet S-02 · Rev 5</div>
@@ -979,7 +1053,7 @@ EVERY HULL IN THE <b>REGISTER</b></div></div><div class="hullno"><span id="heroC
     <article class="card" data-sheet="S-03">
       <a class="shot" href="/atlas/s-03/" target="_blank" rel="noopener" aria-label="Open sheet S-03, Seawolf class">
         <img src="img/seawolf.jpg" alt="A Seawolf class submarine at a pier, its sail and masts up" width="960" height="540" loading="lazy">
-        <i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i><span class="tag">Live render · at the pier</span>
+        <i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i><span class="tag">At the pier</span>
       </a>
       <div class="cbody">
         <div class="eyebrow">Vol II · Sea · Sheet S-03 · Rev 5</div>
@@ -994,7 +1068,7 @@ EVERY HULL IN THE <b>REGISTER</b></div></div><div class="hullno"><span id="heroC
     <article class="card" data-sheet="S-04">
       <a class="shot" href="/atlas/s-04/" target="_blank" rel="noopener" aria-label="Open sheet S-04, BBGN-1 Defiant">
         <img src="img/defiant.jpg" alt="A large gray battleship with hull number 1 at speed, seen from off the bow: the railgun forward, one tall tower on a bridge block and a lower deckhouse aft" width="960" height="540" loading="lazy">
-        <i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i><span class="tag">Live render · under way</span>
+        <i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i><span class="tag">Under way</span>
       </a>
       <div class="cbody">
         <div class="eyebrow">Vol II · Sea · Sheet S-04 · Rev 7</div>
@@ -1009,7 +1083,7 @@ EVERY HULL IN THE <b>REGISTER</b></div></div><div class="hullno"><span id="heroC
     <article class="card" data-sheet="S-05">
       <a class="shot" href="/atlas/s-05/" target="_blank" rel="noopener" aria-label="Open sheet S-05, Gerald R. Ford class">
         <img src="img/ford.jpg" alt="The carrier Gerald R. Ford at sea seen from above the port quarter, jets parked on the flight deck and the 78 painted at the bow" width="960" height="540" loading="lazy">
-        <i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i><span class="tag">Live render · at sea</span>
+        <i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i><span class="tag">At sea</span>
       </a>
       <div class="cbody">
         <div class="eyebrow">Vol II · Sea · Sheet S-05 · Rev 6</div>
@@ -1024,7 +1098,7 @@ EVERY HULL IN THE <b>REGISTER</b></div></div><div class="hullno"><span id="heroC
     <article class="card" data-sheet="S-06">
       <a class="shot" href="/atlas/s-06/" target="_blank" rel="noopener" aria-label="Open sheet S-06, Zumwalt CPS">
         <img src="img/zumwalt.jpg" data-w36alt="b" alt="The angular gray destroyer Zumwalt under way at sea with a long wake behind" width="960" height="540" loading="lazy">
-        <i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i><span class="tag">Live render · under way</span>
+        <i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i><span class="tag">Under way</span>
       </a>
       <div class="cbody">
         <div class="eyebrow">Vol II · Sea · Sheet S-06 · Rev 6</div>
@@ -1039,7 +1113,7 @@ EVERY HULL IN THE <b>REGISTER</b></div></div><div class="hullno"><span id="heroC
     <article class="card" data-sheet="S-07">
       <a class="shot" href="/atlas/s-07/" target="_blank" rel="noopener" aria-label="Open sheet S-07, Orca XLUUV and Dive-XL">
         <img src="img/orca.jpg" alt="An Orca extra large uncrewed undersea vehicle on pier cradles, a Dive-XL beside it and stacked containers behind" width="960" height="540" loading="lazy">
-        <i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i><span class="tag">Live render · on the pier</span>
+        <i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i><span class="tag">On the pier</span>
       </a>
       <div class="cbody">
         <div class="eyebrow">Vol II · Sea · Sheet S-07 · Rev 5</div>
@@ -1054,7 +1128,7 @@ EVERY HULL IN THE <b>REGISTER</b></div></div><div class="hullno"><span id="heroC
     <article class="card" data-sheet="S-08">
       <a class="shot" href="/atlas/s-08/" target="_blank" rel="noopener" aria-label="Open sheet S-08, Manta Ray">
         <img src="img/manta.jpg" alt="The Manta Ray glider on yellow stands on a pier, with shipping containers, a crane and scale figures" width="960" height="540" loading="lazy">
-        <i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i><span class="tag">Live render · on the pier</span>
+        <i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i><span class="tag">On the pier</span>
       </a>
       <div class="cbody">
         <div class="eyebrow">Vol II · Sea · Sheet S-08 · Rev 4</div>
@@ -1069,7 +1143,7 @@ EVERY HULL IN THE <b>REGISTER</b></div></div><div class="hullno"><span id="heroC
     <article class="card" data-sheet="S-09">
       <a class="shot" href="/atlas/s-09/" target="_blank" rel="noopener" aria-label="Open sheet S-09, Saronic Marauder">
         <img src="img/marauder.jpg" alt="A gray crewless ship with a low deckhouse forward and shipping containers on its open deck turning at speed in a blue sea" width="960" height="540" loading="lazy">
-        <i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i><span class="tag">Live render · under way</span>
+        <i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i><span class="tag">Under way</span>
       </a>
       <div class="cbody">
         <div class="eyebrow">Vol II · Sea · Sheet S-09 · Rev 4</div>
@@ -1084,7 +1158,7 @@ EVERY HULL IN THE <b>REGISTER</b></div></div><div class="hullno"><span id="heroC
     <article class="card" data-sheet="S-10">
       <a class="shot" href="/atlas/s-10/" target="_blank" rel="noopener" aria-label="Open sheet S-10, USX-1 Defiant">
         <img src="img/usx1.jpg" alt="The illustrative USX-1 Defiant under way, a slender gray ship with a lattice mast and no people aboard" width="960" height="540" loading="lazy">
-        <i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i><span class="tag">Live render · under way</span>
+        <i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i><span class="tag">Under way</span>
       </a>
       <div class="cbody">
         <div class="eyebrow">Vol II · Sea · Sheet S-10 · Rev 5</div>
@@ -1099,7 +1173,7 @@ EVERY HULL IN THE <b>REGISTER</b></div></div><div class="hullno"><span id="heroC
     <article class="card" data-sheet="S-11">
       <a class="shot" href="/atlas/s-11/" target="_blank" rel="noopener" aria-label="Open sheet S-11, SSN(X)">
         <img src="img/ssnx.jpg" alt="The notional SSN(X) under water: a tiled gray hull with a dark red keel, blended sail, flank panels and a pump jet" width="960" height="540" loading="lazy">
-        <i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i><span class="tag">Live render · running deep, notional</span>
+        <i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i><span class="tag">Running deep, notional</span>
       </a>
       <div class="cbody">
         <div class="eyebrow">Vol II · Sea · Sheet S-11 · Rev 7</div>
@@ -1114,7 +1188,7 @@ EVERY HULL IN THE <b>REGISTER</b></div></div><div class="hullno"><span id="heroC
     <article class="card" data-sheet="S-12">
       <a class="shot" href="/atlas/s-12/" target="_blank" rel="noopener" aria-label="Open sheet S-12, LSM McClung class">
         <img src="img/lsm.jpg" alt="An illustrative Landing Ship Medium under way with light vehicles on its open deck" width="960" height="540" loading="lazy">
-        <i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i><span class="tag">Live render · under way, illustrative</span>
+        <i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i><span class="tag">Under way, illustrative</span>
       </a>
       <div class="cbody">
         <div class="eyebrow">Vol II · Sea · Sheet S-12 · Rev 1</div>
@@ -1129,7 +1203,7 @@ EVERY HULL IN THE <b>REGISTER</b></div></div><div class="hullno"><span id="heroC
     <article class="card" data-sheet="S-13">
       <a class="shot" href="/atlas/s-13/" target="_blank" rel="noopener" aria-label="Open sheet S-13, Anduril Seabed Sentry">
         <img src="img/sbs.jpg" alt="A Seabed Sentry node moored to its anchor on the seabed" width="960" height="540" loading="lazy">
-        <i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i><span class="tag">Live render · moored on the seabed</span>
+        <i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i><span class="tag">Moored on the seabed</span>
       </a>
       <div class="cbody">
         <div class="eyebrow">Vol II · Sea · Sheet S-13 · Rev 1</div>
@@ -1144,7 +1218,7 @@ EVERY HULL IN THE <b>REGISTER</b></div></div><div class="hullno"><span id="heroC
     <article class="card" data-sheet="S-14">
       <a class="shot" href="/atlas/s-14/" target="_blank" rel="noopener" aria-label="Open sheet S-14, Ghost Shark">
         <img src="img/ghs.jpg" alt="Ghost Shark over a notional seabed survey, its sonar painting a depth map on the sand" width="960" height="540" loading="lazy">
-        <i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i><span class="tag">Live render · seabed survey, notional</span>
+        <i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i><span class="tag">Seabed survey, notional</span>
       </a>
       <div class="cbody">
         <div class="eyebrow">Vol II · Sea · Australia · Sheet S-14 · Rev 1</div>
@@ -1159,7 +1233,7 @@ EVERY HULL IN THE <b>REGISTER</b></div></div><div class="hullno"><span id="heroC
     <article class="card">
       <a class="shot" href="/atlas/x-01/" target="_blank" rel="noopener" aria-label="Open sheet X-01, ASM-135 ASAT on the F-15A">
         <img src="img/asm135.jpg" alt="The F-15A test jet with an ASM-135 on its centerline pylon, parked on a desert ramp beside a person for scale" width="960" height="540" loading="eager">
-        <i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i><span class="tag">Live render · on the ramp</span>
+        <i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i><span class="tag">On the ramp</span>
       </a>
       <div class="cbody">
         <div class="eyebrow">Vol III · Space · Sheet X-01 · Rev 11</div>
@@ -1174,7 +1248,7 @@ EVERY HULL IN THE <b>REGISTER</b></div></div><div class="hullno"><span id="heroC
     <article class="card">
       <a class="shot" href="/atlas/x-02/" target="_blank" rel="noopener" aria-label="Open sheet X-02, Golden Dome for America">
         <img src="img/golden-dome.jpg" alt="Globe centered on the United States with the Golden Dome motif drawn as a ring over the country" width="960" height="540" loading="eager">
-        <i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i><span class="tag">Live render · over the United States</span>
+        <i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i><span class="tag">Over the United States</span>
       </a>
       <div class="cbody">
         <div class="eyebrow">Vol III · Space · Sheet X-02 · Rev 7</div>
@@ -1188,7 +1262,7 @@ EVERY HULL IN THE <b>REGISTER</b></div></div><div class="hullno"><span id="heroC
     <article class="card" data-sheet="X-03">
       <a class="shot" href="/atlas/x-03/" target="_blank" rel="noopener" aria-label="Open sheet X-03, Aegis BMD and SM-3">
         <img src="img/aegis.jpg" alt="A gray Arleigh Burke class destroyer with hull number 125 under way, seen from off the starboard bow" width="960" height="540" loading="lazy">
-        <i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i><span class="tag">Live render · under way</span>
+        <i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i><span class="tag">Under way</span>
       </a>
       <div class="cbody">
         <div class="eyebrow">Vol III · Space · Sheet X-03 · Rev 7</div>
@@ -1203,7 +1277,7 @@ EVERY HULL IN THE <b>REGISTER</b></div></div><div class="hullno"><span id="heroC
     <article class="card" data-sheet="X-04">
       <a class="shot" href="/atlas/x-04/" target="_blank" rel="noopener" aria-label="Open sheet X-04, X-37B OTV">
         <img src="img/x37b.jpg" alt="The X-37B in orbit above Earth with its payload bay open and a three panel solar array deployed" width="960" height="540" loading="lazy">
-        <i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i><span class="tag">Live render · in orbit</span>
+        <i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i><span class="tag">In orbit</span>
       </a>
       <div class="cbody">
         <div class="eyebrow">Vol III · Space · Sheet X-04 · Rev 5</div>
@@ -1218,7 +1292,7 @@ EVERY HULL IN THE <b>REGISTER</b></div></div><div class="hullno"><span id="heroC
     <article class="card">
       <a class="shot" href="/atlas/n-01/" target="_blank" rel="noopener" aria-label="Open sheet N-01, LGM-35A Sentinel">
         <img src="img/sentinel.jpg" alt="Cutaway of a Minuteman class launch facility: the missile in its 80 ft tube under the closure door, fenced pad and support building above" width="960" height="540" loading="eager">
-        <i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i><span class="tag">Live render · silo cutaway</span>
+        <i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i><span class="tag">Silo cutaway</span>
       </a>
       <div class="cbody">
         <div class="eyebrow">Vol IV · Strategic · Sheet N-01 · Rev 6</div>
@@ -1233,7 +1307,7 @@ EVERY HULL IN THE <b>REGISTER</b></div></div><div class="hullno"><span id="heroC
     <article class="card" data-sheet="N-02">
       <a class="shot" href="/atlas/n-02/" target="_blank" rel="noopener" aria-label="Open sheet N-02, Trident II D5">
         <img src="img/trident.jpg" alt="A ballistic missile submarine at a pier with a tube hatch open, schematic" width="960" height="540" loading="lazy">
-        <i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i><span class="tag">Live render · at the pier, schematic</span>
+        <i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i><span class="tag">At the pier, schematic</span>
       </a>
       <div class="cbody">
         <div class="eyebrow">Vol IV · Strategic · Sheet N-02 · Rev 5</div>
@@ -1248,7 +1322,7 @@ EVERY HULL IN THE <b>REGISTER</b></div></div><div class="hullno"><span id="heroC
     <article class="card" data-sheet="L-01">
       <a class="shot" href="/atlas/l-01/" target="_blank" rel="noopener" aria-label="Open sheet L-01, Dark Eagle LRHW">
         <img src="img/darkeagle.jpg" alt="Dark Eagle launcher trucks parked in a green field with netting behind them" width="960" height="540" loading="lazy">
-        <i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i><span class="tag">Live render · launchers in the field</span>
+        <i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i><span class="tag">Launchers in the field</span>
       </a>
       <div class="cbody">
         <div class="eyebrow">Vol V · Land · Sheet L-01 · Rev 7</div>
@@ -1263,7 +1337,7 @@ EVERY HULL IN THE <b>REGISTER</b></div></div><div class="hullno"><span id="heroC
     <article class="card" data-sheet="L-02">
       <a class="shot" href="/atlas/l-02/" target="_blank" rel="noopener" aria-label="Open sheet L-02, M1E3 Abrams">
         <img src="img/m1e3.jpg" alt="A tan M1A2 SEPv3 in front of the olive green M1E3 early prototype on a desert test range" width="960" height="540" loading="lazy">
-        <i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i><span class="tag">Live render · test range</span>
+        <i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i><span class="tag">Test range</span>
       </a>
       <div class="cbody">
         <div class="eyebrow">Vol V · Land · Sheet L-02 · Rev 6</div>
@@ -1278,7 +1352,7 @@ EVERY HULL IN THE <b>REGISTER</b></div></div><div class="hullno"><span id="heroC
     <article class="card" data-sheet="L-03">
       <a class="shot" href="/atlas/l-03/" target="_blank" rel="noopener" aria-label="Open sheet L-03, Typhon MRC">
         <img src="img/typhon.jpg" alt="A Typhon launcher truck at dusk with more launchers behind it, one raised to vertical" width="960" height="540" loading="lazy">
-        <i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i><span class="tag">Live render · launchers at dusk</span>
+        <i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i><span class="tag">Launchers at dusk</span>
       </a>
       <div class="cbody">
         <div class="eyebrow">Vol V · Land · Sheet L-03 · Rev 6</div>
@@ -1293,7 +1367,7 @@ EVERY HULL IN THE <b>REGISTER</b></div></div><div class="hullno"><span id="heroC
     <article class="card" data-sheet="L-04">
       <a class="shot" href="/atlas/l-04/" target="_blank" rel="noopener" aria-label="Open sheet L-04, MV-75 Cheyenne II">
         <img src="img/mv75.jpg" alt="An MV-75 tiltrotor in dark Army green on the ground with its rotors tilted up and a scale figure beside it" width="960" height="540" loading="lazy">
-        <i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i><span class="tag">Live render · on the ground, rotors up</span>
+        <i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i><span class="tag">On the ground, rotors up</span>
       </a>
       <div class="cbody">
         <div class="eyebrow">Vol V · Land · Sheet L-04 · Rev 6</div>
@@ -1308,7 +1382,7 @@ EVERY HULL IN THE <b>REGISTER</b></div></div><div class="hullno"><span id="heroC
     <article class="card" data-sheet="L-05">
       <a class="shot" href="/atlas/l-05/" target="_blank" rel="noopener" aria-label="Open sheet L-05, PrSM on HIMARS">
         <img src="img/prsm.jpg" alt="An M142 HIMARS with its armored cab at a firing point, a soldier beside it and a resupply truck behind" width="960" height="540" loading="lazy">
-        <i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i><span class="tag">Live render · firing point</span>
+        <i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i><span class="tag">Firing point</span>
       </a>
       <div class="cbody">
         <div class="eyebrow">Vol V · Land · Sheet L-05 · Rev 5</div>
@@ -1323,7 +1397,7 @@ EVERY HULL IN THE <b>REGISTER</b></div></div><div class="hullno"><span id="heroC
     <article class="card" data-sheet="L-06">
       <a class="shot" href="/atlas/l-06/" target="_blank" rel="noopener" aria-label="Open sheet L-06, Altius and Bolt">
         <img src="img/altius.jpg" alt="Two Altius munitions on stands with their wings open, an Army truck with launch tubes behind them" width="960" height="540" loading="lazy">
-        <i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i><span class="tag">Live render · on the stands</span>
+        <i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i><span class="tag">On the stands</span>
       </a>
       <div class="cbody">
         <div class="eyebrow">Vol V · Land · Sheet L-06 · Rev 4</div>
@@ -1338,7 +1412,7 @@ EVERY HULL IN THE <b>REGISTER</b></div></div><div class="hullno"><span id="heroC
     <article class="card" data-sheet="L-07">
       <a class="shot" href="/atlas/l-07/" target="_blank" rel="noopener" aria-label="Open sheet L-07, Patriot PAC-3 MSE">
         <img src="img/patriot.jpg" alt="An illustrative Patriot launcher truck with its canisters raised and an interceptor on stands in front" width="960" height="540" loading="lazy">
-        <i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i><span class="tag">Live render · launcher in a field site</span>
+        <i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i><span class="tag">Launcher in a field site</span>
       </a>
       <div class="cbody">
         <div class="eyebrow">Vol V · Land · Sheet L-07 · Rev 7</div>
@@ -1353,7 +1427,7 @@ EVERY HULL IN THE <b>REGISTER</b></div></div><div class="hullno"><span id="heroC
     <article class="card" data-sheet="L-08">
       <a class="shot" href="/atlas/l-08/" target="_blank" rel="noopener" aria-label="Open sheet L-08, THAAD with AN/TPY-2">
         <img src="img/thaad.jpg" alt="An illustrative THAAD launcher truck with its pallet raised and more launchers behind it" width="960" height="540" loading="lazy">
-        <i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i><span class="tag">Live render · launcher in a field site</span>
+        <i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i><span class="tag">Launcher in a field site</span>
       </a>
       <div class="cbody">
         <div class="eyebrow">Vol V · Land · Sheet L-08 · Rev 8</div>
@@ -1368,7 +1442,7 @@ EVERY HULL IN THE <b>REGISTER</b></div></div><div class="hullno"><span id="heroC
     <article class="card" data-sheet="L-09">
       <a class="shot" href="/atlas/l-09/" target="_blank" rel="noopener" aria-label="Open sheet L-09, XM30 Lynx and Wolf">
         <img src="img/xm30.jpg" alt="An illustrative XM30 Lynx prototype in green driving across open ground with dust behind it" width="960" height="540" loading="lazy">
-        <i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i><span class="tag">Live render · on the move</span>
+        <i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i><span class="tag">On the move</span>
       </a>
       <div class="cbody">
         <div class="eyebrow">Vol V · Land · Sheet L-09 · Rev 3</div>
@@ -1383,7 +1457,7 @@ EVERY HULL IN THE <b>REGISTER</b></div></div><div class="hullno"><span id="heroC
     <article class="card" data-sheet="L-10">
       <a class="shot" href="/atlas/l-10/" target="_blank" rel="noopener" aria-label="Open sheet L-10, NMESIS Uncrewed launcher">
         <img src="img/nmesis.jpg" alt="An illustrative NMESIS launcher on a beach with its missile pod raised" width="960" height="540" loading="lazy">
-        <i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i><span class="tag">Live render · pod raised</span>
+        <i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i><span class="tag">Pod raised</span>
       </a>
       <div class="cbody">
         <div class="eyebrow">Vol V · Land · Sheet L-10 · Rev 3</div>
@@ -1398,7 +1472,7 @@ EVERY HULL IN THE <b>REGISTER</b></div></div><div class="hullno"><span id="heroC
     <article class="card" data-sheet="L-11">
       <a class="shot" href="/atlas/l-11/" target="_blank" rel="noopener" aria-label="Open sheet L-11, IFPC Inc 2 Enduring Shield">
         <img src="img/ifpc.jpg" alt="An illustrative Enduring Shield launcher with its 18 round magazine raised beside a plain figure" width="960" height="540" loading="lazy">
-        <i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i><span class="tag">Live render · raised and ready</span>
+        <i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i><span class="tag">Raised and ready</span>
       </a>
       <div class="cbody">
         <div class="eyebrow">Vol V · Land · Sheet L-11 · Rev 1</div>
@@ -1413,7 +1487,7 @@ EVERY HULL IN THE <b>REGISTER</b></div></div><div class="hullno"><span id="heroC
     <article class="card" data-sheet="L-12">
       <a class="shot" href="/atlas/l-12/" target="_blank" rel="noopener" aria-label="Open sheet L-12, Hunter WOLF">
         <img src="img/wolf.jpg" alt="Hunter WOLF following a guide on foot with rucks on its bed" width="960" height="540" loading="lazy">
-        <i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i><span class="tag">Live render · follow me, illustrative</span>
+        <i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i><span class="tag">Follow me, illustrative</span>
       </a>
       <div class="cbody">
         <div class="eyebrow">Vol V · Land · Sheet L-12 · Rev 2</div>
@@ -1428,7 +1502,7 @@ EVERY HULL IN THE <b>REGISTER</b></div></div><div class="hullno"><span id="heroC
     <article class="card" data-sheet="E-01">
       <a class="shot" href="/atlas/e-01/" target="_blank" rel="noopener" aria-label="Open sheet E-01, Directed energy">
         <img src="img/directed.jpg" alt="Stylized rings of microwave energy around a building on a notional desert test range" width="960" height="540" loading="lazy">
-        <i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i><span class="tag">Live render · the test range, notional</span>
+        <i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i><span class="tag">The test range, notional</span>
       </a>
       <div class="cbody">
         <div class="eyebrow">Vol VI · Electronic · Sheet E-01 · Rev 8</div>
@@ -1443,7 +1517,7 @@ EVERY HULL IN THE <b>REGISTER</b></div></div><div class="hullno"><span id="heroC
     <article class="card" data-sheet="E-02">
       <a class="shot" href="/atlas/e-02/" target="_blank" rel="noopener" aria-label="Open sheet E-02, Anduril counter drone">
         <img src="img/anvil.jpg" data-w36alt="b" alt="Anduril counter drone site at dusk: two Sentry towers with solar panels, a command shelter with screens and a vehicle" width="960" height="540" loading="lazy">
-        <i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i><span class="tag">Live render · the site at dusk</span>
+        <i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i><span class="tag">The site at dusk</span>
       </a>
       <div class="cbody">
         <div class="eyebrow">Vol VI · Electronic · Sheet E-02 · Rev 4</div>
@@ -1458,7 +1532,7 @@ EVERY HULL IN THE <b>REGISTER</b></div></div><div class="hullno"><span id="heroC
     <article class="card" data-sheet="E-03">
       <a class="shot" href="/atlas/e-03/" target="_blank" rel="noopener" aria-label="Open sheet E-03, EagleEye SBMC headset">
         <img src="img/eagleeye.jpg" alt="An EagleEye helmet on a stand at an arms range" width="960" height="540" loading="lazy">
-        <i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i><span class="tag">Live render · on the stand</span>
+        <i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i><span class="tag">On the stand</span>
       </a>
       <div class="cbody">
         <div class="eyebrow">Vol VI · Electronic · Sheet E-03 · Rev 3</div>
@@ -1473,7 +1547,7 @@ EVERY HULL IN THE <b>REGISTER</b></div></div><div class="hullno"><span id="heroC
     <article class="card" data-sheet="E-04">
       <a class="shot" href="/atlas/e-04/" target="_blank" rel="noopener" aria-label="Open sheet E-04, Leonidas">
         <img src="img/leon.jpg" data-w36alt="b" alt="Leonidas model on a range pad: the trailer with its tall flat array raised, the power box and a scale figure" width="960" height="540" loading="lazy">
-        <i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i><span class="tag">Live render · trailer and array</span>
+        <i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i><span class="tag">Trailer and array</span>
       </a>
       <div class="cbody">
         <div class="eyebrow">Vol VI · Electronic · Sheet E-04 · Rev 1</div>
@@ -1488,7 +1562,7 @@ EVERY HULL IN THE <b>REGISTER</b></div></div><div class="hullno"><span id="heroC
     <article class="card" data-sheet="I-01">
       <a class="shot" href="/atlas/i-01/" target="_blank" rel="noopener" aria-label="Open sheet I-01, Squad weapons M7, M8, M250">
         <img src="img/ngsw.jpg" alt="The M7 rifle and M250 automatic rifle on stands at an arms range" width="960" height="540" loading="lazy">
-        <i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i><span class="tag">Live render · on the arms range</span>
+        <i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i><span class="tag">On the arms range</span>
       </a>
       <div class="cbody">
         <div class="eyebrow">Vol VII · Soldier · Sheet I-01 · Rev 3</div>
@@ -1503,7 +1577,7 @@ EVERY HULL IN THE <b>REGISTER</b></div></div><div class="hullno"><span id="heroC
     <article class="card" data-sheet="I-02">
       <a class="shot" href="/atlas/i-02/" target="_blank" rel="noopener" aria-label="Open sheet I-02, Precision Grenadier System">
         <img src="img/pgs.jpg" alt="An illustrative precision grenadier weapon on a stand at an arms range" width="960" height="540" loading="lazy">
-        <i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i><span class="tag">Live render · on the arms range</span>
+        <i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i><span class="tag">On the arms range</span>
       </a>
       <div class="cbody">
         <div class="eyebrow">Vol VII · Soldier · Sheet I-02 · Rev 3</div>
@@ -1518,7 +1592,7 @@ EVERY HULL IN THE <b>REGISTER</b></div></div><div class="hullno"><span id="heroC
     <article class="card" data-sheet="R-01">
       <a class="shot" href="/atlas/r-01/" target="_blank" rel="noopener" aria-label="Open sheet R-01, S-70 Okhotnik-B">
         <img src="img/okh.jpg" alt="An illustrative S-70 Okhotnik-B flying wing drone parked at an airfield, seen from off the right side of the nose, with a scale figure beside it" width="960" height="540" loading="lazy">
-        <i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i><span class="tag">Live render · on the runway, notional</span>
+        <i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i><span class="tag">On the runway, notional</span>
       </a>
       <div class="cbody">
         <div class="eyebrow">Vol VIII · Russia · Sheet R-01 · Rev 3</div>
@@ -1533,7 +1607,7 @@ EVERY HULL IN THE <b>REGISTER</b></div></div><div class="hullno"><span id="heroC
     <article class="card" data-sheet="R-05">
       <a class="shot" href="/atlas/r-05/" target="_blank" rel="noopener" aria-label="Open sheet R-05, Su-57M">
         <img src="img/su57.jpg" alt="An illustrative Sukhoi Su-57 on a notional takeoff roll" width="960" height="540" loading="lazy">
-        <i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i><span class="tag">Live render · takeoff roll, notional</span>
+        <i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i><span class="tag">Takeoff roll, notional</span>
       </a>
       <div class="cbody">
         <div class="eyebrow">Vol VIII · Russia · Sheet R-05 · Rev 3</div>
@@ -1548,7 +1622,7 @@ EVERY HULL IN THE <b>REGISTER</b></div></div><div class="hullno"><span id="heroC
     <article class="card" data-sheet="R-06">
       <a class="shot" href="/atlas/r-06/" target="_blank" rel="noopener" aria-label="Open sheet R-06, Uran-9">
         <img src="img/uran9.jpg" alt="An illustrative Uran-9 armored vehicle in green with missile tubes on its turret and a scale figure" width="960" height="540" loading="lazy">
-        <i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i><span class="tag">Live render · at a field site, notional</span>
+        <i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i><span class="tag">At a field site, notional</span>
       </a>
       <div class="cbody">
         <div class="eyebrow">Vol VIII · Russia · Sheet R-06 · Rev 1</div>
@@ -1563,7 +1637,7 @@ EVERY HULL IN THE <b>REGISTER</b></div></div><div class="hullno"><span id="heroC
     <article class="card" data-sheet="C-01">
       <a class="shot" href="/atlas/c-01/" target="_blank" rel="noopener" aria-label="Open sheet C-01, J-36">
         <img src="img/j36.jpg" data-w36alt="b" alt="An illustrative J-36 tailless combat aircraft parked at an airfield, seen from off the right side of the nose, with a scale figure beside it" width="960" height="540" loading="lazy">
-        <i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i><span class="tag">Live render · on the runway, notional</span>
+        <i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i><span class="tag">On the runway, notional</span>
       </a>
       <div class="cbody">
         <div class="eyebrow">Vol IX · China · Sheet C-01 · Rev 2</div>
@@ -1578,7 +1652,7 @@ EVERY HULL IN THE <b>REGISTER</b></div></div><div class="hullno"><span id="heroC
     <article class="card" data-sheet="C-02">
       <a class="shot" href="/atlas/c-02/" target="_blank" rel="noopener" aria-label="Open sheet C-02, Sichuan Type 076 and GJ-21">
         <img src="img/sich.jpg" alt="An illustrative Type 076 Sichuan under way, with its two island towers and long flight deck" width="960" height="540" loading="lazy">
-        <i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i><span class="tag">Live render · under way, illustrative</span>
+        <i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i><span class="tag">Under way, illustrative</span>
       </a>
       <div class="cbody">
         <div class="eyebrow">Vol IX · China · Sheet C-02 · Rev 2</div>
@@ -1593,7 +1667,7 @@ EVERY HULL IN THE <b>REGISTER</b></div></div><div class="hullno"><span id="heroC
     <article class="card" data-sheet="C-03">
       <a class="shot" href="/atlas/c-03/" target="_blank" rel="noopener" aria-label="Open sheet C-03, Jiu Tian AVIC drone mothership">
         <img src="img/jiut.jpg" alt="An illustrative Jiu Tian drone mothership in flight over a notional range" width="960" height="540" loading="lazy">
-        <i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i><span class="tag">Live render · in flight, notional</span>
+        <i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i><span class="tag">In flight, notional</span>
       </a>
       <div class="cbody">
         <div class="eyebrow">Vol IX · China · Sheet C-03 · Rev 2</div>
@@ -1608,7 +1682,7 @@ EVERY HULL IN THE <b>REGISTER</b></div></div><div class="hullno"><span id="heroC
     <article class="card" data-sheet="C-04">
       <a class="shot" href="/atlas/c-04/" target="_blank" rel="noopener" aria-label="Open sheet C-04, DF-17 DF-ZF and DF-27">
         <img src="img/df17.jpg" alt="An illustrative DF-17 missile raised to vertical on its five axle launcher, with a scale figure" width="960" height="540" loading="lazy">
-        <i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i><span class="tag">Live render · erected, notional</span>
+        <i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i><span class="tag">Erected, notional</span>
       </a>
       <div class="cbody">
         <div class="eyebrow">Vol IX · China · Sheet C-04 · Rev 2</div>
@@ -1623,7 +1697,7 @@ EVERY HULL IN THE <b>REGISTER</b></div></div><div class="hullno"><span id="heroC
     <article class="card" data-sheet="C-05">
       <a class="shot" href="/atlas/c-05/" target="_blank" rel="noopener" aria-label="Open sheet C-05, J-50">
         <img src="img/j50.jpg" data-w36alt="b" alt="An illustrative Shenyang J-50 tailless fighter parked at an airfield, seen from off the right side of the nose, with a scale figure beside it" width="960" height="540" loading="lazy">
-        <i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i><span class="tag">Live render · on the runway, notional</span>
+        <i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i><span class="tag">On the runway, notional</span>
       </a>
       <div class="cbody">
         <div class="eyebrow">Vol IX · China · Sheet C-05 · Rev 2</div>
@@ -1638,7 +1712,7 @@ EVERY HULL IN THE <b>REGISTER</b></div></div><div class="hullno"><span id="heroC
     <article class="card" data-sheet="C-06">
       <a class="shot" href="/atlas/c-06/" target="_blank" rel="noopener" aria-label="Open sheet C-06, Fujian">
         <img src="img/fuj.jpg" alt="The aircraft carrier Fujian under way with an illustrative deck load" width="960" height="540" loading="lazy">
-        <i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i><span class="tag">Live render · under way, illustrative</span>
+        <i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i><span class="tag">Under way, illustrative</span>
       </a>
       <div class="cbody">
         <div class="eyebrow">Vol IX · China · Sheet C-06 · Rev 2</div>
@@ -1653,7 +1727,7 @@ EVERY HULL IN THE <b>REGISTER</b></div></div><div class="hullno"><span id="heroC
     <article class="card" data-sheet="C-07">
       <a class="shot" href="/atlas/c-07/" target="_blank" rel="noopener" aria-label="Open sheet C-07, GJ-11 and GJ-21">
         <img src="img/gj21.jpg" alt="A GJ-21 flying wing drone parked on a flight deck" width="960" height="540" loading="lazy">
-        <i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i><span class="tag">Live render · on deck, notional</span>
+        <i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i><span class="tag">On deck, notional</span>
       </a>
       <div class="cbody">
         <div class="eyebrow">Vol IX · China · Sheet C-07 · Rev 1</div>
@@ -1668,7 +1742,7 @@ EVERY HULL IN THE <b>REGISTER</b></div></div><div class="hullno"><span id="heroC
     <article class="card" data-sheet="C-08">
       <a class="shot" href="/atlas/c-08/" target="_blank" rel="noopener" aria-label="Open sheet C-08, Robot wolf">
         <img src="img/rwolf.jpg" alt="An illustrative robot wolf with a rifle on its back beside sandbags on a field site" width="960" height="540" loading="lazy">
-        <i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i><span class="tag">Live render · at a field site, notional</span>
+        <i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i><span class="tag">At a field site, notional</span>
       </a>
       <div class="cbody">
         <div class="eyebrow">Vol IX · China · Sheet C-08 · Rev 2</div>
@@ -1683,7 +1757,7 @@ EVERY HULL IN THE <b>REGISTER</b></div></div><div class="hullno"><span id="heroC
     <article class="card" data-sheet="C-09">
       <a class="shot" href="/atlas/c-09/" target="_blank" rel="noopener" aria-label="Open sheet C-09, CH-7">
         <img src="img/ch7.jpg" alt="An illustrative CH-7 flying wing in yellow primer on a runway with a scale figure" width="960" height="540" loading="lazy">
-        <i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i><span class="tag">Live render · on the runway</span>
+        <i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i><span class="tag">On the runway</span>
       </a>
       <div class="cbody">
         <div class="eyebrow">Vol IX · China · Sheet C-09 · Rev 2</div>
@@ -1698,7 +1772,7 @@ EVERY HULL IN THE <b>REGISTER</b></div></div><div class="hullno"><span id="heroC
     <article class="card" data-sheet="C-10">
       <a class="shot" href="/atlas/c-10/" target="_blank" rel="noopener" aria-label="Open sheet C-10, AJX002">
         <img src="img/ajx.jpg" alt="An illustrative AJX002 on a transporter truck on a notional parade road, with a scale figure" width="960" height="540" loading="lazy">
-        <i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i><span class="tag">Live render · on parade, road notional</span>
+        <i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i><span class="tag">On parade, road notional</span>
       </a>
       <div class="cbody">
         <div class="eyebrow">Vol IX · China · Sheet C-10 · Rev 1</div>
@@ -1713,7 +1787,7 @@ EVERY HULL IN THE <b>REGISTER</b></div></div><div class="hullno"><span id="heroC
     <article class="card" data-sheet="P-01">
       <a class="shot" href="/atlas/p-01/" target="_blank" rel="noopener" aria-label="Open sheet P-01, Asuka Railgun">
         <img src="img/rgun.jpg" alt="JS Asuka under way with the railgun mount on the aft deck" width="960" height="540" loading="lazy">
-        <i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i><span class="tag">Live render · under way, notional</span>
+        <i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i><span class="tag">Under way, notional</span>
       </a>
       <div class="cbody">
         <div class="eyebrow">Vol X · Japan · Sheet P-01 · Rev 2</div>
@@ -1728,7 +1802,7 @@ EVERY HULL IN THE <b>REGISTER</b></div></div><div class="hullno"><span id="heroC
     <article class="card" data-sheet="P-02">
       <a class="shot" href="/atlas/p-02/" target="_blank" rel="noopener" aria-label="Open sheet P-02, HVGP">
         <img src="img/hvgp.jpg" alt="An illustrative Hyper Velocity Gliding Projectile launcher truck with its two canisters lowered and a scale figure beside it" width="960" height="540" loading="lazy">
-        <i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i><span class="tag">Live render · launcher in the field</span>
+        <i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i><span class="tag">Launcher in the field</span>
       </a>
       <div class="cbody">
         <div class="eyebrow">Vol X · Japan · Sheet P-02 · Rev 2</div>
@@ -1743,7 +1817,7 @@ EVERY HULL IN THE <b>REGISTER</b></div></div><div class="hullno"><span id="heroC
     <article class="card" data-sheet="P-03">
       <a class="shot" href="/atlas/p-03/" target="_blank" rel="noopener" aria-label="Open sheet P-03, Iron Beam">
         <img src="img/iron.jpg" alt="An illustrative Iron Beam shelter with two beam directors on its roof on desert ground" width="960" height="540" loading="lazy">
-        <i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i><span class="tag">Live render · at a field site, notional</span>
+        <i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i><span class="tag">At a field site, notional</span>
       </a>
       <div class="cbody">
         <div class="eyebrow">Vol X · Israel · Sheet P-03 · Rev 1</div>
@@ -1758,7 +1832,7 @@ EVERY HULL IN THE <b>REGISTER</b></div></div><div class="hullno"><span id="heroC
     <article class="card" data-sheet="P-10">
       <a class="shot" href="/atlas/p-10/" target="_blank" rel="noopener" aria-label="Open sheet P-10, REX MK II">
         <img src="img/rex.jpg" alt="An illustrative REX MK II robot vehicle driving on a notional field site" width="960" height="540" loading="lazy">
-        <i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i><span class="tag">Live render · at a field site, notional</span>
+        <i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i><span class="tag">At a field site, notional</span>
       </a>
       <div class="cbody">
         <div class="eyebrow">Vol X · Israel · Sheet P-10 · Rev 1</div>
@@ -1773,7 +1847,7 @@ EVERY HULL IN THE <b>REGISTER</b></div></div><div class="hullno"><span id="heroC
     <article class="card" data-sheet="P-12">
       <a class="shot" href="/atlas/p-12/" target="_blank" rel="noopener" aria-label="Open sheet P-12, Type-X">
         <img src="img/typex.jpg" alt="An illustrative Type-X armored vehicle in dark green with its cannon turret, a scale figure beside it" width="960" height="540" loading="lazy">
-        <i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i><span class="tag">Live render · at a field site, notional</span>
+        <i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i><span class="tag">At a field site, notional</span>
       </a>
       <div class="cbody">
         <div class="eyebrow">Vol X · Estonia · Sheet P-12 · Rev 1</div>
@@ -1788,7 +1862,7 @@ EVERY HULL IN THE <b>REGISTER</b></div></div><div class="hullno"><span id="heroC
     <article class="card" data-sheet="P-04">
       <a class="shot" href="/atlas/p-04/" target="_blank" rel="noopener" aria-label="Open sheet P-04, DragonFire">
         <img src="img/dfire.jpg" alt="An illustrative DragonFire container with its white turret on the roof and a scale figure at the door" width="960" height="540" loading="lazy">
-        <i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i><span class="tag">Live render · at a field site, notional</span>
+        <i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i><span class="tag">At a field site, notional</span>
       </a>
       <div class="cbody">
         <div class="eyebrow">Vol X · United Kingdom · Sheet P-04 · Rev 1</div>
@@ -1803,7 +1877,7 @@ EVERY HULL IN THE <b>REGISTER</b></div></div><div class="hullno"><span id="heroC
     <article class="card" data-sheet="P-13">
       <a class="shot" href="/atlas/p-13/" target="_blank" rel="noopener" aria-label="Open sheet P-13, Herne">
         <img src="img/herne.jpg" alt="An illustrative Herne underwater vehicle, black with orange bands, above the seabed" width="960" height="540" loading="lazy">
-        <i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i><span class="tag">Live render · under water, notional</span>
+        <i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i><span class="tag">Under water, notional</span>
       </a>
       <div class="cbody">
         <div class="eyebrow">Vol X · United Kingdom · Sheet P-13 · Rev 1</div>
@@ -1818,7 +1892,7 @@ EVERY HULL IN THE <b>REGISTER</b></div></div><div class="hullno"><span id="heroC
     <article class="card" data-sheet="P-14">
       <a class="shot" href="/atlas/p-14/" target="_blank" rel="noopener" aria-label="Open sheet P-14, GCAP">
         <img src="img/gcap.jpg" alt="GCAP (Tempest), live render, shape and demos as stated on the sheet" width="960" height="540" loading="lazy">
-        <i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i><span class="tag">Live render · on the ramp, notional</span>
+        <i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i><span class="tag">On the ramp, notional</span>
       </a>
       <div class="cbody">
         <div class="eyebrow">Vol X · UK, Italy and Japan · Sheet P-14 · Rev 3</div>
@@ -1833,7 +1907,7 @@ EVERY HULL IN THE <b>REGISTER</b></div></div><div class="hullno"><span id="heroC
     <article class="card" data-sheet="P-15">
       <a class="shot" href="/atlas/p-15/" target="_blank" rel="noopener" aria-label="Open sheet P-15, Rafale F5">
         <img src="img/rafalef5.jpg" alt="Rafale F5 and its stealth UCAV, live render, shape and demos as stated on the sheet" width="960" height="540" loading="lazy">
-        <i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i><span class="tag">Live render · on the ramp</span>
+        <i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i><span class="tag">On the ramp</span>
       </a>
       <div class="cbody">
         <div class="eyebrow">Vol X · France · Sheet P-15 · Rev 3</div>
@@ -1848,7 +1922,7 @@ EVERY HULL IN THE <b>REGISTER</b></div></div><div class="hullno"><span id="heroC
     <article class="card" data-sheet="C-11">
       <a class="shot" href="/atlas/c-11/" target="_blank" rel="noopener" aria-label="Open sheet C-11, H-20">
         <img src="img/h20.jpg" alt="Xian H-20, live render, shape and demos as stated on the sheet" width="960" height="540" loading="lazy">
-        <i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i><span class="tag">Live render · on the ramp, notional</span>
+        <i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i><span class="tag">On the ramp, notional</span>
       </a>
       <div class="cbody">
         <div class="eyebrow">Vol IX · China · Sheet C-11 · Rev 1</div>
@@ -1863,7 +1937,7 @@ EVERY HULL IN THE <b>REGISTER</b></div></div><div class="hullno"><span id="heroC
     <article class="card" data-sheet="R-07">
       <a class="shot" href="/atlas/r-07/" target="_blank" rel="noopener" aria-label="Open sheet R-07, PAK DA">
         <img src="img/pakda.jpg" alt="Tupolev PAK DA, live render, shape and demos as stated on the sheet" width="960" height="540" loading="lazy">
-        <i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i><span class="tag">Live render · on the ramp, notional</span>
+        <i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i><span class="tag">On the ramp, notional</span>
       </a>
       <div class="cbody">
         <div class="eyebrow">Vol VIII · Russia · Sheet R-07 · Rev 1</div>
@@ -1878,7 +1952,7 @@ EVERY HULL IN THE <b>REGISTER</b></div></div><div class="hullno"><span id="heroC
     <article class="card" data-sheet="P-16">
       <a class="shot" href="/atlas/p-16/" target="_blank" rel="noopener" aria-label="Open sheet P-16, AMCA">
         <img src="img/amca.jpg" alt="ADA AMCA, live render, shape and demos as stated on the sheet" width="960" height="540" loading="lazy">
-        <i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i><span class="tag">Live render · on the ramp, notional</span>
+        <i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i><span class="tag">On the ramp, notional</span>
       </a>
       <div class="cbody">
         <div class="eyebrow">Vol X · India · Sheet P-16 · Rev 3</div>
@@ -1893,7 +1967,7 @@ EVERY HULL IN THE <b>REGISTER</b></div></div><div class="hullno"><span id="heroC
     <article class="card" data-sheet="P-17">
       <a class="shot" href="/atlas/p-17/" target="_blank" rel="noopener" aria-label="Open sheet P-17, KAAN">
         <img src="img/kaan.jpg" alt="TAI KAAN, live render, shape and demos as stated on the sheet" width="960" height="540" loading="lazy">
-        <i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i><span class="tag">Live render · on the ramp</span>
+        <i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i><span class="tag">On the ramp</span>
       </a>
       <div class="cbody">
         <div class="eyebrow">Vol X · Türkiye · Sheet P-17 · Rev 3</div>
@@ -1908,7 +1982,7 @@ EVERY HULL IN THE <b>REGISTER</b></div></div><div class="hullno"><span id="heroC
     <article class="card" data-sheet="P-18">
       <a class="shot" href="/atlas/p-18/" target="_blank" rel="noopener" aria-label="Open sheet P-18, France Libre">
         <img src="img/pang.jpg" alt="PANG France Libre, live render, shape and demos as stated on the sheet" width="960" height="540" loading="lazy">
-        <i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i><span class="tag">Live render · Under way, illustrative</span>
+        <i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i><span class="tag">Under way, illustrative</span>
       </a>
       <div class="cbody">
         <div class="eyebrow">Vol X · France · Sheet P-18 · Rev 2</div>
@@ -1923,7 +1997,7 @@ EVERY HULL IN THE <b>REGISTER</b></div></div><div class="hullno"><span id="heroC
     <article class="card" data-sheet="P-19">
       <a class="shot" href="/atlas/p-19/" target="_blank" rel="noopener" aria-label="Open sheet P-19, SNLE 3G">
         <img src="img/snle3g.jpg" alt="SNLE 3G L’Invincible class, live render, shape and demos as stated on the sheet" width="960" height="540" loading="lazy">
-        <i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i><span class="tag">Live render · Surfaced, size estimated</span>
+        <i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i><span class="tag">Surfaced, size estimated</span>
       </a>
       <div class="cbody">
         <div class="eyebrow">Vol X · France · Sheet P-19 · Rev 2</div>
@@ -1938,7 +2012,7 @@ EVERY HULL IN THE <b>REGISTER</b></div></div><div class="hullno"><span id="heroC
     <article class="card" data-sheet="P-20">
       <a class="shot" href="/atlas/p-20/" target="_blank" rel="noopener" aria-label="Open sheet P-20, SSN-AUKUS">
         <img src="img/ssnaukus.jpg" alt="SSN-AUKUS, live render, shape and demos as stated on the sheet" width="960" height="540" loading="lazy">
-        <i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i><span class="tag">Live render · Surfaced, notional hull</span>
+        <i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i><span class="tag">Surfaced, notional hull</span>
       </a>
       <div class="cbody">
         <div class="eyebrow">Vol X · United Kingdom · Sheet P-20 · Rev 2</div>
@@ -1953,7 +2027,7 @@ EVERY HULL IN THE <b>REGISTER</b></div></div><div class="hullno"><span id="heroC
     <article class="card" data-sheet="P-21">
       <a class="shot" href="/atlas/p-21/" target="_blank" rel="noopener" aria-label="Open sheet P-21, Korean SSN">
         <img src="img/krssn.jpg" alt="South Korean nuclear attack submarine, live render, shape and demos as stated on the sheet" width="960" height="540" loading="lazy">
-        <i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i><span class="tag">Live render · Surfaced, notional hull</span>
+        <i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i><span class="tag">Surfaced, notional hull</span>
       </a>
       <div class="cbody">
         <div class="eyebrow">Vol X · South Korea · Sheet P-21 · Rev 3</div>
@@ -1968,7 +2042,7 @@ EVERY HULL IN THE <b>REGISTER</b></div></div><div class="hullno"><span id="heroC
     <article class="card" data-sheet="C-12">
       <a class="shot" href="/atlas/c-12/" target="_blank" rel="noopener" aria-label="Open sheet C-12, Type 096">
         <img src="img/t096.jpg" alt="Type 096 ballistic missile submarine, live render, shape and demos as stated on the sheet" width="960" height="540" loading="lazy">
-        <i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i><span class="tag">Live render · Surfaced, notional hull</span>
+        <i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i><span class="tag">Surfaced, notional hull</span>
       </a>
       <div class="cbody">
         <div class="eyebrow">Vol IX · China · Sheet C-12 · Rev 2</div>
@@ -1983,7 +2057,7 @@ EVERY HULL IN THE <b>REGISTER</b></div></div><div class="hullno"><span id="heroC
     <article class="card" data-sheet="P-22">
       <a class="shot" href="/atlas/p-22/" target="_blank" rel="noopener" aria-label="Open sheet P-22, Aquila">
         <img src="img/aquila.jpg" alt="HYDIS Aquila interceptor, live render, shape and demos as stated on the sheet" width="960" height="540" loading="lazy">
-        <i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i><span class="tag">Live render · Test round, no target</span>
+        <i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i><span class="tag">Test round, no target</span>
       </a>
       <div class="cbody">
         <div class="eyebrow">Vol X · Europe · Sheet P-22 · Rev 1</div>
@@ -1998,7 +2072,7 @@ EVERY HULL IN THE <b>REGISTER</b></div></div><div class="hullno"><span id="heroC
     <article class="card" data-sheet="P-23">
       <a class="shot" href="/atlas/p-23/" target="_blank" rel="noopener" aria-label="Open sheet P-23, ASN4G">
         <img src="img/asn4g.jpg" alt="ASN4G hypersonic cruise missile, live render, shape and demos as stated on the sheet" width="960" height="540" loading="lazy">
-        <i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i><span class="tag">Live render · On its carrier, notional</span>
+        <i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i><span class="tag">On its carrier, notional</span>
       </a>
       <div class="cbody">
         <div class="eyebrow">Vol X · France · Sheet P-23 · Rev 1</div>
@@ -2013,7 +2087,7 @@ EVERY HULL IN THE <b>REGISTER</b></div></div><div class="hullno"><span id="heroC
     <article class="card" data-sheet="R-08">
       <a class="shot" href="/atlas/r-08/" target="_blank" rel="noopener" aria-label="Open sheet R-08, Burevestnik">
         <img src="img/burev.jpg" alt="9M730 Burevestnik, live render, shape and demos as stated on the sheet" width="960" height="540" loading="lazy">
-        <i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i><span class="tag">Live render · On a stand in launch truck</span>
+        <i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i><span class="tag">On a stand in launch truck</span>
       </a>
       <div class="cbody">
         <div class="eyebrow">Vol VIII · Russia · Sheet R-08 · Rev 1</div>
@@ -2028,7 +2102,7 @@ EVERY HULL IN THE <b>REGISTER</b></div></div><div class="hullno"><span id="heroC
     <article class="card" data-sheet="P-24">
       <a class="shot" href="/atlas/p-24/" target="_blank" rel="noopener" aria-label="Open sheet P-24, A26 Blekinge">
         <img src="img/a26.jpg" alt="A26 Blekinge class submarine, live render, shape and demos as stated on the sheet" width="960" height="540" loading="lazy">
-        <i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i><span class="tag">Live render · Surfaced, size published</span>
+        <i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i><span class="tag">Surfaced, size published</span>
       </a>
       <div class="cbody">
         <div class="eyebrow">Vol X · Sweden · Sheet P-24 · Rev 2</div>
@@ -2043,7 +2117,7 @@ EVERY HULL IN THE <b>REGISTER</b></div></div><div class="hullno"><span id="heroC
     <article class="card" data-sheet="P-25">
       <a class="shot" href="/atlas/p-25/" target="_blank" rel="noopener" aria-label="Open sheet P-25, Álvaro Alberto">
         <img src="img/snbr.jpg" alt="Álvaro Alberto nuclear submarine (SN-BR), live render, shape and demos as stated on the sheet" width="960" height="540" loading="lazy">
-        <i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i><span class="tag">Live render · Surfaced, size published</span>
+        <i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i><span class="tag">Surfaced, size published</span>
       </a>
       <div class="cbody">
         <div class="eyebrow">Vol X · Brazil · Sheet P-25 · Rev 2</div>
@@ -2058,7 +2132,7 @@ EVERY HULL IN THE <b>REGISTER</b></div></div><div class="hullno"><span id="heroC
     <article class="card" data-sheet="P-26">
       <a class="shot" href="/atlas/p-26/" target="_blank" rel="noopener" aria-label="Open sheet P-26, Hai Kun">
         <img src="img/haikun.jpg" alt="Hai Kun class submarine, live render, shape and demos as stated on the sheet" width="960" height="540" loading="lazy">
-        <i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i><span class="tag">Live render · Surfaced, size reported</span>
+        <i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i><span class="tag">Surfaced, size reported</span>
       </a>
       <div class="cbody">
         <div class="eyebrow">Vol X · Taiwan · Sheet P-26 · Rev 3</div>
@@ -2073,7 +2147,7 @@ EVERY HULL IN THE <b>REGISTER</b></div></div><div class="hullno"><span id="heroC
     <article class="card" data-sheet="P-27">
       <a class="shot" href="/atlas/p-27/" target="_blank" rel="noopener" aria-label="Open sheet P-27, Orka class">
         <img src="img/orka.jpg" alt="Orka class submarine, live render, shape and demos as stated on the sheet" width="960" height="540" loading="lazy">
-        <i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i><span class="tag">Live render · Surfaced, size published</span>
+        <i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i><span class="tag">Surfaced, size published</span>
       </a>
       <div class="cbody">
         <div class="eyebrow">Vol X · Netherlands · Sheet P-27 · Rev 2</div>
@@ -2088,7 +2162,7 @@ EVERY HULL IN THE <b>REGISTER</b></div></div><div class="hullno"><span id="heroC
     <article class="card" data-sheet="P-28">
       <a class="shot" href="/atlas/p-28/" target="_blank" rel="noopener" aria-label="Open sheet P-28, 3SM Tyrfing">
         <img src="img/tyrfing.jpg" alt="Super Sonic Strike Missile (3SM) Tyrfing, live render, shape and demos as stated on the sheet" width="960" height="540" loading="lazy">
-        <i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i><span class="tag">Live render · Test round, no target</span>
+        <i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i><span class="tag">Test round, no target</span>
       </a>
       <div class="cbody">
         <div class="eyebrow">Vol X · Norway and Germany · Sheet P-28 · Rev 1</div>
@@ -2103,7 +2177,7 @@ EVERY HULL IN THE <b>REGISTER</b></div></div><div class="hullno"><span id="heroC
     <article class="card" data-sheet="P-29">
       <a class="shot" href="/atlas/p-29/" target="_blank" rel="noopener" aria-label="Open sheet P-29, River class">
         <img src="img/riverclass.jpg" alt="River class destroyer, live render, shape and demos as stated on the sheet" width="960" height="540" loading="lazy">
-        <i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i><span class="tag">Live render · Under way, illustrative</span>
+        <i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i><span class="tag">Under way, illustrative</span>
       </a>
       <div class="cbody">
         <div class="eyebrow">Vol X · Canada · Sheet P-29 · Rev 2</div>
@@ -2118,7 +2192,7 @@ EVERY HULL IN THE <b>REGISTER</b></div></div><div class="hullno"><span id="heroC
     <article class="card" data-sheet="P-30">
       <a class="shot" href="/atlas/p-30/" target="_blank" rel="noopener" aria-label="Open sheet P-30, F-110 Bonifaz">
         <img src="img/f110.jpg" alt="F-110 Bonifaz class frigate, live render, shape and demos as stated on the sheet" width="960" height="540" loading="lazy">
-        <i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i><span class="tag">Live render · Under way, illustrative</span>
+        <i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i><span class="tag">Under way, illustrative</span>
       </a>
       <div class="cbody">
         <div class="eyebrow">Vol X · Spain · Sheet P-30 · Rev 2</div>
@@ -2133,7 +2207,7 @@ EVERY HULL IN THE <b>REGISTER</b></div></div><div class="hullno"><span id="heroC
     <article class="card" data-sheet="A-21">
       <a class="shot" href="/atlas/a-21/" target="_blank" rel="noopener" aria-label="Open sheet A-21, Rusty Dagger">
         <img src="img/rustydagger.jpg" alt="AGM-188 Rusty Dagger (ERAM), live render, shape and demos as stated on the sheet" width="960" height="540" loading="lazy">
-        <i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i><span class="tag">Live render · On its carrier, notional</span>
+        <i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i><span class="tag">On its carrier, notional</span>
       </a>
       <div class="cbody">
         <div class="eyebrow">Vol I · Air · Sheet A-21 · Rev 2</div>
@@ -2148,7 +2222,7 @@ EVERY HULL IN THE <b>REGISTER</b></div></div><div class="hullno"><span id="heroC
     <article class="card" data-sheet="R-09">
       <a class="shot" href="/atlas/r-09/" target="_blank" rel="noopener" aria-label="Open sheet R-09, Banderol">
         <img src="img/banderol.jpg" alt="S8000 Banderol small cruise missile, live render, shape and demos as stated on the sheet" width="960" height="540" loading="lazy">
-        <i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i><span class="tag">Live render · On its carrier, notional</span>
+        <i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i><span class="tag">On its carrier, notional</span>
       </a>
       <div class="cbody">
         <div class="eyebrow">Vol VIII · Russia · Sheet R-09 · Rev 2</div>
@@ -2163,7 +2237,7 @@ EVERY HULL IN THE <b>REGISTER</b></div></div><div class="hullno"><span id="heroC
     <article class="card" data-sheet="R-10">
       <a class="shot" href="/atlas/r-10/" target="_blank" rel="noopener" aria-label="Open sheet R-10, Geran-5">
         <img src="img/geran5.jpg" alt="Geran-5 jet strike drone, live render, shape and demos as stated on the sheet" width="960" height="540" loading="lazy">
-        <i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i><span class="tag">Live render · On a stand in launch truck</span>
+        <i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i><span class="tag">On a stand in launch truck</span>
       </a>
       <div class="cbody">
         <div class="eyebrow">Vol VIII · Russia · Sheet R-10 · Rev 2</div>
@@ -2178,7 +2252,7 @@ EVERY HULL IN THE <b>REGISTER</b></div></div><div class="hullno"><span id="heroC
     <article class="card" data-sheet="P-31">
       <a class="shot" href="/atlas/p-31/" target="_blank" rel="noopener" aria-label="Open sheet P-31, Ruta">
         <img src="img/ruta.jpg" alt="Destinus Ruta cruise missile family, live render, shape and demos as stated on the sheet" width="960" height="540" loading="lazy">
-        <i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i><span class="tag">Live render · On a stand in launch truck</span>
+        <i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i><span class="tag">On a stand in launch truck</span>
       </a>
       <div class="cbody">
         <div class="eyebrow">Vol X · Netherlands · Sheet P-31 · Rev 1</div>
@@ -2193,7 +2267,7 @@ EVERY HULL IN THE <b>REGISTER</b></div></div><div class="hullno"><span id="heroC
     <article class="card" data-sheet="A-22">
       <a class="shot" href="/atlas/a-22/" target="_blank" rel="noopener" aria-label="Open sheet A-22, SiAW">
         <img src="img/siaw.jpg" alt="Stand in Attack Weapon (SiAW), live render, shape and demos as stated on the sheet" width="960" height="540" loading="lazy">
-        <i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i><span class="tag">Live render · On its carrier, notional</span>
+        <i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i><span class="tag">On its carrier, notional</span>
       </a>
       <div class="cbody">
         <div class="eyebrow">Vol I · Air · Sheet A-22 · Rev 1</div>
@@ -2208,7 +2282,7 @@ EVERY HULL IN THE <b>REGISTER</b></div></div><div class="hullno"><span id="heroC
     <article class="card" data-sheet="S-15">
       <a class="shot" href="/atlas/s-15/" target="_blank" rel="noopener" aria-label="Open sheet S-15, Constellation and FF(X)">
         <img src="img/constellation.jpg" alt="Constellation class and FF(X) frigates, live render, shape and demos as stated on the sheet" width="960" height="540" loading="lazy">
-        <i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i><span class="tag">Live render · Under way, illustrative</span>
+        <i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i><span class="tag">Under way, illustrative</span>
       </a>
       <div class="cbody">
         <div class="eyebrow">Vol II · Sea · Sheet S-15 · Rev 2</div>
@@ -2223,7 +2297,7 @@ EVERY HULL IN THE <b>REGISTER</b></div></div><div class="hullno"><span id="heroC
     <article class="card" data-sheet="A-23">
       <a class="shot" href="/atlas/a-23/" target="_blank" rel="noopener" aria-label="Open sheet A-23, X-59">
         <img src="img/x59.jpg" alt="NASA X-59 Quesst, live render, shape and demos as stated on the sheet" width="960" height="540" loading="lazy">
-        <i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i><span class="tag">Live render · on the ramp, schematic</span>
+        <i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i><span class="tag">On the ramp, schematic</span>
       </a>
       <div class="cbody">
         <div class="eyebrow">Vol I · Air · Sheet A-23 · Rev 1</div>
@@ -2238,7 +2312,7 @@ EVERY HULL IN THE <b>REGISTER</b></div></div><div class="hullno"><span id="heroC
     <article class="card" data-sheet="P-32">
       <a class="shot" href="/atlas/p-32/" target="_blank" rel="noopener" aria-label="Open sheet P-32, TB3">
         <img src="img/tb3.jpg" alt="Bayraktar TB3, live render, shape and demos as stated on the sheet" width="960" height="540" loading="lazy">
-        <i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i><span class="tag">Live render · on deck, ship schematic</span>
+        <i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i><span class="tag">On deck, ship schematic</span>
       </a>
       <div class="cbody">
         <div class="eyebrow">Vol X · Türkiye · Sheet P-32 · Rev 1</div>
@@ -2253,7 +2327,7 @@ EVERY HULL IN THE <b>REGISTER</b></div></div><div class="hullno"><span id="heroC
     <article class="card" data-sheet="P-05">
       <a class="shot" href="/atlas/p-05/" target="_blank" rel="noopener" aria-label="Open sheet P-05, MQ-28A Ghost Bat">
         <img src="img/gbat.jpg" alt="An illustrative MQ-28A Ghost Bat on a runway in light gray with a scale figure" width="960" height="540" loading="lazy">
-        <i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i><span class="tag">Live render · on the runway</span>
+        <i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i><span class="tag">On the runway</span>
       </a>
       <div class="cbody">
         <div class="eyebrow">Vol X · Australia · Sheet P-05 · Rev 2</div>
@@ -2268,7 +2342,7 @@ EVERY HULL IN THE <b>REGISTER</b></div></div><div class="hullno"><span id="heroC
     <article class="card" data-sheet="P-06">
       <a class="shot" href="/atlas/p-06/" target="_blank" rel="noopener" aria-label="Open sheet P-06, Bayraktar Kızılelma">
         <img src="img/kizil.jpg" alt="An illustrative Bayraktar Kızılelma on a ramp in gray camouflage with a scale figure" width="960" height="540" loading="lazy">
-        <i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i><span class="tag">Live render · on the ramp</span>
+        <i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i><span class="tag">On the ramp</span>
       </a>
       <div class="cbody">
         <div class="eyebrow">Vol X · Türkiye · Sheet P-06 · Rev 2</div>
@@ -2283,7 +2357,7 @@ EVERY HULL IN THE <b>REGISTER</b></div></div><div class="hullno"><span id="heroC
     <article class="card" data-sheet="P-07">
       <a class="shot" href="/atlas/p-07/" target="_blank" rel="noopener" aria-label="Open sheet P-07, LOWUS">
         <img src="img/lowus.jpg" alt="The LOWUS demonstrator parked on an illustrative airfield ramp, white with orange tips as rolled out" width="960" height="540" loading="lazy">
-        <i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i><span class="tag">Live render · on the ramp, notional</span>
+        <i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i><span class="tag">On the ramp, notional</span>
       </a>
       <div class="cbody">
         <div class="eyebrow">Vol X · South Korea · Sheet P-07 · Rev 2</div>
@@ -2298,7 +2372,7 @@ EVERY HULL IN THE <b>REGISTER</b></div></div><div class="hullno"><span id="heroC
     <article class="card" data-sheet="P-09">
       <a class="shot" href="/atlas/p-09/" target="_blank" rel="noopener" aria-label="Open sheet P-09, Arion-SMET">
         <img src="img/arion.jpg" alt="An illustrative Arion-SMET six wheeled robot vehicle driving on a notional field site" width="960" height="540" loading="lazy">
-        <i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i><span class="tag">Live render · at a field site, notional</span>
+        <i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i><span class="tag">At a field site, notional</span>
       </a>
       <div class="cbody">
         <div class="eyebrow">Vol X · South Korea · Sheet P-09 · Rev 1</div>
@@ -2313,7 +2387,7 @@ EVERY HULL IN THE <b>REGISTER</b></div></div><div class="hullno"><span id="heroC
     <article class="card" data-sheet="P-11">
       <a class="shot" href="/atlas/p-11/" target="_blank" rel="noopener" aria-label="Open sheet P-11, KF-21 Boramae">
         <img src="img/kf21.jpg" alt="An illustrative KF-21 Boramae on a ramp in two tone gray with a scale figure" width="960" height="540" loading="lazy">
-        <i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i><span class="tag">Live render · on the ramp</span>
+        <i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i><span class="tag">On the ramp</span>
       </a>
       <div class="cbody">
         <div class="eyebrow">Vol X · South Korea · Sheet P-11 · Rev 1</div>
@@ -2328,7 +2402,7 @@ EVERY HULL IN THE <b>REGISTER</b></div></div><div class="hullno"><span id="heroC
     <article class="card" data-sheet="P-08">
       <a class="shot" href="/atlas/p-08/" target="_blank" rel="noopener" aria-label="Open sheet P-08, CA-1 Europa">
         <img src="img/ca1.jpg" alt="The Helsing CA-1 Europa beside a schematic MQ-28A Ghost Bat at one scale" width="960" height="540" loading="lazy">
-        <i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i><span class="tag">Live render · beside a Ghost Bat</span>
+        <i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i><span class="tag">Beside a Ghost Bat</span>
       </a>
       <div class="cbody">
         <div class="eyebrow">Vol X · Germany · Sheet P-08 · Rev 1</div>
@@ -2343,7 +2417,7 @@ EVERY HULL IN THE <b>REGISTER</b></div></div><div class="hullno"><span id="heroC
     <article class="card" data-sheet="IR-01">
       <a class="shot" href="/atlas/ir-01/" target="_blank" rel="noopener" aria-label="Open sheet IR-01, Aria">
         <img src="img/aria.jpg" alt="An illustrative Aria eight wheeled robot vehicle on a notional desert site" width="960" height="540" loading="lazy">
-        <i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i><span class="tag">Live render · at a field site, notional</span>
+        <i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i><span class="tag">At a field site, notional</span>
       </a>
       <div class="cbody">
         <div class="eyebrow">Vol XI · Iran · Sheet IR-01 · Rev 1</div>
@@ -3112,7 +3186,7 @@ EVERY HULL IN THE <b>REGISTER</b></div></div><div class="hullno"><span id="heroC
     <dl><div><dt>Title</dt><dd>Cashio Arms Atlas · Drawing register</dd></div></dl>
     <dl><div><dt>Collection</dt><dd>cashio.us Portfolio</dd></div></dl>
     <dl><div><dt>Sheet</dt><dd id="tbCount">00 of 09</dd></div></dl>
-    <dl><div><dt>Date</dt><dd>Fri Nov 13, 2026</dd></div></dl>
+    <dl><div><dt>Date</dt><dd>Fri Dec 25, 2026</dd></div></dl>
     <dl><div><dt>Basis</dt><dd>Public sources</dd></div></dl>
   </footer>
   <div class="ag-foot"><a class="ag-fb" href="https://cashio.us" target="_blank" rel="noopener" aria-label="cAshIo AI, opens cashio.us"><svg class="ag-fm" viewBox="0 0 24 24" aria-hidden="true"><rect x="1.5" y="1.5" width="21" height="21" rx="4" fill="#0b1f33" stroke="#d4a64a" stroke-width="1.2"/><path d="M6.6 17.6L12 5.6l5.4 12" fill="none" stroke="#e8c26a" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><path d="M8.9 13.4h6.2" stroke="#e8c26a" stroke-width="1.4" stroke-linecap="round"/><circle cx="12" cy="17.4" r="1.25" fill="#e8c26a"/></svg><span class="ag-fw" aria-hidden="true">c<b>A</b>sh<b>I</b>o<em>AI</em></span></a><span class="ag-ft">Cashio Arms Atlas &middot; public sources only &middot; cashio.us</span></div>
@@ -5916,4 +5990,7 @@ const later=()=>setTimeout(()=>{route(location.hash);apply(true);},900);D.readyS
 W.__w96={F,apply,show,BY,view:()=>view};
 })();
 </script>
-</body></html>
+<script id="halljs">/* the title, the newest sheet and the reel move into the hall; the model loads once the page is ready */(()=>{const D=document,s=D.getElementById('hall');if(!s)return;const put=()=>{const t=D.querySelector('#hero .hero-txt');if(!t)return;s.querySelector('.hl-top').append(t);D.getElementById('hero').hidden=true;};
+if(D.readyState==='loading')D.addEventListener('DOMContentLoaded',put);else put();
+const fail=()=>{const i=s.querySelector('.hl-still');if(!i.getAttribute('src'))i.src=i.dataset.src;s.classList.add('still');};const run=()=>import('/atlas/hall/hall.js?v=003c6528').catch(fail);const later=()=>(window.requestIdleCallback||(f=>setTimeout(f,120)))(run,{timeout:350});
+if(navigator.connection&&navigator.connection.saveData){fail();return;}if(D.readyState==='loading')D.addEventListener('DOMContentLoaded',later);else later();})();</script></body></html>
