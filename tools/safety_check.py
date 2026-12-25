@@ -1,0 +1,69 @@
+#!/usr/bin/env python3
+"""Stops a publish when a file holds private data, a leftover, or a link that goes nowhere.
+
+Run it from the top of the repo:  python tools/safety_check.py
+The private data rules are the same ones the cashio.us site uses.
+"""
+
+import json
+import re
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+TEXT = {".html", ".js", ".json", ".md", ".txt", ".py", ".yml", ".xml", ".css", ".svg"}
+ALLOWED_EMAIL = {"cashio.us", "users.noreply.github.com"}
+RULES = {
+    "private network address": r"\b(?:10(?:\.\d{1,3}){3}|192\.168(?:\.\d{1,3}){2}|172\.(?:1[6-9]|2\d|3[01])(?:\.\d{1,3}){2})\b",
+    "private key": r"-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----",
+    "access token": r"\b(?:gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|AKIA[A-Z0-9]{16}|AIza[A-Za-z0-9_-]{30,}|xox[baprs]-[A-Za-z0-9-]{10,}|sk-[A-Za-z0-9_-]{16,})\b",
+    "path from a private computer": r"(?:[A-Za-z]:\\Users\\|/home/[a-z]+/|/Users/[A-Za-z]+/)",
+}
+EMAIL = re.compile(r"\b[A-Z0-9._%+-]+@([A-Z0-9-]+(?:\.[A-Z0-9-]+)*\.[A-Z]{2,6})\b", re.I)
+LINK = re.compile(r"[\"'(](/atlas/[A-Za-z0-9@._/-]*)")
+SHEETS = 114
+
+
+def main() -> int:
+    faults, links, files = [], {}, 0
+    for path in sorted(ROOT.rglob("*")):
+        rel = path.relative_to(ROOT).as_posix()
+        if path.is_dir() or rel.startswith(".git/") or "__pycache__" in rel:
+            continue
+        files += 1
+        if path.is_symlink():
+            faults.append(f"{rel}: symbolic link")
+            continue
+        if path.stat().st_size > 50_000_000:
+            faults.append(f"{rel}: over 50 MB")
+        if path.suffix.lower() not in TEXT:
+            continue
+        text = path.read_text(encoding="utf-8")
+        if rel != "tools/safety_check.py":
+            for name, rule in RULES.items():
+                if re.search(rule, text):
+                    faults.append(f"{rel}: {name}")
+        if not rel.startswith("vendor/"):
+            for match in EMAIL.finditer(text):
+                if match[1].lower() not in ALLOWED_EMAIL:
+                    faults.append(f"{rel}: email address")
+        if path.suffix == ".html":
+            for target in LINK.findall(text):
+                links.setdefault(target, rel)
+        if path.suffix == ".json":
+            json.loads(text)
+    for target, source in links.items():
+        local = ROOT / target.removeprefix("/atlas/")
+        if not (local.is_file() or (local / "index.html").is_file() or (target.endswith("/") and local.is_dir())):
+            faults.append(f"{source}: link to missing {target}")
+    sheets = [p for p in ROOT.glob("*/index.html") if re.fullmatch(r"[a-z]{1,2}-\d\d", p.parent.name)]
+    if len(sheets) != SHEETS:
+        faults.append(f"expected {SHEETS} sheets, found {len(sheets)}")
+    for fault in sorted(set(faults)):
+        print("FAULT", fault)
+    print(f"{files} files, {len(sheets)} sheets, {len(links)} links checked, {len(set(faults))} faults")
+    return 1 if faults else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
