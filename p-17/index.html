@@ -4206,11 +4206,11 @@ const SHEET={envK:F.envK||(F.fam==='jet'||F.fam==='wing'?.8:.68),shadowR:F.shado
 /* ---------- W49 effects pass (Fri Dec 4, 2026): vapor trails, shock diamonds, smoke and staging bursts, dive bubbles, carrier wake, navigation lights.
    Every particle is placed from mission time, so scrubbing backwards works. Sound: ElevenLabs effects mapped by family, synth fallback. ---------- */
 const FXP={},TMP={},hsh=i=>{const x=Math.sin(i*127.1+311.7)*43758.5453;return x-Math.floor(x);};
-const SMP={jet:{jet:'/atlas/sfx/jet_takeoff.mp3',flyby:'/atlas/sfx/jet_flyby.mp3',bay:'/atlas/sfx/bay_doors.mp3'},
- wing:{jet:'/atlas/sfx/bomber_takeoff.mp3',flyby:'/atlas/sfx/jet_flyby.mp3',bay:'/atlas/sfx/bay_doors.mp3'},
- ship:F.ship&&F.ship.dd?{heli:'/atlas/sfx/heli.mp3',hangar:'/atlas/sfx/hangar_door.mp3',winch:'/atlas/sfx/winch.mp3',speed:'/atlas/sfx/ship_speed.mp3',sonar:'/atlas/sfx/sonar.mp3'}:{jet:'/atlas/sfx/cat_launch.mp3',speed:'/atlas/sfx/ship_speed.mp3'},
- sub:{splash:'/atlas/sfx/sub_dive.mp3',hatch:'/atlas/sfx/sub_hatch.mp3',sonar:'/atlas/sfx/sonar.mp3'},
- msl:{launch:F.msl&&F.msl.launch==='rail'?'/atlas/sfx/cruise_launch.mp3':F.msl&&F.msl.launch==='pylon'?'/atlas/sfx/air_launch.mp3':'/atlas/sfx/msl_launch.mp3',stage:'/atlas/sfx/stage_sep.mp3',apart:'/atlas/sfx/stages_apart.mp3'}}[F.fam];
+const SMP={jet:{jet:'/atlas/sfx/jet_takeoff.mp3?v=ec7cf746',flyby:'/atlas/sfx/jet_flyby.mp3?v=207b80ae',bay:'/atlas/sfx/bay_doors.mp3?v=19e755bc'},
+ wing:{jet:'/atlas/sfx/bomber_takeoff.mp3?v=f269d37a',flyby:'/atlas/sfx/jet_flyby.mp3?v=207b80ae',bay:'/atlas/sfx/bay_doors.mp3?v=19e755bc'},
+ ship:F.ship&&F.ship.dd?{heli:'/atlas/sfx/heli.mp3?v=e40ef225',hangar:'/atlas/sfx/hangar_door.mp3?v=3ef49468',winch:'/atlas/sfx/winch.mp3?v=54b3f782',speed:'/atlas/sfx/ship_speed.mp3?v=f2da8841',sonar:'/atlas/sfx/sonar.mp3?v=26531e11'}:{jet:'/atlas/sfx/cat_launch.mp3?v=9ff26e67',speed:'/atlas/sfx/ship_speed.mp3?v=f2da8841'},
+ sub:{splash:'/atlas/sfx/sub_dive.mp3?v=f2ff272e',hatch:'/atlas/sfx/sub_hatch.mp3?v=5a725da8',sonar:'/atlas/sfx/sonar.mp3?v=26531e11'},
+ msl:{launch:F.msl&&F.msl.launch==='rail'?'/atlas/sfx/cruise_launch.mp3?v=9ab0b051':F.msl&&F.msl.launch==='pylon'?'/atlas/sfx/air_launch.mp3?v=3c34ff04':'/atlas/sfx/msl_launch.mp3?v=6f73fe7f',stage:'/atlas/sfx/stage_sep.mp3?v=d596f2bc',apart:'/atlas/sfx/stages_apart.mp3?v=d75b323c'}}[F.fam];
 window.argusSmp=SMP;window.argusSmpGain={bed:.42,bed2:.5,jet:1,launch:1,flyby:.85,speed:.8,splash:.95,hatch:.8,sonar:.7,stage:.9,apart:.75,bay:.8,heli:1,hangar:.8,winch:.85};
 const TRIG={jet:{first:[[1,'jet']],bay:[[3,'bay'],[9,'bay']],pair:[[.4,'flyby']],form:[[.4,'flyby']]},wing:{first:[[1,'jet']],bay:[[3,'bay'],[9,'bay']],form:[[.4,'flyby']]},
  ship:F.ship&&F.ship.dd?{first:[[.2,'heli'],[10.6,'hangar']],bay:[[.3,'speed'],[2.6,'winch'],[8,'sonar'],[11.5,'sonar']]}:{first:[[.6,'jet']],bay:[[.3,'speed']]},sub:{first:[[5,'splash'],[14,'sonar']],bay:[[3,'hatch'],[10,'hatch']],form:[[1,'sonar']]},
@@ -4441,8 +4441,8 @@ const W51={mode:'',pend:0,cut:.5,ex:0,scn:'base',wx:'clear',ss:.3,depth:'surf',c
 const ICOL={crew:0xeaf4fa,sens:0xc4b4ff,prop:0x6fe3c0,fuel:0xffd166,weap:0xffb04a,power:0xff7a6b,struct:0x9fc8e6};
 const ICAT={crew:'Crew',sens:'Sensors',prop:'Propulsion',fuel:'Fuel',weap:'Weapons',power:'Power',struct:'Structure'};
 const V3=(x,y,z)=>new THREE.Vector3(x,y,z);
-Object.assign(window.argusSmp||{},{jet:{runup:'/atlas/sfx/runup.mp3',hyd:'/atlas/sfx/hyd.mp3'},wing:{runup:'/atlas/sfx/runup.mp3',hyd:'/atlas/sfx/hyd.mp3'},sub:{ping:'/atlas/sfx/ping.mp3',blow:'/atlas/sfx/sub_blow.mp3',breach:'/atlas/sfx/sub_breach.mp3'},
- ship:F.ship&&F.ship.dd?{ping:'/atlas/sfx/ping.mp3',hangar:'/atlas/sfx/hangar_door.mp3'}:{trap:'/atlas/sfx/trap.mp3',lift:'/atlas/sfx/lift.mp3'},msl:{hyd:'/atlas/sfx/hyd.mp3'}}[F.fam]||{},{thunder:'/atlas/sfx/thunder.mp3'},(F.fam==='sub'||F.fam==='ship')?{}:{});
+Object.assign(window.argusSmp||{},{jet:{runup:'/atlas/sfx/runup.mp3?v=57dfcbd0',hyd:'/atlas/sfx/hyd.mp3?v=1180e333'},wing:{runup:'/atlas/sfx/runup.mp3?v=57dfcbd0',hyd:'/atlas/sfx/hyd.mp3?v=1180e333'},sub:{ping:'/atlas/sfx/ping.mp3?v=91ff609a',blow:'/atlas/sfx/sub_blow.mp3?v=04c31c77',breach:'/atlas/sfx/sub_breach.mp3?v=a68aca41'},
+ ship:F.ship&&F.ship.dd?{ping:'/atlas/sfx/ping.mp3?v=91ff609a',hangar:'/atlas/sfx/hangar_door.mp3?v=3ef49468'}:{trap:'/atlas/sfx/trap.mp3?v=fb76e8dd',lift:'/atlas/sfx/lift.mp3?v=7595c0d6'},msl:{hyd:'/atlas/sfx/hyd.mp3?v=1180e333'}}[F.fam]||{},{thunder:'/atlas/sfx/thunder.mp3?v=d4efb22c'},(F.fam==='sub'||F.fam==='ship')?{}:{});
 Object.assign(window.argusSmpGain||{},{runup:.95,hyd:.7,ping:.8,blow:.95,breach:.95,trap:1,lift:.75,thunder:.9,rain:.55,arctic:.5,harbor:.55,wind:.5});
 const cue=(k,s=1,p=0)=>{try{window.argusCue&&window.argusCue(k,s,p);}catch(e){}};
 const loopv=(k,v)=>{try{window.argusLoop&&window.argusLoop(k,v);}catch(e){}};
