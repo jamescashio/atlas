@@ -54,7 +54,7 @@ const load=k=>cache[k]||(cache[k]=read(k).then(x=>build(k,x)).catch(e=>{delete c
 
 /* ---------- room ---------- */
 function room(){
-  R=new T.WebGLRenderer({canvas:cv,antialias:true,powerPreference:'high-performance'});R.toneMapping=T.ACESFilmicToneMapping;R.toneMappingExposure=1.12;R.shadowMap.enabled=true;R.shadowMap.type=T.PCFShadowMap;
+  R=new T.WebGLRenderer({canvas:cv,antialias:true,powerPreference:'high-performance'});R.toneMapping=T.ACESFilmicToneMapping;R.toneMappingExposure=1.12;R.shadowMap.enabled=innerWidth>=700;R.shadowMap.type=T.PCFShadowMap;
   S=new T.Scene();S.background=BG;C=new T.PerspectiveCamera(26,1,1,9000);
   const s=new T.Scene(),box=(w,h,x,y,z,c,i)=>{const m=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({color:new T.Color(c).multiplyScalar(i),side:T.DoubleSide}));m.position.set(x,y,z);m.lookAt(0,0,0);s.add(m);};
   s.background=new T.Color(0x0b1a2a);box(9,5,0,8,1,0xffffff,5.5);box(3,9,-9,3.5,4,0xcfe6ff,2.6);box(3,9,9,3.5,-4,0x9cc8ff,2.2);box(12,1.2,0,2.6,-10,0xbfe0ff,3);box(12,1.2,0,2,10,0xfff0dc,2.4);box(30,30,0,-6,0,0x0c2136,1);
@@ -113,7 +113,7 @@ async function show(k,o={}){
 }
 const on=new Set(),put=g=>{on.add(g);S.add(g);};
 function clear(){on.forEach(g=>S.remove(g));on.clear();tags.forEach(t=>t.e.remove());tags=[];if(dims){S.remove(dims);dims.geometry.dispose();dims=null;}}
-function next(k){const i=M.findIndex(m=>m.k===k),n=M[(i+1)%M.length];if(n.k==='s-05'&&innerWidth<900)return;(W.requestIdleCallback||setTimeout)(()=>load(n.k).catch(()=>{}),{timeout:4000});}
+function next(k){const i=M.findIndex(m=>m.k===k),n=M[(i+1)%M.length];if(innerWidth<900)return;(W.requestIdleCallback||setTimeout)(()=>load(n.k).catch(()=>{}),{timeout:4000});}
 function words(d){$('.hl-code').textContent=`Sheet ${d.k.toUpperCase()} · ${d.where}`;$('.hl-name').textContent=d.name;$('.hl-line').textContent=d.line;$('.hl-demo').href=`/atlas/${d.k}/#demo`;$('.hl-demo span').textContent='Run the guided demo';$('.hl-open').href=`/atlas/${d.k}/`;$('.hl-open b').textContent=d.k.toUpperCase();
   $('.hl-figs').innerHTML=d.figs.map(f=>`<span${f[2]?' class="est"':''}><small>${f[0]}</small><b>${f[1]}</b></span>`).join('');$('.hl-say').textContent=`${d.name}, sheet ${d.k.toUpperCase()}`;}
 function fail(){const i=$('.hl-still');if(!i.getAttribute('src'))i.src=i.dataset.src;sec.classList.add('still');}
@@ -132,7 +132,7 @@ async function all(){
 
 /* ---------- camera and frames ---------- */
 let w=0,h=0;
-function size(){const r=cv.parentElement.getBoundingClientRect();w=Math.max(1,r.width);h=Math.max(1,r.height);dpr=Math.min(devicePixelRatio||1,w*h>2.6e6?1.25:1.75,2)*(slow?.7:1);R.setPixelRatio(dpr);R.setSize(w,h,false);C.aspect=w/h;const q=$('.hl-cap').getBoundingClientRect(),z=cv.getBoundingClientRect();edge=wide()?q.right-z.left+50:24;view();dirty=true;}
+function size(){const r=cv.parentElement.getBoundingClientRect();w=Math.max(1,r.width);h=Math.max(1,r.height);dpr=Math.min(devicePixelRatio||1,w*h>2.6e6?1.25:w<700?1.5:1.75,2)*(slow?.7:1);R.setPixelRatio(dpr);R.setSize(w,h,false);C.aspect=w/h;const q=$('.hl-cap').getBoundingClientRect(),z=cv.getBoundingClientRect();edge=wide()?q.right-z.left+50:24;view();dirty=true;}
 const wide=()=>w>=900;
 const room0=()=>wide()?w-edge-20:w;
 function view(){const ox=wide()?-((edge-30+w)/2-w/2)*(mode==='all'?.8:1):0,oy=wide()?(mode==='all'?-h*.075:-h*.015):-h*.03;C.setViewOffset(w,h,ox,oy,w,h);C.updateProjectionMatrix();if(cur)fit(cur);else if(mode==='all')fit({all:1});}

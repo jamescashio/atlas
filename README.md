@@ -18,6 +18,10 @@ Each sheet has a live 3D model you can turn, scaled drawings, dimensions in impe
 | `vendor/` | Three.js 0.185.1, used to draw the models |
 | `tools/safety_check.py` | Checks every file for private data and broken links before it is published |
 
+## On a phone
+
+Phones get the same page with less work for the browser: sections far from the screen are set aside until you reach them, a picture stands in while the model is built, and parts of the model too small to see are skipped. Larger screens are not affected. To see the full page on a phone, add `?full` to the address.
+
 ## Run it on your own machine
 
 The pages expect to live at `/atlas/`. Clone this repo into a folder named `atlas`, then from the folder above it run:
