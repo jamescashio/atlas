@@ -4030,7 +4030,7 @@ const ZJ=3.3,FW=[[1.8,0],[-1.35,ZJ],[-2.5,ZJ],[.2,0]],RW=[[-2.75,0],[-1.6,ZJ],[-
 /* the 14 effectors, seven a side: two on the front wing, two on the rear wing, one on the outboard panel, two on each canted tail. Positions estimated */
 const teF=z=>.2+(-2.7)*(z/ZJ),teR=z=>-4.15+1.65*(z/ZJ),yR=z=>RY*(1-z/ZJ);
 function effectors(){const E=[];for(const s of [1,-1]){for(const z of [1.5,2.6])E.push({s,x:teF(z),y:WY,z:s*z,part:'front',ang:Math.atan2(2.7,ZJ)});for(const z of [1.3,2.4])E.push({s,x:teR(z)+.04,y:WY+yR(z),z:s*z,part:'rear',ang:-Math.atan2(1.65,ZJ)});
-  E.push({s,x:-2.45,y:WY,z:s*(ZJ+.65),part:'outer',ang:0});for(const f of [.35,.75])E.push({s,fin:1,f,part:'tail'});}return E;}
+  E.push({s,x:-2.45,y:WY,z:s*(ZJ+.65),part:'outer',ang:0});for(const f of [.35,.75])E.push({s,fin:1,f,z:s*(FIN.z+Math.sin(FIN.cant)*FIN.h*f),part:'tail'});}return E;}
 function buildXC(){const G=new THREE.Group(),U=G.userData={gear:[],gdoor:[],flap:[],rud:[],eff:[],jets:[],outer:[],wingP:[]};const cy=XC.cy,PI=Math.PI,st=fusSt(cy);
  loftT(st,M.body,G,{capA:true,capB:true,hole:[.27,cy+.1],matB:M.belly});
  /* three nose probes and the small nose opening for the heat exchanger */
@@ -4117,7 +4117,7 @@ const SHEET={shadowR:16,fogD:.0006,focusD:9,minD:2.5,maxD:6000,bloomT:1.6,polar:
   /* the effectors: slots glow in the highlight option, jets blow by side */
   const hl=!mi&&S.opt==='fx';U.eff.forEach(e=>{e.material=hl?M.fx:M.slot;});
   M.jet.opacity=.5+.08*Math.sin(wall*23);U.jets.forEach(j=>{const e=j.userData.e;let k=0;if(e.part==='rear'||e.part==='tail')k=Math.max(k,c.jP*(e.part==='rear'?1:0));if(e.s>0)k=Math.max(k,c.jR*(e.part!=='tail'?1:.6));else k=Math.max(k,c.jL*(e.part!=='tail'?1:.6));
-   j.visible=k>.02;j.scale.set(.4+.6*k+.06*Math.sin(wall*31+e.z*3),1,1);});
+   j.userData.on=k>.02;j.scale.set(.4+.6*k+.06*Math.sin(wall*31+e.z*3),1,1);});
   U.gl.material.opacity=o.burn*(.8+.1*Math.sin(wall*30));
   /* the wing assembly and the outboard panel swap */
   U.wing.visible=!!o.wing;U.wing.position.y=XC.cy+o.mateY;V.cab.visible=mi&&S.mis==='mate'&&o.mateY>.02;U.outer.forEach(O=>{const s=O.userData.s;O.position.z=s*(ZJ+o.swap*2.6);O.position.y=WY-o.swap*.6;O.children[0].material=(S.mis==='swap'&&mi&&t>7.5)?M.lock:M.wing;});

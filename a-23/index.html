@@ -3997,7 +3997,7 @@ const CFG=(()=>{const G={fam:'jet',L:30.35,S:9.02,seed:2723,trig:{first:[[1,'jet
    lay2([[-0.403,0.78],[-2.643,1.22],[-4.733,1.85],[-6.823,2.58],[-8.913,3.42],[-10.503,4.05],[-11.154,4.42]],[wg],.035);lay2([[-11.604,0.62],[-13.303,1.35],[-14.854,2.04]],(U.stab||[]),.028);}
   /* F-16 Block 25 gear at the published wheelbase and track; mains splay out from the bay as in the front view */
   W72.clearGear(G,U);W72.gear(G,U,-2.323,.8,0,.23,0);
-  for(const sd of [1,-1]){const o=new THREE.Group();o.position.set(-7.694,1.26,sd*.5);o.userData.k=sd;const th=Math.atan2(.695,.93),L=Math.hypot(.695,.93);const g=gearLeg(L,.33,false);g.rotation.x=-sd*th;for(const w of g.userData.whl)w.rotation.x+=sd*th;o.add(g);G.add(o);U.gear.push(o);}
+  for(const sd of [1,-1]){const o=new THREE.Group();o.position.set(-7.694,1.26,sd*.5);o.userData.k=sd;o.userData.wheelRadius=.33;o.userData.wheelZ=sd*1.195;const th=Math.atan2(.695,.93),L=Math.hypot(.695,.93);const g=gearLeg(L,.33,false);g.rotation.x=-sd*th;for(const w of g.userData.whl)w.rotation.x+=sd*th;o.add(g);G.add(o);U.gear.push(o);}
   /* shock lines, schematic: wire cones at the Mach 1.4 angle from each feature */
   const SK=new THREE.Group();SK.visible=false;SK.userData.noMeasure=true;const mu=Math.asin(1/1.4),Lc=34,feat=[[14.577,1.02,.95],[3.977,1.95,.8],[-7.924,2.5,.7],[0.377,1.7,.7],[-10.424,1.7,.6],[-12.924,4.23,.7],[-15.123,1.6,.9]];
   for(const [x,y,a] of feat){for(let i=0;i<16;i++){const th=i/16*PI*2,c=Math.cos(th),s=Math.sin(th);SK.add(W72.line([[x,y,0],[x-Lc*Math.cos(mu),y+Lc*Math.sin(mu)*c,Lc*Math.sin(mu)*s]],0x3d8fe6,.55*a));}}
@@ -4188,7 +4188,9 @@ function groundFam(){if(SEA){const G=new THREE.Group();const wm=FX.seaMat({color
 
 /* ---------- the director: one state per family, notional timing ---------- */
 const ALT=600,VF=200,O2=()=>S.opt===F.opt.b;
-function jetState(t,sc,o){const mi=sc==='mission',k=S.mis;o.gear=1;o.burn=.25;o.ab=0;o.bay=O2()?1:0;o.air=0;o.ref=0;o.two=F.two&&(O2()||mi&&k==='pair')?1:0;
+function jetState(t,sc,o){const mi=sc==='mission',k=S.mis;
+ /* A look-ahead sample uses a recycled object. A flight with no bank or pitch must start level. */
+ o.x=o.y=o.z=o.pitch=o.roll=o.yaw=0;o.gear=1;o.burn=.25;o.ab=0;o.bay=O2()?1:0;o.air=0;o.ref=0;o.two=F.two&&(O2()||mi&&k==='pair')?1:0;
  o.st=F.txt.ramp;o.sen=F.txt.sen;o.ld=o.bay?F.txt.bayOpen:F.txt.bayShut;o.mode=F.txt.rampMode;
  if(sc==='air'){o.y=60;o.gear=0;o.burn=.9;o.air=1;o.st='IN FLIGHT · NOTIONAL';o.mode=F.txt.airMode;return o;}
  if(F.two)o.ld=o.two?F.txt.bayOpen:F.txt.bayShut;
@@ -4440,12 +4442,24 @@ function nozzleKit(G,x,y,z,r,U){const g=new THREE.Group();g.position.set(x,y,z);
  const gl=mesh(new THREE.CircleGeometry(r*.8,24),M.glow,-.06,0,0,g);gl.rotation.y=-PI/2;gl.userData.noMeasure=true;U.gl.push(gl);
  const fl=mesh(cylG(r*.75,2.6,20,.03),M.flame,-1.72,0,0,g);fl.rotation.z=PI/2;fl.userData.noMeasure=true;U.fl.push(fl);return g;}
 function gearLeg(len,rw,twin){const g=new THREE.Group(),tw=rw*.5;
- mesh(cylG(.088,len*.6,12),M.strut,0,-len*.3,0,g);mesh(cylG(.06,len*.44,12),M.chrome,0,-len*.74,0,g);
- const l1=mesh(boxG(.034,len*.22,.03),M.strut,.07,-len*.6,0,g);l1.rotation.z=.42;const l2=mesh(boxG(.034,len*.22,.03),M.strut,.07,-len*.8,0,g);l2.rotation.z=-.42;
- const br=mesh(cylG(.032,len*.78,8),M.strut,-len*.2,-len*.32,0,g);br.rotation.z=-.6;
+ g.userData.wheelRadius=rw;
+ const r=Math.min(.085,rw*.26),span=len*.36,dy=len*.55;
+ mesh(cylG(r,len*.6,12),M.strut,0,-len*.3,0,g);mesh(cylG(.69*r,len*.42,12),M.chrome,0,-len*.78,0,g);
+ /* Both ends of each link meet a pin or a collar, even on short gear. */
+ function link(ax,ay,bx,by,rad,mat){
+  const bar=mesh(cylG(rad,Math.hypot(ax-bx,ay-by),8),mat,(ax+bx)/2,(ay+by)/2,0,g);
+  bar.rotation.z=Math.atan2(ax-bx,by-ay);
+ }
+ const elbow=r+Math.min(.1*len,r*1.2);
+ link(.65*r,-.53*len,elbow,-.665*len,.26*r,M.strut);
+ link(elbow,-.665*len,.48*r,-.80*len,.26*r,M.strut);
+ mesh(cylG(.32*r,r,8),M.chrome,elbow,-.665*len,0,g).rotation.x=PI/2;
+ mesh(boxG(span+2*r,1.65*r,r*2.15),M.strut,-span/2,0,0,g);
+ link(-span,0,0,-dy,.41*r,M.strut);
+ mesh(cylG(.66*r,r*2.35,10),M.chrome,-span,0,0,g).rotation.x=PI/2;
  const zs=twin?[-tw*.7,tw*.7]:[0];if(twin){const a=mesh(cylG(.045,tw*1.9,8),M.strut,0,-len,0,g);a.rotation.x=PI/2;}
  /* W104: full tyre and rim (the wheel pass turns these into a treaded tyre, a dished rim and bolts), a brake, a collar and a jacking point */g.userData.whl=[];for(const z of zs){const ty=mesh(cylG(rw,tw*1.12,24),M.tire,0,-len,z,g);ty.rotation.x=PI/2;const hb=mesh(cylG(rw*.55,tw*1.0,20),M.hub,0,-len,z,g);hb.rotation.x=PI/2;g.userData.whl.push(ty,hb);}
- mesh(cylG(.1,.05,16),M.chrome,0,-len*.6,0,g);mesh(cylG(.104,.07,16),M.strut,0,-len*.06,0,g);if(!twin){const ax=mesh(cylG(.05,tw*1.5,12),M.strut,0,-len,0,g);ax.rotation.x=PI/2;}mesh(boxG(.15,.13,.13),M.strut,0,-len+.05,0,g);mesh(cylG(.012,len*.7,8),M.tire,-.1,-len*.45,.05,g);
+ mesh(cylG(1.14*r,.65*r,12),M.chrome,0,-len*.6,0,g);mesh(cylG(1.22*r,r,12),M.strut,0,-len*.06,0,g);if(!twin){const ax=mesh(cylG(.05,tw*1.5,12),M.strut,0,-len,0,g);ax.rotation.x=PI/2;}mesh(boxG(1.8*r,1.6*r,1.6*r),M.strut,0,-len+.6*r,0,g);mesh(cylG(.15*r,len*.56,8),M.tire,-.94*r,-len*.35,.36*r,g);
  g.traverse(o=>{if(o.isMesh)o.castShadow=true;});return g;}
 /* a notch for a moving surface on one trailing edge segment of a half planform; returns the planform with the notch and the surface planform */
 function notchTE(half,i,a,b,cfr){let zt=-1e9;for(const p of half)zt=Math.max(zt,p[1]);const iL=half.findIndex(p=>p[1]>=zt-1e-6),LE=half.slice(0,iL+1);
@@ -5933,7 +5947,7 @@ function chocks(L,col=0xbf9226,sz=.8){const G=new TH.Group(),s=new TH.Shape([new
  G.traverse(q=>q.userData.noMeasure=true);return G;}
 return {paint,chocks};})();
 
-const NZ=F.jet&&F.jet.noz?[F.jet.noz.x,Math.abs(F.jet.noz.z[0]),F.jet.noz.r]:[-1e4,0,1];window.__w99={n:SK99.paint(ac,[M.body,M.belly],{edge:0,saw:0,vary:.012,bump:.35,rough:.6,metal:.04,joint:[.2*F.L,-.05*F.L,-.25*F.L]})};{const W=[];for(const g of ac.userData.gear||[]){const r=g.position.x>2&&Math.abs(g.position.z)<.3?.27:.42;W.push([g.position.x,g.position.z,r]);}const ch=SK99.chocks(W,0xbf9226,.8);scene.add(ch);window.__w99.ch=ch;const q=ch.children[0];if(q){const f=()=>{ch.visible=S.mode!=='cut'&&S.scene==='site'&&S.mode!=='blue'&&S.mode!=='line'&&ac.position.y<.05&&Math.abs(ac.position.x)<.05;requestAnimationFrame(f);};f();}}}catch(e){console.warn('w99',e);window.__w99=String(e&&e.stack||e);}},30);if(typeof M!=='undefined'){const T=[M.tire,M.tyre].filter(Boolean);if(T.length)W93.wheels(s,T,0);}window.__w93f=W93.foliage(s);try{
+const NZ=F.jet&&F.jet.noz?[F.jet.noz.x,Math.abs(F.jet.noz.z[0]),F.jet.noz.r]:[-1e4,0,1];window.__w99={n:SK99.paint(ac,[M.body,M.belly],{edge:0,saw:0,vary:.012,bump:.35,rough:.6,metal:.04,joint:[.2*F.L,-.05*F.L,-.25*F.L]})};{const W=[];for(const g of ac.userData.gear||[]){const {wheelRadius:r,wheelZ:z}=g.userData;if(r)W.push([g.position.x,z??g.position.z,r]);}const ch=SK99.chocks(W,0xbf9226,.8);scene.add(ch);window.__w99.ch=ch;const q=ch.children[0];if(q){const f=()=>{ch.visible=S.layers.gear!==false&&ac.userData.gear.some(g=>g.userData.on!==false&&Math.abs(g.rotation.x)+Math.abs(g.rotation.z)<.025)&&S.mode!=='cut'&&S.scene==='site'&&S.mode!=='blue'&&S.mode!=='line'&&ac.position.y<.05&&Math.abs(ac.position.x)<.05;requestAnimationFrame(f);};f();}}}catch(e){console.warn('w99',e);window.__w99=String(e&&e.stack||e);}},30);if(typeof M!=='undefined'){const T=[M.tire,M.tyre].filter(Boolean);if(T.length)W93.wheels(s,T,0);}window.__w93f=W93.foliage(s);try{
 /* ---------- W94 Tue Dec 22, 2026: surroundings. A working airfield round the aircraft and a field camp round the vehicles: hangars, control tower, light masts, tanks, fence, windsock, ramp gear, grass and trees.
    Generic and illustrative, drawn in meters, and hung on the ground itself so every view that hides the ground hides them too. ---------- */
 const S94=(()=>{const TH=THREE,V=(x,y,z)=>new TH.Vector3(x,y,z),PI_=Math.PI,LOW=matchMedia('(max-width:700px)').matches,RM=matchMedia('(prefers-reduced-motion: reduce)').matches,M4=W93.M4;

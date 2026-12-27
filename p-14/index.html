@@ -3954,7 +3954,7 @@ K.alt=function(k){k=clamp(k,0,1);if(Math.abs(k-K._k)<.002)return;K._k=k;const P=
 
 /* ===== P-14 GCAP (Tempest): model. Shapes and sizes as stated in the Accuracy Check; demos notional, non combat. ===== */
 const CFG=(()=>{const G={fam:'jet',L:21,S:16,seed:2621,col:'#6f777d',col2:'#7c848a',jet:{hw:2.25,tk:.66,cy:2.2,pt:1.7,pb:2.2,can:[5.6,1.5,.5,.42],ink:{x:4.0,z:1.75,y:-.3,w:.38,t:.42,style:'caret'},wing:[[4.5,0],[-6.4,8],[-8.0,8],[-8.6,0]],wy:-.05,dih:-.05,
- tail:{type:'twin',x0:-6.6,x1:-8.5,c0:2.6,c1:1.2,h:2.3,cant:.6,z:1.6,y:.6},noz:{x:-9.6,r:.5,z:[.65,-.65]},bay:{x:0,l:5,w:1.6},gear:{nx:6,mx:-1.5,tr:4}},
+ tail:{type:'twin',x0:-6.15,x1:-8.5,c0:2.78,c1:1.2,h:2.8,cant:.52,z:1.25,y:.07},noz:{x:-9.6,r:.5,z:[.65,-.65]},bay:{x:0,l:5,w:1.6},gear:{nx:6,mx:-1.5,tr:4}},
  outl:(o,K)=>{/* W82 gear in the elevation and front view, so the height dimension runs ground to top */const J=F.jet,g=J.gear,st=fusSt(),ny=J.cy-secAt(st,g.nx)[2],my=J.cy-.15;o.side.push(K.circ(g.nx,.27,.27));o.side.push(K.rect(g.nx-.05,.27,g.nx+.05,ny));o.side.push(K.circ(g.mx,.42,.42));o.side.push(K.rect(g.mx-.06,.42,g.mx+.06,my));o.front.push(K.circ(0,.27,.27));o.front.push(K.rect(-.05,.27,.05,ny));for(const s of [1,-1]){o.front.push(K.circ(s*g.tr/2,.42,.42));o.front.push(K.rect(s*g.tr/2-.06,.42,s*g.tr/2+.06,my));}},
  cen:{site:[0,2.4,0],air:[0,60,0]},dists:{site:34,air:34},focus:{1:8,2:6,3:7,4:12,5:8,6:7,7:8,8:7,9:20}};return Object.assign(G,{"txt": {"ramp": "ON THE RAMP", "sen": "NOT PUBLISHED", "bayOpen": "BAY OPEN, NOTIONAL STORES", "bayShut": "DOORS SHUT", "rampMode": "CONCEPT, SHAPE NOTIONAL", "airMode": "CONCEPT, SHAPE NOTIONAL", "firstMode": "FIRST FLIGHT NOT YET FLOWN · NOTIONAL", "pairA": "·", "pairB": "·", "refA": "A TYPHOON JOINS, SCHEMATIC", "refB": "THE AIRCRAFT GCAP REPLACES", "scene1": "On the ramp", "scene3": "In flight", "h1": "Aircraft", "h2": "Sensor", "h3": "Bay"}, "opt": {"a": "shut", "b": "open", "key": "Bay doors open or shut"}, "mis0": "first", "tour": [{"sc": "site", "shot": "iso", "cap": "GCAP: a sixth generation fighter for the UK, Italy and Japan, in design and development. Shape and size notional."}, {"n": 1}, {"n": 4}, {"n": 5}, {"n": 6}, {"mis": "first", "play": 11, "cap": "GCAP has not flown; this takeoff is notional."}, {"mis": "bay", "play": 12, "cap": "A notional internal bay."}, {"mis": "form", "play": 12, "cap": "Beside a Typhoon at one scale."}], "tl": {"title": "From Tempest to Edgewing", "y0": 2018, "y1": 2036, "ev": [[2018.55, "JUL 2018", "Tempest shown", 0], [2022.95, "DEC 2022", "GCAP agreed", 0], [2026.25, "APR 2026", "First contract", 0], [2026.55, "JUL 2026", "Canada observes", 0], [2035, "2035", "Service target", 1]]}, "draw": {"sub": "No dimensions published · outline from the public concept model · every size notional", "dims": {"L": 0, "S": 0, "H": 0}, "title": "GCAP", "status": "SHAPE AND SIZE NOTIONAL", "statusEst": 1, "cmpT": "GCAP and a Typhoon at one scale", "cmpS": "Typhoon outline published (Eurofighter) · GCAP notional", "heroSub": "NOTIONAL · UK, ITALY, JAPAN · 2035"}, "ref": {"kind": "jet", "L": 15.96, "S": 10.95, "H": 5.28, "name": "Eurofighter Typhoon", "src": "52 FT 4 IN · EUROFIGHTER"}, "checks": [], "date": "Fri Dec 4, 2026"});})();
 /* ===== Wave 2 family kit (Fri Dec 4, 2026). One parametric builder per family (jet, wing, sub, ship, missile) for the future fleet sheets.
@@ -4013,9 +4013,9 @@ function buildJet(){const J=F.jet,G=new THREE.Group(),U=G.userData={gear:[],gdoo
  if(J.bay){const B=J.bay;for(const s of [1,-1]){const d=new THREE.Group();d.position.set(B.x,cy-secAt(st,B.x)[2]+.02,s*B.w/2);mesh(boxG(B.l,.03,B.w/2),M.belly,0,0,-s*B.w/4,d);G.add(d);U.bay.push(d);d.userData.s=s;}
   for(const z of [-B.w*.22,B.w*.22]){const m=FX.weapon('aam',{L:Math.min(3.65,B.l*.92),r:.09});m.position.set(B.x,cy-secAt(st,B.x)[2]+.22,z);m.traverse(o=>o.userData.noMeasure=true);G.add(m);U.store.push(m);}}
  if(F.roundel){for(const s of [1,-1]){const x=J.rx??-F.L*.18,[w,t]=secAt(st,x);decalAt(G,x,cy+t*.25,s*(w+.012),J.rs||.75,s>0?0:PI);}}
- /* gear: oleo legs that fold away, nose doors */{const ny=cy-secAt(st,J.gear.nx)[2];const ng=gearLeg(ny-.27,.27,true);ng.position.set(J.gear.nx,ny,0);ng.userData.k=0;G.add(ng);U.gear.push(ng);
-  for(const s of [1,-1]){const d=new THREE.Group();d.position.set(J.gear.nx,ny+.01,s*.2);mesh(boxG(1.1,.025,.2),M.belly,0,0,-s*.1,d);d.userData.s=-s;G.add(d);U.gdoor.push(d);}
-  for(const s of [1,-1]){const my=cy-.15,mg=gearLeg(my-.42,.42,false);mg.position.set(J.gear.mx,my,s*J.gear.tr/2);mg.userData.k=s;G.add(mg);U.gear.push(mg);}}
+ /* gear: oleo legs that fold away, nose doors */{const section=secAt(st,J.gear.nx),ny=section[3]-section[2]+.025;const ng=gearLeg(ny-.27,.27,true);ng.position.set(J.gear.nx,ny,0);ng.userData.k=0;G.add(ng);U.gear.push(ng);
+  for(const s of [1,-1]){const d=new THREE.Group();d.position.set(J.gear.nx,ny+.01,s*.2);mesh(boxG(1.1,.025,.2),M.belly,0,0,-s*.1,d);d.userData.s=-s;G.add(lay('gear',d));U.gdoor.push(d);}
+  for(const s of [1,-1]){const my=cy+(J.wy??-.05)+(J.dih??-.05)*J.gear.tr/F.S,mg=gearLeg(my-.42,.42,false);mg.position.set(J.gear.mx,my,s*J.gear.tr/2);mg.userData.k=s;G.add(mg);U.gear.push(mg);}}
  uvAll(G,[M.body,M.belly],.2);
  G.traverse(o=>{if(o.isMesh&&!o.userData.noShadow)o.castShadow=true;});return G;}
 /* ---------- wing: a blended flying wing from a half planform, a lofted centre body, dorsal intakes, slot exhausts, bay doors ---------- */
@@ -4126,7 +4126,9 @@ function groundFam(){if(SEA){const G=new THREE.Group();const wm=FX.seaMat({color
 
 /* ---------- the director: one state per family, notional timing ---------- */
 const ALT=600,VF=200,O2=()=>S.opt===F.opt.b;
-function jetState(t,sc,o){const mi=sc==='mission',k=S.mis;o.gear=1;o.burn=.25;o.ab=0;o.bay=O2()?1:0;o.air=0;o.ref=0;o.two=F.two&&(O2()||mi&&k==='pair')?1:0;
+function jetState(t,sc,o){const mi=sc==='mission',k=S.mis;
+ /* A look-ahead sample uses a recycled object. A flight with no bank or pitch must start level. */
+ o.x=o.y=o.z=o.pitch=o.roll=o.yaw=0;o.gear=1;o.burn=.25;o.ab=0;o.bay=O2()?1:0;o.air=0;o.ref=0;o.two=F.two&&(O2()||mi&&k==='pair')?1:0;
  o.st=F.txt.ramp;o.sen=F.txt.sen;o.ld=o.bay?F.txt.bayOpen:F.txt.bayShut;o.mode=F.txt.rampMode;
  if(sc==='air'){o.y=60;o.gear=0;o.burn=.9;o.air=1;o.st='IN FLIGHT · NOTIONAL';o.mode=F.txt.airMode;return o;}
  if(F.two)o.ld=o.two?F.txt.bayOpen:F.txt.bayShut;
@@ -4353,6 +4355,14 @@ function canopyGeo(L,H,W,nU=30,nV=22){const pos=[],idx=[],v0=-.24,v1=PI+.24;cons
 function tube(pts,r,mat,parent){const m=mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map(p=>new THREE.Vector3(...p))),Math.max(8,pts.length*2),r,6,false),mat,0,0,0,parent);m.userData.noMeasure=true;return m;}
 function cockpit(G,st,J,U){const cy=J.cy,cx=J.can[0],[w,t]=secAt(st,cx),l=J.can[1],h=J.can[2]*1.18,cw=J.can[3]||Math.min(.42,w*.6),y0=cy+t*.88;U.canG=[];U.head=[];
  const geo=canopyGeo(l*2,h,cw),f=geo.userData.f;
+ /* A shallow sill bridges the descending foredeck without moving the canopy hinge. */
+ const sill=[];
+ for(let i=0;i<=16;i++){
+  const [x,,z]=f(i/16,0),[width,top,,base]=secAt(st,cx+x);
+  const floor=base+top*(1-Math.pow(Math.min(1,z/width),J.pt||2.4));
+  sill.push([cx+x,Math.max(.012,z*1.025),.018,Math.max(.07,y0-floor+.055),y0-.026]);
+ }
+ sill.r104=1;loftT(sill,M.body,G,{yc:y0-.026,pt:3,pb:2.5,capA:true,capB:true});
  for(const i of (J.seats===2?[0,1]:[0])){const xo=cx-i*l*.9,hg=new THREE.Group();hg.position.set(xo-l,y0,0);G.add(hg);
   const cn=new THREE.Mesh(geo,M.glass);cn.position.x=l;cn.renderOrder=3;cn.userData.noShadow=true;hg.add(cn);
   const fr=new THREE.Group();fr.position.x=l;hg.add(fr);
@@ -4367,6 +4377,9 @@ function intakeFace(G,I,zc,cy){const fc=mesh(new THREE.CircleGeometry(1,30),M.in
  const lip=mesh(new THREE.TorusGeometry(1,.035,8,40),M.belly,I.x-.01,cy+I.y,zc,G);lip.rotation.y=PI/2;lip.scale.set(I.w,I.t,1);lip.userData.noMeasure=true;
  const fan=mesh(new THREE.CircleGeometry(.62,24),M.fan,I.x-.9,cy+I.y,zc,G);fan.rotation.y=PI/2;fan.scale.set(I.w,I.t,1);fan.userData.noMeasure=true;}
 function nozzleKit(G,x,y,z,r,U){const g=new THREE.Group();g.position.set(x,y,z);G.add(g);U.pet=U.pet||[];
+ /* Taper each nacelle into the skin instead of leaving a gap in front of the nozzle. */
+ const fair=K.lathe([[.32,r*.99],[.39,r*1.045],[.78,r*1.1],[1.48,r*1.08],[2.34,r*.83],[3.25,r*.46]],M.body,g,24);
+ fair.castShadow=true;
  K.lathe([[-.13,r*.9],[-.1,r*.93],[.12,r*.99],[.4,r]],M.noz,g,64);
  const lin=K.lathe([[-.12,r*.9],[.08,r*.8],[.32,r*.72]],M.nozIn,g,28);lin.userData.noMeasure=true;
  const tf=mesh(new THREE.CircleGeometry(r*.72,28),M.fan,.3,0,0,g);tf.rotation.y=-PI/2;tf.userData.noMeasure=true;
@@ -4378,12 +4391,24 @@ function nozzleKit(G,x,y,z,r,U){const g=new THREE.Group();g.position.set(x,y,z);
  const gl=mesh(new THREE.CircleGeometry(r*.8,24),M.glow,-.06,0,0,g);gl.rotation.y=-PI/2;gl.userData.noMeasure=true;U.gl.push(gl);
  const fl=mesh(cylG(r*.75,2.6,20,.03),M.flame,-1.72,0,0,g);fl.rotation.z=PI/2;fl.userData.noMeasure=true;U.fl.push(fl);return g;}
 function gearLeg(len,rw,twin){const g=new THREE.Group(),tw=rw*.5;
- mesh(cylG(.088,len*.6,12),M.strut,0,-len*.3,0,g);mesh(cylG(.06,len*.44,12),M.chrome,0,-len*.74,0,g);
- const l1=mesh(boxG(.034,len*.22,.03),M.strut,.07,-len*.6,0,g);l1.rotation.z=.42;const l2=mesh(boxG(.034,len*.22,.03),M.strut,.07,-len*.8,0,g);l2.rotation.z=-.42;
- const br=mesh(cylG(.032,len*.78,8),M.strut,-len*.2,-len*.32,0,g);br.rotation.z=-.6;
+ g.userData.wheelRadius=rw;
+ const r=Math.min(.085,rw*.26),span=len*.36,dy=len*.55;
+ mesh(cylG(r,len*.6,12),M.strut,0,-len*.3,0,g);mesh(cylG(.69*r,len*.42,12),M.chrome,0,-len*.78,0,g);
+ /* Both ends of each link meet a pin or a collar, even on short gear. */
+ function link(ax,ay,bx,by,rad,mat){
+  const bar=mesh(cylG(rad,Math.hypot(ax-bx,ay-by),8),mat,(ax+bx)/2,(ay+by)/2,0,g);
+  bar.rotation.z=Math.atan2(ax-bx,by-ay);
+ }
+ const elbow=r+Math.min(.1*len,r*1.2);
+ link(.65*r,-.53*len,elbow,-.665*len,.26*r,M.strut);
+ link(elbow,-.665*len,.48*r,-.80*len,.26*r,M.strut);
+ mesh(cylG(.32*r,r,8),M.chrome,elbow,-.665*len,0,g).rotation.x=PI/2;
+ mesh(boxG(span+2*r,1.65*r,r*2.15),M.strut,-span/2,0,0,g);
+ link(-span,0,0,-dy,.41*r,M.strut);
+ mesh(cylG(.66*r,r*2.35,10),M.chrome,-span,0,0,g).rotation.x=PI/2;
  const zs=twin?[-tw*.7,tw*.7]:[0];if(twin){const a=mesh(cylG(.045,tw*1.9,8),M.strut,0,-len,0,g);a.rotation.x=PI/2;}
  /* W104: full tyre and rim (the wheel pass turns these into a treaded tyre, a dished rim and bolts), a brake, a collar and a jacking point */g.userData.whl=[];for(const z of zs){const ty=mesh(cylG(rw,tw*1.12,24),M.tire,0,-len,z,g);ty.rotation.x=PI/2;const hb=mesh(cylG(rw*.55,tw*1.0,20),M.hub,0,-len,z,g);hb.rotation.x=PI/2;g.userData.whl.push(ty,hb);}
- mesh(cylG(.1,.05,16),M.chrome,0,-len*.6,0,g);mesh(cylG(.104,.07,16),M.strut,0,-len*.06,0,g);if(!twin){const ax=mesh(cylG(.05,tw*1.5,12),M.strut,0,-len,0,g);ax.rotation.x=PI/2;}mesh(boxG(.15,.13,.13),M.strut,0,-len+.05,0,g);mesh(cylG(.012,len*.7,8),M.tire,-.1,-len*.45,.05,g);
+ mesh(cylG(1.14*r,.65*r,12),M.chrome,0,-len*.6,0,g);mesh(cylG(1.22*r,r,12),M.strut,0,-len*.06,0,g);if(!twin){const ax=mesh(cylG(.05,tw*1.5,12),M.strut,0,-len,0,g);ax.rotation.x=PI/2;}mesh(boxG(1.8*r,1.6*r,1.6*r),M.strut,0,-len+.6*r,0,g);mesh(cylG(.15*r,len*.56,8),M.tire,-.94*r,-len*.35,.36*r,g);
  g.traverse(o=>{if(o.isMesh)o.castShadow=true;});return g;}
 /* a notch for a moving surface on one trailing edge segment of a half planform; returns the planform with the notch and the surface planform */
 function notchTE(half,i,a,b,cfr){let zt=-1e9;for(const p of half)zt=Math.max(zt,p[1]);const iL=half.findIndex(p=>p[1]>=zt-1e-6),LE=half.slice(0,iL+1);
@@ -5554,12 +5579,14 @@ function w66Intake(G,I,zc,cy){const s=Math.sign(zc)||1,st=fusSt(),wF=secAt(st,I.
  let tpl;if(I.style==='d'){tpl=[];for(let k=0;k<=12;k++){const a=PI/2-k*PI/12;tpl.push([Math.cos(a),Math.sin(a)]);}tpl.push([0,-.6],[0,.6]);}
  else tpl=[[0,1],[.7,1],[.78,.94],[1,-.86],[.95,-1],[0,-1]];
  const sh=I.style==='d'?(u,v)=>-.3*u*W:(u,v)=>-.55*u*W-.45*(v+1)*T;
- const stx=[0,-.5,-1.8,-3.4,-4.9,-6.0],su=[1,1.02,1,.82,.5,.08],sv=[1,1,.98,.9,.72,.4];
+ /* Mirroring the intake also reverses its winding. Keep both lips and throat caps facing forward. */
+ if(s<0)tpl.reverse();
+ const stx=[0,-.82,-1.8,-3.4,-4.9,-6.0],su=[1,1.02,1,.82,.5,.08],sv=[1,1,.98,.9,.72,.4];
  const rings=stx.map((dx,k)=>tpl.map(([u,v])=>[I.x+dx+(k===0?sh(u,v):sh(u,v)*.4),yc+v*T*sv[k],s*(zIn+u*W*su[k])]));
  const shell=w66Out(w66Shell(rings),x=>[yc,s*(zIn+W*.4)]);const m=new THREE.Mesh(w66uv(shell,.2),M.body);m.castShadow=true;G.add(m);
  /* the lip: a short inset ring, then a dark throat */const r0=rings[0],c0=[r0.reduce((a,p)=>a+p[0],0)/r0.length,yc,s*(zIn+W*.45)];
  const ins=r0.map(p=>[p[0]-.12,c0[1]+(p[1]-c0[1])*.84,c0[2]+(p[2]-c0[2])*.84]),thr=r0.map(p=>[p[0]-.7,c0[1]+(p[1]-c0[1])*.8,c0[2]+(p[2]-c0[2])*.8]);
- const lip=new THREE.Mesh(w66Shell([r0,ins]),M.belly||M.body);lip.userData.noMeasure=true;G.add(lip);
+ const lip=new THREE.Mesh(w66uv(w66Shell([r0,ins]),.2),M.belly||M.body);lip.userData.noMeasure=true;G.add(lip);
  const dark=new THREE.Mesh(w66Shell([ins,thr]),M.int);dark.material.side=THREE.DoubleSide;dark.userData.noMeasure=true;G.add(dark);
  const back=new THREE.Mesh(w66Fan(thr,[c0[0]-.7,c0[1],c0[2]],false),M.fan||M.int);back.userData.noMeasure=true;G.add(back);
  lip.material=M.belly||M.body;}
@@ -5869,7 +5896,7 @@ function chocks(L,col=0xbf9226,sz=.8){const G=new TH.Group(),s=new TH.Shape([new
  G.traverse(q=>q.userData.noMeasure=true);return G;}
 return {paint,chocks};})();
 
-const NZ=F.jet&&F.jet.noz?[F.jet.noz.x,Math.abs(F.jet.noz.z[0]),F.jet.noz.r]:[-1e4,0,1];window.__w99={n:SK99.paint(ac,[M.body,M.belly],{edge:.3,nose:7.9,joint:[5.1,1.6,-3.2,-6.6],noz:[-9.6,.65,.5],pan:[[3.2,.55,.7,.32],[-.9,.6,1.1,.36],[-5,.7,.9,.4],[-2.2,3.4,.7,.45],[-5.2,4.9,.6,.4],[-4.6,2.3,.5,.3]]})};{const W=[];for(const g of ac.userData.gear||[]){const r=g.position.x>2&&Math.abs(g.position.z)<.3?.27:.42;W.push([g.position.x,g.position.z,r]);}const ch=SK99.chocks(W,0xbf9226,.8);scene.add(ch);window.__w99.ch=ch;const q=ch.children[0];if(q){const f=()=>{ch.visible=S.mode!=='cut'&&S.scene==='site'&&S.mode!=='blue'&&S.mode!=='line'&&ac.position.y<.05&&Math.abs(ac.position.x)<.05;requestAnimationFrame(f);};f();}}}catch(e){console.warn('w99',e);window.__w99=String(e&&e.stack||e);}},30);if(typeof M!=='undefined'){const T=[M.tire,M.tyre].filter(Boolean);if(T.length)W93.wheels(s,T,0);}window.__w93f=W93.foliage(s);try{
+const NZ=F.jet&&F.jet.noz?[F.jet.noz.x,Math.abs(F.jet.noz.z[0]),F.jet.noz.r]:[-1e4,0,1];window.__w99={n:SK99.paint(ac,[M.body,M.belly],{edge:.3,nose:7.9,joint:[5.1,1.6,-3.2,-6.6],noz:[-9.6,.65,.5],pan:[[3.2,.55,.7,.32],[-.9,.6,1.1,.36],[-5,.7,.9,.4],[-2.2,3.4,.7,.45],[-5.2,4.9,.6,.4],[-4.6,2.3,.5,.3]]})};{const W=[];for(const g of ac.userData.gear||[]){const {wheelRadius:r,wheelZ:z}=g.userData;if(r)W.push([g.position.x,z??g.position.z,r]);}const ch=SK99.chocks(W,0xbf9226,.8);scene.add(ch);window.__w99.ch=ch;const q=ch.children[0];if(q){const f=()=>{ch.visible=S.layers.gear!==false&&ac.userData.gear.some(g=>g.userData.on!==false&&Math.abs(g.rotation.x)+Math.abs(g.rotation.z)<.025)&&S.mode!=='cut'&&S.scene==='site'&&S.mode!=='blue'&&S.mode!=='line'&&ac.position.y<.05&&Math.abs(ac.position.x)<.05;requestAnimationFrame(f);};f();}}}catch(e){console.warn('w99',e);window.__w99=String(e&&e.stack||e);}},30);if(typeof M!=='undefined'){const T=[M.tire,M.tyre].filter(Boolean);if(T.length)W93.wheels(s,T,0);}window.__w93f=W93.foliage(s);try{
 /* ---------- W94 Tue Dec 22, 2026: surroundings. A working airfield round the aircraft and a field camp round the vehicles: hangars, control tower, light masts, tanks, fence, windsock, ramp gear, grass and trees.
    Generic and illustrative, drawn in meters, and hung on the ground itself so every view that hides the ground hides them too. ---------- */
 const S94=(()=>{const TH=THREE,V=(x,y,z)=>new TH.Vector3(x,y,z),PI_=Math.PI,LOW=matchMedia('(max-width:700px)').matches,RM=matchMedia('(prefers-reduced-motion: reduce)').matches,M4=W93.M4;
