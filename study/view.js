@@ -1,0 +1,287 @@
+/* Compact, dimensioned meshes for orthographic studies. Metres throughout. */
+const models=new Map();
+export async function getModel(key){
+ if(models.has(key))return models.get(key);
+ const res=await fetch('/atlas/plates/'+key+'.bin?v=1');
+ if(!res.ok)throw Error('Mesh unavailable');
+ const raw=await res.arrayBuffer(),[magic,n,m]=new Uint32Array(raw,0,3);
+ if(magic!==0x314c5441||32+n*8+m*2!==raw.byteLength||m%3)throw Error('Bad plate');
+ const [size,...extent]=new Float32Array(raw,16,4),arr=new Uint16Array(raw,32,n*4);
+ const pos=new Float32Array(n*3),color=new Float32Array(n*3);
+ for(let i=0;i<n;i++){
+   for(let j=0;j<3;j++)pos[i*3+j]=(arr[4*i+j]/65534-.5)*size;
+   const rawColor=arr[4*i+3];
+   // Untextured white in a baked mesh is the missing paint map. Use a satin finish.
+   const c=rawColor===65535?0x8493:rawColor;
+   color[3*i]=((c>>11)/31)**2.2;
+   color[3*i+1]=(((c>>5)&63)/63)**2.2;
+   color[3*i+2]=((c&31)/31)**2.2;
+ }
+ const data={extent,pos,color,indices:new Uint16Array(raw,32+n*8,m)};
+ if(models.size>=4)models.delete(models.keys().next().value);
+ models.set(key,data);return data;
+}
+
+// Only trace drawings with an authored scale. Never stretch a mesh to fit the ink.
+export async function trace({id},svg,paper,active){
+ const {pos,indices,extent}=await getModel(id);
+ if(!active())return;
+ const k=1/Number(svg.dataset.mpu),box=svg.viewBox.baseVal;
+ const ns='http://www.w3.org/2000/svg';
+ const layer=document.createElementNS(ns,'svg');layer.classList.add('as-trace');
+ layer.setAttribute('viewBox',[box.x,box.y,box.width,box.height].join(' '));
+ layer.setAttribute('aria-hidden','true');
+ const plan=svg.id==='plan',up=id==='a-02'&&plan;
+ const [length,height,span]=extent;
+ // Registration points are in the original SVG coordinate system. All plates use
+ // metres per SVG unit, including the legacy drawings laid out in feet.
+ let views=[[660,plan?300:320,plan]];
+ if(id==='a-01'||id==='a-02'){
+   const u=.3048*k;
+   const plateWidth=box.width+2*box.x,plateHeight=box.height+2*box.y;
+   views=[[plateWidth/2-u*2.5,plateHeight/2-u*(up?1:plan?3:2),plan]];
+ }else if(id==='c-01')views=[[360,420,true],[360,965-k*height/2,false]];
+ else if(id==='p-07')views=[[470+.69*k,530,true],[470+.69*k,190+k*(1.2-height/2),false]];
+ else if(id==='x-04')views=[[96+k*length/2,244,true]];
+ if(!Number.isFinite(k)||!box.width)throw Error('Unscaled sheet');
+ let drawn=0;
+ for(const [cx,cy,top] of views){
+   const width=(up?span:length)*k,height=(up?length:extent[top?2:1])*k;
+   if(cx-width/2<box.x-10||cx+width/2>box.x+box.width+10||cy-height/2<box.y||cy+height/2>box.y+box.height||!height)continue;
+   const f=Math.min(1.7,1850/Math.max(width,height));
+   const mask=document.createElement('canvas'),out=document.createElement('canvas');
+   mask.width=out.width=Math.ceil(width*f)+10;mask.height=out.height=Math.ceil(height*f)+10;
+   const ctx=mask.getContext('2d');ctx.fillStyle='#ffbb32';ctx.beginPath();
+   for(let i=0;i<indices.length;i+=3){
+     for(let j=0;j<3;j++){
+       const a=indices[i+j]*3;
+       const x=mask.width/2+(up?pos[a+2]:id==='x-04'?-pos[a]:pos[a])*k*f;
+       const y=mask.height/2+(up?-pos[a]:top?pos[a+2]:-pos[a+1])*k*f;
+       if(j)ctx.lineTo(x,y);else ctx.moveTo(x,y);
+     }
+     ctx.closePath();
+     // Combine triangles of opposite winding without cancelling their projected area.
+     ctx.fill();ctx.beginPath();
+   }
+   const g=out.getContext('2d');for(const [x,y] of [[-3,0],[3,0],[0,-3],[0,3]])g.drawImage(mask,x,y);
+   g.globalCompositeOperation='destination-out';g.globalAlpha=.82;g.drawImage(mask,0,0);
+   const im=document.createElementNS(ns,'image');
+   for(const [a,b] of Object.entries({x:cx-out.width/2/f,y:cy-out.height/2/f,width:out.width/f,height:out.height/f,href:out.toDataURL()}))im.setAttribute(a,b);
+   layer.append(im);drawn++;
+ }
+ if(!drawn)throw Error('No registered view');
+ paper.append(layer);return ()=>layer.remove();
+}
+
+export function surface(T,data){
+ const geo=new T.BufferGeometry();
+ geo.setAttribute('position',new T.BufferAttribute(data.pos,3));
+ geo.setAttribute('color',new T.BufferAttribute(data.color,3));
+ geo.setIndex(new T.BufferAttribute(data.indices,1));geo.computeVertexNormals();geo.computeBoundingSphere();
+ const mat=new T.MeshStandardMaterial({flatShading:true,vertexColors:true,side:T.DoubleSide,metalness:.22,roughness:.58});
+ const group=new T.Group(),body=new T.Mesh(geo,mat);group.add(body);
+ const line=new T.LineSegments(new T.BufferGeometry(),new T.LineBasicMaterial({color:0xffcd63,depthTest:false}));
+ line.renderOrder=2;line.visible=false;group.add(line);
+ const plane=new T.Plane();
+ let edges;
+ function section(axis,ratio){
+   line.visible=ratio<1;
+   if(!line.visible){mat.clippingPlanes=[];if(edges)edges.material.clippingPlanes=[];return}
+   const level=data.extent[axis]*(ratio-.5);
+   plane.normal.set(0,0,0).setComponent(axis,-1);plane.constant=level;
+   mat.clippingPlanes=[plane];if(edges)edges.material.clippingPlanes=[plane];
+   const out=[],p=data.pos,q=data.indices;
+   for(let i=0;i<q.length;i+=3){
+     const start=out.length;
+     for(let j=0;j<3;j++){
+       const a=q[i+j]*3,b=q[i+(j+1)%3]*3,da=p[a+axis]-level,db=p[b+axis]-level;
+       if((da>0)===(db>0))continue;
+       const t=da/(da-db);for(let k=0;k<3;k++)out.push(p[a+k]+(p[b+k]-p[a+k])*t);
+     }
+     if(out.length-start!==6)out.length=start;
+   }
+   line.geometry.dispose();line.geometry=new T.BufferGeometry();
+   line.geometry.setAttribute('position',new T.Float32BufferAttribute(out,3));
+ }
+ function mode(print,tint,ghost){
+   if(print&&!edges){
+     edges=new T.LineSegments(new T.EdgesGeometry(geo,34),new T.LineBasicMaterial({color:0xaadeff,transparent:true,opacity:.73}));
+     group.add(edges);
+   }
+   if(edges){edges.visible=print;edges.material.color.set(tint||0xaadeff)}
+   mat.color.set(tint||(print?0x123c58:0xffffff));mat.vertexColors=!tint&&!print;
+   mat.transparent=ghost;mat.opacity=ghost?.46:1;mat.depthWrite=true;
+   mat.side=ghost?T.FrontSide:T.DoubleSide;mat.needsUpdate=true;
+ }
+ function dispose(){group.traverse(o=>{o.geometry?.dispose();o.material?.dispose()})}
+ return {data,group,mode,section,dispose};
+}
+export async function viewer(ctx,host,catalog,requested,alive,openPlate){
+ const T=window.W104?.view?.THREE;
+ if(!T)throw Error('3D module is still loading');
+ const keys=Object.keys(catalog).filter(k=>catalog[k].mesh).sort();
+ const first=catalog[ctx.id].mesh?ctx.id:'',second=keys.includes(requested)&&requested!==first?requested:'';
+ host.innerHTML=
+ '<div class="as-panel"><div class="as-visual">'+
+ '<div class="as-line as-ctrl"><button data-view="iso">3/4</button><button data-view="plan">Plan</button><button data-view="side">Side</button><button data-view="front">Front</button><button data-act="spin">Orbit</button><span class="as-split"></span><button data-act="out" aria-label="Zoom out">−</button><button data-act="fit">Fit</button><button data-act="in" aria-label="Zoom in">+</button></div>'+
+ '<div class="as-canvas"><div class="as-caption" aria-live="polite"></div><div class="as-scale"></div></div>'+
+ '<div class="as-foot">Drag to rotate · Pinch or scroll to zoom · Double-click to reset</div></div>'+
+ '<div class="as-tools">'+
+ '<div class="as-set"><label><b>Subject A</b><select class="as-first"></select></label><div class="as-read"></div>'+
+ '<label><b>Compare with B</b><select class="as-peer"></select></label><div class="as-read"></div>'+
+ '<div class="as-line"><button data-act="stack">Overlay</button><button data-act="units">Use metres</button></div></div>'+
+ '<div class="as-set"><b>Surface</b><div class="as-line"><button data-act="solid">Solid</button><button data-act="print">Blueprint</button><button data-act="plate">Model views</button></div></div>'+
+ '<div class="as-set"><label><b>Section plane</b><select class="as-axis"><option value="0">Length</option><option value="1">Height</option><option value="2">Width</option></select></label>'+
+ '<input aria-label="Visible section" type="range" min="1" max="100" value="100" step="1"><div class="as-line"><button data-act="slice">Half section</button><button data-act="restore">Whole</button></div></div>'+
+ '<div class="as-kicker">Model dimensions</div><p class="as-info"></p><div class="as-line"><button data-act="share">Copy study link</button></div></div></div>';
+ const q=s=>host.querySelector(s),qa=s=>[...host.querySelectorAll(s)];
+ const a=q('.as-first'),b=q('.as-peer'),axis=q('.as-axis'),range=q('input'),el=q('.as-canvas'),caption=q('.as-caption');
+ const act=k=>q('[data-act="'+k+'"]');
+ if(!first)a.add(new Option('Choose a 3D subject',''));
+ b.add(new Option('One model',''));
+ for(const k of keys)for(const s of [a,b])s.add(new Option(k.toUpperCase()+'  '+(catalog[k].subject||catalog[k].name),k));
+ a.value=first;b.value=second;
+ let metric=ctx.read('metric',null)??!!document.querySelector('[aria-pressed="true"][data-u="met"]');
+ const len=x=>+(metric?x:x/.3048).toFixed(2)+(metric?'\u202fm':'\u202fft');
+ const renderer=new T.WebGLRenderer({alpha:true,antialias:true,powerPreference:'low-power'});
+ renderer.autoClear=false;renderer.localClippingEnabled=true;renderer.setClearColor(0,0);
+ renderer.setPixelRatio(Math.min(devicePixelRatio,innerWidth<700?1.3:1.7));
+ const canvas=renderer.domElement;el.prepend(canvas);canvas.tabIndex=0;canvas.ariaLabel='3D study. Drag to rotate or use arrow keys.';
+ const camera=new T.OrthographicCamera(-1,1,1,-1,.01,6000),scene=new T.Scene();
+ scene.add(new T.HemisphereLight(0xe6f5ff,0x8495b5,1.65));
+ for(const [c,i,x,y,z] of [[0xfff0d9,2.05,5,8,4],[0x9bcfff,1.25,-4,4,-6],[0xd9efff,.55,1,-2,4]]){
+   const light=new T.DirectionalLight(c,i);light.position.set(x,y,z);scene.add(light)
+ }
+ let group=[],width=0,height=0,az=.58,alt=.38,zoom=1,view='iso',spin=false,stack=false,print=false,serial=0,disposed=false;
+ let raf=0,last=0,cutDirty=false;
+ const select=(n,on)=>n.setAttribute('aria-pressed',String(on));
+ function draw(now){
+   raf=0;if(disposed||!alive())return;
+   const w=el.clientWidth,h=el.clientHeight;if(!w||!h)return;
+   if(w!==width||h!==height){width=w;height=h;renderer.setSize(w,h,false)}
+   if(spin&&!document.hidden){
+     const dt=Math.min(.06,(now-(last||now))*.001);last=now;
+     // Ease through broadside views and rise gradually to reveal the planform.
+     az+=dt*(.26-.085*Math.cos(2*az));
+     alt+=(.47+.41*Math.sin(az)-alt)*(1-Math.exp(-dt*1.25));request();
+   }
+   const pair=group.length===2,split=pair&&!stack,vertical=w<h*1.2;
+   const dw=split&&!vertical?w/2:w,dh=split&&vertical?h/2:h;
+   const max=Math.max(.001,...group.map(m=>Math.hypot(...m.data.extent)));
+   const wide=group.map(m=>m.data.extent[view==='front'?2:0]),tall=group.map(m=>m.data.extent[view==='plan'?2:1]);
+   const straight=['plan','front','side'].includes(view)&&!spin;
+   const px=zoom*(straight?.82:.94)*(straight?Math.min(dw/Math.max(.001,...wide),dh/Math.max(.001,...tall)):Math.min(dw,dh*1.13)/max);
+   camera.left=-dw/(2*px);camera.right=-camera.left;camera.top=dh/(2*px);camera.bottom=-camera.top;
+   camera.position.set(Math.sin(az)*Math.cos(alt),Math.sin(alt),Math.cos(az)*Math.cos(alt)).multiplyScalar(max*2);
+   camera.up.set(0,1,0);if(view==='plan'&&!spin)camera.up.set(0,0,-1);
+   camera.lookAt(0,0,0);camera.near=Math.max(.0001,max*.08);camera.far=max*5;camera.updateProjectionMatrix();
+   renderer.setScissorTest(false);renderer.setViewport(0,0,w,h);renderer.clear();
+   for(const [i,m] of group.entries()){
+     if(cutDirty)m.section(Number(axis.value),Number(range.value)/100);
+     renderer.setViewport(split&&!vertical?dw*i:0,split&&vertical?dh*(1-i):0,dw,dh);
+     renderer.setScissor(split&&!vertical?dw*i:0,split&&vertical?dh*(1-i):0,dw,dh);renderer.setScissorTest(true);
+     renderer.clearDepth();scene.add(m.group);renderer.render(scene,camera);scene.remove(m.group);
+   }
+   cutDirty=false;
+   const bar=q('.as-scale');bar.hidden=!group.length;
+   const mult=metric?1:.3048,base=Math.min(dw*.36,130)/px/mult,pow=10**Math.floor(Math.log10(base));
+   const tick=pow*([5,2,1].find(x=>x<=base/pow)||1);
+   bar.style.width=tick*px*mult+'px';bar.textContent=+tick.toPrecision(3)+(metric?'\u202fm':'\u202fft');
+ }
+ function request(){if(!raf&&!disposed)raf=requestAnimationFrame(draw)}
+ const resize=new ResizeObserver(request);resize.observe(el);
+ function controls(){
+   for(const el of qa('[data-view]'))select(el,el.dataset.view===view&&!spin);
+   select(act('spin'),spin);select(act('print'),print);select(act('solid'),!print);select(act('stack'),stack);
+   act('plate').disabled=!a.value;
+   act('share').disabled=!a.value;
+   act('stack').disabled=group.length!==2;act('stack').textContent=stack?'Separate':'Overlay';
+   act('slice').textContent=range.value==='100'?'Half section':range.value+'% visible';
+   act('units').textContent=metric?'Use feet':'Use metres';
+   request();
+ }
+ function finish(){
+   group.forEach((g,i)=>g.mode(print,stack?(i?0xf9bd53:0x62c5ff):null,stack&&i===1));
+   cutDirty=true;controls();
+ }
+ function readings(){
+   caption.replaceChildren();
+   qa('.as-read').forEach((m,i)=>{
+     const model=group[i],k=i?b.value:a.value;
+     m.replaceChildren();if(!model||!k)return;
+     const item=catalog[k],title=document.createElement('span');
+     title.textContent=(i?'B  ':'A  ')+k.toUpperCase()+' · '+(item.subject||item.name).split(' ').slice(0,3).join(' ');
+     caption.append(title);
+     m.textContent='L '+len(model.data.extent[0])+'  ·  W '+len(model.data.extent[2]);
+     m.classList.toggle('as-marked',item.estimate||!item.ft);
+     if(item.estimate||!item.ft)m.append(' · est.');
+   });
+   q('.as-info').textContent='Scaled from the displayed mesh, including protrusions. Amber values are estimates. Cut surfaces show modeled geometry only.';
+   if(!a.value){caption.textContent='Choose a subject below or use Drawings for '+ctx.id.toUpperCase()+'.';q('.as-info').textContent='This sheet has no isolated 3D model. Other sheets are available for comparison.'}
+ }
+ async function load(){
+   const seq=++serial;
+   if(a.value===b.value||!a.value)b.value='';
+   b.disabled=!a.value;for(const opt of b.options)opt.disabled=!!a.value&&opt.value===a.value;
+   const keys=[a.value,b.value].filter(Boolean);
+   caption.textContent='Loading models…';stack=false;zoom=1;
+   for(const x of group)x.dispose();group=[];controls();
+   try{
+     const loaded=await Promise.all(keys.map(getModel));if(seq!==serial||disposed||!alive())return;
+     group=loaded.map(d=>surface(T,d));readings();finish();
+   }catch{if(seq===serial&&!disposed){readings();caption.textContent='Model unavailable. Choose another subject.';request()}}
+ }
+ function update(k){
+   spin=false;view=k;
+   [az,alt]=({plan:[0,Math.PI/2],front:[Math.PI/2,0],side:[0,0],iso:[.58,.38]})[k];
+   zoom=1;controls();
+ }
+ a.onchange=b.onchange=load;
+ for(const v of qa('[data-view]'))v.onclick=()=>update(v.dataset.view);
+ act('plate').onclick=()=>{
+   if(a.value===ctx.id)openPlate();
+   else if(catalog[a.value]?.mesh)ctx.goDirect('/atlas/'+a.value+'/?study=plate');
+ };
+ act('solid').onclick=()=>{print=false;finish()};
+ act('print').onclick=()=>{print=true;finish()};
+ act('units').onclick=()=>{metric=!metric;ctx.save('metric',metric);readings();controls()};
+ act('stack').onclick=()=>{stack=!stack;finish()};
+ act('spin').onclick=()=>{spin=!spin;last=0;view='';if(Math.abs(alt)>1.35)alt=.59;controls()};
+ const section=()=>{cutDirty=true;controls()};
+ range.oninput=axis.onchange=section;
+ act('slice').onclick=()=>{range.value=50;section()};
+ act('restore').onclick=()=>{range.value=100;section()};
+ act('fit').onclick=()=>{zoom=1;request()};
+ const scale=f=>{zoom=Math.max(.25,Math.min(12,zoom*f));request()};
+ act('out').onclick=()=>scale(.8);act('in').onclick=()=>scale(1.25);
+ act('share').onclick=async()=>{
+   if(!a.value)return;
+   const url=new URL('/atlas/'+a.value+'/',location.origin);url.searchParams.set('study','compare');
+   if(b.value)url.searchParams.set('with',b.value);
+   const el=act('share');
+   try{await navigator.clipboard.writeText(url.href);el.textContent='Pair link copied'}catch{el.textContent='Copy unavailable'}
+   setTimeout(()=>el.textContent='Copy study link',1800);
+ };
+ const points=new Map();let span=0;
+ canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);points.set(e.pointerId,[e.clientX,e.clientY]);span=0;spin=false;controls()};
+ canvas.onlostpointercapture=canvas.onpointerup=canvas.onpointercancel=e=>points.delete(e.pointerId);
+ function turn(x,y){
+   view='';spin=false;az+=x;alt=Math.max(-1.565,Math.min(1.565,alt+y));controls()
+ }
+ canvas.onpointermove=e=>{
+   const old=points.get(e.pointerId);if(!old)return;
+   points.set(e.pointerId,[e.clientX,e.clientY]);
+   if(points.size===2){
+     const [a,b]=points.values(),next=Math.hypot(a[0]-b[0],a[1]-b[1]);
+     if(span&&next)scale(next/span);span=next;
+   }else turn((old[0]-e.clientX)*.008,(e.clientY-old[1])*.008);
+ };
+ canvas.addEventListener('wheel',e=>{e.preventDefault();scale(Math.exp(-e.deltaY*.001))},{passive:false});
+ canvas.ondblclick=()=>update('iso');
+ canvas.onkeydown=e=>{
+   const d={ArrowUp:[0,.1],ArrowDown:[0,-.1],ArrowRight:[.1,0],ArrowLeft:[-.1,0]}[e.key];
+   if(d){e.preventDefault();turn(...d)}
+ };
+ load();
+ return ()=>{disposed=true;cancelAnimationFrame(raf);resize.disconnect();group.forEach(m=>m.dispose());renderer.dispose();renderer.forceContextLoss()};
+}

@@ -1,0 +1,181 @@
+/* The register, visits and stable section jumps need no 3D downloads. */
+(()=>{
+ 'use strict';
+ const $=s=>document.querySelector(s), id=location.pathname.match(/\/atlas\/([a-z]{1,2}-\d\d)(?:\/|$)/)?.[1];
+ const read=(k,f)=>{try{return JSON.parse(localStorage.getItem('atlas.study.'+k))??f}catch{return f}};
+ const save=(k,v)=>{try{localStorage.setItem('atlas.study.'+k,JSON.stringify(v))}catch{}};
+ const recent=()=>[read('recent',[])].flat().filter(k=>typeof k==='string'&&/^[a-z]{1,2}-\d\d$/.test(k)).slice(0,10);
+ const chapters=()=>window.W71||window.AtlasSubTour;
+ const make=(text,fn)=>{
+   const b=document.createElement('button');b.type='button';b.className='as-trigger';
+   b.innerHTML='<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="m12 2 10 5-10 5L2 7zM2 12l10 5 10-5M2 17l10 5 10-5"/></svg>';
+   const span=document.createElement('span');span.textContent=text;b.append(span);b.onclick=fn;return b;
+ };
+ const style=document.createElement('style');
+ style.textContent=`html body .as-trigger.as-trigger{box-sizing:border-box;display:inline-flex;gap:7px;align-items:center;justify-content:center;padding:0 12px;min-height:39px;line-height:1;font-size:14px;font-family:inherit;font-weight:700;border:1px solid #bca065;color:#ffdb87;background:#18232d;white-space:nowrap;cursor:pointer;border-radius:3px}
+html body .as-trigger:hover,html body .as-trigger:focus-visible{background:#ffdb87;color:#091723}
+.as-trigger svg{flex:none}
+html body .w96-dk:has(.as-trigger){grid-template-columns:repeat(5,minmax(0,1fr))!important}
+html body .w96-dk .as-trigger.as-trigger{display:flex;flex:1 1 20%;flex-direction:column;gap:4px;border:none;border-top:2px solid #ebc575;background:#132332;min-width:0;padding:0 1px;border-radius:0;font-size:12px}
+body .w96-dk:has(.as-trigger) button[data-k]{font-size:min(3.1vw,12px)!important;min-width:0;flex:1 1 20%!important}
+@media(max-width:600px){html body .chr-in .as-trigger.as-trigger{display:none}}
+@media(min-width:601px) and (max-width:1190px){html body .chr-in .as-trigger.as-trigger{padding:0 7px}.chr-in .as-trigger span{display:none}}
+.as-hub{display:flex;flex-wrap:wrap;align-items:center;gap:9px;padding:6px 0 14px}
+.as-hub small a{color:#ffdb87;text-decoration:underline}
+.as-hub small{color:#afc7d6;font-size:14px}
+.as-recent{display:flex;gap:7px;align-items:center;overflow:auto;padding:3px 0 8px;font:600 13px/1.2 system-ui,sans-serif;color:#bbd0de}
+.as-recent a,.as-recent button{display:inline-block;white-space:nowrap;color:#bde4ff;background:#102337;border:1px solid #34516a;padding:9px 11px;border-radius:3px;cursor:pointer}
+.as-recent b{color:#f4c877;white-space:nowrap}
+.as-recent a:hover{border-color:#f4c877}
+.as-recent button{font:inherit;color:#afbfcd;margin-left:auto}
+html body .as-notice{position:fixed;left:50%;bottom:75px;transform:translateX(-50%);padding:12px 18px;z-index:2147483610;background:#102537;border:1px solid #d7bf79;color:white}`;
+ document.head.append(style);
+ function notice(t){
+   const x=document.createElement('div');x.className='as-notice';x.setAttribute('role','status');x.textContent=t;
+   document.body.append(x);setTimeout(()=>x.remove(),3500);
+ }
+ // A cross-document fade and an immediately opening modal compete for
+ // the top layer. Skip the fade only when navigating directly into Study.
+ function goDirect(url){
+   const fade=$('#softnav')?.sheet;
+   if(!fade||fade.disabled){location.assign(url);return}
+   fade.disabled=true;
+   const restore=()=>{fade.disabled=false;removeEventListener('pageshow',restore)};
+   addEventListener('pageshow',restore);setTimeout(restore,4000);
+   requestAnimationFrame(()=>requestAnimationFrame(()=>location.assign(url)));
+ }
+ function register(){
+   const list=$('.w6-hits'),pick=$('.c74-pairs');
+   if(list){
+     const draw=()=>{
+       $('.as-recent')?.remove();
+       const items=recent();if(!items.length)return;
+       const row=document.createElement('div');row.className='as-recent';row.dataset.w6v='sheets';
+       const head=document.createElement('b');head.textContent='Recently viewed';row.append(head);
+       for(const code of items.slice(0,6)){
+         const shot=$('article.card a.shot[href*="/'+code+'/"]');if(!shot)continue;
+         const a=document.createElement('a');a.href=shot.href;
+         a.textContent=code.toUpperCase()+' · '+(shot.closest('article').querySelector('h3,h2')?.firstChild?.textContent?.trim()||'Open');
+         row.append(a);
+       }
+       const b=document.createElement('button');b.type='button';b.textContent='Clear history';b.onclick=()=>{save('recent',[]);draw()};
+       row.append(b);list.after(row);
+     };
+     draw();addEventListener('pageshow',draw);
+     addEventListener('storage',e=>{if(e.key==='atlas.study.recent')draw()});
+   }
+   if(!pick)return;
+   const panel=document.createElement('div');panel.className='as-hub';
+   const go=make('Compare in 3D',async()=>{
+     go.disabled=true;
+     try{
+       const data=await (await fetch('/atlas/study/catalog.json?v=1')).json();
+       const pair=['a','b'].map(x=>{
+         const sel=$('#c74'+x);
+         return (sel.selectedOptions[0]?.textContent.match(/[a-z]{1,2}-\d\d/i)?.[0]||sel.value).toLowerCase();
+       });
+       const supported=pair.filter(k=>data[k]?.mesh);
+       if(supported.length<2||supported[0]===supported[1]){
+         subtitle.textContent=supported.length<2?'Only the drawing comparison is available for this pair. ':'Choose two different subjects. ';
+         const a=document.createElement('a');
+         a.href='/atlas/'+(supported[0]||'a-01')+'/?study=compare';
+         a.textContent='Browse 3D models from '+(supported[0]||'a-01').toUpperCase();subtitle.append(a);return;
+       }
+       goDirect('/atlas/'+supported[0]+'/?study=compare&with='+supported[1]);
+     }catch{notice('The 3D library is unavailable. Try again.')}finally{go.disabled=false}
+   });
+   const subtitle=document.createElement('small');subtitle.textContent='Rotate supported pairs together at the same scale.';
+   subtitle.setAttribute('role','status');
+   const hint=subtitle.textContent;
+   for(const sel of document.querySelectorAll('#c74a,#c74b'))sel.addEventListener('change',()=>subtitle.textContent=hint);
+   panel.append(go,subtitle);pick.before(panel);
+ }
+
+ // Recheck while deferred drawings settle. Cancel on the first manual gesture.
+ let pending;
+ function jump(target){
+   pending?.abort();if(!target)return;
+   const ctrl=pending=new AbortController();
+   for(const e of ['wheel','touchstart','pointerdown','keydown','pagehide'])
+     addEventListener(e,()=>ctrl.abort(),{signal:ctrl.signal,passive:true,capture:true});
+   window.W108?.all?.();
+   const settle=()=>{
+     if(ctrl.signal.aborted||!target.isConnected)return;
+     const y=Math.max(0,$('.chr-bar')?.getBoundingClientRect().bottom||0)+(target.id==='v3dPanel'?0:$('nav.w96-nav')?.offsetHeight||0)+10;
+     const gap=target.getBoundingClientRect().top-y;
+     if(Math.abs(gap)>2&&target.offsetHeight>0)window.scrollBy({top:gap,behavior:'instant'});
+   };
+   settle();
+   for(const ms of [45,140,300,560,900,1450,2200,3100])setTimeout(settle,ms);
+   setTimeout(()=>ctrl.abort(),3200);
+ }
+ function onJump(ev){
+   const el=ev.target.closest?.('.w96-dk [data-k],nav.w96-nav a');
+   if(!el||ev.metaKey||ev.ctrlKey||ev.shiftKey||ev.altKey||ev.button>0)return;
+   let section=el.hash;
+   if(el.dataset.k){
+     const links=[...document.querySelectorAll('nav.w96-nav a')];
+     section=({draw:links.find(a=>/Elevation|Plan/i.test(a.textContent))?.hash||links[2]?.hash,
+       spec:links.find(a=>a.textContent==='Specs')?.hash,cmp:'#w96cmp',demo:'#v3dPanel'})[el.dataset.k];
+   }
+   if(!section?.startsWith('#'))return;
+   const node=document.getElementById(section.slice(1));if(!node)return;
+   ev.preventDefault();ev.stopImmediatePropagation();jump(node);
+ }
+ let loading;
+ async function open(page,peer){
+   if(loading)return;
+   loading=true;
+   try{
+     const study=await import('/atlas/study/main.js?v=1');
+     await study.open({id,read,save,chapters,recent,jump,notice,goDirect},page,peer);
+   }catch(err){console.warn('Atlas study',err);notice('Could not open Study. The sheet is still available.')}
+   finally{loading=false}
+ }
+ function init(){
+   if(!id){register();return}
+   if(!window.W104)return;
+   if(window.top===window)save('recent',[id,...recent().filter(x=>x!==id)].slice(0,10));
+   const button=()=>{const b=make('Study',e=>{e.stopPropagation();open()});
+     b.setAttribute('aria-haspopup','dialog');b.setAttribute('aria-label','Study · 3D comparison, drawings and chapters');
+     b.title=b.getAttribute('aria-label');return b};
+   function insert(){
+     if(!$('.w96-dk')||!$('.chr-in'))return false;
+     if(!$('.w96-dk .as-trigger')){
+       $('.w96-dk').append(button());
+       const before=$('.chr-in .w96-lk')||$('.chr-in .w96-mo');
+       if(before)before.before(button());else $('.chr-in').append(button());
+     }
+     return true;
+   }
+   if(!insert()){let n=0;const t=setInterval(()=>{if(insert()||++n>80)clearInterval(t)},100)}
+   addEventListener('click',onJump,true);
+   const q=new URLSearchParams(location.search);
+   if(q.has('study')){
+     let n=0;const t=setInterval(()=>{
+       if(++n>200){clearInterval(t);return}
+       if(!window.W104.view||!chapters()?.chapters)return;
+       clearInterval(t);open(q.get('study'),q.get('with'));
+     },100);
+   }
+   // Reuse the existing paint grain as microroughness. Keep clear parts and markings intact.
+   let tries=0;
+   const finish=setInterval(()=>{
+     const view=window.W104.view;if(++tries>100||view)clearInterval(finish);if(!view)return;
+     const seen=new Set();
+     for(const scene of [W104.scenes].flat())scene?.traverse(o=>{
+       if(!o.isMesh||o.userData.noMeasure)return;
+       for(const m of [o.material].flat()){
+         if(!m?.isMeshStandardMaterial||seen.has(m)||m.wireframe||m.flatShading||m.emissive?.getHex())continue;
+         seen.add(m);
+         if(m.map?.isDataTexture&&m.map.image?.width===64&&m.map.image?.height===64&&
+            !m.transparent&&!m.roughnessMap&&!m.userData.noGrime&&m.metalness<.65){
+           m.roughnessMap=m.map;m.roughness=Math.min(.94,Math.max(.4,m.roughness*1.018));m.needsUpdate=true;
+         }
+       }
+     });
+   },240);
+ }
+ addEventListener('atlas-chapter',e=>{if(id&&Number.isInteger(e.detail))save('cue.'+id,e.detail)});
+ if(document.readyState==='complete')init();else document.addEventListener('DOMContentLoaded',init,{once:true});
+})();

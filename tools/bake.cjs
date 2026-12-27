@@ -1,0 +1,99 @@
+/* From the repository root, node tools/bake.cjs [p-17 ...] with Playwright and Chrome available.
+   The part paths select the subject in each sheet's default scene, without runway or crew.
+   Check the plates after a model hierarchy changes. These meshes are for display only. */
+const {chromium}=require('playwright'),fs=require('node:fs'),path=require('node:path');
+const catalog=require('./subjects.json'), root=path.resolve(__dirname,'..');
+const dir=path.join(root,'plates');fs.mkdirSync(dir,{recursive:true});
+const keys=process.argv.slice(2);if(!keys.length)keys.push(...Object.keys(catalog));
+async function routes(page){
+  await page.route('**/*',r=>{
+    const u=new URL(r.request().url());
+    if(!u.pathname.startsWith('/atlas/'))return r.abort();
+    if(u.pathname.endsWith('/study.js'))return r.fulfill({contentType:'application/javascript',body:''});
+    const f=path.resolve(root,decodeURIComponent(u.pathname.slice(7))+(u.pathname.endsWith('/')?'index.html':''));
+    if(!f.startsWith(root+path.sep)||!fs.existsSync(f))return r.fulfill({status:404});
+    return r.fulfill({path:f});
+  });
+}
+function pack({key,path,unit,omit,flip}){
+ const {THREE:T}=W104.view,scene=[W104.scenes].flat()[0];
+ if(window.__as?.stop)window.__as.stop();
+ scene.updateMatrixWorld(true);
+ const pick=p=>String(p).split('.').reduce((a,n)=>a?.children[Number(n)],scene);
+ const root=pick(path);if(!root)throw Error('missing '+key);
+ // Level the launch pose so the comparison shows the same axes for each subject.
+ if(['a-08','p-31','r-10'].includes(key)){root.rotation.z=0;root.updateMatrixWorld(true)}
+ for(const p of omit||[]){const o=pick(p);if(o)o.visible=false}
+ const tris=[],v=new T.Vector3(),box=new T.Box3(),mt=new T.Matrix4(),tmp=new T.Matrix4();
+ const rev=new T.Matrix4().makeRotationY(flip?Math.PI:0);
+ // Keep slender landing gear, wheels and attachment points on the most affected subjects.
+ const detail='a-01 a-02 a-06 a-08 a-10 a-17 p-17 p-14 p-15 p-16 p-07 p-31 r-10 p-09 p-10 x-04'.split(' ').includes(key);
+ const meshes=[];
+ root.traverseVisible(m=>{
+  if(!m.isMesh||!m.geometry?.attributes?.position||m.userData.noMeasure&&m.userData.noShadow||m.userData.w44)return;
+  const mat=Array.isArray(m.material)?m.material[0]:m.material;
+  if(!mat||mat.visible===false||mat.isShadowMaterial||mat.opacity<.21||mat.blending===T.AdditiveBlending||mat.wireframe||mat.isShaderMaterial)return;
+  const col=mat.color?.getHex()??0x8c9ead;
+  const rgb=((col>>>8)&63488)|((col>>>5)&2016)|((col>>>3)&31);
+  for(let j=0;j<(m.isInstancedMesh?m.count:1);j++){
+   mt.multiplyMatrices(rev,m.matrixWorld);
+   if(m.isInstancedMesh){m.getMatrixAt(j,tmp);mt.multiply(tmp)}
+   const {geometry:g}=m,a=g.attributes.position,idx=g.index,px=new Float32Array(3*a.count);
+   for(let i=0;i<a.count;i++){
+    v.fromBufferAttribute(a,i).applyMatrix4(mt).multiplyScalar(unit);box.expandByPoint(v);v.toArray(px,i*3)
+   }
+   let small=0;
+   if(detail){
+     const dim=new T.Box3().setFromArray(px).getSize(new T.Vector3()).toArray().sort((a,b)=>a-b);
+     if((g.type==='CylinderGeometry'||g.type==='BoxGeometry')&&dim[2]>dim[1]*1.7&&dim[1]>.005)small=dim[1];
+     else if(col<0x252525&&dim[1]>.25&&dim[1]<1.8&&dim[2]<dim[1]*1.6&&dim[0]<dim[1]*.75)small=dim[1]/3;
+   }
+   meshes.push({px,idx,rgb,small,flip:mt.determinant()<0});
+  }
+ });
+ const cen=box.getCenter(v).toArray(),ext=box.getSize(v).toArray(),side=Math.max(...ext);
+ if(!(side>0&&side<3000))throw Error('bad extents '+ext);
+ let pts,ind;
+ for(const cells of [1700,960,600,380,230,160,104,64,40]){
+  const grids=new Map();pts=[];ind=[];
+  for(const {px,idx,rgb,small,flip} of meshes){
+   const grid=small&&cells>64?Math.max(cells,Math.min(980,Math.ceil(2.4*side/small))):cells;
+   if(!grids.has(grid))grids.set(grid,new Map());
+   const seen=grids.get(grid);
+   const map=new Uint32Array(px.length/3);
+   for(let j=0;j<px.length;j+=3){
+    const x=(px[j]-cen[0])/side+.5,y=(px[j+1]-cen[1])/side+.5,z=(px[j+2]-cen[2])/side+.5;
+    const b=1702,h=(((Math.round(x*grid)*b+Math.round(y*grid))*b+Math.round(z*grid))*65536+rgb);
+    if(!seen.has(h)){seen.set(h,pts.length/4);pts.push(Math.round(x*65534),Math.round(y*65534),Math.round(z*65534),rgb)}
+    map[j/3]=seen.get(h);
+   }
+   const n=idx?idx.count:map.length;
+   for(let i=0;i+2<n;i+=3){
+    const a=map[idx?idx.getX(i):i],b=map[idx?idx.getX(i+1):i+1],c=map[idx?idx.getX(i+2):i+2];
+    if(a!==b&&a!==c&&b!==c)ind.push(a,flip?c:b,flip?b:c)
+   }
+  }
+  if(pts.length*2+ind.length*2<160000)break;
+ }
+ if(2*(pts.length+ind.length)>=160000||pts.length/4>65534||!ind.length)throw Error('index range');
+ const bytes=new Uint8Array(32+2*(pts.length+ind.length));
+ new Uint32Array(bytes.buffer,0,4).set([0x314c5441,pts.length/4,ind.length,0]);
+ new Float32Array(bytes.buffer,16,4).set([side,...ext]);new Uint16Array(bytes.buffer,32).set(pts);
+ new Uint16Array(bytes.buffer,32+pts.length*2).set(ind);
+ let b64='';for(let i=0;i<bytes.length;i+=8192)b64+=String.fromCharCode(...bytes.subarray(i,i+8192));
+ return {key,data:btoa(b64),ext,tri:ind.length/3,bytes:bytes.length}
+}
+(async()=>{const b=await chromium.launch({channel:'chrome',headless:true,args:['--mute-audio','--disable-background-timer-throttling']});
+try{async function worker(){while(keys.length){
+ const k=keys.shift(),p=await b.newPage({viewport:{width:1040,height:740}});
+ try{await routes(p);
+ await p.goto('http://localhost/atlas/'+k+'/?calm',{waitUntil:'domcontentloaded',timeout:90000});
+ await p.evaluate(()=>document.getElementById('v3dStage').scrollIntoView({block:'center',behavior:'instant'}));
+ await p.waitForFunction(()=>window.W104?.view&&!window.W103?.held,null,{timeout:35000});
+ await p.evaluate(async()=>{for(let i=0;i<4;i++)await new Promise(requestAnimationFrame)});
+ const [part,unit=1,flip=false,omit=[]]=catalog[k];
+ const d=await p.evaluate(pack,{key:k,path:part,unit,flip,omit});
+ fs.writeFileSync(path.join(dir,k+'.bin'),Buffer.from(d.data,'base64'));
+ console.log(k,d.tri,d.ext.map(v=>+v.toFixed(3)),d.bytes)
+ }catch(e){process.exitCode=1;console.error('FAIL',k,e.message.slice(0,240))}finally{await p.close()}
+}}await Promise.all(Array.from({length:Number(process.env.PAR)||2},worker));}finally{await b.close()}})()

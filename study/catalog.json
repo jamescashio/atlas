@@ -1,0 +1,807 @@
+{
+ "a-01": {
+  "name": "F-22A Raptor",
+  "group": "ac",
+  "ft": 62.08,
+  "estimate": false,
+  "mesh": true,
+  "reg": "ft"
+ },
+ "a-02": {
+  "name": "B-21 Raider",
+  "group": "ac",
+  "ft": 61,
+  "estimate": true,
+  "mesh": true,
+  "reg": "ft"
+ },
+ "a-03": {
+  "name": "SR-72 Hypersonic",
+  "group": "ac",
+  "ft": 102,
+  "estimate": true,
+  "mesh": true
+ },
+ "a-04": {
+  "name": "B-52J Stratofortress",
+  "group": "ac",
+  "ft": 159.33,
+  "estimate": false,
+  "mesh": true
+ },
+ "a-05": {
+  "name": "CCA Vengeance and Fury",
+  "group": "dr",
+  "ft": 20,
+  "estimate": false,
+  "mesh": true,
+  "subject": "CCA · first prototype"
+ },
+ "a-06": {
+  "name": "EA-18G Growler",
+  "group": "ac",
+  "ft": 60.2,
+  "estimate": false,
+  "mesh": true
+ },
+ "a-07": {
+  "name": "MQ-25A Stingray",
+  "group": "dr",
+  "ft": 51,
+  "estimate": false,
+  "mesh": true
+ },
+ "a-08": {
+  "name": "LUCAS One Way Attack Drone",
+  "group": "dr",
+  "ft": 9.8,
+  "estimate": false,
+  "mesh": true
+ },
+ "a-09": {
+  "name": "Barracuda and Roadrunner",
+  "group": "ms",
+  "ft": 9.25,
+  "estimate": false,
+  "mesh": true,
+  "subject": "Barracuda-500"
+ },
+ "a-10": {
+  "name": "F-35B Lightning II",
+  "group": "ac",
+  "ft": 51.2,
+  "estimate": false,
+  "mesh": true
+ },
+ "a-11": {
+  "name": "F-47 Sixth Generation Fighter",
+  "group": "ac",
+  "ft": 0,
+  "estimate": false,
+  "mesh": true
+ },
+ "a-12": {
+  "name": "Shield AI X-BAT",
+  "group": "dr",
+  "ft": 32,
+  "estimate": false
+ },
+ "a-13": {
+  "name": "Rapid Dragon",
+  "group": "ms",
+  "ft": 97.75,
+  "estimate": false,
+  "mesh": true,
+  "subject": "C-130J · Rapid Dragon"
+ },
+ "a-14": {
+  "name": "Bell X-76 SPRINT",
+  "group": "ac",
+  "ft": 42.7,
+  "estimate": true,
+  "mesh": true
+ },
+ "a-15": {
+  "name": "X-68A LongShot",
+  "group": "dr",
+  "ft": 19.7,
+  "estimate": true,
+  "mesh": true
+ },
+ "a-16": {
+  "name": "AIM-174B Gunslinger, AIM-424 Malice and AIM-260 JATM",
+  "group": "ms",
+  "ft": 16.5,
+  "estimate": false,
+  "mesh": true,
+  "subject": "AIM-174B"
+ },
+ "a-17": {
+  "name": "YFQ-48A Talon Blue",
+  "group": "dr",
+  "ft": 36,
+  "estimate": true,
+  "mesh": true
+ },
+ "a-18": {
+  "name": "Talon-A Hypersonic Test Aircraft",
+  "group": "ac",
+  "ft": 28,
+  "estimate": false,
+  "mesh": true
+ },
+ "a-19": {
+  "name": "Quarterhorse Mk 2.1 Supersonic Test Aircraft",
+  "group": "ac",
+  "ft": 49,
+  "estimate": true,
+  "mesh": true
+ },
+ "a-20": {
+  "name": "X-65 CRANE Active Flow Control X-Plane",
+  "group": "ac",
+  "ft": 32,
+  "estimate": true,
+  "mesh": true
+ },
+ "s-01": {
+  "name": "Virginia Class Submarine",
+  "group": "su",
+  "ft": 461,
+  "estimate": false,
+  "mesh": true
+ },
+ "s-02": {
+  "name": "Columbia Ballistic Missile Sub",
+  "group": "su",
+  "ft": 560,
+  "estimate": false,
+  "mesh": true
+ },
+ "s-03": {
+  "name": "Seawolf Class",
+  "group": "su",
+  "ft": 353,
+  "estimate": false,
+  "mesh": true
+ },
+ "s-04": {
+  "name": "USS Defiant BBGN-1",
+  "group": "sh",
+  "ft": 860,
+  "estimate": true,
+  "mesh": true
+ },
+ "s-05": {
+  "name": "Ford Class Carrier",
+  "group": "sh",
+  "ft": 1106,
+  "estimate": false,
+  "mesh": true
+ },
+ "s-06": {
+  "name": "Zumwalt Prompt Strike",
+  "group": "sh",
+  "ft": 610,
+  "estimate": false
+ },
+ "s-07": {
+  "name": "Orca XLUUV",
+  "group": "su",
+  "ft": 85,
+  "estimate": false,
+  "mesh": true
+ },
+ "s-08": {
+  "name": "Manta Ray Glider",
+  "group": "su",
+  "ft": 33,
+  "estimate": true,
+  "mesh": true
+ },
+ "s-09": {
+  "name": "Saronic Marauder",
+  "group": "sh",
+  "ft": 180,
+  "estimate": false,
+  "mesh": true
+ },
+ "s-10": {
+  "name": "USX-1 Defiant",
+  "group": "sh",
+  "ft": 180,
+  "estimate": false
+ },
+ "s-11": {
+  "name": "SSN(X) Attack Submarine",
+  "group": "su",
+  "ft": 390,
+  "estimate": true,
+  "mesh": true
+ },
+ "s-12": {
+  "name": "Landing Ship Medium, McClung Class",
+  "group": "sh",
+  "ft": 330,
+  "estimate": false,
+  "mesh": true
+ },
+ "s-13": {
+  "name": "Anduril Seabed Sentry",
+  "group": "su",
+  "ft": 8,
+  "estimate": false
+ },
+ "x-01": {
+  "name": "ASM-135 ASAT",
+  "group": "de",
+  "ft": 17.75,
+  "estimate": false,
+  "mesh": true,
+  "subject": "F-15A carrier aircraft"
+ },
+ "x-02": {
+  "name": "Golden Dome",
+  "group": "de",
+  "ft": 54,
+  "estimate": false
+ },
+ "x-03": {
+  "name": "Aegis BMD and SM-3",
+  "group": "de",
+  "ft": 509.5,
+  "estimate": false
+ },
+ "x-04": {
+  "name": "X-37B Space Plane",
+  "group": "de",
+  "ft": 29.25,
+  "estimate": false,
+  "mesh": true,
+  "subject": "X-37B · orbital configuration",
+  "reg": "custom"
+ },
+ "n-01": {
+  "name": "LGM-35A Sentinel ICBM",
+  "group": "ms",
+  "ft": 59.9,
+  "estimate": true
+ },
+ "n-02": {
+  "name": "Trident II D5",
+  "group": "ms",
+  "ft": 44,
+  "estimate": false,
+  "mesh": true
+ },
+ "l-01": {
+  "name": "Dark Eagle Hypersonic",
+  "group": "ms",
+  "ft": 31.5,
+  "estimate": true
+ },
+ "l-02": {
+  "name": "M1E3 Abrams",
+  "group": "la",
+  "ft": 31.5,
+  "estimate": true,
+  "mesh": true
+ },
+ "l-03": {
+  "name": "Typhon Launcher",
+  "group": "ms",
+  "ft": 28.2,
+  "estimate": true
+ },
+ "l-04": {
+  "name": "MV-75 Cheyenne II",
+  "group": "ac",
+  "ft": 50.5,
+  "estimate": false,
+  "mesh": true
+ },
+ "l-05": {
+  "name": "PrSM Precision Strike Missile",
+  "group": "ms",
+  "ft": 22.77,
+  "estimate": false
+ },
+ "l-06": {
+  "name": "Altius and Bolt-M",
+  "group": "dr",
+  "ft": 3.28,
+  "estimate": false,
+  "mesh": true,
+  "subject": "Altius · small drone"
+ },
+ "l-07": {
+  "name": "Patriot PAC-3 MSE",
+  "group": "de",
+  "ft": 17.1,
+  "estimate": true
+ },
+ "l-08": {
+  "name": "THAAD",
+  "group": "de",
+  "ft": 20.2,
+  "estimate": false
+ },
+ "l-09": {
+  "name": "XM30 Lynx and Wolf",
+  "group": "la",
+  "ft": 25.7,
+  "estimate": false
+ },
+ "l-10": {
+  "name": "NMESIS Launcher",
+  "group": "ms",
+  "ft": 21,
+  "estimate": true
+ },
+ "l-11": {
+  "name": "IFPC Inc 2 Enduring Shield",
+  "group": "de",
+  "ft": 23.6,
+  "estimate": true,
+  "mesh": true,
+  "subject": "Enduring Shield · launcher"
+ },
+ "l-12": {
+  "name": "Hunter WOLF Robot Mule",
+  "group": "la",
+  "ft": 8.3,
+  "estimate": false,
+  "mesh": true
+ },
+ "e-01": {
+  "name": "Directed Energy",
+  "group": "el",
+  "ft": 0,
+  "estimate": false
+ },
+ "e-02": {
+  "name": "Anduril Counter Drone",
+  "group": "el",
+  "ft": 32.8,
+  "estimate": false
+ },
+ "e-03": {
+  "name": "EagleEye Headset",
+  "group": "so",
+  "ft": 0,
+  "estimate": false,
+  "mesh": true
+ },
+ "e-04": {
+  "name": "Epirus Leonidas HPM",
+  "group": "el",
+  "ft": 21,
+  "estimate": true
+ },
+ "i-01": {
+  "name": "Squad Weapons M7 M8 M250",
+  "group": "so",
+  "ft": 3.49,
+  "estimate": false,
+  "mesh": true,
+  "subject": "M250"
+ },
+ "i-02": {
+  "name": "Precision Grenadier System",
+  "group": "so",
+  "ft": 0,
+  "estimate": false,
+  "mesh": true
+ },
+ "a-21": {
+  "name": "AGM-188 Rusty Dagger (ERAM)",
+  "group": "ms",
+  "ft": 8.7,
+  "estimate": false,
+  "mesh": true
+ },
+ "a-22": {
+  "name": "Stand in Attack Weapon (SiAW)",
+  "group": "ms",
+  "ft": 13.4,
+  "estimate": true,
+  "mesh": true
+ },
+ "s-15": {
+  "name": "Constellation class and FF(X) frigates",
+  "group": "sh",
+  "ft": 496.1,
+  "estimate": false,
+  "mesh": true,
+  "reg": "elev",
+  "subject": "Constellation class"
+ },
+ "a-23": {
+  "name": "NASA X-59 Quesst",
+  "group": "ac",
+  "ft": 99.6,
+  "estimate": false,
+  "mesh": true,
+  "reg": "elev"
+ },
+ "r-01": {
+  "name": "S-70 Okhotnik-B",
+  "group": "dr",
+  "ft": 65.6,
+  "estimate": false,
+  "mesh": true
+ },
+ "r-05": {
+  "name": "Su-57M Stealth Fighter",
+  "group": "ac",
+  "ft": 65.9,
+  "estimate": false,
+  "mesh": true
+ },
+ "r-06": {
+  "name": "Uran-9 Combat Robot",
+  "group": "la",
+  "ft": 16.8,
+  "estimate": false
+ },
+ "r-07": {
+  "name": "Tupolev PAK DA",
+  "group": "ac",
+  "ft": 65.6,
+  "estimate": true,
+  "mesh": true,
+  "reg": "elev"
+ },
+ "r-08": {
+  "name": "9M730 Burevestnik",
+  "group": "ms",
+  "ft": 39.4,
+  "estimate": true
+ },
+ "r-09": {
+  "name": "S8000 Banderol small cruise missile",
+  "group": "ms",
+  "ft": 16.4,
+  "estimate": false,
+  "mesh": true
+ },
+ "r-10": {
+  "name": "Geran-5 jet strike drone",
+  "group": "dr",
+  "ft": 21.3,
+  "estimate": false,
+  "mesh": true
+ },
+ "c-01": {
+  "name": "J-36 Tailless Combat Aircraft",
+  "group": "ac",
+  "ft": 75.5,
+  "estimate": true,
+  "mesh": true,
+  "reg": "custom"
+ },
+ "c-02": {
+  "name": "Sichuan Type 076 and GJ-21",
+  "group": "sh",
+  "ft": 853,
+  "estimate": true,
+  "mesh": true,
+  "subject": "Sichuan Type 076"
+ },
+ "c-03": {
+  "name": "Jiu Tian Drone Mothership",
+  "group": "dr",
+  "ft": 82,
+  "estimate": false,
+  "mesh": true
+ },
+ "c-04": {
+  "name": "DF-17, DF-ZF and DF-27",
+  "group": "ms",
+  "ft": 36,
+  "estimate": false,
+  "mesh": true,
+  "subject": "DF-17"
+ },
+ "c-05": {
+  "name": "J-50 Tailless Fighter",
+  "group": "ac",
+  "ft": 68.9,
+  "estimate": true,
+  "mesh": true
+ },
+ "c-06": {
+  "name": "Fujian Type 003 Carrier",
+  "group": "sh",
+  "ft": 1037,
+  "estimate": true,
+  "mesh": true
+ },
+ "c-07": {
+  "name": "GJ-11 Sharp Sword and GJ-21",
+  "group": "dr",
+  "ft": 40,
+  "estimate": true,
+  "mesh": true,
+  "subject": "GJ-11 Sharp Sword"
+ },
+ "c-08": {
+  "name": "Robot Wolf Four Legged Robot",
+  "group": "la",
+  "ft": 3,
+  "estimate": false,
+  "mesh": true
+ },
+ "c-09": {
+  "name": "CH-7 Stealth Survey Drone",
+  "group": "dr",
+  "ft": 32.8,
+  "estimate": false,
+  "mesh": true
+ },
+ "c-10": {
+  "name": "AJX002 Extra Large Undersea Vehicle",
+  "group": "su",
+  "ft": 65,
+  "estimate": false,
+  "mesh": true
+ },
+ "c-11": {
+  "name": "Xian H-20",
+  "group": "ac",
+  "ft": 62.3,
+  "estimate": true,
+  "mesh": true,
+  "reg": "elev"
+ },
+ "c-12": {
+  "name": "Type 096 ballistic missile submarine",
+  "group": "su",
+  "ft": 492,
+  "estimate": true,
+  "mesh": true
+ },
+ "p-01": {
+  "name": "Railgun on JS Asuka",
+  "group": "sh",
+  "ft": 495.4,
+  "estimate": false,
+  "mesh": true,
+  "subject": "JS Asuka"
+ },
+ "p-02": {
+  "name": "Hyper Velocity Gliding Projectile",
+  "group": "ms",
+  "ft": 38.9,
+  "estimate": true
+ },
+ "p-03": {
+  "name": "Iron Beam Laser",
+  "group": "el",
+  "ft": 36.1,
+  "estimate": true
+ },
+ "p-10": {
+  "name": "REX MK II Robot Vehicle",
+  "group": "la",
+  "ft": 9.5,
+  "estimate": false,
+  "mesh": true
+ },
+ "p-04": {
+  "name": "DragonFire Laser",
+  "group": "el",
+  "ft": 19.9,
+  "estimate": true,
+  "mesh": true
+ },
+ "p-13": {
+  "name": "Herne Extra Large Autonomous Underwater Vehicle",
+  "group": "su",
+  "ft": 39.4,
+  "estimate": false,
+  "mesh": true
+ },
+ "p-20": {
+  "name": "SSN-AUKUS",
+  "group": "su",
+  "ft": 361,
+  "estimate": true,
+  "mesh": true
+ },
+ "s-14": {
+  "name": "Ghost Shark XL-AUV",
+  "group": "su",
+  "ft": 36,
+  "estimate": true,
+  "mesh": true
+ },
+ "p-05": {
+  "name": "MQ-28A Ghost Bat",
+  "group": "dr",
+  "ft": 38.4,
+  "estimate": false,
+  "mesh": true
+ },
+ "p-06": {
+  "name": "Bayraktar Kızılelma",
+  "group": "dr",
+  "ft": 47.6,
+  "estimate": false,
+  "mesh": true
+ },
+ "p-17": {
+  "name": "TAI KAAN",
+  "group": "ac",
+  "ft": 66.6,
+  "estimate": false,
+  "mesh": true,
+  "reg": "elev"
+ },
+ "p-32": {
+  "name": "Bayraktar TB3",
+  "group": "dr",
+  "ft": 27.4,
+  "estimate": false,
+  "mesh": true,
+  "reg": "elev"
+ },
+ "p-07": {
+  "name": "LOWUS Unmanned Wingman",
+  "group": "dr",
+  "ft": 34.1,
+  "estimate": false,
+  "mesh": true,
+  "reg": "custom"
+ },
+ "p-09": {
+  "name": "Arion-SMET Robot Vehicle",
+  "group": "la",
+  "ft": 9.8,
+  "estimate": false,
+  "mesh": true
+ },
+ "p-11": {
+  "name": "KF-21 Boramae Fighter",
+  "group": "ac",
+  "ft": 55.4,
+  "estimate": false,
+  "mesh": true
+ },
+ "p-21": {
+  "name": "South Korean nuclear attack submarine",
+  "group": "su",
+  "ft": 315,
+  "estimate": true,
+  "mesh": true
+ },
+ "p-08": {
+  "name": "Helsing CA-1 Europa",
+  "group": "dr",
+  "ft": 36,
+  "estimate": false,
+  "mesh": true
+ },
+ "p-12": {
+  "name": "Type-X Robot Combat Vehicle",
+  "group": "la",
+  "ft": 19.7,
+  "estimate": false
+ },
+ "ir-01": {
+  "name": "Aria Robot Vehicle",
+  "group": "la",
+  "ft": 10.8,
+  "estimate": false
+ },
+ "p-14": {
+  "name": "GCAP (Tempest)",
+  "group": "ac",
+  "ft": 68.9,
+  "estimate": true,
+  "mesh": true,
+  "reg": "elev"
+ },
+ "p-15": {
+  "name": "Rafale F5 and its stealth UCAV",
+  "group": "ac",
+  "ft": 50.1,
+  "estimate": false,
+  "mesh": true,
+  "reg": "elev",
+  "subject": "Rafale F5"
+ },
+ "p-18": {
+  "name": "PANG France Libre",
+  "group": "sh",
+  "ft": 1017,
+  "estimate": false,
+  "mesh": true,
+  "reg": "elev"
+ },
+ "p-19": {
+  "name": "SNLE 3G L’Invincible class",
+  "group": "su",
+  "ft": 492,
+  "estimate": true,
+  "mesh": true
+ },
+ "p-23": {
+  "name": "ASN4G hypersonic cruise missile",
+  "group": "ms",
+  "ft": 19.7,
+  "estimate": true,
+  "mesh": true
+ },
+ "p-16": {
+  "name": "ADA AMCA",
+  "group": "ac",
+  "ft": 59.1,
+  "estimate": true,
+  "mesh": true,
+  "reg": "elev"
+ },
+ "p-22": {
+  "name": "HYDIS Aquila interceptor",
+  "group": "de",
+  "ft": 22.3,
+  "estimate": false
+ },
+ "p-24": {
+  "name": "A26 Blekinge class submarine",
+  "group": "su",
+  "ft": 216.9,
+  "estimate": false,
+  "mesh": true
+ },
+ "p-25": {
+  "name": "Álvaro Alberto nuclear submarine (SN-BR)",
+  "group": "su",
+  "ft": 328.1,
+  "estimate": false,
+  "mesh": true
+ },
+ "p-26": {
+  "name": "Hai Kun class submarine",
+  "group": "su",
+  "ft": 229.7,
+  "estimate": false,
+  "mesh": true
+ },
+ "p-27": {
+  "name": "Orka class submarine",
+  "group": "su",
+  "ft": 269,
+  "estimate": false,
+  "mesh": true
+ },
+ "p-31": {
+  "name": "Destinus Ruta cruise missile family",
+  "group": "ms",
+  "ft": 14.4,
+  "estimate": true,
+  "mesh": true
+ },
+ "p-28": {
+  "name": "Super Sonic Strike Missile (3SM) Tyrfing",
+  "group": "ms",
+  "ft": 20,
+  "estimate": true
+ },
+ "p-29": {
+  "name": "River class destroyer",
+  "group": "sh",
+  "ft": 496.7,
+  "estimate": false,
+  "mesh": true,
+  "reg": "elev"
+ },
+ "p-30": {
+  "name": "F-110 Bonifaz class frigate",
+  "group": "sh",
+  "ft": 475.7,
+  "estimate": false,
+  "mesh": true,
+  "reg": "elev"
+ }
+}

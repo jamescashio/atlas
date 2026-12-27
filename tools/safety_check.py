@@ -6,7 +6,9 @@ The private data rules are the same ones the cashio.us site uses.
 """
 
 import json
+import math
 import re
+import struct
 import sys
 from pathlib import Path
 
@@ -22,6 +24,36 @@ RULES = {
 EMAIL = re.compile(r"\b[A-Z0-9._%+-]+@([A-Z0-9-]+(?:\.[A-Z0-9-]+)*\.[A-Z]{2,6})\b", re.I)
 LINK = re.compile(r"[\"'(](/atlas/[A-Za-z0-9@._/-]*)")
 SHEETS = 114
+
+
+def check_study(sheets, faults):
+    """Check references, dimensions and triangle ranges before publishing."""
+    for rel in ("study.js", "study/main.js", "study/view.js", "study/plate.js", "study/study.css"):
+        if not (ROOT / rel).is_file():
+            faults.append(f"Study needs {rel}")
+    data = json.loads((ROOT / "study/catalog.json").read_text(encoding="utf-8"))
+    targets = json.loads((ROOT / "tools/subjects.json").read_text(encoding="utf-8"))
+    keys = {p.parent.name for p in sheets}
+    if keys != set(data):
+        faults.append("Catalog and sheet directories differ")
+    meshes = {k for k, item in data.items() if item.get("mesh")}
+    binaries = {f.stem for f in (ROOT / "plates").glob("*.bin")}
+    if set(targets) != meshes or binaries != meshes:
+        faults.append("3D subjects, catalog and comparison files differ")
+    for key in sorted(meshes & binaries & keys):
+        buf = (ROOT / "plates" / (key + ".bin")).read_bytes()
+        if not 32 <= len(buf) <= 160032:
+            faults.append(f"{key} comparison size outside budget")
+            continue
+        magic, n, m, _, scale, *ext = struct.unpack_from("<4I4f", buf)
+        if (magic != 0x314C5441 or n < 3 or n > 65534 or not m or m % 3
+                or len(buf) != 32 + 8*n + 2*m or max(ext) != scale
+                or not all(math.isfinite(x) and 0 < x < 3000 for x in ext)):
+            faults.append(f"{key} comparison header or dimensions invalid")
+            continue
+        if max(struct.unpack_from(f"<{m}H", buf, 32 + 8*n)) >= n:
+            faults.append(f"{key} triangle references missing vertex")
+    print(f"Study checked {len(meshes)} compact models")
 
 
 def main() -> int:
@@ -48,6 +80,11 @@ def main() -> int:
                 if match[1].lower() not in ALLOWED_EMAIL:
                     faults.append(f"{rel}: email address")
         if path.suffix == ".html":
+            if rel == "index.html" or re.fullmatch(r"[a-z]{1,2}-\d\d/index.html", rel):
+                if "/atlas/study.js" not in text:
+                    faults.append(f"{rel} missing Study entry")
+                if rel != "index.html" and ("atlas-chapter" not in text or "Q.view={THREE" not in text):
+                    faults.append(f"{rel} missing chapter or model access")
             for target in LINK.findall(text):
                 links.setdefault(target, rel)
         if path.suffix == ".json":
@@ -59,6 +96,7 @@ def main() -> int:
     sheets = [p for p in ROOT.glob("*/index.html") if re.fullmatch(r"[a-z]{1,2}-\d\d", p.parent.name)]
     if len(sheets) != SHEETS:
         faults.append(f"expected {SHEETS} sheets, found {len(sheets)}")
+    check_study(sheets, faults)
     for fault in sorted(set(faults)):
         print("FAULT", fault)
     print(f"{files} files, {len(sheets)} sheets, {len(links)} links checked, {len(set(faults))} faults")
