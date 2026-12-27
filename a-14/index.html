@@ -4006,31 +4006,54 @@ K.alt=function(k){k=clamp(k,0,1);if(Math.abs(k-K._k)<.002)return;K._k=k;const P=
 /* ===== A-14 Bell X-76 (DARPA SPRINT): model. Published: wingtip proprotors that stop and fold, a separate jet for forward thrust, a 400 to 450 knot cruise goal, hover from unprepared ground, first flight planned for early 2028. No dimension is published: the size and every line of the shape are notional, read by eye from one Bell rendering. Nose toward +x, metres, y up. ===== */
 const KT=1.944,LEN=13,HZ=5.2,WY=.82,PX=-.25,RR=3.3,HUBX=1.25,GY=1.45;
 const FUS=[[6.5,.02,.02,.02,0],[5.7,.4,.24,.22,0],[4.3,.95,.5,.44,0],[2.5,1.36,.76,.64,0],[.5,1.5,.9,.74,0],[-1.6,1.42,.88,.7,.03],[-3.4,1.05,.68,.54,.1],[-5.0,.6,.42,.3,.2],[-6.3,.2,.16,.1,.3],[-6.5,.02,.02,.02,.32]];
-const WING=[[.55,1.2],[.25,HZ-.3],[-.75,HZ-.3],[-1.0,1.2]],POD=[[-1.0,.1],[-.7,.27],[-.1,.36],[.7,.35],[1.1,.31],[HUBX,.3]],SPIN=[[HUBX,.3],[1.55,.22],[1.82,.1],[1.96,.012]];
+const WING=[[.55,1.2],[.25,HZ-.18],[-.75,HZ-.18],[-1.0,1.2]],POD=[[-1.0,.1],[-.7,.27],[-.1,.36],[.7,.35],[1.1,.31],[HUBX,.3]],SPIN=[[HUBX,.3],[1.55,.22],[1.82,.1],[1.96,.012]];
 const TAIL=[[-4.55,0],[-5.55,2.3],[-6.25,2.3],[-6.05,0]],CANT=52*D2R;
 const P={},TAB={},ST={};let ac,jetF,jetG,dustP,clouds,land,optK={b:90,f:0,r:1,y:GY},lastW=0;
 function mkMats(){const DS={side:THREE.DoubleSide};M.skin=skin('#474c52',{seed:7,m:1.8,x:DS});M.skin2=skin('#3b3f45',{seed:13,m:1.4,x:DS});M.dark=std(0x16181b,.7,.3);M.blade=std(0x1e2125,.5,.35);M.tipc=std(0xc9a13a,.6,.1);M.metal=std(0x9a9fa4,.4,.8);M.noz=std(0x2a2623,.45,.8,DS);M.tire=std(0x121315,.92,0);M.inl=std(0x07090b,.9,.1);M.person=std(0x8fa3b3,.8,0);M.tree=std(0x33452c,.95,0);M.trunk=std(0x4a3a2a,.95,0);
   M.gh=std(0x8fe0ff,.7,0,{transparent:true,opacity:.2,depthWrite:false});M.gh.userData.tr=true;M.gh.userData.op=.2;}
 /* one wingtip pod: local x is the thrust line, the pivot is the origin. Three blades on root hinges that fold aft along the pod */
 function buildPod(s){const G=new THREE.Group(),U=G.userData={hin:[],s};K.lathe(POD,M.skin2,G,28);K.lathe(SPIN,M.dark,G,24);K.lathe([[-.2,.365],[-.12,.365]],M.dark,G,28);
-  const hub=U.hub=grp(G,HUBX-.12,0,0);for(let k=0;k<3;k++){const arm=grp(hub);arm.rotation.x=k*2.0944;const h=grp(arm,0,.4,0);mesh(boxG(.16,.2,.2),M.metal,0,.06,0,h);
-    const bl=K.plate([[.17,.16],[.2,RR*.55],[.13,RR-.25],[.05,RR-.02],[-.1,RR-.02],[-.16,RR*.6],[-.17,.16]].map(([c,r])=>[r,c]),.035,M.blade,h);bl.rotation.z=Math.PI/2;
-    mesh(boxG(.04,.2,.24),M.tipc,0,RR-.2,0,h);U.hin.push(h);}
+  const hub=U.hub=grp(G,HUBX-.12,0,0),hinge=.405,span=RR-hinge;
+  for(let k=0;k<3;k++){
+    const arm=grp(hub);arm.rotation.x=k*2*Math.PI/3;
+    mesh(cylG(.072,.16,12),M.metal,0,.343,0,arm);
+    const h=grp(arm,0,hinge,0);
+    mesh(cylG(.068,.24,12),M.metal,0,0,0,h).rotation.x=Math.PI/2;
+    mesh(boxG(.102,.185,.175),M.dark,0,.115,0,h);
+    const foil=(profile,m,t)=>{const blade=K.plate(profile,t,m,h);blade.rotation.z=Math.PI/2;return blade;};
+    foil([[.14,.095],[.46,.178],[span*.55,.18],[span-.19,.12],[span-.19,-.13],[span*.56,-.14],[.42,-.165],[.14,-.085]],M.blade,.047);
+    foil([[span-.19,.12],[span-.034,.077],[span,-.032],[span-.023,-.113],[span-.19,-.13]],M.tipc,.041);
+    U.hin.push(h);
+  }
   return G;}
 function buildAC(){const G=new THREE.Group(),J=grp(G),U=G.userData={pods:[],gear:[],jet:J},sk=M.skin,sk2=M.skin2;
   const body=K.loft(FUS,sk,G,36,3.2);body.name='body';
   for(const s of [1,-1]){const w=K.plate(WING.map(([x,z])=>[x,s*z]),.13,sk2,G);w.position.y=WY;mesh(boxG(1.7,.2,1.3),sk2,-.2,WY-.03,s*.75,G);
-    const piv=grp(G,0,.42,s*.22);piv.rotation.x=-s*CANT;const f=K.plate(TAIL.map(([x,z])=>[x,s*z]),.09,sk2,piv);
+    const piv=grp(G,0,.335,s*.17);piv.rotation.x=-s*CANT;const f=K.plate(TAIL.map(([x,z])=>[x,s*z]),.09,sk2,piv);
     /* side inlet lip and the dark duct face behind it */
-    mesh(boxG(.9,.62,.1),sk2,1.55,.02,s*1.5,J);mesh(boxG(.06,.5,.34),M.inl,1.98,.02,s*1.36,J);
+    K.loft([[1.99,.195,.32,.32,.015,s*1.39],[1.58,.23,.35,.34,.02,s*1.34],[.55,.16,.18,.18,.025,s*1.29]],sk2,J,14,3);
+    const face=mesh(cylG(1,.025,18),M.inl,1.998,.015,s*1.39,J);face.scale.set(.254,1,.15);face.rotation.z=Math.PI/2;
     const pod=buildPod(s);pod.position.set(PX,WY,s*HZ);G.add(pod);U.pods.push(pod);mesh(cylG(.2,.5,16),sk2,PX,WY,s*(HZ-.42),G).rotation.x=Math.PI/2;}
-  for(const x of [1.6,-.5])mesh(boxG(1.1,.03,.5),M.inl,x,.93-(x<0?.01:.05),0,G);
+  for(const x of [1.6,-.5]){
+    const y=x<0?.9:.84,sl=x<0?-.004:-.078;
+    mesh(boxG(1.08,.094,.54),sk2,x,y-.03,0,G).rotation.z=sl;
+    mesh(boxG(.93,.02,.418),M.inl,x,y+.02,0,G).rotation.z=sl;
+  }
   K.lathe([[-6.5,.2],[-6.1,.3],[-5.7,.34]],M.noz,J,24).position.y=.3;U.noz=grp(J,-6.5,.3,0);
   {jetF=flame(.26,3.6,0xffc890);U.noz.add(jetF);jetG=glow(0xffb060,2.6);jetG.position.x=-.4;U.noz.add(jetG);
-    for(const [x,z,r] of [[4.2,0,.3],[-1.2,1.15,.36],[-1.2,-1.15,.36]]){const g=grp(G,x,-.55,z);mesh(cylG(.06,GY-.8,10),M.metal,0,-(GY-.8)/2+.1,0,g);const w=mesh(cylG(r,.22,18),M.tire,0,-(GY-.55)+r-.02,0,g);w.rotation.x=Math.PI/2;U.gear.push(g);}}
+    for(const [x,z,r] of [[4.2,0,.3],[-1.2,1.15,.36],[-1.2,-1.15,.36]]){
+     const g=grp(G,x,-.3,z),len=GY-.3-r;
+     g.userData.side=Math.sign(z);
+     mesh(cylG(.061,len*.66,12),sk2,0,-len*.31,0,g);
+     mesh(cylG(.045,len*.44,10),M.metal,0,-len*.79,0,g);
+     mesh(cylG(.074,.27,12),M.metal,0,-len,0,g).rotation.x=Math.PI/2;
+     mesh(cylG(r,.22,24),M.tire,0,-len,0,g).rotation.x=Math.PI/2;
+     mesh(cylG(.48*r,.235,16),M.metal,0,-len,0,g).rotation.x=Math.PI/2;
+     U.gear.push(g);
+    }}
   return G;}
 function poseAC(G,o){const U=G.userData;for(const p of U.pods){const u=p.userData;p.rotation.z=o.b*D2R;u.hub.rotation.x=u.s*o.az;for(const h of u.hin)h.rotation.z=o.f*(Math.PI/2-.06);}
-  for(const g of U.gear){g.visible=o.g>.02;g.scale.y=Math.max(.05,o.g);}}
+  for(const g of U.gear){g.visible=o.g>.02;if(g.userData.side)g.rotation.x=g.userData.side*1.54*(1-o.g);else g.rotation.z=-1.54*(1-o.g);}}
 /* each evolution is a set of curves; speed is integrated once so scrubbing is exact */
 const EV={
  sprint:{T:46,b:t=>90-90*sm(ss(9,17.5,t)),r:t=>(.3+.7*sm(ss(0,3,t)))*(1-sm(ss(23.2,26.6,t))),f:t=>sm(ss(27.4,31.4,t)),j:t=>sm(ss(19.5,22.5,t)),g:t=>1-sm(ss(8,10.5,t)),v:t=>t<9?0:t<17.5?90*sm(ss(9,17.5,t)):t<23?90+50*ss(17.5,23,t):t<31.4?140:140+82*sm(ss(31.4,41,t)),y:t=>GY+40*sm(ss(3,9,t))+120*sm(ss(9,24,t))},

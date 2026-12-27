@@ -4042,15 +4042,51 @@ const WING=[[3.6,0],[3.6,6.2],[3.05,HS],[1.15,HS],[-1.0,6.2],[-1.3,0]],HSTAB=[[-
 function buildAC(){const G=new THREE.Group();const st=FUS;
   const fus=K.loft(st,M.ac,G,28,2.6,{skip:(i,j,n)=>{const a=(j+.5)/n*6.2832;return (i===5||i===6)&&Math.abs(a-4.712)<.64;}});fus.name='fus';
   mesh(boxG(12.5,2.74,3.05),M.int,.95,FLOOR+1.37,0,G).userData.noShadow=true;mesh(boxG(12.5,.06,3.0),M.floor,.95,FLOOR+.03,0,G);mesh(boxG(.8,1.1,.6),M.con,6.2,FLOOR+.6,-1.1,G);mesh(boxG(.5,.4,.05),M.glass,6.2,FLOOR+1.0,-.82,G);
-  const g1=mesh(boxG(.9,.6,2.5),M.glass,NX-2.25,.95,0,G);g1.rotation.z=.5;for(const s of [1,-1]){const g=mesh(boxG(1.3,.55,.06),M.glass,NX-3.2,1.05,s*1.82,G);g.rotation.y=s*.16;}
-  const wing=K.plate(mir(WING),.5,M.ac,G);wing.position.y=2.1;wing.name='wing';mesh(boxG(5.4,.5,3.6),M.ac2,1.15,2.15,0,G);
-  for(const z of ENGZ){K.loft([[6.9,.34,.34,.34,1.55,z],[6.2,.6,.58,.68,1.55,z],[3.4,.64,.6,.72,1.6,z],[1.2,.5,.42,.5,1.7,z],[.1,.2,.18,.2,1.8,z]],M.ac2,G,16,2.2);K.lathe([[0,.34],[.35,.22],[.6,.02]],M.dark,G).position.set(6.9,1.55,z);mesh(boxG(.5,.3,.5),M.hot,6.2,.92,z,G);
+  // Clip the window band to the actual nose triangles. Narrow unpainted strips form the frames.
+  {
+   const {index,attributes:{position:p}}=fus.geometry,glass=[];
+   const clip=(poly,dist)=>{
+    const out=[];
+    for(let i=0;i<poly.length;i++){
+     const a=poly[i],b=poly[(i+1)%poly.length],u=dist(a),v=dist(b);
+     if(u>=0)out.push(a);
+     if((u<0)!==(v<0))out.push(a.clone().lerp(b,u/(u-v)));
+    }
+    return out;
+   };
+   for(const side of [-1,1])for(const [left,right] of [[0,.67],[.72,1.35],[1.4,2.1],[2.15,2.94]]){
+    const u=q=>side*q.z+.66*(12.9-q.x);
+    for(let i=0;i<index.count;i+=3){
+     if(p.getX(index.getX(i))<10)continue;
+     let face=[0,1,2].map(j=>new THREE.Vector3().fromBufferAttribute(p,index.getX(i+j)));
+     for(const plane of [q=>side*q.z-.026,q=>q.x-10.95,q=>q.y-.79,q=>1.41-q.y,q=>u(q)-left,q=>right-u(q)]){
+      face=clip(face,plane);if(face.length<3)break;
+     }
+     for(let j=2;j<face.length;j++)for(const q of [face[0],face[j-1],face[j]])glass.push(q.x,q.y,q.z);
+    }
+   }
+   const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(glass,3));geo.computeVertexNormals();
+   const mat=M.glass.clone();mat.polygonOffset=true;mat.polygonOffsetFactor=-2;mat.polygonOffsetUnits=-2;
+   const windshield=new THREE.Mesh(geo,mat);windshield.userData.noShadow=true;G.add(windshield);
+  }
+  const wing=K.plate(mir(WING),.5,M.ac,G);wing.position.y=2.1;wing.name='wing';K.loft([[4.35,.35,.04,.12,2.08],[3.25,1.75,.26,.34,2.1],[-.82,1.78,.25,.34,2.1],[-2.06,.28,.05,.12,2.08]],M.ac2,G,16,3);
+  for(const z of ENGZ){K.loft([[6.9,.34,.34,.34,1.55,z],[6.2,.6,.58,.68,1.55,z],[3.4,.64,.6,.72,1.6,z],[1.2,.5,.42,.5,1.7,z],[.1,.2,.18,.2,1.8,z]],M.ac2,G,16,2.2);K.lathe([[0,.34],[.35,.22],[.6,.02]],M.dark,G).position.set(6.9,1.55,z);const port=mesh(cylG(.17,.14,16),M.hot,6.24,.97,z,G);port.rotation.z=Math.PI/2;
+    mesh(cylG(.22,.15,16),M.ac2,6.16,.97,z,G).rotation.z=Math.PI/2;
     const h=grp(G,7.15,1.55,z);/* W68 Thu Dec 10, 2026: six broad scimitar blades, as on the C-130J's Dowty R391 propellers, in place of flat sticks; the outline is read from photographs, chord estimated */if(!window.__w68blade){const sh=new THREE.Shape([[.13,.12],[.2,.5],[.22,1.0],[.18,1.45],[.07,1.8],[-.1,2.03],[-.2,1.97],[-.19,1.55],[-.17,1.0],[-.16,.5],[-.12,.12]].map(([u,v])=>new THREE.Vector2(u,v)));const g=new THREE.ExtrudeGeometry(sh,{depth:.045,bevelEnabled:true,bevelThickness:.012,bevelSize:.012,bevelSegments:1,curveSegments:4});g.translate(0,0,-.0225);g.rotateY(-Math.PI/2);window.__w68blade=g;}for(let i=0;i<6;i++){const b=mesh(window.__w68blade,M.prop,0,0,0,grp(h));b.parent.rotation.x=i/6*6.2832;b.rotation.y=.5;}const d=mesh(new THREE.CircleGeometry(2.05,40),M.disc,.02,0,0,h);d.rotation.y=Math.PI/2;d.userData.noShadow=true;props.push({h,d});}
-  for(const z of [-13.6,13.6])K.loft([[3.4,.05,.05,.05,1.45,z],[2.8,.3,.28,.3,1.45,z],[.9,.3,.28,.3,1.45,z],[.1,.05,.05,.05,1.45,z]],M.ac2,G,12,2);
+  for(const z of [-13.6,13.6]){
+   K.loft([[3.4,.045,.045,.045,1.42,z],[2.8,.3,.28,.3,1.42,z],[.9,.3,.28,.3,1.42,z],[.1,.045,.045,.045,1.42,z]],M.ac2,G,12,2);
+   K.loft([[2.68,.04,.16,.18,1.97,z],[2.28,.12,.23,.36,1.9,z],[1.2,.1,.25,.37,1.88,z],[.82,.025,.18,.18,1.94,z]],M.ac2,G,8,2);
+  }
   const fin=K.plate(FIN,.4,M.ac,G);fin.geometry.rotateX(-Math.PI/2);fin.name='fin';const hs=K.plate(mir(HSTAB),.3,M.ac,G);hs.position.y=2.3;
-  for(const s of [1,-1])K.loft([[4.4,.15,.25,.25,-1.55,s*2.2],[3,.72,.78,.72,-1.55,s*2.2],[-3.2,.72,.78,.72,-1.55,s*2.2],[-4.8,.15,.25,.25,-1.55,s*2.2]],M.ac2,G,14,2.4);
-  gearG=grp(G);for(const s of [1,-1])for(const x of [.9,-1.0]){const t=mesh(cylG(.7,.5,20),M.tire,x,-GY0+.7,s*2.25,gearG);t.rotation.x=Math.PI/2;const h=mesh(cylG(.3,.54,12),M.hub,x,-GY0+.7,s*2.25,gearG);h.rotation.x=Math.PI/2;}
-  mesh(cylG(.09,1.3,10),M.metal,10.4,-1.75,0,gearG);for(const s of [1,-1]){const t=mesh(cylG(.48,.3,18),M.tire,10.4,-GY0+.48,s*.28,gearG);t.rotation.x=Math.PI/2;}
+  for(const s of [1,-1])K.loft([[4.4,.15,.25,.25,-1.55,s*2.2],[3,.66,.74,.49,-1.42,s*2.2],[-3.2,.66,.74,.49,-1.42,s*2.2],[-4.8,.15,.25,.25,-1.55,s*2.2]],M.ac2,G,14,2.4);
+  gearG=grp(G);for(const s of [1,-1])for(const x of [.9,-1.0]){
+    mesh(cylG(.12,.58,10),M.metal,x,-1.86,s*2.25,gearG);
+    const t=mesh(cylG(.7,.5,20),M.tire,x,-GY0+.7,s*2.25,gearG);t.rotation.x=Math.PI/2;const h=mesh(cylG(.3,.54,12),M.hub,x,-GY0+.7,s*2.25,gearG);h.rotation.x=Math.PI/2;}
+  mesh(cylG(.09,.69,10),M.metal,10.4,-1.92,0,gearG);
+  mesh(cylG(.07,.86,12),M.hub,10.4,-GY0+.48,0,gearG).rotation.x=Math.PI/2;
+  for(const s of [1,-1]){
+    mesh(cylG(.225,.32,16),M.hub,10.4,-GY0+.48,s*.28,gearG).rotation.x=Math.PI/2;
+    const t=mesh(cylG(.48,.3,18),M.tire,10.4,-GY0+.48,s*.28,gearG);t.rotation.x=Math.PI/2;}
   rampG=grp(G,RH[0],RH[1],0);const rp=extrude([[0,0],[-RL,0],[-RL,-.22],[0,-.72]],2.72,M.ac2,rampG,0);rp.name='ramp';mesh(boxG(RL-.1,.04,2.6),M.floor,-RL/2,.02,0,rampG);
   doorG=grp(G,-11.5,1.45,0);mesh(boxG(3.4,.14,2.6),M.ac2,1.7,-.07,0,doorG);return G;}
 /* ramp: +1 closed, 0 level for an airdrop, -1 down on the ground */
@@ -4106,7 +4142,11 @@ const SHEET={shadowR:60,fogD:.0006,focusD:16,maxD:900,focus:{1:46,2:14,3:16,4:14
  checks(){return [{el:'Aircraft length',m:P.len,p:LEN,ref:'Wikipedia, C-130J · 97 ft 9 in'},{el:'Aircraft wingspan',m:P.span,p:SPAN,ref:'Wikipedia, C-130J · 132 ft 7 in'},{el:'Aircraft height',m:P.h,p:HGT,ref:'Wikipedia, C-130J · 38 ft 10 in'},{el:'Missile length',m:P.ml,p:ML,ref:'Wikipedia · 14 ft 1 in'},{el:'Missile wingspan',m:P.ms,p:2.4,est:1,ref:'Not in the sources read · drawn about 7 ft 10 in'},{el:'Box plan size',m:BL,p:5.2,ref:'Wikipedia · about 17 ft 1 in long, 8 ft 6 in wide'}];},
  apply(t,sc,wall){const mi=sc==='mission',dtw=clamp(wall-lastW,0,.1);lastW=wall;const o=state(t,mi),k=S.mis,air=o.air;SHEET.st=o;
   if(air!==airK){airK=air;ground.visible=!air;sea.visible=clouds.visible=!!air;}
-  const xa=air?V*o.tc:0;ac.position.set(xa,air?ALT:GY0,0);gearG.visible=!air;poseRamp(mi?o.ramp:-1);for(const q of props){q.d.visible=!!air;q.h.rotation.x=air?wall*31:.3;q.h.children.forEach((c,i)=>{if(i<6)c.visible=!air;});}
+  const xa=air?V*o.tc:0;ac.position.set(xa,air?ALT:GY0,0);gearG.visible=!air;poseRamp(mi?o.ramp:-1);for(const q of props){q.d.visible=!!air;q.h.rotation.x=air?wall*1.75:.3;
+    if(q.air!==!!air){q.air=!!air;
+     if(!M.blurBlade){M.blurBlade=M.prop.clone();M.blurBlade.transparent=true;M.blurBlade.depthWrite=false;M.blurBlade.opacity=.105;}
+     for(let i=0;i<6;i++){const b=q.h.children[i].children[0];b.material=air?M.blurBlade:M.prop;b.castShadow=!air;}
+    }}
   /* the boxes */
   let bp=null;if(air){bp=boxPose(o.tc);box.position.set(bp.x,bp.y,0);box.rotation.set(0,0,bp.th);box2.position.set(xa+4.3,ALT+FLOOR,0);box2.rotation.set(0,0,0);box2.userData.on=true;}
   else if(mi&&k==='load'){rollIn(o.b1,3.7,MO);box.position.set(MO.x,GY0+MO.y,0);box.rotation.set(0,0,MO.th);rollIn(o.b2,-2.2,MO);box2.position.set(MO.x,GY0+MO.y,0);box2.rotation.set(0,0,MO.th);box2.userData.on=true;}

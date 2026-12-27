@@ -974,6 +974,8 @@ function build3d(THREE,H){
  // leading edge apertures and RAM tape
  [1,-1].forEach(s=>{root.add(H.strip([sx(le(20)+.9),topY(le(20)+1.2,20)+.02,s*20],[sx(le(44)+.9),topY(le(44)+1.2,44)+.02,s*44],.7,.05,ram));
   const ap=H.mesh(new THREE.BoxGeometry(3.2,1.0,.1),ram);ap.position.set(sx(5.8),4.9,s*3.6);ap.rotation.y=s*.45;root.add(ap);});
+ // Fit the panel grid to the same height field as the airframe.
+ const patch=(s0,s1,z,w,dy)=>grid(10,6,(u,v)=>onSurf(s0+(s1-s0)*u,z+w*(v-.5),dy));
  // cockpit glazing: two five sided forward panes, two rectangular side windows sloping upward (Aviation Week)
  [1,-1].forEach(k=>{// forward pane laid on the skin (same five sided outline as the front view), dark glass in a thin frame
    {const PV=WS.PV,UM=Math.max(...PV.map(p=>p[0]))+.05,VM=Math.max(...PV.map(p=>p[1]))+.05;const inP=(u,v)=>{let c=false;for(let i=0,j=PV.length-1;i<PV.length;j=i++){const [ui,vi]=PV[i],[uj,vj]=PV[j];if((vi>v)!==(vj>v)&&u<(uj-ui)*(v-vi)/(vj-vi)+ui)c=!c;}return c;};
@@ -981,13 +983,17 @@ function build3d(THREE,H){
     for(let i=0;i<N;i++)for(let j=0;j<M;j++){const u0=UM*i/N,u1=UM*(i+1)/N,v0=VM*j/M,v1=VM*(j+1)/M;if(!inP((u0+u1)/2,(v0+v1)/2))continue;const A=lift(u0,v0,.05),B=lift(u1,v0,.05),C=lift(u1,v1,.05),D=lift(u0,v1,.05);pos.push(...A,...B,...C,...A,...C,...D);}
     const pgm=new THREE.BufferGeometry();pgm.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));pgm.computeVertexNormals();const p=H.mesh(pgm,glass,'Forward pane');p.userData.glass=true;p.castShadow=false;root.add(p);
     const fm=H.mat(0x2b3136,{roughness:.7,metalness:.4});for(let i=0;i<PV.length;i++){const [ua,va]=PV[i],[ub,vb]=PV[(i+1)%PV.length];for(let q=0;q<4;q++){const f0=q/4,f1=(q+1)/4;const A=lift(ua+(ub-ua)*f0,va+(vb-va)*f0,.07),B=lift(ua+(ub-ua)*f1,va+(vb-va)*f1,.07);const st=H.strip(A,B,.1,.06,fm);st.userData.noEdge=true;root.add(st);}}}
-  const z=k*2.9,sl=(topY(11.5,2.9+.3)-topY(11.5,2.9-.3))/.6;const w=H.mesh(new THREE.BoxGeometry(2.2,.06,.75),glass,'Side window');w.position.set(sx(11.5),topY(11.5,2.9)+.06,z);w.rotation.x=-k*Math.atan(sl);w.rotation.z=.12;w.userData.glass=true;root.add(w);
-  const wf=H.mesh(new THREE.BoxGeometry(2.4,.04,.9),ram);wf.position.copy(w.position);wf.position.y-=.03;wf.rotation.copy(w.rotation);wf.userData.noEdge=true;root.add(wf);
-  // ejection hatches, serrated access panels
-  const hb=H.mesh(new THREE.BoxGeometry(2.4,.05,1.7),ram,'Ejection hatch');hb.position.set(...onSurf(15.2,k*1.3,.03));root.add(hb);
-  const zz=new THREE.Shape();[[19,4.2],[20,4.8],[19,5.4],[20,6.0],[19,6.6],[31,6.6],[31,4.2]].forEach(([ss,zv],i)=>i?zz.lineTo(sx(ss),k*zv):zz.moveTo(sx(ss),k*zv));zz.closePath();
-  const pg2=new THREE.ShapeGeometry(zz);const pos=pg2.attributes.position;for(let i=0;i<pos.count;i++){const x=pos.getX(i),zv=pos.getY(i);pos.setXYZ(i,x,topY(L/2-x,zv)+.03,zv);}pg2.computeVertexNormals();const pan=H.mesh(pg2,(liv?skAp(skinMat(0x6b7279,{roughness:.8,polygonOffset:true,polygonOffsetFactor:-2})):H.mat(0x656c73,{roughness:.95,metalness:.35,polygonOffset:true,polygonOffsetFactor:-2})),'Serrated panel');pan.userData.noEdge=true;root.add(pan);});
- const rh=H.mesh(new THREE.BoxGeometry(1.1,.05,1.1),ram,'Rhombus aperture');rh.position.set(...onSurf(29,0,.03));rh.rotation.y=Math.PI/4;root.add(rh);
+  const z=k*2.9;
+  const w=H.mesh(patch(10.42,12.58,z,.69,.061),glass,'Side window');
+  w.userData.glass=true;w.castShadow=false;root.add(w);
+  const wf=H.mesh(patch(10.31,12.69,z,.83,.035),ram);wf.userData.noEdge=true;root.add(wf);
+  const hb=H.mesh(patch(14,16.4,k*1.3,1.7,.03),ram,'Ejection hatch');root.add(hb);
+  const pg2=grid(16,12,(u,v)=>{
+   const t=k>0?v:1-v,start=19+1-Math.abs(1-(t*4)%2);
+   return onSurf(start+u*(31-start),k*(4.2+t*2.4),.031);
+  });
+  const pan=H.mesh(pg2,(liv?skAp(skinMat(0x6b7279,{roughness:.8,polygonOffset:true,polygonOffsetFactor:-2})):H.mat(0x656c73,{roughness:.95,metalness:.35,polygonOffset:true,polygonOffsetFactor:-2})),'Serrated panel');pan.userData.noEdge=true;root.add(pan);});
+ const rh=H.mesh(grid(6,6,(u,v)=>onSurf(29+.775*(u+v-1),.775*(v-u),.034)),ram,'Rhombus aperture');root.add(rh);
  // inlets: a hood carries the upper lip forward of the nacelle hump; the dark mouth sits under the lip and the lower lip stays hidden
  const auxDoors=[],shimB=[],idleSh=[];
  const throatM=H.mat(0x07090b,{roughness:1,metalness:0});
@@ -999,7 +1005,14 @@ function build3d(THREE,H){
   {const dp=[];for(let i=0;i<=16;i++){const z=NZ-NW+2*NW*i/16;dp.push([sx(INS+3.6),baseY(INS+3.6,z)-.45,k*z]);}const th=H.mesh(H.loft([deep,dp]),throatM,'Inlet throat');th.userData.noEdge=true;th.castShadow=false;root.add(th);}
   const lipEdge=[];for(let i=0;i<=16;i++){const z=NZ-NW+2*NW*i/16;lipEdge.push(new THREE.Vector3(sx(INS),baseY(INS,z)+NH*hcz(z),k*z));}const le2=H.mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(lipEdge),48,.13,8,false),skin,'Inlet lip');le2.userData.noEdge=true;root.add(le2);
   const well=H.mesh(grid(3,3,(u,v)=>{const z=k*(NZ-.65+1.3*u),st=19.4+2.2*v;return [sx(st),topY(st,z)+.02,z];}),dark,'Aux intake opening');well.userData.noEdge=true;root.add(well);
-  const hg=new THREE.Group();hg.position.set(sx(21.6),topY(21.6,NZ)+.05,k*NZ);const sl=Math.atan2(topY(19.4,NZ)-topY(21.6,NZ),2.2);const d=H.mesh(new THREE.BoxGeometry(2.25,.06,1.35),skin,'Aux intake door');d.position.x=1.12;hg.add(d);hg.userData.base=sl;root.add(hg);auxDoors.push(hg);
+  const hg=new THREE.Group(),h=topY(21.6,NZ);
+  hg.position.set(sx(21.6),h,k*NZ);
+  const flap=grid(8,6,(u,v)=>{
+   const st=19.35+2.25*u,dz=1.35*(v-.5);
+   return [21.6-st,topY(st,k*NZ+dz)-h+.055,dz];
+  });
+  const cover=skin.clone();cover.side=THREE.DoubleSide;
+  const d=H.mesh(flap,cover,'Aux intake door');hg.add(d);hg.userData.base=0;root.add(hg);auxDoors.push(hg);
   // exhaust: a lip hood ends at 47 ft over an aft facing exit; a heat resistant trough with a sawtooth aft edge runs to the trailing edge
   const EZ=8,EW=3,ES=47,EH=.75;const eh=s=>EH*sm((s-(ES-4))/4);const eRing=s=>{const a=[],b=[];for(let i=0;i<=12;i++){const z=EZ-EW+2*EW*i/12;const c=Math.pow(Math.cos(Math.PI/2*(z-EZ)/EW),.6);a.push([sx(s),topY(s,z)+eh(s)*c,k*z]);}for(let i=12;i>=0;i--){const z=EZ-EW+2*EW*i/12;b.push([sx(s),topY(s,z)-.06,k*z]);}return a.concat(b);};
   const er=[];for(let i=0;i<=8;i++)er.push(eRing(ES-4+4*i/8));root.add(H.mesh(H.loft(er),skin,'Exhaust hood'));
@@ -1031,7 +1044,7 @@ function build3d(THREE,H){
  const BH=55.6,bvSt=[-4.6,-2.3,0,2.3,4.6].map(z=>{const e=te(Math.abs(z));const um=(BH+e)/2;return {z,le:BH,te:e-.02,t:Math.max(.12,(topY(um,z)-botY(um,z))*.55),yc:(topY(um,z)+botY(um,z))/2-YC};});const beaver=new THREE.Group();beaver.position.set(sx(BH),YC,0);const bg=H.wing(bvSt,{m:16});bg.translate(-sx(BH),0,0);beaver.add(H.mesh(bg,skin,'Beaver tail'));root.add(beaver);
  // refuel door, probe, test markings
  {const a=15.6,b=21.2,ya=topY(a,0),yb=topY(b,0),ang=Math.atan2(ya-yb,b-a);const d=H.decal(b-a,2.2,(x,W,Hh)=>{x.strokeStyle='#3d444a';x.lineWidth=Hh*.07;x.beginPath();x.moveTo(0,Hh*.12);x.lineTo(W,Hh*.12);x.moveTo(0,Hh*.88);x.lineTo(W,Hh*.88);x.stroke();x.fillStyle='#3d444a';for(let i=0;i<4;i++){const cx=W*(.18+i*.2);x.beginPath();x.moveTo(cx,Hh*.3);x.lineTo(cx+Hh*.28,Hh*.5);x.lineTo(cx,Hh*.7);x.lineTo(cx+Hh*.1,Hh*.5);x.closePath();x.fill();}});d.rotation.set(-Math.PI/2,0,ang,'ZXY');d.position.set(sx((a+b)/2),(ya+yb)/2+.06,0);root.add(d);}
- const rf=H.mesh(new THREE.BoxGeometry(3,.1,2.4),dark);rf.position.set(sx(22.5),topY(22.5,0)+.02,0);root.add(rf);
+ const rf=H.mesh(patch(21,24,0,2.4,.038),dark);root.add(rf);
  const probe=H.mesh(H.tube(.1,.1,3.2,8),ram);probe.position.set(sx(4.8),3.9,-3.4);probe.rotation.z=-.5;root.add(probe);
  const test=new THREE.Group();root.add(test);
  {/*W78 blade antennas: two thin blades either side of the cockpit on T-2, read from USAF photo 250911-F-AF000-1041 (Sep 11, 2025) with the 152 ft span as ruler; size and station are estimates. Geometry by Daedalus.*/

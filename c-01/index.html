@@ -4150,6 +4150,28 @@ function buildJ36(){const G=new THREE.Group(),U=G.userData={k:'j36',doors:[],gea
  /* blended body with a lighter radome; it ends at the deck that carries the exhaust trenches */
  K.loft(CB.slice(0,3).map(([x,w,t,b])=>[x,w,t,b,cy]),M.radome,G,28,1.6,{capB:false});K.loft(CB.slice(2).map(([x,w,t,b])=>[x,w,t,b,cy]),M.body,G,30,1.6,{capA:false});
  K.loft(BL.map(([x,w,t,b,y])=>[x,w,t,b,cy+y]),M.body2,G,24,5,{skip:(i,j)=>i===2&&(j===17||j===18)});
+ // The glazing needs a continuous lower sill where it overhangs the curved nose.
+ {const sill=mesh(new THREE.SphereGeometry(1,32,9,0,2*Math.PI,Math.PI/2,Math.PI/2),M.body,CAN.x,cy+CAN.y,0,G);
+  sill.scale.set(CAN.hl*1.008,CAN.hw*.5,CAN.hw*1.01);
+  const rim=mesh(cylG(1,.04,32),M.frame,CAN.x,cy+CAN.y-.012,0,G);rim.scale.set(CAN.hl*1.004,1,CAN.hw*1.01);}
+ // The leg pivots about the skin. Door pivots stay on the airframe.
+ U.hatches=[];
+ function link(g,a,b,r){
+  const v=new THREE.Vector3(...a),u=new THREE.Vector3(...b).sub(v);
+  v.addScaledVector(u,.5);
+  const o=mesh(cylG(r,u.length(),10),M.strut,v.x,v.y,v.z,g);
+  o.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),u.normalize());
+ }
+ function leg(g,h){
+  g.position.y=h;
+  for(const part of g.children)part.position.y-=h;
+  U.gear.push(g);
+ }
+ function door(x,y,z,side,length,height){
+  const hinge=grp(G,x,y,z);hinge.userData.side=side;
+  mesh(boxG(length,.035,height),M.body2,0,0,-side*height/2,hinge);
+  U.hatches.push(hinge);
+ }
  /* side by side cockpit under one tinted canopy with a centre frame between the two windscreens; EOTS window ahead of it (Wikipedia) */
  {const c=mesh(new THREE.SphereGeometry(1,30,14,0,PI*2,0,PI/2),M.glass,CAN.x,cy+CAN.y,0,G);c.scale.set(CAN.hl,CAN.h,CAN.hw);const f=mesh(new THREE.SphereGeometry(1,30,8,0,PI*2,0,PI/2),M.frame,CAN.x,cy+CAN.y,0,G);f.scale.set(CAN.hl+.01,CAN.h+.006,.035);
   const r=mesh(new THREE.TorusGeometry(1,.022,8,30,PI),M.frame,CAN.x-CAN.hl*.55,cy+CAN.y,0,G);r.rotation.y=PI/2;r.scale.set(CAN.hw*.85,CAN.h*.86,1);
@@ -4172,16 +4194,19 @@ function buildJ36(){const G=new THREE.Group(),U=G.userData={k:'j36',doors:[],gea
    for(const dz of [-.42,.42]){if(s<0)continue;const st=grp(G,cx+.2,cy-.86,dz);const bd=mesh(cylG(.15,6.0,14),M.store,0,0,0,st);bd.rotation.z=PI/2;const ns=mesh(new THREE.ConeGeometry(.15,.7,14),M.storeD,3.35,0,0,st);ns.rotation.z=-PI/2;
     for(const a of [0,1,2,3]){const fn=mesh(boxG(.55,.26,.014),M.storeD,-2.7,Math.sin(a*PI/2+PI/4)*.17,Math.cos(a*PI/2+PI/4)*.17,st);fn.rotation.x=a*PI/2+PI/4;}st.traverse(o=>o.userData.noMeasure=true);U.stores.push(st);}}
   /* main gear outboard of the lower body, under the wing; first prototype with tandem wheels (ASPI), second with wheels side by side (Wikipedia); large doors as photographed */
-  {const g=grp(G,GEAR.mx,0,s*GEAR.mz),Lg=cy-.13-GEAR.mr;mesh(cylG(.11,Lg,10),M.strut,0,GEAR.mr+Lg/2,0,g);mesh(cylG(.06,1.4,8),M.strut,.45,1.35,-s*.18,g).rotation.z=-.6;
+  {const g=grp(G,GEAR.mx,0,s*GEAR.mz),Lg=cy-GEAR.mr;mesh(cylG(.11,Lg,10),M.strut,0,GEAR.mr+Lg/2,0,g);link(g,[0,GEAR.mr+.38,0],[.82,cy,-s*.22],.055);
+   mesh(cylG(.132,.108,12),M.hub,0,GEAR.mr+.38,0,g);
    const t1=grp(g,0,0,0);mesh(boxG(1.5,.12,.12),M.strut,0,GEAR.mr,0,t1);wheel(t1,GEAR.mr,.32,.62,GEAR.mr,0);wheel(t1,GEAR.mr,.32,-.62,GEAR.mr,0);U.p1.push(t1);
    const t2=grp(g,0,0,0);mesh(cylG(.06,.8,8),M.strut,0,GEAR.mr,0,t2).rotation.x=PI/2;wheel(t2,GEAR.mr,.3,0,GEAR.mr,.3);wheel(t2,GEAR.mr,.3,0,GEAR.mr,-.3);U.p2.push(t2);
-   mesh(boxG(2.3,1.2,.04),M.body2,0,cy-.8,s*.62,g);mesh(boxG(2.3,.9,.04),M.body2,0,cy-.62,-s*.55,g);U.gear.push(g);}
+   door(GEAR.mx,cy-.045,s*(GEAR.mz+.64),s,2.3,1.18);
+   door(GEAR.mx,cy-.22,s*(GEAR.mz-.63),-s,2.3,.85);
+   leg(g,cy);}
  }
  /* main bay: a cavity between the main legs, about 7.6 m long (ASPI) */
  {const L=BAY.x0-BAY.x1+.1,cx=(BAY.x0+BAY.x1)/2;mesh(boxG(L,.55,2.38),M.bay,cx,cy-.88,0,G).userData.noMeasure=true;mesh(boxG(L,.45,.06),M.dk,cx,cy-.86,0,G).userData.noMeasure=true;}
  /* nose gear: twin wheels (Wikipedia), doors either side */
- {const g=grp(G,GEAR.nx,0,0),Lg=cy-.65-GEAR.nr;mesh(cylG(.08,Lg,10),M.strut,0,GEAR.nr+Lg/2,0,g);mesh(cylG(.04,1.2,8),M.strut,-.42,1.0,0,g).rotation.z=.7;for(const z of [-.24,.24])wheel(g,GEAR.nr,.24,0,GEAR.nr,z);mesh(cylG(.04,.6,8),M.strut,0,GEAR.nr,0,g).rotation.x=PI/2;
-  for(const s of [1,-1])mesh(boxG(1.4,.7,.03),M.body2,.1,cy-.95,s*.42,g);U.gear.push(g);}
+ {const g=grp(G,GEAR.nx,0,0),Lg=cy-.65-GEAR.nr;mesh(cylG(.08,Lg,10),M.strut,0,GEAR.nr+Lg/2,0,g);link(g,[0,GEAR.nr+.28,0],[-.73,cy-.72,0],.044);for(const z of [-.24,.24])wheel(g,GEAR.nr,.24,0,GEAR.nr,z);mesh(cylG(.04,.6,8),M.strut,0,GEAR.nr,0,g).rotation.x=PI/2;
+  for(const s of [1,-1])door(GEAR.nx+.1,cy-.7,s*.44,s,1.4,.63);leg(g,cy-.65);}
  /* three engines side by side (ASPI); exhausts: first prototype in recessed trenches on the upper trailing edge, second prototype flat vectoring nozzles (Wikipedia) */
  for(const z of TRZ){const fl=K.plate([[TRX[0],z-.55],[TRX[1]+(Math.abs(z)>1?-.3:0),z-.55],[TRX[1]+(Math.abs(z)>1?-.3:0),z+.55],[TRX[0],z+.55]],.04,M.duct,G);fl.position.y=cy+.155;
   for(const x of [-8.6,-9.5,-10.3])mesh(boxG(.05,.03,1.06),M.dk,x,cy+.18,z,G);
@@ -4237,7 +4262,13 @@ const SHEET={shadowR:30,fogD:.00045,focusD:14,minD:4,maxD:3000,bloomT:1.3,polar:
   U.p1.forEach(m=>m.visible=!o.p2);U.p2.forEach(m=>m.visible=o.p2);U.fl1.forEach(m=>m.visible=!o.p2);U.fl2.forEach(m=>m.visible=o.p2);U.noz.forEach(n=>n.rotation.z=-o.vec);
   for(const c of U.cs){const a=c.half==='e'?o.el+c.s*o.dif:c.half==='u'?o.sp+o.el*.5:-o.sp+o.el*.5;c.g.quaternion.setFromAxisAngle(c.ax,a);}
   {const fk=.82+.18*Math.sin(wall*31)*Math.sin(wall*17);M.flame.opacity=Math.max(0,o.burn-.45)*.62*fk;U.flame.forEach(f=>{if(f.userData.plume)f.scale.x=(f.userData.sx||.9)+.1*Math.sin(wall*23+f.position.z);});}
-  U.gear.forEach(g=>{g.visible=o.gear>.02;g.scale.y=Math.max(.05,o.gear);});U.glow.forEach(g=>g.material.opacity=o.burn*.6);
+  const folded=1-o.gear;
+  U.gear.forEach(g=>{
+   g.visible=o.gear>.018;
+   if(g.position.z)g.rotation.x=Math.sign(g.position.z)*1.54*folded;
+   else g.rotation.z=-1.54*folded;
+  });
+  U.hatches.forEach(d=>{d.visible=o.gear>.008;d.rotation.x=-d.userData.side*1.55*sm(ss(0,.33,o.gear));});U.glow.forEach(g=>g.material.opacity=o.burn*.6);
   U.inside.forEach(m=>m.userData.on=S.mode==='xray');
   f22o.userData.on=o.cmp>0;f22o.traverse(m=>{if(m.material&&m.material.opacity!==undefined)m.material.opacity=(m.isLineSegments?.9:.2)*o.cmp;});runway.visible=sc!=='bays'&&!(sc==='mission'&&S.mis==='bays');
   if(V.fig)V.fig.userData.on=!V.rng&&(sc==='site'||(sc==='mission'&&S.mis==='size'));

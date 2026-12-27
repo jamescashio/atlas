@@ -4088,10 +4088,16 @@ function hullGeo(){const xs=[];for(let x=0;x<60;x+=x<6?.75:1.5)xs.push(x);for(le
   const R=half[0].length*2-1,pos=[],uv=[],idx=[];
   half.forEach(h=>{for(let j=h.length-1;j>=1;j--){pos.push(h[j][0],h[j][1],-h[j][2]);uv.push(h[j][0],h[j][1]);}for(let j=0;j<h.length;j++){pos.push(h[j][0],h[j][1],h[j][2]);uv.push(h[j][0],h[j][1]);}});
   for(let i=0;i<half.length-1;i++)for(let j=0;j<R-1;j++){const a=i*R+j,b=(i+1)*R+j,c=i*R+j+1,d=(i+1)*R+j+1;idx.push(a,b,c,b,d,c);}
-  // transom
-  const li=half.length-1,cI=pos.length/3;const last=half[li];pos.push(L,(last[0][1]+DF)/2,0);uv.push(L,(last[0][1]+DF)/2);for(let j=0;j<R-1;j++)idx.push(cI,li*R+j+1,li*R+j);
+  // Keep a hard edge between the sides and the transom. Close the top edge under the flight deck.
+  const at=(half.length-1)*R*3,center=pos.length/3;
+  pos.push(L,(DF-keelD(L))*.5,0);uv.push(L,(DF-keelD(L))*.5);
+  for(let j=0;j<R;j++){
+   const i=at+j*3;
+   pos.push(L,pos[i+1],pos[i+2]);uv.push(L+pos[i+2],pos[i+1]);
+   idx.push(center,center+1+(j+1)%R,center+1+j);
+  }
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals();return g;}
-function deckGeo(x0,x1,step){const pos=[],uv=[],idx=[];let n=0;for(let x=x0;x<=x1+1e-6;x+=step){const xx=Math.min(x,x1),y=deckH(xx<XS?Math.min(xx,XS-.05):xx),h=hb(xx,y);pos.push(xx,y,-h,xx,y,h);uv.push(xx/L,(BM-h)/(2*BM),xx/L,(BM+h)/(2*BM));n++;}
+function deckGeo(x0,x1,step){const pos=[],uv=[],idx=[];let n=0;for(let i=0;i<=Math.ceil((x1-x0)/step);i++){const xx=Math.min(x0+i*step,x1),y=deckH(xx<XS?Math.min(xx,XS-.05):xx),h=hb(xx,y);pos.push(xx,y,-h,xx,y,h);uv.push(xx/L,(BM-h)/(2*BM),xx/L,(BM+h)/(2*BM));n++;}
   for(let i=0;i<n-1;i++){const a=i*2,b=a+1,c=a+2,d=a+3;idx.push(a,b,c,b,d,c);}const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals();
   const nr=g.attributes.normal;for(let i=0;i<nr.count;i++)if(nr.getY(i)<0)nr.setXYZ(i,-nr.getX(i),-nr.getY(i),-nr.getZ(i));return g;}
 function mk45(){const G=new THREE.Group();mesh(new THREE.CylinderGeometry(1.7,1.9,.55,24),M.dark,[0,.27,0],G,'weap');

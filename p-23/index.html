@@ -4350,6 +4350,14 @@ function canopyGeo(L,H,W,nU=30,nV=22){const pos=[],idx=[],v0=-.24,v1=PI+.24;cons
 function tube(pts,r,mat,parent){const m=mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map(p=>new THREE.Vector3(...p))),Math.max(8,pts.length*2),r,6,false),mat,0,0,0,parent);m.userData.noMeasure=true;return m;}
 function cockpit(G,st,J,U){const cy=J.cy,cx=J.can[0],[w,t]=secAt(st,cx),l=J.can[1],h=J.can[2]*1.18,cw=J.can[3]||Math.min(.42,w*.6),y0=cy+t*.88;U.canG=[];U.head=[];
  const geo=canopyGeo(l*2,h,cw),f=geo.userData.f;
+ // Carry the lower rim down to the local fuselage profile, including the sloping windshield.
+ const sill=[];
+ for(let i=0;i<=16;i++){
+  const [dx,,z]=f(i/16,0),[width,top,,base]=secAt(st,cx+dx);
+  const floor=base+top*(1-Math.pow(Math.min(1,z/width),J.pt||2.4));
+  sill.push([cx+dx,Math.max(.012,z*1.023),.018,Math.max(.07,y0-floor+.055),y0-.026]);
+ }
+ sill.r104=1;loftT(sill,M.body,G,{yc:y0-.026,pt:3,pb:2.5,capA:true,capB:true});
  for(const i of (J.seats===2?[0,1]:[0])){const xo=cx-i*l*.9,hg=new THREE.Group();hg.position.set(xo-l,y0,0);G.add(hg);
   const cn=new THREE.Mesh(geo,M.glass);cn.position.x=l;cn.renderOrder=3;cn.userData.noShadow=true;hg.add(cn);
   const fr=new THREE.Group();fr.position.x=l;hg.add(fr);
@@ -5551,12 +5559,14 @@ function w66Intake(G,I,zc,cy){const s=Math.sign(zc)||1,st=fusSt(),wF=secAt(st,I.
  let tpl;if(I.style==='d'){tpl=[];for(let k=0;k<=12;k++){const a=PI/2-k*PI/12;tpl.push([Math.cos(a),Math.sin(a)]);}tpl.push([0,-.6],[0,.6]);}
  else tpl=[[0,1],[.7,1],[.78,.94],[1,-.86],[.95,-1],[0,-1]];
  const sh=I.style==='d'?(u,v)=>-.3*u*W:(u,v)=>-.55*u*W-.45*(v+1)*T;
- const stx=[0,-.5,-1.8,-3.4,-4.9,-6.0],su=[1,1.02,1,.82,.5,.08],sv=[1,1,.98,.9,.72,.4];
+ // Keep the throat facing forward when reflecting the cross-section.
+ if(s<0)tpl.reverse();
+ const stx=[0,-.82,-1.8,-3.4,-4.9,-6.0],su=[1,1.02,1,.82,.5,.08],sv=[1,1,.98,.9,.72,.4];
  const rings=stx.map((dx,k)=>tpl.map(([u,v])=>[I.x+dx+(k===0?sh(u,v):sh(u,v)*.4),yc+v*T*sv[k],s*(zIn+u*W*su[k])]));
  const shell=w66Out(w66Shell(rings),x=>[yc,s*(zIn+W*.4)]);const m=new THREE.Mesh(w66uv(shell,.2),M.body);m.castShadow=true;G.add(m);
  /* the lip: a short inset ring, then a dark throat */const r0=rings[0],c0=[r0.reduce((a,p)=>a+p[0],0)/r0.length,yc,s*(zIn+W*.45)];
  const ins=r0.map(p=>[p[0]-.12,c0[1]+(p[1]-c0[1])*.84,c0[2]+(p[2]-c0[2])*.84]),thr=r0.map(p=>[p[0]-.7,c0[1]+(p[1]-c0[1])*.8,c0[2]+(p[2]-c0[2])*.8]);
- const lip=new THREE.Mesh(w66Shell([r0,ins]),M.belly||M.body);lip.userData.noMeasure=true;G.add(lip);
+ const lip=new THREE.Mesh(w66uv(w66Shell([r0,ins]),.2),M.belly||M.body);lip.userData.noMeasure=true;G.add(lip);
  const dark=new THREE.Mesh(w66Shell([ins,thr]),M.int);dark.material.side=THREE.DoubleSide;dark.userData.noMeasure=true;G.add(dark);
  const back=new THREE.Mesh(w66Fan(thr,[c0[0]-.7,c0[1],c0[2]],false),M.fan||M.int);back.userData.noMeasure=true;G.add(back);
  lip.material=M.belly||M.body;}
@@ -5676,7 +5686,7 @@ function setSky(){/*W27*/const P=FX.TOD[S.tod]||FX.TOD.day,U=sky.userData.U,nt=S
   try{Object.assign(F,{jet:C.jet,L:C.L,S:C.S,post:null,roundel:C.roundel||{rings:['#59636b','#59636b'],star:'#98a1a8'}});M.body=skin(C.col,{seed:9311,m:1.2,rough:.5,metal:.28,div:3});M.belly=skin(C.col2,{seed:9313,m:1.1,rough:.55,metal:.22,div:3});M.flag=new TH.MeshStandardMaterial({map:roundelTex(F.roundel.rings,F.roundel.star),transparent:true,alphaTest:.4,roughness:.6,side:TH.DoubleSide,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-3});
    fusSt=()=>C.jet.stx.map(r=>r.slice());G=buildJet();C.post&&C.post(G,G.userData);uvAll(G,[M.body,M.belly],.2);
    const U=G.userData;for(const q of [...(U.gear||[]),...(U.gdoor||[])])q.parent&&q.parent.remove(q);(U.fl||[]).forEach(f=>f.visible=false);(U.gl||[]).forEach(g=>{g.material=g.material.clone();g.material.opacity=.42;});
-   const h=C.jet.wing.reduce((a,p)=>p[1]>a[1]?p:a);for(const [s,c] of [[1,0x3cff7a],[-1,0xff3b3b]])mesh(new TH.SphereGeometry(.06,10,8),new TH.MeshBasicMaterial({color:c}),h[0]-.3,C.jet.cy+.02,s*(h[1]+.02),G).userData.noShadow=true;
+   const h=C.jet.wing.reduce((a,p)=>p[1]>a[1]?p:a);for(const [s,c] of [[1,0x3cff7a],[-1,0xff3b3b]])mesh(new TH.SphereGeometry(.06,10,8),new TH.MeshBasicMaterial({color:c}),h[0]-.3,U.wing.position.y+(C.jet.dih??-.05),s*(h[1]-.022),G).userData.noShadow=true;
   }finally{fusSt=f0;M.body=mb;M.belly=ml;M.flag=mf;Object.assign(F,keep);if(keep.post===undefined)delete F.post;}
   return G;}
  function uav93(L,S){const G=new TH.Group(),mb=skin('#c3c8ca',{seed:9331,m:1.1,rough:.55,metal:.1,div:3}),md=skin('#a9afb2',{seed:9333,m:1.1,rough:.6,metal:.1,div:3}),k=L/8,cy=1.75;

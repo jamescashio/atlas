@@ -4011,9 +4011,17 @@ function loftT(st,mat,parent,o={}){st=R104(st);const g=new THREE.Group();for(con
  if(parent)parent.add(g);return g;}
 function wingN(o){const g=FX.wingGeo({...o,half:o.half.map(([x,z])=>[-x,z])});g.rotateY(Math.PI);g.computeVertexNormals();return W104.mid(g);}
 function finN(f){const g=FX.finGeo({x0:-f.x0,x1:-f.x1,h:f.h,c0:f.c0,c1:f.c1},{tcRoot:.05,tcTip:.04});g.rotateY(Math.PI);g.computeVertexNormals();return W104.mid(g);}
-function plateXY(out,mat){const g=new THREE.ShapeGeometry(new THREE.Shape(out.map(([a,b])=>new THREE.Vector2(a,b))));const m=new THREE.Mesh(g,mat);m.userData.noMeasure=true;m.userData.noShadow=true;return m;}
-function plateXZ(out,mat){const g=new THREE.ShapeGeometry(new THREE.Shape(out.map(([a,b])=>new THREE.Vector2(a,-b))));g.rotateX(-Math.PI/2);const m=new THREE.Mesh(g,mat);m.userData.noMeasure=true;m.userData.noShadow=true;return m;}
-/* fuselage stations [x, half width, top, bottom, chine height]: a broad rounded nose, slab sides, the chine low on the side */
+/* Mark the original airfoil faces so paint follows the curved skin, including the thin trailing edge. */
+function tipPaint(foil,axis,start){
+ const src=foil.geometry,pos=src.attributes.position,ix=src.index?.array,ids=[];
+ for(let i=0,n=ix?ix.length:pos.count;i<n;i+=3){
+  const a=ix?ix[i]:i,b=ix?ix[i+1]:i+1,c=ix?ix[i+2]:i+2;
+  if(Math.min(Math.abs(pos[axis](a)),Math.abs(pos[axis](b)),Math.abs(pos[axis](c)))>=start)ids.push(a,b,c);
+ }
+ const geo=new THREE.BufferGeometry();
+ geo.setAttribute('position',pos);geo.setAttribute('normal',src.attributes.normal);geo.setIndex(ids);
+ const patch=new THREE.Mesh(geo,M.orange);patch.userData.noMeasure=patch.userData.noShadow=true;foil.add(patch);return patch;
+}
 function fusSt(cy){return R104([[5.2,.14,.08,.06,cy+.08],[4.95,.38,.24,.15,cy+.06],[4.4,.58,.41,.25,cy+.03],[3.5,.72,.54,.32,cy],[2.3,.8,.61,.36,cy],[.8,.82,.63,.38,cy],
  [-.8,.8,.6,.37,cy],[-2.3,.72,.52,.34,cy],[-3.6,.6,.44,.3,cy+.02],[-4.6,.46,.36,.26,cy+.04],[-5.2,.36,.3,.22,cy+.05]].map((r,i,a)=>i===0||i===a.length-1?r:[r[0],r[1]*1.12,r[2]*.9,r[3]*.9,r[4]]));}
 const PT=1.0;/* W67 Wed Dec 9, 2026: TWZ describes a trapezoidal, nearly triangular fuselage section, so the top now rises in near straight lines from a hard chine over a flat bottom (was a rounded 2.4); the chine line is also 12 percent wider, read from the rollout photographs, width notional */
@@ -4028,10 +4036,10 @@ function buildLW(){const G=new THREE.Group(),U=G.userData={gear:[],gdoor:[],bay:
   const lip=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map(v=>new THREE.Vector3(f[0]+.01,v.y,v.x))),40,.022,6,false),M.body);G.add(lip);U.skin.push(lip);}
  /* sharply swept wing at mid body, its outer panels painted orange as rolled out */
  {const W=new THREE.Group();W.name='wing';const wg=new THREE.Mesh(wingN({half:WHALF,tcRoot:.06,tcTip:.045,yRoot:0,yTip:.03,nS:18,nC:18}),M.body);wg.castShadow=true;W.add(wg);U.skin.push(wg);W.position.y=cy+.02;G.add(W);U.wing=W;
-  const zk=2.9,xl=1.4-zk*(4.2/4.7),xt=-1.6-zk*(2.0/4.7);for(const s of [1,-1])for(const y of [.06,-.06]){const d=plateXZ([[xl,zk],[-2.8,4.7],[-3.6,4.7],[xt,zk]],M.orange);d.position.y=y;d.scale.z=s;W.add(d);U.tips.push(d);}}
+  U.tips.push(tipPaint(wg,'getZ',2.8));}
  /* V tail, canted out, orange outer halves */
  for(const s of [1,-1]){const F=new THREE.Group();const f=new THREE.Mesh(finN(TAIL),M.body);f.castShadow=true;F.add(f);U.skin.push(f);F.position.set(0,topAt(st,-4.0,TAIL.z)-.03,s*TAIL.z);F.rotation.x=s*TAIL.cant;G.add(F);
-  const k0=.55,xa=TAIL.x0+(TAIL.x1-TAIL.x0)*k0,xb=xa-(TAIL.c0+(TAIL.c1-TAIL.c0)*k0);for(const zz of [.04,-.04]){const d=plateXY([[xa,TAIL.h*k0],[TAIL.x1,TAIL.h],[TAIL.x1-TAIL.c1,TAIL.h],[xb,TAIL.h*k0]],M.orange);d.position.z=zz;F.add(d);U.tips.push(d);}}
+  U.tips.push(tipPaint(f,'getY',TAIL.h*.52));}
  /* exhaust at the tail and a faint glow */
  {/* W104: an open jet pipe: rolled lip, dark duct, tail cone and struts, where a solid disk sat */const zz=0,ey=cy+.08,du=new THREE.MeshBasicMaterial({color:0x050506}),EX=new THREE.Group();EX.position.y=ey;G.add(EX);const w=0.0142,x0=-4.86,x1=-5.25,r0=0.205,r1=0.2,dp=x0-(x0-x1)*0.12;K.lathe([[dp,r1*.86],[x1+w*2,r1-w*1.15],[x1+w*.4,r1-w*.9],[x1,r1-w*.45],[x1+w*.4,r1],[x1+w*1.5,r1+w*.12],[x0,r0]],M.dk,EX,64);const bk=mesh(new THREE.CircleGeometry(r1*.87,40),du,dp,0,0,EX);bk.rotation.y=-PI/2;bk.userData.noMeasure=true;K.lathe([[dp-(dp-x1)*.92,r1*.02],[dp-(dp-x1)*.45,r1*.27],[dp,r1*.34]],M.dk,EX,32).userData.noMeasure=true;for(let i=0;i<6;i++){const q=new THREE.Group();q.rotation.x=i*PI/3;q.position.x=dp-(dp-x1)*.3;EX.add(q);mesh(boxG((dp-x1)*.4,r1*.55,.012),M.dk,0,r1*.58,0,q).userData.noMeasure=true;}}{const gl=mesh(new THREE.CircleGeometry(.17,40),M.glow,-5.235,cy+.08,0,G);gl.rotation.y=-PI/2;gl.userData.noMeasure=true;U.gl=gl;}
  /* the air data boom ahead of the nose, and the electro optical turret under it */
@@ -4041,11 +4049,30 @@ function buildLW(){const G=new THREE.Group(),U=G.userData={gear:[],gdoor:[],bay:
  {const B=new THREE.Group();mesh(boxG(2.4,.04,.62),M.bay,.6,cy-.4,0,B);for(const s of [1,-1]){const D=new THREE.Group();D.position.set(.6,cy-.42,s*.31);mesh(boxG(2.4,.025,.31),M.body,0,0,-s*.155,D);D.userData.s=s;B.add(D);U.bay.push(D);}
   const bm=FX.weapon('glide',{L:1.8,r:.1});bm.position.set(.6,cy-.53,0);B.add(bm);U.bomb=bm;B.traverse(o=>o.userData.noMeasure=true);G.add(B);U.bayG=B;}
  /* gear: twin nose wheels, main wheels under the body sides */
- {const ng=new THREE.Group();ng.position.set(3.5,cy-.32,0);mesh(cylG(.045,.62,10),M.strut,0,-.31,0,ng);for(const s of [1,-1]){const w=mesh(cylG(.17,.11,16),M.tire,0,-.66,s*.09,ng);w.rotation.x=PI/2;}G.add(ng);U.gear.push(ng);
-  for(const s of [1,-1]){const dr=mesh(boxG(.9,.02,.22),M.body,3.5,cy-.35,s*.13,G);dr.rotation.x=s*1.3;U.gdoor.push(dr);}
-  for(const s of [1,-1]){const mg=new THREE.Group();mg.position.set(-1.0,cy-.3,s*LW.TR/2);mesh(cylG(.05,.6,10),M.strut,0,-.3,0,mg);const w=mesh(cylG(.26,.18,20),M.tire,0,-.59,s*.07,mg);w.rotation.x=PI/2;G.add(mg);U.gear.push(mg);
-   const dr=mesh(boxG(1.0,.02,.34),M.body,-1.0,cy-.33,s*(LW.TR/2-.25),G);dr.rotation.x=s*1.35;U.gdoor.push(dr);}}
- G.traverse(o=>{if(o.isMesh&&o.material===M.white&&!U.skin.includes(o))U.skin.push(o);});
+ {
+  const nx=3.5,mx=-1,twin=true;
+  for(const side of [0,-1,1]){
+   const x=side?mx:nx,r=side?(twin?.26:.27):(twin?.17:.19),z=side*LW.TR/2;
+   const leg=new THREE.Group(),y=cy+(side?.012:-.22),len=y-r;
+   leg.position.set(x,y,z);leg.userData.side=side;G.add(leg);U.gear.push(leg);
+   mesh(cylG(.052,len*.62,12),M.strut,0,-len*.31,0,leg);
+   mesh(cylG(.038,len*.46,10),M.strut,0,-len*.78,0,leg);
+   mesh(cylG(.065,.055,10),M.dk,0,-len*.59,0,leg);
+   mesh(cylG(.036,side?.33:twin?.31:.15,10),M.strut,0,-len,0,leg).rotation.x=PI/2;
+   for(const offset of (side?[side*.077]:twin?[-.09,.09]:[0])){
+    const width=side?.18:twin?.11:.12;
+    mesh(cylG(r,width,24),M.tire,0,-len,offset,leg).rotation.x=PI/2;
+    mesh(cylG(r*.55,width+.012,16),M.strut,0,-len,offset,leg).rotation.x=PI/2;
+   }
+   for(const sig of (side?[side]:[-1,1])){
+    const hinge=new THREE.Group(),depth=side?.34:.21;
+    hinge.position.set(x,side?cy-.038:cy-.288,side?sig*(LW.TR/2-.22):sig*.16);
+    hinge.userData.side=sig;G.add(lay('gear',hinge));U.gdoor.push(hinge);
+    const d=mesh(boxG(side?1:.87,.025,depth),M.body,0,0,-sig*depth/2,hinge);U.skin.push(d);
+   }
+  }
+ }
+  G.traverse(o=>{if(o.isMesh&&o.material===M.white&&!U.skin.includes(o))U.skin.push(o);});
  G.traverse(o=>{if(o.isMesh&&!o.userData.noShadow)o.castShadow=true;});return G;}
 /* a KT-1 trainer, a schematic ghost for the planned teaming trials (Wikipedia: 33 ft 10 in long, 34 ft 9 in span) */
 function buildKT1(){const G=new THREE.Group(),cy=1.6;K.lathe([[-5.1,.15],[-4,.45],[-1.5,.62],[1.5,.62],[3.6,.5],[4.9,.35],[5.15,.1]],M.ghost,G,16).position.y=cy;
@@ -4083,7 +4110,13 @@ const SHEET={shadowR:22,fogD:.0005,focusD:9,minD:2.5,maxD:6000,bloomT:2.4,polar:
   ac.position.set(o.x,o.y+(sc==='air'?Math.sin(wall*.9)*.25:0),o.z);ac.rotation.set(o.roll,o.yaw,o.pitch);
   const gm=S.opt==='grey'?M.grey:M.white;U.skin.forEach(m=>{if(m.material!==gm)m.material=gm;});U.tips.forEach(d=>d.userData.on=S.opt!=='grey');
   U.bay.forEach(D=>D.rotation.x=-D.userData.s*1.5*o.bay);U.bayG.userData.on=o.bay>.01;U.bomb.visible=!!o.bomb;
-  U.gear.forEach(g=>{g.userData.on=o.gear>.02;g.scale.y=Math.max(.05,o.gear);});U.gdoor.forEach(d=>{d.visible=o.gear>.02;});
+  const stowed=1-o.gear;
+  U.gear.forEach(g=>{
+   g.userData.on=o.gear>.025;
+   if(g.userData.side)g.rotation.x=g.userData.side*1.54*stowed;
+   else g.rotation.z=-1.54*stowed;
+  });
+  U.gdoor.forEach(d=>{d.userData.on=o.gear>.012;d.rotation.x=-d.userData.side*1.34*sm(ss(.01,.4,o.gear));});
   U.eo.rotation.y=o.sen!=='·'?Math.sin(wall*.7)*.6:0;U.gl.material.opacity=o.burn*.6*(.85+.15*Math.sin(wall*30));
   kt1.userData.on=!!o.kt;if(o.kt){const k=sm(ss(0,5,t)),lead=t<11?1:1-sm(ss(11,14,t));kt1.position.set(o.x+14*lead-30*(1-k)-40*(1-lead),o.y+3+4*(1-k),-14-14*(1-k));kt1.rotation.set(Math.sin(t*.5)*.03,0,0);}
   runway.visible=!!o.run;P.apron.visible=!o.run;
