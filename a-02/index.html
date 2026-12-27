@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><head><meta charset=utf8><title>B-21 · A-02 · Cashio Arms Atlas</title><meta name="description" content="The strategic bomber as it flies from Edwards. The Air Force publishes no spec sheet, so everything past the measured planform is an estimate and is marked in amber on the sheet."><link rel="canonical" href="https://cashio.us/atlas/a-02/"><meta name="theme-color" content="#0b1420"><meta property="og:type" content="website"><meta property="og:site_name" content="Cashio Arms Atlas"><meta property="og:title" content="B-21 · A-02 · Cashio Arms Atlas"><meta property="og:description" content="The strategic bomber as it flies from Edwards. The Air Force publishes no spec sheet, so everything past the measured planform is an estimate and is marked in amber on the sheet."><meta property="og:url" content="https://cashio.us/atlas/a-02/"><meta property="og:image" content="https://cashio.us/atlas/og/a-02.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="B-21, drawn in 3D"><meta name="twitter:card" content="summary_large_image"><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style id="w108all">/* the loading screen rests once the model is up */#v3dLoading.done{visibility:hidden;transition:opacity .5s,visibility 0s .6s}#v3dLoading.done .w70s,#v3dLoading.done .w70b i{animation:none}</style><style id="w108css">html.w108 main>:is(section:not(#v3dPanel),div#sheets,div.namefix,#tblock):not(.w108on){content-visibility:auto;contain-intrinsic-size:none 900px}
+<!doctype html><html lang="en"><head><meta charset=utf8><script defer src="/atlas/sheet.js?v=5cdbf9fddeba"></script><title>B-21 · A-02 · Cashio Arms Atlas</title><meta name="description" content="The strategic bomber as it flies from Edwards. The Air Force publishes no spec sheet, so everything past the measured planform is an estimate and is marked in amber on the sheet."><link rel="canonical" href="https://cashio.us/atlas/a-02/"><meta name="theme-color" content="#0b1420"><meta property="og:type" content="website"><meta property="og:site_name" content="Cashio Arms Atlas"><meta property="og:title" content="B-21 · A-02 · Cashio Arms Atlas"><meta property="og:description" content="The strategic bomber as it flies from Edwards. The Air Force publishes no spec sheet, so everything past the measured planform is an estimate and is marked in amber on the sheet."><meta property="og:url" content="https://cashio.us/atlas/a-02/"><meta property="og:image" content="https://cashio.us/atlas/og/a-02.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="B-21, drawn in 3D"><meta name="twitter:card" content="summary_large_image"><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style id="w108all">/* the loading screen rests once the model is up */#v3dLoading.done{visibility:hidden;transition:opacity .5s,visibility 0s .6s}#v3dLoading.done .w70s,#v3dLoading.done .w70b i{animation:none}</style><style id="w108css">html.w108 main>:is(section:not(#v3dPanel),div#sheets,div.namefix,#tblock):not(.w108on){content-visibility:auto;contain-intrinsic-size:none 900px}
 /* blurring what is behind a panel, and shining text, cost a phone a repaint on every frame */
 html.w108 *,html.w108 ::before,html.w108 ::after{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
 html.w108 .chr-bar{background:var(--bg,#081726)}html.w108 .hud{background:rgba(7,21,34,.82)}
@@ -1291,7 +1291,7 @@ function fuse(THREE,g){g.updateWorldMatrix(true,true);const inv=g.matrixWorld.cl
 Q.fuse=fuse;
 /* some parts are only built when a view is first opened: look again a few times after loading and after a press, and only when parts were added */
 function go(THREE,scenes,camera,controls,renderer){Q.scenes=scenes;
-  let left=40,seen=-1;const run=()=>{const n=renderer.info.memory.geometries;if(n===seen||left--<=0)return;const a=Q.added;refine(THREE,scenes,camera,controls,renderer,a);const F=[];for(const c of Array.isArray(scenes)?scenes:[scenes])c&&c.traverse&&c.traverse(x=>{if(x.userData&&x.userData.fuse104)F.push(x);});for(const x of F){x.userData.fuse104=0;try{fuse(THREE,x);}catch(e){Q.err=String(e).slice(0,120);}}seen=renderer.info.memory.geometries;};
+  let left=40,seen=-1;const run=()=>{const n=renderer.info.memory.geometries;if(n===seen||left--<=0)return;const a=Q.added;refine(THREE,scenes,camera,controls,renderer,a);try{window.AtlasFinish?.apply(THREE,scenes,renderer);}catch(e){console.warn('Atlas finish',e);}const F=[];for(const c of Array.isArray(scenes)?scenes:[scenes])c&&c.traverse&&c.traverse(x=>{if(x.userData&&x.userData.fuse104)F.push(x);});for(const x of F){x.userData.fuse104=0;try{fuse(THREE,x);}catch(e){Q.err=String(e).slice(0,120);}}seen=renderer.info.memory.geometries;};
   run();if(window.__ARGUS_SOFT)return;for(const t of [2500,6000])setTimeout(run,t);
   addEventListener('click',()=>{clearTimeout(Q.t);Q.t=setTimeout(run,900);},{passive:true,capture:true});}
 /* resolution: smooth motion comes first. Back down when frames run long; on a plain desktop screen try up to one and a half times finer,
@@ -1377,7 +1377,7 @@ function ensure(st){
 }
 /* typed narration, the S-01 way: the whole line goes to screen readers at once, the eye gets it two letters at a time */
 let sayIv=0;
-function say(t){if(!capEl)return;clearInterval(sayIv);capEl.classList.remove('done');if(!t){capEl.textContent='';return;}
+function say(t){if(!capEl)return;window.AtlasReader?.guide(t);clearInterval(sayIv);capEl.classList.remove('done');if(!t){capEl.textContent='';return;}
   const esc=String(t).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
   capEl.innerHTML=`<span class="vh">${esc}</span><span class="tw" aria-hidden="true"></span>`;const tw=capEl.querySelector('.tw');
   if(rm()){tw.textContent=t;capEl.classList.add('done');return;}let n=0;sayIv=setInterval(()=>{n+=2;tw.textContent=t.slice(0,n);if(n>=t.length){clearInterval(sayIv);capEl.classList.add('done');}},22);}
@@ -1434,13 +1434,13 @@ function chap(){if(!segEl)return;const n=R.beats.length;if(segEl.childElementCou
     [...segEl.children].forEach((e,k)=>e.addEventListener('click',ev=>{ev.stopPropagation();if(R.on&&k!==R.i)enter(k);}));}
   [...segEl.children].forEach((e,k)=>{e.classList.toggle('done',k<R.i);e.setAttribute('aria-current',k===R.i?'step':'false');e.querySelector('b').style.width=k<R.i?'100%':'0';});
   const b=R.beats[R.i];chapEl.innerHTML=`<em>Guided demo ${String(R.i+1).padStart(2,'0')}/${String(n).padStart(2,'0')}</em>${b.t||''}`;}
-function enter(i){R.i=i;R.t=0;const b=R.beats[i];if(!b){stop(true);return;}chap();
+function enter(i){R.i=i;R.t=0;R.last=performance.now();const b=R.beats[i];if(!b){stop(true);return;}chap();
   try{pip(b.pip||null);}catch(e){}try{scope(b.scope||null);}catch(e){}
-  try{b.go&&b.go();}catch(e){console.warn('W71 beat',i,e);}say(b.cap||'');
+  try{b.go&&b.go();}catch(e){console.warn('W71 beat',i,e);}if(R.on && R.i===i)say(b.cap||'');
   /* effects only: a soft tick on each new part, through the sheet's own sound switch */try{if(window.argusCue)window.argusCue('tick',.55);}catch(e){}}
-function frame(now){if(!R.on)return;const dt=window.W103&&W103.held?0:Math.min(window.__w71nocap?5:.25,(now-R.last)/1000);R.last=now;R.t+=dt*1000;const b=R.beats[R.i];
-  if(b){const seg=segEl&&segEl.children[R.i];if(seg)seg.querySelector('b').style.width=Math.min(100,R.t/b.ms*100)+'%';try{b.tick&&b.tick(R.t/1000);}catch(e){}
-    if(R.t>=b.ms){enter(R.i+1);if(!R.on)return;}}
+function frame(now){if(!R.on)return;const dt=D.hidden||window.W103?.held?0:Math.max(0,Math.min(window.__w71nocap?5:.25,(now-R.last)/1000));R.last=now;const b=R.beats[R.i];R.t=Math.min(b.ms,R.t+dt*1000);
+  if(b){const seg=segEl&&segEl.children[R.i];if(seg)seg.querySelector('b').style.width=Math.min(window.AtlasReader?.waiting?98:100,R.t/b.ms*100)+'%';try{b.tick&&b.tick(R.t/1000);}catch(e){}
+    if(R.t>=b.ms && !D.hidden && !window.AtlasReader?.waiting){enter(R.i+1);if(!R.on)return;}}
   R.raf=requestAnimationFrame(frame);}
 function run(st,beats,opt={}){ensure(st);stop(false);R.on=true;D.body.classList.add('w71run');{const cc=D.getElementById('cineCap');if(cc)cc.classList.remove('in');}if(opt.labels!==true)labels(true);R.beats=beats;R.opt=opt;stage.classList.add('w71on');R.last=performance.now();enter(0);R.raf=requestAnimationFrame(frame);if(opt.onStart)opt.onStart();}
 function stop(done){if(!R.on)return;R.on=false;if(done){try{if(window.argusCue)window.argusCue('chime',.6);}catch(e){}}cancelAnimationFrame(R.raf);pip(null);scope(null);say('');stage&&stage.classList.remove('w71on');D.body.classList.remove('w71run');labels(false);const o=R.opt;R.opt=null;if(o&&o.onStop)try{o.onStop(!!done);}catch(e){}}
@@ -1450,7 +1450,7 @@ D.addEventListener('keydown',e=>{if(!R.on)return;if(e.key==='Escape'){stop(false
   const tg=e.target;if(tg&&tg.nodeType===1&&(/INPUT|TEXTAREA|SELECT/.test(tg.tagName)||tg.isContentEditable||tg.closest('[role="tablist"],[role="radiogroup"],[role="slider"],[role="listbox"],[role="menu"]')))return;
   skip(e.key==='ArrowRight'?1:-1);e.preventDefault();},true);
 D.addEventListener('visibilitychange',()=>{R.last=performance.now();});
-window.W71={ensure,say,pip,pipAttach,scope,radar,waterfall,chase,labels,run,stop,skip,rm,dur:d=>rm()?Math.min(d,.05):d,get on(){return R.on;},get i(){return R.i;},get n(){return R.beats?R.beats.length:0;},get RM(){return rm();}};
+window.W71={ensure,say,pip,pipAttach,scope,radar,waterfall,chase,labels,run,stop,skip,rm,dur:d=>rm()?Math.min(d,.05):d,get on(){return R.on;},get waiting(){return R.on && R.t>=R.beats[R.i].ms && !!window.AtlasReader?.waiting;},get i(){return R.i;},get n(){return R.beats?R.beats.length:0;},get RM(){return rm();}};
 })();
 </script><script type="module">
 import * as THREE from 'three';
@@ -1622,15 +1622,15 @@ FX.rangeMode=function(c){const scene=c.scene,camera=c.camera,controls=c.controls
  function camAt(t,p,g){let i=0;for(let k=0;k<shots.length;k++)if(t>=shots[k].t)i=k;shots[i].f(t,p,g);if(i>0){const d2=t-shots[i].t;if(d2<.9){shots[i-1].f(t,cp2,cg2);/* a long move becomes a quick cut, so the camera never drifts through empty space */const far=cp2.distanceTo(p)>5*p.distanceTo(g),b=d2/(far?.28:.9);if(b<1){const e=b*b*(3-2*b);p.lerpVectors(cp2,p,e);g.lerpVectors(cg2,g,e);}}}
   const a=t-(t0+TI);if(a>0){p.sub(g).applyAxisAngle(up,(R.angle?-1:1)*Math.min(a,8)*.11).add(g);}if(c.minY!=null){const my=typeof c.minY==='function'?c.minY():c.minY;if(p.y<my)p.y=my;}}
  function apply(){const t=R.t;if(R._clr)R._clr.hide();if(c.pre)c.pre(t,R);if(c.from&&(c.fromLive?(t<=t0+.02||!R._f):!R._f)){c.from(R.rt.from,R);R._f=1;}R.rt.set(t-t0);
-  const i=t<t0+TI*.5?0:t<t0+TI?1:2;if(i!==lastCap){if(i===2&&lastCap===1&&R.play&&!RMO){fl.classList.remove('on');void fl.offsetWidth;fl.classList.add('on');}lastCap=i;cap.textContent=caps[i];}bar.style.width=(t/T*100)+'%';}
- R.step=function(dt){if(!R.on)return;if(R.play){const a=R.t-(t0+TI),k=R.slow&&a>-.25&&a<1.1?.28:1;R.t=Math.min(T,R.t+dt*k);if(R.t>=T)R.play=false;}apply();
+  const i=t<t0+TI*.5?0:t<t0+TI?1:2;if(i!==lastCap){if(i===2&&lastCap===1&&R.play&&!RMO){fl.classList.remove('on');void fl.offsetWidth;fl.classList.add('on');}lastCap=i;cap.textContent=caps[i];window.AtlasReader?.replay(caps[i],cap);}bar.style.width=(t/T*100)+'%';}
+ R.step=function(dt){if(!R.on)return;if(R.play){const a=R.t-(t0+TI),k=R.slow&&a>-.25&&a<1.1?.28:1;R.t=window.AtlasReader?.advance(R.t,Math.min(T,R.t+dt*k),[t0+TI*.5,t0+TI],T)??Math.min(T,R.t+dt*k);if(R.t>=T)R.play=false;}apply();
   if(R.play||R._snap){camAt(R.t,cp,cg);camera.position.copy(cp);controls.target.copy(cg);R._snap=0;if(R.play&&!RMO){const a=R.t-(t0+TI);if(a>0&&a<.75){const k=1-a/.75,amp=k*k*cp.distanceTo(cg)*.011;camera.position.x+=Math.sin(R.t*97.3)*amp;camera.position.y+=Math.sin(R.t*131.9+1.3)*amp*.7;camera.position.z+=Math.sin(R.t*113.1+2.1)*amp;}}}else if(c.hold){camera.position.copy(cp);controls.target.copy(cg);}};
- R.start=function(){if(!R.rt)build();if(!R.on){sv.p.copy(camera.position);sv.g.copy(controls.target);sv.max=controls.maxDistance;sv.pol=controls.maxPolarAngle;sv.min=controls.minDistance;if(c.enter)c.enter(R);if(c.clear){R.rt.G.visible=false;R._clr=FX.rangeClear(scene,(c.o&&c.o.at)||[0,0,0],c.clear===true?{}:c.clear);}}controls.maxDistance=Math.max(controls.maxDistance||0,4000);controls.minDistance=.5;if(c.polar)controls.maxPolarAngle=Math.max(controls.maxPolarAngle,c.polar);
+ R.start=function(){window.AtlasReader?.stopReplay();if(!R.rt)build();if(!R.on){sv.p.copy(camera.position);sv.g.copy(controls.target);sv.max=controls.maxDistance;sv.pol=controls.maxPolarAngle;sv.min=controls.minDistance;if(c.enter)c.enter(R);if(c.clear){R.rt.G.visible=false;R._clr=FX.rangeClear(scene,(c.o&&c.o.at)||[0,0,0],c.clear===true?{}:c.clear);}}controls.maxDistance=Math.max(controls.maxDistance||0,4000);controls.minDistance=.5;if(c.polar)controls.maxPolarAngle=Math.max(controls.maxPolarAngle,c.polar);
   R.on=true;R.t=0;R.play=true;R._f=0;lastCap=-1;btn.hidden=true;hud.hidden=false;st.classList.add('rtm-on');FX._rtm=1;document.documentElement.classList.add('rtm-live');};
- R.exit=function(){if(!R.on)return;R.on=false;R.play=false;if(R.rt)R.rt.set(-1);if(R._clr){R._clr.restore();R._clr=null;}if(c.exit)c.exit(R);controls.maxDistance=sv.max;controls.maxPolarAngle=sv.pol;controls.minDistance=sv.min;camera.position.copy(sv.p);controls.target.copy(sv.g);btn.hidden=false;hud.hidden=true;st.classList.remove('rtm-on');FX._rtm=0;document.documentElement.classList.remove('rtm-live');};
+ R.exit=function(){if(!R.on)return;window.AtlasReader?.stopReplay();R.on=false;R.play=false;if(R.rt)R.rt.set(-1);if(R._clr){R._clr.restore();R._clr=null;}if(c.exit)c.exit(R);controls.maxDistance=sv.max;controls.maxPolarAngle=sv.pol;controls.minDistance=sv.min;camera.position.copy(sv.p);controls.target.copy(sv.g);btn.hidden=false;hud.hidden=true;st.classList.remove('rtm-on');FX._rtm=0;document.documentElement.classList.remove('rtm-live');};
  R.at=function(t){if(!R.on)R.start();R.play=false;R.t=t;R._snap=1;R.step(0);};
  btn.addEventListener('click',()=>R.start());
- hud.addEventListener('click',e=>{const b=e.target.closest('button[data-a]');if(!b)return;const a=b.dataset.a;if(a==='exit')R.exit();else if(a==='replay'){R.t=0;R.play=true;lastCap=-1;}else if(a==='angle'){R.angle=R.angle?0:1;b.setAttribute('aria-pressed',String(!!R.angle));mkShots();R.t=0;R.play=true;lastCap=-1;}else if(a==='slow'){R.slow=!R.slow;b.setAttribute('aria-pressed',String(R.slow));}});
+ hud.addEventListener('click',e=>{const b=e.target.closest('button[data-a]');if(!b)return;const a=b.dataset.a;if(a==='exit')R.exit();else if(a==='replay'){window.AtlasReader?.stopReplay();R.t=0;R.play=true;lastCap=-1;}else if(a==='angle'){R.angle=R.angle?0:1;b.setAttribute('aria-pressed',String(!!R.angle));mkShots();window.AtlasReader?.stopReplay();R.t=0;R.play=true;lastCap=-1;}else if(a==='slow'){R.slow=!R.slow;b.setAttribute('aria-pressed',String(R.slow));}});
  addEventListener('keydown',e=>{if(R.on&&e.key==='Escape')R.exit();});
  window.__rt=R;return R;};
 /* W29 · clear the range: hide every compact object near the target (vehicles, scale figures, kit) so the test plays on an empty range;
@@ -2486,7 +2486,7 @@ const V3=(()=>{
   // sortie, Thu Nov 12, 2026: one scripted flight from engine start to shutdown. It runs in simulation time and only uses the setters the dock already exposes.
   const SQ=AC.sortie||null;let sortie=null;const sFade=document.createElement('i');sFade.className='sfade';sFade.setAttribute('aria-hidden','true');stage.appendChild(sFade);
   const sEase=u=>{u=Math.min(1,Math.max(0,u));return u*u*(3-2*u);};
-  function sCap(k){const tx=SQ.caps[k];if(!tx)return;const cap=bars.querySelector('.cap');clearTimeout(cine.capT);cap.classList.remove('in');void cap.offsetWidth;cap.textContent=tx;cap.classList.add('in');}
+  function sCap(k){const tx=SQ.caps[k];if(!tx)return;const cap=bars.querySelector('.cap');clearTimeout(cine.capT);cap.classList.remove('in');void cap.offsetWidth;cap.textContent=tx;cap.classList.add('in');window.AtlasReader?.replay(tx,cap);}
   function sScene(sc,tod){S.scene=sc;if(tod)S.tod=tod;applyScene();figure.visible=false;ghosts.visible=false;model.position.set(0,sc==='sky'?HGT*.9:0,0);model.rotation.set(0,0,0);}
   function sFire(){for(const id of SQ.fire||[]){let l=null;try{l=api.launch(id,S);}catch(e){}if(l){launch(id);return;}}}
   const SEV=!SQ?[]:[[.8,()=>{if(AC.hasCanopy)setCan(0);sCap('start');}],[2.2,()=>setThr(.15)],[4.6,()=>{setThr(SQ.toThr??1);sCap('roll');}],[9.2,()=>sCap('lift')],[10.6,()=>setGear(0)],
@@ -2501,10 +2501,10 @@ const V3=(()=>{
     sortie={t:0,ev:0,v:0,sh:-1,snap:{tod:S.tod,scene:S.scene}};if(S.mode!=='solid')setMode('solid');sScene('ramp');setGear(1);setBays(0);setThr(0);if(AC.hasCanopy)setCan(1);S.ctl=0;
     bars.hidden=false;hotLayer.classList.add('cine-off');stage.classList.add('cine-on','sortie-on');controls.maxPolarAngle=Math.PI*.98;controls.enabled=false;
     const b=$('sortieBtn');if(b){b.setAttribute('aria-pressed','true');b.textContent='Stop the sortie';}}
-  function stopSortie(){if(!sortie)return;const sn=sortie.snap;sortie=null;sFade.style.opacity=0;bars.hidden=true;hotLayer.classList.remove('cine-off');stage.classList.remove('cine-on','sortie-on');controls.maxPolarAngle=Math.PI*.52;controls.enabled=true;
+  function stopSortie(){if(!sortie)return;window.AtlasReader?.stopReplay();const sn=sortie.snap;sortie=null;sFade.style.opacity=0;bars.hidden=true;hotLayer.classList.remove('cine-off');stage.classList.remove('cine-on','sortie-on');controls.maxPolarAngle=Math.PI*.52;controls.enabled=true;
     concrete.offset.x=0;concreteDay.offset.x=0;setThr(0);setBays(0);setGear(1);setCan(0);S.ctl=0;S.tod=sn.tod;S.scene=sn.scene;applyScene();model.position.set(0,inFlight?HGT*.9:0,0);model.rotation.set(0,0,0);ghosts.visible=true;
     const b=$('sortieBtn');if(b){b.setAttribute('aria-pressed','false');b.textContent='Fly a sortie';}flyTo(...presets.iso(),1.4);}
-  function stepSortie(dt){if(!sortie)return;const q=sortie;q.t+=dt;const T=q.t;tween=null;while(sortie&&q.ev<SEV.length&&SEV[q.ev][0]<=T){const f=SEV[q.ev][1];q.ev++;f();}if(!sortie)return;
+  function stepSortie(dt){if(!sortie)return;const q=sortie;q.t=window.AtlasReader?.advance(q.t,q.t+dt,SEV)??q.t+dt;const T=q.t;tween=null;while(sortie&&q.ev<SEV.length&&SEV[q.ev][0]<=T){const f=SEV[q.ev][1];q.ev++;f();}if(!sortie)return;
     let fo=0;for(const c of SCUT)fo=Math.max(fo,T<c?1-(c-T)/.55:1-(T-c)/.45);sFade.style.opacity=Math.max(0,Math.min(1,fo)).toFixed(3);
     let py=0,pitch=0,roll=0;const xg=L*.09;
     if(T<13){q.v=T<4.6?0:SQ.vTo*sEase((T-4.6)/5);pitch=SQ.rot*sEase((T-8.6)/1.3)+.07*sEase((T-10)/2.4);py=T<9.7?0:Math.pow(T-9.7,1.75)*HGT*.3;
@@ -2526,9 +2526,9 @@ const V3=(()=>{
   function stepTour(dt){if(!tour)return;tour.t+=dt;if(tour.t>4.2){const list=parts.filter(partVisible);tour.i=(tour.i+1)%list.length;tour.t=0;const p=list[tour.i];selN=null;select(p.n);focus(p);if(tour.i===list.length-1)setTimeout(stopTour,4000);}}
   function playShot(i){const sh=(AC.shots||[])[i];if(!cine.on)return;if(!sh){stopCine(true);return;}cine.i=i;const st=sh.set||{};if(st.bays!==undefined)setBays(st.bays);if(st.gear!==undefined)setGear(st.gear);if(st.thr!==undefined)setThr(st.thr);if(st.can!==undefined)setCan(st.can);if(st.ctl!==undefined)S.ctl=st.ctl;if(st.tod){S.tod=st.tod;applyScene();}
     const V=a=>new THREE.Vector3(...a);camera.position.copy(V(sh.p0));controls.target.copy(V(sh.t0));tween={p0:V(sh.p0),t0:V(sh.t0),p1:V(sh.p1),t1:V(sh.t1||sh.t0),t:0,dur:sh.dur||6,lin:true,cb:()=>playShot(i+1)};
-    const cap=bars.querySelector('.cap');cap.classList.remove('in');cap.textContent=sh.cap||'';bars.classList.add('cut');setTimeout(()=>{bars.classList.remove('cut');cap.classList.add('in');},60);clearTimeout(cine.capT);cine.capT=setTimeout(()=>cap.classList.remove('in'),Math.max(1.5,(sh.dur||6)-1)*1000);}
+    const cap=bars.querySelector('.cap');cap.classList.remove('in');cap.textContent=sh.cap||'';window.AtlasReader?.replay(sh.cap,cap);bars.classList.add('cut');setTimeout(()=>{bars.classList.remove('cut');cap.classList.add('in');},60);clearTimeout(cine.capT);cine.capT=setTimeout(()=>cap.classList.remove('in'),Math.max(1.5,(sh.dur||6)-1)*1000);}
   function startCine(){if(sortie)stopSortie();if(REDUCE){toast('Cinematic is off while reduced motion is on');return;}if(!(AC.shots||[]).length)return;if(tour)stopTour();cine.on=true;cine.snap={tod:S.tod};bars.hidden=false;hotLayer.classList.add('cine-off');stage.classList.add('cine-on');controls.maxPolarAngle=Math.PI*.8;$('cineBtn').setAttribute('aria-pressed','true');$('cineBtn').textContent='Stop cinematic';playShot(0);}
-  function stopCine(done){if(!cine.on)return;cine.on=false;tween=null;bars.hidden=true;hotLayer.classList.remove('cine-off');stage.classList.remove('cine-on');controls.maxPolarAngle=Math.PI*.52;setThr(0);setBays(0);setGear(1);setCan(0);S.ctl=0;if(cine.snap){S.tod=cine.snap.tod;applyScene();}$('cineBtn').setAttribute('aria-pressed','false');$('cineBtn').textContent='Cinematic';flyTo(...presets.iso(),1.4);}
+  function stopCine(done){if(!cine.on)return;window.AtlasReader?.stopReplay();cine.on=false;tween=null;bars.hidden=true;hotLayer.classList.remove('cine-off');stage.classList.remove('cine-on');controls.maxPolarAngle=Math.PI*.52;setThr(0);setBays(0);setGear(1);setCan(0);S.ctl=0;if(cine.snap){S.tod=cine.snap.tod;applyScene();}$('cineBtn').setAttribute('aria-pressed','false');$('cineBtn').textContent='Cinematic';flyTo(...presets.iso(),1.4);}
   let pre=null;function startPre(){const seq=AC.preflight||[];if(!seq.length)return;if(cine.on)stopCine();pre={t:0,i:0};$('preBtn').setAttribute('aria-pressed','true');$('preBtn').textContent='Stop preflight';}
   function stopPre(){if(!pre)return;pre=null;$('preBtn').setAttribute('aria-pressed','false');$('preBtn').textContent='Preflight';}
   function setNoz(v){S.noz=v;$('noz').value=v;$('nozNote').textContent=v+'°';$('hudNoz').textContent=v+'°';}
@@ -2580,9 +2580,9 @@ const V3=(()=>{
   const clock=new THREE.Clock();let t=0;
   function frame(){requestAnimationFrame(frame);if(!running||!onscreen||window.__hold)return;step();}
   function step(){const raw=clock.getDelta(),rdt=Math.min(.5,raw),dt=Math.min(.05,rdt);t+=dt;if(introQ)intro();adapt(rdt);
-    if(tween){tween.t+=rdt/tween.dur;const u0=Math.min(1,tween.t);const u=tween.lin?u0*u0*(3-2*u0)*.35+u0*.65:ease(u0);camera.position.lerpVectors(tween.p0,tween.p1,u);controls.target.lerpVectors(tween.t0,tween.t1,u);if(tween.t>=1){const cb=tween.cb;tween=null;cb&&cb();}}
+    if(tween){tween.t+=rdt/tween.dur;const u0=Math.min(1,tween.t);const u=tween.lin?u0*u0*(3-2*u0)*.35+u0*.65:ease(u0);camera.position.lerpVectors(tween.p0,tween.p1,u);controls.target.lerpVectors(tween.t0,tween.t1,u);if(tween.t>=1 && !(cine.on && window.AtlasReader?.busy())){const cb=tween.cb;tween=null;cb&&cb();}}
     else if(S.orbit>.02&&!S.orbitHold&&!REDUCE){controls.autoRotate=true;controls.autoRotateSpeed=S.orbit*2.2;}
-/*W29H3*/if(RTM&&RTM.on)RTM.step(Math.min(.1,rdt));/*W29H3 end*/    controls.autoRotate=!tween&&S.orbit>.02&&!S.orbitHold&&!REDUCE;controls.update();
+/*W29H3*/if(RTM&&RTM.on)RTM.step(Math.min(.1,rdt));/*W29H3 end*/    controls.autoRotate=!tween&&S.orbit>.02&&!S.orbitHold&&!REDUCE;controls.update(dt);
     if(holo){holo.t+=raw;const u=Math.min(1,holo.t/holo.dur);const x=lerp(-L/2-2,L/2+2,u);clip.constant=x;scan.position.x=x;scanMat.opacity=.35*(1-u*.5);if(u>=1){holo=null;scan.visible=false;bodyMeshes.forEach(o=>{o.userData.mat.clippingPlanes=null;});wireMat.clippingPlanes=null;model.traverse(o=>{if(o.userData.edge)o.visible=S.mode==='blue';});}}
     if(inFlight&&!flyby){model.position.y=HGT*.9+Math.sin(t*.7)*.5;model.rotation.x=Math.sin(t*.45)*.05;model.rotation.z=.03+Math.sin(t*.3)*.015;cloudTex.offset.x-=dt*.004;clouds2.material.map.offset.x-=dt*.007;sky.position.copy(camera.position);$('hudAlt').textContent='FL '+(350+Math.round(Math.sin(t*.2)*3))+' · M 0.'+(85+Math.round(Math.sin(t*.4)*2))+' · NOTIONAL';}
     stepSortie(sortie?Math.min(.34,rdt):dt);if(H._shimTex&&!REDUCE)H._shimTex.offset.set(t*.07,-t*1.6);model.updateMatrixWorld();rootInv.copy(model.matrixWorld).invert();if(H.SKN)H.SKN.update();cshad.visible=ground.visible&&S.mode!=='blue'&&!flyby&&!inFlight&&model.position.lengthSq()<1e-4;
@@ -3191,7 +3191,7 @@ function run71(){if(typeof renderer==='undefined'||!renderer)return;if(K.on){K.s
 /* the dock button and the T key (which presses the dock button) run the new demo; any other control in the 3D panel hands the stage back to the reader */
 const tb=TB();if(tb){tb.addEventListener('click',e=>{e.stopImmediatePropagation();e.preventDefault();run71();},true);label(false);}
 /* a reader's own press, by pointer or by keyboard, hands the stage back; the demo's own button presses are synthetic and are ignored */
-const handBack=e=>{if(!K.on||!e.isTrusted)return;const t=e.target&&e.target.closest&&e.target.closest('button,input,select,[role="tab"]');if(!t||t===TB()||t.closest('header.hero')||t.closest('.w71bar'))return;if(t.closest('#v3dPanel,#v3dDock,.dock,.cgroup,.mbar,.mrail'))K.stop(false);};
+const handBack=e=>{if(!K.on||!e.isTrusted)return;const t=e.target&&e.target.closest&&e.target.closest('button,input,select,[role="tab"]');if(!t||t===TB()||t.closest('header.hero')||t.closest('.w71bar,.atlas-hear'))return;if(t.closest('#v3dPanel,#v3dDock,.dock,.cgroup,.mbar,.mrail'))K.stop(false);};
 document.addEventListener('pointerdown',handBack,true);document.addEventListener('click',handBack,true);document.addEventListener('change',handBack,true);
 const wrap=()=>{const h=window.__heroAct;if(!h)return false;if(h.__w71)return true;const f=function(a){return a==='tour71'?run71():h.apply(this,arguments);};f.__w71=1;window.__heroAct=f;return true;};
 if(!wrap()){const iv=setInterval(()=>{if(wrap())clearInterval(iv);},100);setTimeout(()=>clearInterval(iv),60000);}
@@ -5173,34 +5173,7 @@ window.ARGUS_REL=R;})();
  function watch(k){const c=D.querySelector('#v3dStage canvas');if(!c){if(k<60)setTimeout(()=>watch(k+1),500);return;}c.addEventListener('webglcontextlost',()=>{dg.lost++;setTimeout(upd,1500);});c.addEventListener('webglcontextrestored',()=>{dg.rest++;upd();});}
  const go=()=>{setTimeout(note,80);watch(0);setInterval(upd,3000);};if(D.readyState==='loading')D.addEventListener('DOMContentLoaded',go);else go();})();
 
-/* Spoken captions (Sat Nov 14, 2026, wave 17). A button beside the sound button reads the replay captions aloud in a British
-   female voice: Microsoft Hazel first, then Susan, then other en-GB female voices, then any en-GB voice. Off until the reader turns it on;
-   the choice is remembered in this browser only. It speaks only after the reader has clicked or typed on the page, as browsers require. */
-(function(){const W=window,D=document,SS=W.speechSynthesis;if(!SS||!W.SpeechSynthesisUtterance||W.__agVoice)return;W.__agVoice=1;
- let on=false,voice=null,last='',tm=0,acted=false;try{on=localStorage.getItem('argusVoice')==='1';}catch(e){}
- ['pointerdown','keydown'].forEach(k=>W.addEventListener(k,()=>{acted=true;},{capture:true,passive:true}));
- const PREF=[/hazel/i,/susan/i,/libby/i,/sonia/i,/maisie/i,/\bmia\b/i,/google uk english female/i,/female/i];
- function pick(){let vs=[];try{vs=SS.getVoices()||[];}catch(e){}if(!vs.length)return null;const gb=vs.filter(v=>/^en[-_]GB/i.test(v.lang));
-  for(const re of PREF){const v=gb.find(x=>re.test(x.name));if(v)return v;}const hz=vs.find(x=>/hazel|susan/i.test(x.name));return hz||gb[0]||vs.find(v=>/^en/i.test(v.lang))||null;}
- function caps(){return Array.from(D.querySelectorAll('#v3dStage .cap, .cap[aria-live], #cineCap, #tourCap'));}
- function clean(t){return String(t||'').replace(/\s+/g,' ').replace(/\s*·\s*/g,', ').trim();}
- function say(t,force){if(!on||(!acted&&!force)||D.hidden)return;t=clean(t);if(!t||(t===last&&!force))return;last=t;if(!voice)voice=pick();
-  try{SS.cancel();const u=new SpeechSynthesisUtterance(t);if(voice){u.voice=voice;u.lang=voice.lang;}else u.lang='en-GB';u.rate=.94;u.pitch=1;SS.speak(u);}catch(e){}}
- function watch(){caps().forEach(el=>{if(el.__agV)return;el.__agV=1;new MutationObserver(()=>{clearTimeout(tm);tm=setTimeout(()=>say(el.textContent),160);}).observe(el,{childList:true,subtree:true,characterData:true});});}
- function nice(){return voice?voice.name.replace(/^Microsoft\s+/,'').replace(/\s*[-(].*$/,''):'';}
- function upd(){D.querySelectorAll('.chr-voice').forEach(b=>{b.setAttribute('aria-pressed',on?'true':'false');b.title=on?'Spoken captions are on'+(nice()?', voice '+nice():''):'Spoken captions are off';b.setAttribute('aria-label',b.title);});}
- function set(v){on=!!v;try{localStorage.setItem('argusVoice',on?'1':'0');}catch(e){}if(!on){try{SS.cancel();}catch(e){}}else{voice=pick()||voice;last='';watch();
-   const c=caps().map(e=>clean(e.textContent)).find(t=>t);say(c||'Spoken captions on.',true);}upd();}
- function btn(n){const bar=D.querySelector('nav.chr-bar');if(!bar)return false;if(bar.querySelector('.chr-voice'))return true;if(!caps().length)return n>20;
-  const snd=bar.querySelector('.chr-snd'),br=bar.querySelector('.chr-brand');if(!snd&&n<12)return false;const ref=snd||br;if(!ref)return n>20;
-  const b=D.createElement('button');b.type='button';b.className='chr-btn chr-voice';
-  b.innerHTML='<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 4.5h14v8.5H9.2L5.4 16v-3H3z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M6.4 7.9h7.2M6.4 10.4h4.6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>';
-  b.addEventListener('click',e=>{e.stopPropagation();set(!on);});if(snd)snd.parentNode.insertBefore(b,snd.nextSibling);else br.parentNode.insertBefore(b,br);upd();return true;}
- function boot(){let n=0;const iv=setInterval(()=>{if(btn(++n)||n>40)clearInterval(iv);},300);watch();setTimeout(watch,4000);setTimeout(watch,12000);
-  try{SS.addEventListener?SS.addEventListener('voiceschanged',()=>{voice=pick()||voice;upd();}):(SS.onvoiceschanged=()=>{voice=pick()||voice;upd();});}catch(e){}
-  D.addEventListener('visibilitychange',()=>{if(D.hidden){try{SS.cancel();}catch(e){}}});}
- W.argusVoice=v=>set(v==null?!on:v);W.__agVoiceName=()=>voice?voice.name:'';
- if(D.readyState==='loading')D.addEventListener('DOMContentLoaded',boot);else boot();})();
+/* Spoken captions and playback timing are shared in sheet.js. */
 
 /* Action controls (Sun Nov 15, 2026, wave 18). Mr. Cashio asked for the controls, at least the actions, to stand out and read clearly.
    Every replay button gets an icon (play, film for cinematic, compass for a tour) that turns into a stop square while it runs.

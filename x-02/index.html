@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><head><meta charset=utf8><title>Golden Dome · X-02 · Cashio Arms Atlas</title><meta name="description" content="The four layer homeland shield on a live globe: 21 mapped sites, 14 of them real radar, interceptor and command sites, three threat replays you can run layer by layer, and an intercept…"><link rel="canonical" href="https://cashio.us/atlas/x-02/"><meta name="theme-color" content="#0b1420"><meta property="og:type" content="website"><meta property="og:site_name" content="Cashio Arms Atlas"><meta property="og:title" content="Golden Dome · X-02 · Cashio Arms Atlas"><meta property="og:description" content="The four layer homeland shield on a live globe: 21 mapped sites, 14 of them real radar, interceptor and command sites, three threat replays you can run layer by layer, and an intercept…"><meta property="og:url" content="https://cashio.us/atlas/x-02/"><meta property="og:image" content="https://cashio.us/atlas/og/x-02.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="Golden Dome, drawn in 3D"><meta name="twitter:card" content="summary_large_image"><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style id="w108all">/* the loading screen rests once the model is up */#v3dLoading.done{visibility:hidden;transition:opacity .5s,visibility 0s .6s}#v3dLoading.done .w70s,#v3dLoading.done .w70b i{animation:none}</style><style id="w108css">html.w108 main>:is(section:not(#v3dPanel),div#sheets,div.namefix,#tblock):not(.w108on){content-visibility:auto;contain-intrinsic-size:none 900px}
+<!doctype html><html lang="en"><head><meta charset=utf8><script defer src="/atlas/sheet.js?v=5cdbf9fddeba"></script><title>Golden Dome · X-02 · Cashio Arms Atlas</title><meta name="description" content="The four layer homeland shield on a live globe: 21 mapped sites, 14 of them real radar, interceptor and command sites, three threat replays you can run layer by layer, and an intercept…"><link rel="canonical" href="https://cashio.us/atlas/x-02/"><meta name="theme-color" content="#0b1420"><meta property="og:type" content="website"><meta property="og:site_name" content="Cashio Arms Atlas"><meta property="og:title" content="Golden Dome · X-02 · Cashio Arms Atlas"><meta property="og:description" content="The four layer homeland shield on a live globe: 21 mapped sites, 14 of them real radar, interceptor and command sites, three threat replays you can run layer by layer, and an intercept…"><meta property="og:url" content="https://cashio.us/atlas/x-02/"><meta property="og:image" content="https://cashio.us/atlas/og/x-02.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="Golden Dome, drawn in 3D"><meta name="twitter:card" content="summary_large_image"><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style id="w108all">/* the loading screen rests once the model is up */#v3dLoading.done{visibility:hidden;transition:opacity .5s,visibility 0s .6s}#v3dLoading.done .w70s,#v3dLoading.done .w70b i{animation:none}</style><style id="w108css">html.w108 main>:is(section:not(#v3dPanel),div#sheets,div.namefix,#tblock):not(.w108on){content-visibility:auto;contain-intrinsic-size:none 900px}
 /* blurring what is behind a panel, and shining text, cost a phone a repaint on every frame */
 html.w108 *,html.w108 ::before,html.w108 ::after{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
 html.w108 .chr-bar{background:var(--bg,#081726)}html.w108 .hud{background:rgba(7,21,34,.82)}
@@ -2978,34 +2978,7 @@ window.ARGUS_REL=R;})();
  function watch(k){const c=D.querySelector('#v3dStage canvas');if(!c){if(k<60)setTimeout(()=>watch(k+1),500);return;}c.addEventListener('webglcontextlost',()=>{dg.lost++;setTimeout(upd,1500);});c.addEventListener('webglcontextrestored',()=>{dg.rest++;upd();});}
  const go=()=>{setTimeout(note,80);watch(0);setInterval(upd,3000);};if(D.readyState==='loading')D.addEventListener('DOMContentLoaded',go);else go();})();
 
-/* Spoken captions (Sat Nov 14, 2026, wave 17). A button beside the sound button reads the replay captions aloud in a British
-   female voice: Microsoft Hazel first, then Susan, then other en-GB female voices, then any en-GB voice. Off until the reader turns it on;
-   the choice is remembered in this browser only. It speaks only after the reader has clicked or typed on the page, as browsers require. */
-(function(){const W=window,D=document,SS=W.speechSynthesis;if(!SS||!W.SpeechSynthesisUtterance||W.__agVoice)return;W.__agVoice=1;
- let on=false,voice=null,last='',tm=0,acted=false;try{on=localStorage.getItem('argusVoice')==='1';}catch(e){}
- ['pointerdown','keydown'].forEach(k=>W.addEventListener(k,()=>{acted=true;},{capture:true,passive:true}));
- const PREF=[/hazel/i,/susan/i,/libby/i,/sonia/i,/maisie/i,/\bmia\b/i,/google uk english female/i,/female/i];
- function pick(){let vs=[];try{vs=SS.getVoices()||[];}catch(e){}if(!vs.length)return null;const gb=vs.filter(v=>/^en[-_]GB/i.test(v.lang));
-  for(const re of PREF){const v=gb.find(x=>re.test(x.name));if(v)return v;}const hz=vs.find(x=>/hazel|susan/i.test(x.name));return hz||gb[0]||vs.find(v=>/^en/i.test(v.lang))||null;}
- function caps(){return Array.from(D.querySelectorAll('#v3dStage .cap, .cap[aria-live], #cineCap, #tourCap'));}
- function clean(t){return String(t||'').replace(/\s+/g,' ').replace(/\s*·\s*/g,', ').trim();}
- function say(t,force){if(!on||(!acted&&!force)||D.hidden)return;t=clean(t);if(!t||(t===last&&!force))return;last=t;if(!voice)voice=pick();
-  try{SS.cancel();const u=new SpeechSynthesisUtterance(t);if(voice){u.voice=voice;u.lang=voice.lang;}else u.lang='en-GB';u.rate=.94;u.pitch=1;SS.speak(u);}catch(e){}}
- function watch(){caps().forEach(el=>{if(el.__agV)return;el.__agV=1;new MutationObserver(()=>{clearTimeout(tm);tm=setTimeout(()=>say(el.textContent),160);}).observe(el,{childList:true,subtree:true,characterData:true});});}
- function nice(){return voice?voice.name.replace(/^Microsoft\s+/,'').replace(/\s*[-(].*$/,''):'';}
- function upd(){D.querySelectorAll('.chr-voice').forEach(b=>{b.setAttribute('aria-pressed',on?'true':'false');b.title=on?'Spoken captions are on'+(nice()?', voice '+nice():''):'Spoken captions are off';b.setAttribute('aria-label',b.title);});}
- function set(v){on=!!v;try{localStorage.setItem('argusVoice',on?'1':'0');}catch(e){}if(!on){try{SS.cancel();}catch(e){}}else{voice=pick()||voice;last='';watch();
-   const c=caps().map(e=>clean(e.textContent)).find(t=>t);say(c||'Spoken captions on.',true);}upd();}
- function btn(n){const bar=D.querySelector('nav.chr-bar');if(!bar)return false;if(bar.querySelector('.chr-voice'))return true;if(!caps().length)return n>20;
-  const snd=bar.querySelector('.chr-snd'),br=bar.querySelector('.chr-brand');if(!snd&&n<12)return false;const ref=snd||br;if(!ref)return n>20;
-  const b=D.createElement('button');b.type='button';b.className='chr-btn chr-voice';
-  b.innerHTML='<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 4.5h14v8.5H9.2L5.4 16v-3H3z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M6.4 7.9h7.2M6.4 10.4h4.6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>';
-  b.addEventListener('click',e=>{e.stopPropagation();set(!on);});if(snd)snd.parentNode.insertBefore(b,snd.nextSibling);else br.parentNode.insertBefore(b,br);upd();return true;}
- function boot(){let n=0;const iv=setInterval(()=>{if(btn(++n)||n>40)clearInterval(iv);},300);watch();setTimeout(watch,4000);setTimeout(watch,12000);
-  try{SS.addEventListener?SS.addEventListener('voiceschanged',()=>{voice=pick()||voice;upd();}):(SS.onvoiceschanged=()=>{voice=pick()||voice;upd();});}catch(e){}
-  D.addEventListener('visibilitychange',()=>{if(D.hidden){try{SS.cancel();}catch(e){}}});}
- W.argusVoice=v=>set(v==null?!on:v);W.__agVoiceName=()=>voice?voice.name:'';
- if(D.readyState==='loading')D.addEventListener('DOMContentLoaded',boot);else boot();})();
+/* Spoken captions and playback timing are shared in sheet.js. */
 
 /* Action controls (Sun Nov 15, 2026, wave 18). Mr. Cashio asked for the controls, at least the actions, to stand out and read clearly.
    Every replay button gets an icon (play, film for cinematic, compass for a tour) that turns into a stop square while it runs.
@@ -3305,7 +3278,7 @@ function fuse(THREE,g){g.updateWorldMatrix(true,true);const inv=g.matrixWorld.cl
 Q.fuse=fuse;
 /* some parts are only built when a view is first opened: look again a few times after loading and after a press, and only when parts were added */
 function go(THREE,scenes,camera,controls,renderer){Q.scenes=scenes;
-  let left=40,seen=-1;const run=()=>{const n=renderer.info.memory.geometries;if(n===seen||left--<=0)return;const a=Q.added;refine(THREE,scenes,camera,controls,renderer,a);const F=[];for(const c of Array.isArray(scenes)?scenes:[scenes])c&&c.traverse&&c.traverse(x=>{if(x.userData&&x.userData.fuse104)F.push(x);});for(const x of F){x.userData.fuse104=0;try{fuse(THREE,x);}catch(e){Q.err=String(e).slice(0,120);}}seen=renderer.info.memory.geometries;};
+  let left=40,seen=-1;const run=()=>{const n=renderer.info.memory.geometries;if(n===seen||left--<=0)return;const a=Q.added;refine(THREE,scenes,camera,controls,renderer,a);try{window.AtlasFinish?.apply(THREE,scenes,renderer);}catch(e){console.warn('Atlas finish',e);}const F=[];for(const c of Array.isArray(scenes)?scenes:[scenes])c&&c.traverse&&c.traverse(x=>{if(x.userData&&x.userData.fuse104)F.push(x);});for(const x of F){x.userData.fuse104=0;try{fuse(THREE,x);}catch(e){Q.err=String(e).slice(0,120);}}seen=renderer.info.memory.geometries;};
   run();if(window.__ARGUS_SOFT)return;for(const t of [2500,6000])setTimeout(run,t);
   addEventListener('click',()=>{clearTimeout(Q.t);Q.t=setTimeout(run,900);},{passive:true,capture:true});}
 /* resolution: smooth motion comes first. Back down when frames run long; on a plain desktop screen try up to one and a half times finer,
@@ -3391,7 +3364,7 @@ function ensure(st){
 }
 /* typed narration, the S-01 way: the whole line goes to screen readers at once, the eye gets it two letters at a time */
 let sayIv=0;
-function say(t){if(!capEl)return;clearInterval(sayIv);capEl.classList.remove('done');if(!t){capEl.textContent='';return;}
+function say(t){if(!capEl)return;window.AtlasReader?.guide(t);clearInterval(sayIv);capEl.classList.remove('done');if(!t){capEl.textContent='';return;}
   const esc=String(t).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
   capEl.innerHTML=`<span class="vh">${esc}</span><span class="tw" aria-hidden="true"></span>`;const tw=capEl.querySelector('.tw');
   if(rm()){tw.textContent=t;capEl.classList.add('done');return;}let n=0;sayIv=setInterval(()=>{n+=2;tw.textContent=t.slice(0,n);if(n>=t.length){clearInterval(sayIv);capEl.classList.add('done');}},22);}
@@ -3448,13 +3421,13 @@ function chap(){if(!segEl)return;const n=R.beats.length;if(segEl.childElementCou
     [...segEl.children].forEach((e,k)=>e.addEventListener('click',ev=>{ev.stopPropagation();if(R.on&&k!==R.i)enter(k);}));}
   [...segEl.children].forEach((e,k)=>{e.classList.toggle('done',k<R.i);e.setAttribute('aria-current',k===R.i?'step':'false');e.querySelector('b').style.width=k<R.i?'100%':'0';});
   const b=R.beats[R.i];chapEl.innerHTML=`<em>Guided demo ${String(R.i+1).padStart(2,'0')}/${String(n).padStart(2,'0')}</em>${b.t||''}`;}
-function enter(i){R.i=i;R.t=0;const b=R.beats[i];if(!b){stop(true);return;}chap();
+function enter(i){R.i=i;R.t=0;R.last=performance.now();const b=R.beats[i];if(!b){stop(true);return;}chap();
   try{pip(b.pip||null);}catch(e){}try{scope(b.scope||null);}catch(e){}
-  try{b.go&&b.go();}catch(e){console.warn('W71 beat',i,e);}say(b.cap||'');
+  try{b.go&&b.go();}catch(e){console.warn('W71 beat',i,e);}if(R.on && R.i===i)say(b.cap||'');
   /* effects only: a soft tick on each new part, through the sheet's own sound switch */try{if(window.argusCue)window.argusCue('tick',.55);}catch(e){}}
-function frame(now){if(!R.on)return;const dt=window.W103&&W103.held?0:Math.min(window.__w71nocap?5:.25,(now-R.last)/1000);R.last=now;R.t+=dt*1000;const b=R.beats[R.i];
-  if(b){const seg=segEl&&segEl.children[R.i];if(seg)seg.querySelector('b').style.width=Math.min(100,R.t/b.ms*100)+'%';try{b.tick&&b.tick(R.t/1000);}catch(e){}
-    if(R.t>=b.ms){enter(R.i+1);if(!R.on)return;}}
+function frame(now){if(!R.on)return;const dt=D.hidden||window.W103?.held?0:Math.max(0,Math.min(window.__w71nocap?5:.25,(now-R.last)/1000));R.last=now;const b=R.beats[R.i];R.t=Math.min(b.ms,R.t+dt*1000);
+  if(b){const seg=segEl&&segEl.children[R.i];if(seg)seg.querySelector('b').style.width=Math.min(window.AtlasReader?.waiting?98:100,R.t/b.ms*100)+'%';try{b.tick&&b.tick(R.t/1000);}catch(e){}
+    if(R.t>=b.ms && !D.hidden && !window.AtlasReader?.waiting){enter(R.i+1);if(!R.on)return;}}
   R.raf=requestAnimationFrame(frame);}
 function run(st,beats,opt={}){ensure(st);stop(false);R.on=true;D.body.classList.add('w71run');{const cc=D.getElementById('cineCap');if(cc)cc.classList.remove('in');}if(opt.labels!==true)labels(true);R.beats=beats;R.opt=opt;stage.classList.add('w71on');R.last=performance.now();enter(0);R.raf=requestAnimationFrame(frame);if(opt.onStart)opt.onStart();}
 function stop(done){if(!R.on)return;R.on=false;if(done){try{if(window.argusCue)window.argusCue('chime',.6);}catch(e){}}cancelAnimationFrame(R.raf);pip(null);scope(null);say('');stage&&stage.classList.remove('w71on');D.body.classList.remove('w71run');labels(false);const o=R.opt;R.opt=null;if(o&&o.onStop)try{o.onStop(!!done);}catch(e){}}
@@ -3464,7 +3437,7 @@ D.addEventListener('keydown',e=>{if(!R.on)return;if(e.key==='Escape'){stop(false
   const tg=e.target;if(tg&&tg.nodeType===1&&(/INPUT|TEXTAREA|SELECT/.test(tg.tagName)||tg.isContentEditable||tg.closest('[role="tablist"],[role="radiogroup"],[role="slider"],[role="listbox"],[role="menu"]')))return;
   skip(e.key==='ArrowRight'?1:-1);e.preventDefault();},true);
 D.addEventListener('visibilitychange',()=>{R.last=performance.now();});
-window.W71={ensure,say,pip,pipAttach,scope,radar,waterfall,chase,labels,run,stop,skip,rm,dur:d=>rm()?Math.min(d,.05):d,get on(){return R.on;},get i(){return R.i;},get n(){return R.beats?R.beats.length:0;},get RM(){return rm();}};
+window.W71={ensure,say,pip,pipAttach,scope,radar,waterfall,chase,labels,run,stop,skip,rm,dur:d=>rm()?Math.min(d,.05):d,get on(){return R.on;},get waiting(){return R.on && R.t>=R.beats[R.i].ms && !!window.AtlasReader?.waiting;},get i(){return R.i;},get n(){return R.beats?R.beats.length:0;},get RM(){return rm();}};
 })();
 </script>
 <script type="module">
@@ -3632,7 +3605,7 @@ function init(){
     vec3 us=uMode>1.5?vec3(.05,.1,.15):uMode>.5?vec3(.06,.13,.2):vec3(.12,.26,.39);
     vec3 col=mix(oc,la,L.r);col=mix(col,us,L.g);
     col*=1.+(Dt.r-.5)*1.2*L.r;{float fwp=length(fwidth(p))+1e-9;float o1=1.-smoothstep(.12/700.,.5/700.,fwp),o2=1.-smoothstep(.12/2600.,.5/2600.,fwp);col*=1.+(((n3(p*700.)-.5)*.42*o1+(n3(p*2600.+3.)-.5)*.3*o2)*L.r+(n3(p*900.+9.)-.5)*.16*o1*(1.-L.r))*uW3;}col+=vec3(.05,.14,.22)*Dt.g*Dt.g*(1.-L.r)*(uMode>1.5?.35:uMode>.5?.6:1.);col*=1.+(Dt.b-.5)*.45*(1.-L.r);
-    float d=dot(normalize(vN),uSun);col*=uMode>.5&&uMode<1.5?(.55+.45*smoothstep(-.3,.5,d)):(.5+.5*smoothstep(-.35,.6,d));
+    float d=dot(normalize(vN),uSun);col*=uMode>.5&&uMode<1.5?(.55+.45*smoothstep(-.3,.5,d)):(.38+.62*smoothstep(-.16,.55,d));
     col+=vec3(.66,.85,.95)*grid*(uMode>1.5?.22:.09);
     {vec3 Vv=normalize(uCam-vW);vec3 Rf=reflect(-uSun,normalize(vN));float gl=pow(max(dot(Rf,Vv),0.),42.)*(1.-L.r)*smoothstep(-.05,.35,d);col+=vec3(1.,.9,.72)*gl*(uMode>.5?.22:.5);col+=vec3(.95,.5,.2)*exp(-pow(d*7.,2.))*.05*(1.-L.r*.5);}
     {vec4 Li=(abs(dx1.x)+abs(dy1.x)<=abs(dx2.x)+abs(dy2.x))?textureGrad(uLights,a1,dx1,dy1):textureGrad(uLights,a2,dx2,dy2);float night=1.-smoothstep(-.2,.04,d);col+=vec3(1.,.72,.4)*Li.r*night*(uMode>1.5?.3:uMode>.5?.95:.7);}
@@ -3643,7 +3616,7 @@ function init(){
   usLine=new THREE.LineSegments(lineGeo(USA,4),new THREE.LineBasicMaterial({color:0xeaf6ff,transparent:true,opacity:.9}));scene.add(usLine);
   atmo=new THREE.Mesh(new THREE.SphereGeometry(RE*1.045,96,64),new THREE.ShaderMaterial({side:THREE.BackSide,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,uniforms:{uCam:{value:new THREE.Vector3()},uSun:{value:new THREE.Vector3(-.6,.55,.6).normalize()}},
     vertexShader:`varying vec3 vN;varying vec3 vW;void main(){vN=normalize(mat3(modelMatrix)*normal);vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}`,
-    fragmentShader:`uniform vec3 uCam;uniform vec3 uSun;varying vec3 vN;varying vec3 vW;void main(){vec3 V=normalize(uCam-vW);float f=pow(max(0.,.62-dot(-vN,V)),2.2)*2.1;float lit=.4+.8*smoothstep(-.45,.55,dot(vN,uSun));vec3 c=mix(vec3(.36,.62,.95),vec3(.55,.75,1.),.3*smoothstep(.2,.9,dot(vN,uSun)));c=mix(c,vec3(1.,.58,.32),exp(-pow(dot(vN,uSun)*4.5,2.))*.45);gl_FragColor=vec4(c*f*lit,f*lit);}`}));scene.add(atmo);
+    fragmentShader:`uniform vec3 uCam;uniform vec3 uSun;varying vec3 vN;varying vec3 vW;void main(){vec3 V=normalize(uCam-vW);float f=pow(max(0.,.60-dot(-normalize(vN),V)),2.4)*2.35;float lit=.4+.8*smoothstep(-.45,.55,dot(vN,uSun));vec3 c=mix(vec3(.36,.62,.95),vec3(.55,.75,1.),.3*smoothstep(.2,.9,dot(vN,uSun)));c=mix(c,vec3(1.,.58,.32),exp(-pow(dot(vN,uSun)*4.5,2.))*.45);gl_FragColor=vec4(c*f*lit,f*lit);}`}));scene.add(atmo);
   {const n=SMALL?1600:2600,pos=[],sz=[],ph=[],tint=[];for(let i=0;i<n;i++){const v=new THREE.Vector3().randomDirection().multiplyScalar(400+Math.random()*200);pos.push(v.x,v.y,v.z);const r=Math.random();sz.push(r<.9?.8+Math.random()*1.1:2+Math.random()*2.2);ph.push(Math.random()*6.28);tint.push(Math.random());}const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('aS',new THREE.Float32BufferAttribute(sz,1));g.setAttribute('aP',new THREE.Float32BufferAttribute(ph,1));g.setAttribute('aC',new THREE.Float32BufferAttribute(tint,1));
     stars=new THREE.Points(g,new THREE.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{uT:{value:0},uPx:{value:renderer.getPixelRatio()}},vertexShader:`attribute float aS;attribute float aP;attribute float aC;uniform float uT;uniform float uPx;varying float vA;varying vec3 vC;void main(){vA=.55+.45*sin(uT*(1.2+aC*2.)+aP);vC=mix(vec3(.7,.82,1.),vec3(1.,.9,.78),aC);gl_PointSize=aS*uPx;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,fragmentShader:`varying float vA;varying vec3 vC;void main(){float r=length(gl_PointCoord-.5);if(r>.5)discard;float a=smoothstep(.5,.0,r)*vA;gl_FragColor=vec4(vC*a,a);}`}));scene.add(stars);
     const sunG=sprite(new THREE.Color(0xfff0d0),70,.85);sunG.position.copy(globeMat.uniforms.uSun.value).multiplyScalar(520);scene.add(sunG);const sunC=sprite(new THREE.Color(0xffffff),16,1);sunC.position.copy(sunG.position);scene.add(sunC);}
@@ -3806,7 +3779,7 @@ function hud(P){const ph=S.tau<=0?'READY':TH.phase(Math.min(S.tau,EN.kill?EN.kil
   setT('hudStat',st);setT('hudTrk',dyn.trk||'STANDING BY');}
 
 /* ===== captions ===== */
-let capTimer=null;function caption(t){const c=$('cine'),p=$('cineCap');c.classList.remove('cine-off');p.classList.remove('in');clearTimeout(capTimer);setTimeout(()=>{p.textContent=t;p.classList.add('in');},60);capTimer=setTimeout(()=>p.classList.remove('in'),4200);}
+let capTimer=null;function caption(t){const c=$('cine'),p=$('cineCap');if(!t)return;window.AtlasReader?.replay(t,p);c.classList.remove('cine-off');p.classList.remove('in');clearTimeout(capTimer);setTimeout(()=>{p.textContent=t;p.classList.add('in');},60);capTimer=setTimeout(()=>p.classList.remove('in'),4200);}
 function hideCine(){$('cine').classList.add('cine-off');$('cineCap').classList.remove('in');}
 
 /* ===== labels ===== */
@@ -3882,7 +3855,7 @@ function loop(now){if(S.vis===false||document.hidden){last=now;return;}const dt=
     // short engagements get at least four seconds on screen: the clock slows while a shot is in flight
     const base=rate;for(const e of EN.list){const slow=(e.tI-e.tL)/4.2;if(slow<base&&e.on&&S.tau>=e.tL-slow*.6&&S.tau<e.tI&&(!EN.kill||e.tL<=EN.kill.tI))rate=Math.min(rate,slow);}
     rate*=S.spd;S.rate=rate;let nt=S.tau+dt*rate;for(const e of EN.list){const slow=(e.tI-e.tL)/4.2,pre=e.tL-slow*.6;if(slow<base&&e.on&&(!EN.kill||e.tL<=EN.kill.tI)&&S.tau<pre&&nt>pre)nt=pre;}
-    S.tau=Math.min(endTime(),nt);updateDyn(S.tau);if(S.tau>=endTime()){S.playing=false;setPlay(false);}}
+    S.tau=window.AtlasReader?.advance(S.tau,Math.min(endTime(),nt),dyn.events,endTime())??Math.min(endTime(),nt);updateDyn(S.tau);if(S.tau>=endTime()){S.playing=false;setPlay(false);}}
   else if(dyn.kw){updateDyn(S.tau);if(now-dyn.kw>4200){dyn.kw=0;updateDyn(S.tau);}}
   if(S.follow&&S.dir&&S.tau>0&&!fly&&!S.tour&&!dragging)direct(dt);
   else if(!S.playing&&!fly&&S.rot>0&&!S.tour&&!dragging&&controls.target.lengthSq()<1e-6){const q=new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,1,0),dt*S.rot*.06);camera.position.applyQuaternion(q);camera.lookAt(0,0,0);}
@@ -3913,7 +3886,7 @@ function stepTour(dt){if(!S.tour)return;S.tour.t+=dt;if(S.tour.t<5.2)return;S.to
 
 /* ===== UI ===== */
 function seg(id,attr,fn){const el=$(id);el.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;el.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b?'true':'false'));fn(b.dataset[attr]);});}
-function setPlay(on){S.playing=on;$('playBtn').setAttribute('aria-pressed',on?'true':'false');$('playBtn').textContent=on?'Pause':'Play intercept';$('playBtn2').setAttribute('aria-pressed',on?'true':'false');$('playBtn2').textContent=on?'❚❚':'▶';if(!on)setTimeout(()=>{if(!S.playing)hideCine();},4500);}
+function setPlay(on){window.AtlasReader?.pause(!on);S.playing=on;$('playBtn').setAttribute('aria-pressed',on?'true':'false');$('playBtn').textContent=on?'Pause':'Play intercept';$('playBtn2').setAttribute('aria-pressed',on?'true':'false');$('playBtn2').textContent=on?'❚❚':'▶';if(!on)setTimeout(()=>{if(!S.playing)hideCine();},4500);}
 function togglePlay(){if(!renderer){return;}if(S.playing){setPlay(false);return;}if(S.tau>=endTime()-1e-6){S.tau=0;dyn.fired={};}stopTour();if(S.tau===0){dyn.fired={};dyn.kw=0;setCam({lat:TH.def.from[0],lon:TH.def.from[1],dist:RE+(S.follow?3.2:9)},1.1);}S.dir=1;setPlay(true);}
 function rebuild(){S.playing=false;setPlay(false);hideCine();if(renderer){buildTrk();buildSBI();buildDynamic();}else{TH=buildThreat(S.thr);EN=buildEngagements(TH);S.tau=0;drawGraph();drawMap();buildLadder();syncKey();}
   drawEnv();eraTable();}
@@ -4178,7 +4151,7 @@ function clearPath(a,b,c,box){const S=[],w=V3(),d0=b.distanceTo(c);SCN.traverseV
  const q=V3(),dir=V3(),bad=p=>{dir.copy(c).sub(p);const d=dir.length();dir.multiplyScalar(1/d);for(const [s,r,own] of S){q.copy(s).sub(p);const l=q.length();if(l<r+.6)return true;const t=q.dot(dir);if(t<=0||t>d*(own?.27:.45)||r/t<.06)continue;if(Math.sqrt(Math.max(0,l*l-t*t))<t*.7+r)return true;}return false;},Y=V3(0,1,0),m=V3();
  for(const up of [0,.16])for(const t of [0,.35,-.35,.7,-.7,1.1,-1.1,1.6,-1.6]){const f=p=>{const o=p.clone().sub(c),l=o.length();o.applyAxisAngle(Y,t);o.y+=up*l;return o.setLength(l).add(c);},A=f(a),B=f(b);let ok=true;for(let i=0;i<=4&&ok;i++)ok=!bad(m.copy(A).lerp(B,i/4));if(ok){a.copy(A);b.copy(B);return;}}}
 /* while the second camera covers the right side, the main picture moves over to the left */
-let vo=0,vt=0,vr=0;const vs=()=>{vr=0;vo+=(vt-vo)*(K.rm()?1:.08);if(Math.abs(vt-vo)<.0015)vo=vt;const a=camera.aspect*1000;if(vo)camera.setViewOffset(a,1000,vo*a,0,a,1000);else camera.clearViewOffset();if(vo!==vt)vr=requestAnimationFrame(vs);},shift=f=>{vt=f;if(!vr&&vo!==vt)vr=requestAnimationFrame(vs);};
+let vo=0,vt=0,vr=0,vtime=0;const vs=now=>{vr=0;const elapsed=Math.max(0,Math.min(.05,(now-vtime)/1000));vtime=now;vo+=(vt-vo)*(K.rm()?1:1-Math.exp(-5*elapsed));if(Math.abs(vt-vo)<.0015)vo=vt;const a=camera.aspect*1000;if(vo)camera.setViewOffset(a,1000,vo*a,0,a,1000);else camera.clearViewOffset();if(vo!==vt)vr=requestAnimationFrame(vs);},shift=f=>{vt=f;if(!vr&&vo!==vt)vr=requestAnimationFrame(vs);};
 /* two sheets cut open without moving the camera: here it goes to the open side */
 function openSide(){const e=window.__w92&&window.__w92.I[0];if(!e||!e.G)return;const C=e.C,L=C.nose-C.tail,x=(C.nose+C.tail)/2,y=(C.top+C.bot)/2;tween={a:camera.position.clone(),b:e.G.localToWorld(V3(x-L*.12,y+L*.3,L*1.25)),t:0,d:K.dur(2),tg:e.G.localToWorld(V3(x,y-L*.05,0)),ta:controls.target.clone()};}
 let cut=false,prev=null,keep=null,HOME=GLOBE?null:S.scene;
@@ -4214,7 +4187,7 @@ let att=false;function run(){if(!renderer)return;if(K.on){K.stop(false);return;}
  try{if(GLOBE){if(S.tour)stopTour();}else if(tour.on)tourStop();}catch(e){}st.classList.remove('intro');if(!GLOBE)tween=null;keep={spd:S.spd,seg:[...new Set(segs())]};
  K.run(st,beats(),{onStart:()=>label(true),onStop:()=>{try{reset();}catch(e){console.warn('W102 reset',e);}const o=document.getElementById('orbit');if(!GLOBE)S.orbit=o?+o.value:.2;label(false);}});}
 const tb=TB();if(tb){tb.addEventListener('click',e=>{e.stopImmediatePropagation();e.preventDefault();run();},true);const a=tb.closest('.dg'),r=document.getElementById('runBtn')&&document.getElementById('runBtn').closest('.dg');if(a&&r&&a!==r)r.after(a);label(false);setTimeout(()=>{if(!K.on)label(false);},2500);}
-const back=e=>{if(!K.on||!e.isTrusted)return;const t=e.target&&e.target.closest&&e.target.closest('button,input,select,[role="tab"]');if(!t||t===TB()||t.closest('header.hero')||t.closest('.w71bar'))return;if(t.closest('#v3dPanel,#v3dDock,.dock,.cgroup,.mbar,.mrail,.controls,#mPlay,#mScrub'))K.stop(false);};
+const back=e=>{if(!K.on||!e.isTrusted)return;const t=e.target&&e.target.closest&&e.target.closest('button,input,select,[role="tab"]');if(!t||t===TB()||t.closest('header.hero')||t.closest('.w71bar,.atlas-hear'))return;if(t.closest('#v3dPanel,#v3dDock,.dock,.cgroup,.mbar,.mrail,.controls,#mPlay,#mScrub'))K.stop(false);};
 for(const v of ['pointerdown','click','change'])document.addEventListener(v,back,true);
 const wrap=()=>{const h=window.__heroAct;if(!h)return false;if(h.__w71)return true;const f=function(a){return a==='tour71'?run():h.apply(this,arguments);};f.__w71=1;window.__heroAct=f;return true;};
 if(!wrap()){const iv=setInterval(()=>{if(wrap())clearInterval(iv);},100);setTimeout(()=>clearInterval(iv),60000);}

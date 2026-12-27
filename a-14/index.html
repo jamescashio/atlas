@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><head><meta charset=utf8><title>Bell · A-14 · Cashio Arms Atlas</title><meta name="description" content="The demonstrator for DARPA&#x27;s SPRINT program: a tiltrotor that hovers on two proprotors, tilts them forward, then stops them, folds the blades back and flies on jet thrust toward a 400 to…"><link rel="canonical" href="https://cashio.us/atlas/a-14/"><meta name="theme-color" content="#0b1420"><meta property="og:type" content="website"><meta property="og:site_name" content="Cashio Arms Atlas"><meta property="og:title" content="Bell · A-14 · Cashio Arms Atlas"><meta property="og:description" content="The demonstrator for DARPA&#x27;s SPRINT program: a tiltrotor that hovers on two proprotors, tilts them forward, then stops them, folds the blades back and flies on jet thrust toward a 400 to…"><meta property="og:url" content="https://cashio.us/atlas/a-14/"><meta property="og:image" content="https://cashio.us/atlas/og/a-14.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="Bell, drawn in 3D"><meta name="twitter:card" content="summary_large_image"><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style id="w108all">/* the loading screen rests once the model is up */#v3dLoading.done{visibility:hidden;transition:opacity .5s,visibility 0s .6s}#v3dLoading.done .w70s,#v3dLoading.done .w70b i{animation:none}</style><style id="w108css">html.w108 main>:is(section:not(#v3dPanel),div#sheets,div.namefix,#tblock):not(.w108on){content-visibility:auto;contain-intrinsic-size:none 900px}
+<!doctype html><html lang="en"><head><meta charset=utf8><script defer src="/atlas/sheet.js?v=5cdbf9fddeba"></script><title>Bell · A-14 · Cashio Arms Atlas</title><meta name="description" content="The demonstrator for DARPA&#x27;s SPRINT program: a tiltrotor that hovers on two proprotors, tilts them forward, then stops them, folds the blades back and flies on jet thrust toward a 400 to…"><link rel="canonical" href="https://cashio.us/atlas/a-14/"><meta name="theme-color" content="#0b1420"><meta property="og:type" content="website"><meta property="og:site_name" content="Cashio Arms Atlas"><meta property="og:title" content="Bell · A-14 · Cashio Arms Atlas"><meta property="og:description" content="The demonstrator for DARPA&#x27;s SPRINT program: a tiltrotor that hovers on two proprotors, tilts them forward, then stops them, folds the blades back and flies on jet thrust toward a 400 to…"><meta property="og:url" content="https://cashio.us/atlas/a-14/"><meta property="og:image" content="https://cashio.us/atlas/og/a-14.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="Bell, drawn in 3D"><meta name="twitter:card" content="summary_large_image"><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style id="w108all">/* the loading screen rests once the model is up */#v3dLoading.done{visibility:hidden;transition:opacity .5s,visibility 0s .6s}#v3dLoading.done .w70s,#v3dLoading.done .w70b i{animation:none}</style><style id="w108css">html.w108 main>:is(section:not(#v3dPanel),div#sheets,div.namefix,#tblock):not(.w108on){content-visibility:auto;contain-intrinsic-size:none 900px}
 /* blurring what is behind a panel, and shining text, cost a phone a repaint on every frame */
 html.w108 *,html.w108 ::before,html.w108 ::after{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
 html.w108 .chr-bar{background:var(--bg,#081726)}html.w108 .hud{background:rgba(7,21,34,.82)}
@@ -2911,34 +2911,7 @@ window.ARGUS_REL=R;})();
  function watch(k){const c=D.querySelector('#v3dStage canvas');if(!c){if(k<60)setTimeout(()=>watch(k+1),500);return;}c.addEventListener('webglcontextlost',()=>{dg.lost++;setTimeout(upd,1500);});c.addEventListener('webglcontextrestored',()=>{dg.rest++;upd();});}
  const go=()=>{setTimeout(note,80);watch(0);setInterval(upd,3000);};if(D.readyState==='loading')D.addEventListener('DOMContentLoaded',go);else go();})();
 
-/* Spoken captions (Sat Nov 14, 2026, wave 17). A button beside the sound button reads the replay captions aloud in a British
-   female voice: Microsoft Hazel first, then Susan, then other en-GB female voices, then any en-GB voice. Off until the reader turns it on;
-   the choice is remembered in this browser only. It speaks only after the reader has clicked or typed on the page, as browsers require. */
-(function(){const W=window,D=document,SS=W.speechSynthesis;if(!SS||!W.SpeechSynthesisUtterance||W.__agVoice)return;W.__agVoice=1;
- let on=false,voice=null,last='',tm=0,acted=false;try{on=localStorage.getItem('argusVoice')==='1';}catch(e){}
- ['pointerdown','keydown'].forEach(k=>W.addEventListener(k,()=>{acted=true;},{capture:true,passive:true}));
- const PREF=[/hazel/i,/susan/i,/libby/i,/sonia/i,/maisie/i,/\bmia\b/i,/google uk english female/i,/female/i];
- function pick(){let vs=[];try{vs=SS.getVoices()||[];}catch(e){}if(!vs.length)return null;const gb=vs.filter(v=>/^en[-_]GB/i.test(v.lang));
-  for(const re of PREF){const v=gb.find(x=>re.test(x.name));if(v)return v;}const hz=vs.find(x=>/hazel|susan/i.test(x.name));return hz||gb[0]||vs.find(v=>/^en/i.test(v.lang))||null;}
- function caps(){return Array.from(D.querySelectorAll('#v3dStage .cap, .cap[aria-live], #cineCap, #tourCap'));}
- function clean(t){return String(t||'').replace(/\s+/g,' ').replace(/\s*·\s*/g,', ').trim();}
- function say(t,force){if(!on||(!acted&&!force)||D.hidden)return;t=clean(t);if(!t||(t===last&&!force))return;last=t;if(!voice)voice=pick();
-  try{SS.cancel();const u=new SpeechSynthesisUtterance(t);if(voice){u.voice=voice;u.lang=voice.lang;}else u.lang='en-GB';u.rate=.94;u.pitch=1;SS.speak(u);}catch(e){}}
- function watch(){caps().forEach(el=>{if(el.__agV)return;el.__agV=1;new MutationObserver(()=>{clearTimeout(tm);tm=setTimeout(()=>say(el.textContent),160);}).observe(el,{childList:true,subtree:true,characterData:true});});}
- function nice(){return voice?voice.name.replace(/^Microsoft\s+/,'').replace(/\s*[-(].*$/,''):'';}
- function upd(){D.querySelectorAll('.chr-voice').forEach(b=>{b.setAttribute('aria-pressed',on?'true':'false');b.title=on?'Spoken captions are on'+(nice()?', voice '+nice():''):'Spoken captions are off';b.setAttribute('aria-label',b.title);});}
- function set(v){on=!!v;try{localStorage.setItem('argusVoice',on?'1':'0');}catch(e){}if(!on){try{SS.cancel();}catch(e){}}else{voice=pick()||voice;last='';watch();
-   const c=caps().map(e=>clean(e.textContent)).find(t=>t);say(c||'Spoken captions on.',true);}upd();}
- function btn(n){const bar=D.querySelector('nav.chr-bar');if(!bar)return false;if(bar.querySelector('.chr-voice'))return true;if(!caps().length)return n>20;
-  const snd=bar.querySelector('.chr-snd'),br=bar.querySelector('.chr-brand');if(!snd&&n<12)return false;const ref=snd||br;if(!ref)return n>20;
-  const b=D.createElement('button');b.type='button';b.className='chr-btn chr-voice';
-  b.innerHTML='<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 4.5h14v8.5H9.2L5.4 16v-3H3z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M6.4 7.9h7.2M6.4 10.4h4.6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>';
-  b.addEventListener('click',e=>{e.stopPropagation();set(!on);});if(snd)snd.parentNode.insertBefore(b,snd.nextSibling);else br.parentNode.insertBefore(b,br);upd();return true;}
- function boot(){let n=0;const iv=setInterval(()=>{if(btn(++n)||n>40)clearInterval(iv);},300);watch();setTimeout(watch,4000);setTimeout(watch,12000);
-  try{SS.addEventListener?SS.addEventListener('voiceschanged',()=>{voice=pick()||voice;upd();}):(SS.onvoiceschanged=()=>{voice=pick()||voice;upd();});}catch(e){}
-  D.addEventListener('visibilitychange',()=>{if(D.hidden){try{SS.cancel();}catch(e){}}});}
- W.argusVoice=v=>set(v==null?!on:v);W.__agVoiceName=()=>voice?voice.name:'';
- if(D.readyState==='loading')D.addEventListener('DOMContentLoaded',boot);else boot();})();
+/* Spoken captions and playback timing are shared in sheet.js. */
 
 /* Action controls (Sun Nov 15, 2026, wave 18). Mr. Cashio asked for the controls, at least the actions, to stand out and read clearly.
    Every replay button gets an icon (play, film for cinematic, compass for a tour) that turns into a stop square while it runs.
@@ -3238,7 +3211,7 @@ function fuse(THREE,g){g.updateWorldMatrix(true,true);const inv=g.matrixWorld.cl
 Q.fuse=fuse;
 /* some parts are only built when a view is first opened: look again a few times after loading and after a press, and only when parts were added */
 function go(THREE,scenes,camera,controls,renderer){Q.scenes=scenes;
-  let left=40,seen=-1;const run=()=>{const n=renderer.info.memory.geometries;if(n===seen||left--<=0)return;const a=Q.added;refine(THREE,scenes,camera,controls,renderer,a);const F=[];for(const c of Array.isArray(scenes)?scenes:[scenes])c&&c.traverse&&c.traverse(x=>{if(x.userData&&x.userData.fuse104)F.push(x);});for(const x of F){x.userData.fuse104=0;try{fuse(THREE,x);}catch(e){Q.err=String(e).slice(0,120);}}seen=renderer.info.memory.geometries;};
+  let left=40,seen=-1;const run=()=>{const n=renderer.info.memory.geometries;if(n===seen||left--<=0)return;const a=Q.added;refine(THREE,scenes,camera,controls,renderer,a);try{window.AtlasFinish?.apply(THREE,scenes,renderer);}catch(e){console.warn('Atlas finish',e);}const F=[];for(const c of Array.isArray(scenes)?scenes:[scenes])c&&c.traverse&&c.traverse(x=>{if(x.userData&&x.userData.fuse104)F.push(x);});for(const x of F){x.userData.fuse104=0;try{fuse(THREE,x);}catch(e){Q.err=String(e).slice(0,120);}}seen=renderer.info.memory.geometries;};
   run();if(window.__ARGUS_SOFT)return;for(const t of [2500,6000])setTimeout(run,t);
   addEventListener('click',()=>{clearTimeout(Q.t);Q.t=setTimeout(run,900);},{passive:true,capture:true});}
 /* resolution: smooth motion comes first. Back down when frames run long; on a plain desktop screen try up to one and a half times finer,
@@ -3324,7 +3297,7 @@ function ensure(st){
 }
 /* typed narration, the S-01 way: the whole line goes to screen readers at once, the eye gets it two letters at a time */
 let sayIv=0;
-function say(t){if(!capEl)return;clearInterval(sayIv);capEl.classList.remove('done');if(!t){capEl.textContent='';return;}
+function say(t){if(!capEl)return;window.AtlasReader?.guide(t);clearInterval(sayIv);capEl.classList.remove('done');if(!t){capEl.textContent='';return;}
   const esc=String(t).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
   capEl.innerHTML=`<span class="vh">${esc}</span><span class="tw" aria-hidden="true"></span>`;const tw=capEl.querySelector('.tw');
   if(rm()){tw.textContent=t;capEl.classList.add('done');return;}let n=0;sayIv=setInterval(()=>{n+=2;tw.textContent=t.slice(0,n);if(n>=t.length){clearInterval(sayIv);capEl.classList.add('done');}},22);}
@@ -3381,13 +3354,13 @@ function chap(){if(!segEl)return;const n=R.beats.length;if(segEl.childElementCou
     [...segEl.children].forEach((e,k)=>e.addEventListener('click',ev=>{ev.stopPropagation();if(R.on&&k!==R.i)enter(k);}));}
   [...segEl.children].forEach((e,k)=>{e.classList.toggle('done',k<R.i);e.setAttribute('aria-current',k===R.i?'step':'false');e.querySelector('b').style.width=k<R.i?'100%':'0';});
   const b=R.beats[R.i];chapEl.innerHTML=`<em>Guided demo ${String(R.i+1).padStart(2,'0')}/${String(n).padStart(2,'0')}</em>${b.t||''}`;}
-function enter(i){R.i=i;R.t=0;const b=R.beats[i];if(!b){stop(true);return;}chap();
+function enter(i){R.i=i;R.t=0;R.last=performance.now();const b=R.beats[i];if(!b){stop(true);return;}chap();
   try{pip(b.pip||null);}catch(e){}try{scope(b.scope||null);}catch(e){}
-  try{b.go&&b.go();}catch(e){console.warn('W71 beat',i,e);}say(b.cap||'');
+  try{b.go&&b.go();}catch(e){console.warn('W71 beat',i,e);}if(R.on && R.i===i)say(b.cap||'');
   /* effects only: a soft tick on each new part, through the sheet's own sound switch */try{if(window.argusCue)window.argusCue('tick',.55);}catch(e){}}
-function frame(now){if(!R.on)return;const dt=window.W103&&W103.held?0:Math.min(window.__w71nocap?5:.25,(now-R.last)/1000);R.last=now;R.t+=dt*1000;const b=R.beats[R.i];
-  if(b){const seg=segEl&&segEl.children[R.i];if(seg)seg.querySelector('b').style.width=Math.min(100,R.t/b.ms*100)+'%';try{b.tick&&b.tick(R.t/1000);}catch(e){}
-    if(R.t>=b.ms){enter(R.i+1);if(!R.on)return;}}
+function frame(now){if(!R.on)return;const dt=D.hidden||window.W103?.held?0:Math.max(0,Math.min(window.__w71nocap?5:.25,(now-R.last)/1000));R.last=now;const b=R.beats[R.i];R.t=Math.min(b.ms,R.t+dt*1000);
+  if(b){const seg=segEl&&segEl.children[R.i];if(seg)seg.querySelector('b').style.width=Math.min(window.AtlasReader?.waiting?98:100,R.t/b.ms*100)+'%';try{b.tick&&b.tick(R.t/1000);}catch(e){}
+    if(R.t>=b.ms && !D.hidden && !window.AtlasReader?.waiting){enter(R.i+1);if(!R.on)return;}}
   R.raf=requestAnimationFrame(frame);}
 function run(st,beats,opt={}){ensure(st);stop(false);R.on=true;D.body.classList.add('w71run');{const cc=D.getElementById('cineCap');if(cc)cc.classList.remove('in');}if(opt.labels!==true)labels(true);R.beats=beats;R.opt=opt;stage.classList.add('w71on');R.last=performance.now();enter(0);R.raf=requestAnimationFrame(frame);if(opt.onStart)opt.onStart();}
 function stop(done){if(!R.on)return;R.on=false;if(done){try{if(window.argusCue)window.argusCue('chime',.6);}catch(e){}}cancelAnimationFrame(R.raf);pip(null);scope(null);say('');stage&&stage.classList.remove('w71on');D.body.classList.remove('w71run');labels(false);const o=R.opt;R.opt=null;if(o&&o.onStop)try{o.onStop(!!done);}catch(e){}}
@@ -3397,7 +3370,7 @@ D.addEventListener('keydown',e=>{if(!R.on)return;if(e.key==='Escape'){stop(false
   const tg=e.target;if(tg&&tg.nodeType===1&&(/INPUT|TEXTAREA|SELECT/.test(tg.tagName)||tg.isContentEditable||tg.closest('[role="tablist"],[role="radiogroup"],[role="slider"],[role="listbox"],[role="menu"]')))return;
   skip(e.key==='ArrowRight'?1:-1);e.preventDefault();},true);
 D.addEventListener('visibilitychange',()=>{R.last=performance.now();});
-window.W71={ensure,say,pip,pipAttach,scope,radar,waterfall,chase,labels,run,stop,skip,rm,dur:d=>rm()?Math.min(d,.05):d,get on(){return R.on;},get i(){return R.i;},get n(){return R.beats?R.beats.length:0;},get RM(){return rm();}};
+window.W71={ensure,say,pip,pipAttach,scope,radar,waterfall,chase,labels,run,stop,skip,rm,dur:d=>rm()?Math.min(d,.05):d,get on(){return R.on;},get waiting(){return R.on && R.t>=R.beats[R.i].ms && !!window.AtlasReader?.waiting;},get i(){return R.i;},get n(){return R.beats?R.beats.length:0;},get RM(){return rm();}};
 })();
 </script>
 <script type="module">
@@ -3438,7 +3411,7 @@ FX._grimeK=function(m){/*W35: a hook called without its material (an older patte
  P.onBeforeCompile=function(sh,r){if(obc0)obc0.call(this,sh,r);const k=FX._grimeK(this);if(!k)return;const K=k.toFixed(2),A=(+(window.__grimeAmp||1)).toFixed(2);
   sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vGrime;').replace('#include <project_vertex>','#include <project_vertex>\nvGrime=transformed*vec3(length(modelMatrix[0].xyz),length(modelMatrix[1].xyz),length(modelMatrix[2].xyz));');
   sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vGrime;\nfloat gH(vec3 p){p=fract(p*0.3183099+0.1);p*=17.0;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}\nfloat gN(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.0-2.0*f);return mix(mix(mix(gH(i),gH(i+vec3(1,0,0)),f.x),mix(gH(i+vec3(0,1,0)),gH(i+vec3(1,1,0)),f.x),f.y),mix(mix(gH(i+vec3(0,0,1)),gH(i+vec3(1,0,1)),f.x),mix(gH(i+vec3(0,1,1)),gH(i+vec3(1,1,1)),f.x),f.y),f.z);}')
-   .replace('#include <color_fragment>','#include <color_fragment>\nfloat gD=length(vViewPosition);float gF1=1.0-smoothstep(120.0,1400.0,gD),gF2=1.0-smoothstep(6.0,55.0,gD);vec3 gP=mat3(0.80,0.36,-0.48,-0.60,0.48,-0.64,0.0,0.80,0.60)*vGrime;float gA=gN(gP*0.85)*0.6+gN(gP.zxy*3.4+3.1)*0.4;float gB=gN(gP.yzx*16.0+7.3);\ndiffuseColor.rgb*=1.0+'+K+'*'+A+'*((gA-0.5)*0.34*gF1+(gB-0.5)*0.17*gF2);')
+   .replace('#include <color_fragment>','#include <color_fragment>\nfloat gD=length(vViewPosition);float gF1=1.0-smoothstep(120.0,1400.0,gD),gF2=1.0-smoothstep(6.0,55.0,gD);vec3 gP=mat3(0.80,0.36,-0.48,-0.60,0.48,-0.64,0.0,0.80,0.60)*vGrime;float gA=gN(gP*0.85)*0.6+gN(gP.zxy*3.4+3.1)*0.4;float gFootprint=max(length(dFdx(gP)),length(dFdy(gP)));gF2*=1.-smoothstep(.022,.082,gFootprint);gF1*=1.-smoothstep(.17,.74,gFootprint);float gB=gF2>.001?gN(gP.yzx*16.0+7.3):.5;\ndiffuseColor.rgb*=1.0+'+K+'*'+A+'*((gA-0.5)*0.34*gF1+(gB-0.5)*0.17*gF2);')
    .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=clamp(roughnessFactor+'+K+'*'+A+'*((gA-0.5)*0.34*gF1+(gB-0.5)*0.2*gF2),0.04,1.0);');};}
 FX.sky=function(o={}){const U={uTop:{value:new THREE.Color(o.top||0x05101e)},uMid:{value:new THREE.Color(o.mid||0x173b5c)},uHor:{value:new THREE.Color(o.hor||0x6b8fae)},uGnd:{value:new THREE.Color(o.gnd||0x0a1520)},uSun:{value:new THREE.Vector3(...(o.sun||[-.5,.12,.6])).normalize()},uSunC:{value:new THREE.Color(o.sunC||0xffb070)},uStars:{value:o.stars||0},uGlow:{value:o.glow??1},uDip:{value:0},uEarth:{value:0},uEo:{value:new THREE.Vector2()},uCl:{value:o.clouds??.6},uCo:{value:new THREE.Vector2(o.cloudX||3.7,o.cloudZ||1.9)}};
   const m=new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,uniforms:U,
@@ -3572,8 +3545,8 @@ FX.wingGeo=function(o){const H=o.half;let zt=-1e9;for(const p of H)zt=Math.max(z
   const z0=Math.max(LE[0][1],TE[0][1]),nS=o.nS||22,nC=o.nC||20,R=2*nC;const f=o.section==='bicon'?(x=>2*x*(1-x)):(x=>5*(.2969*Math.sqrt(x)-.126*x-.3516*x*x+.2843*x*x*x-.1036*x*x*x*x));
   const xs=[];for(let i=0;i<=nC;i++)xs.push(.5-.5*Math.cos(i/nC*Math.PI));
   const ring=[];for(let i=0;i<=nC;i++)ring.push([xs[i],1]);for(let i=nC-1;i>=1;i--)ring.push([xs[i],-1]);
-  const pos=[],uv=[],heat=[],idx=[];const build=(sg)=>{const base=pos.length/3;
-    for(let s=0;s<=nS;s++){const u=s/nS,z=z0+(zt-z0)*(o.tipBunch?1-Math.pow(1-u,1.4):u);const xl=at(LE,z),xt=at(TE,z),c=Math.max(.01,xt-xl);const k=(z-z0)/Math.max(1e-6,zt-z0);const tc=(o.tcRoot??.12)+((o.tcTip??.08)-(o.tcRoot??.12))*k;const yc=(o.yRoot||0)+((o.yTip||0)-(o.yRoot||0))*k;
+  const stations=window.AtlasFinish?.stations(H,z0,zt,nS,o.tipBunch);const pos=[],uv=[],heat=[],idx=[];const build=(sg)=>{const base=pos.length/3;
+    for(let s=0;s<=nS;s++){const u=s/nS,z=stations?.[s]??(z0+(zt-z0)*(o.tipBunch?1-Math.pow(1-u,1.4):u));const xl=at(LE,z),xt=at(TE,z),c=Math.max(.01,xt-xl);const k=(z-z0)/Math.max(1e-6,zt-z0);const tc=(o.tcRoot??.12)+((o.tcTip??.08)-(o.tcRoot??.12))*k;const yc=(o.yRoot||0)+((o.yTip||0)-(o.yRoot||0))*k;
       for(const [xc,sd] of ring){const x=xl+xc*c,y=yc+sd*tc*c*f(xc);pos.push(x,y,z*sg);uv.push(x,z);heat.push(o.heatFn?o.heatFn(x,y,z,xc):0);}}
     for(let s=0;s<nS;s++)for(let i=0;i<R;i++){const a=base+s*R+i,b=base+s*R+(i+1)%R,c=base+(s+1)*R+i,d=base+(s+1)*R+(i+1)%R;if(sg>0)idx.push(a,c,b,b,c,d);else idx.push(a,b,c,b,d,c);}
     // tip and root caps
@@ -3766,15 +3739,15 @@ FX.rangeMode=function(c){const scene=c.scene,camera=c.camera,controls=c.controls
  function camAt(t,p,g){let i=0;for(let k=0;k<shots.length;k++)if(t>=shots[k].t)i=k;shots[i].f(t,p,g);if(i>0){const d2=t-shots[i].t;if(d2<.9){shots[i-1].f(t,cp2,cg2);/* a long move becomes a quick cut, so the camera never drifts through empty space */const far=cp2.distanceTo(p)>5*p.distanceTo(g),b=d2/(far?.28:.9);if(b<1){const e=b*b*(3-2*b);p.lerpVectors(cp2,p,e);g.lerpVectors(cg2,g,e);}}}
   const a=t-(t0+TI);if(a>0){p.sub(g).applyAxisAngle(up,(R.angle?-1:1)*Math.min(a,8)*.11).add(g);}if(c.minY!=null){const my=typeof c.minY==='function'?c.minY():c.minY;if(p.y<my)p.y=my;}}
  function apply(){const t=R.t;if(R._clr)R._clr.hide();if(c.pre)c.pre(t,R);if(c.from&&(c.fromLive?(t<=t0+.02||!R._f):!R._f)){c.from(R.rt.from,R);R._f=1;}R.rt.set(t-t0);
-  const i=t<t0+TI*.5?0:t<t0+TI?1:2;if(i!==lastCap){if(i===2&&lastCap===1&&R.play&&!RMO){fl.classList.remove('on');void fl.offsetWidth;fl.classList.add('on');}lastCap=i;cap.textContent=caps[i];}bar.style.width=(t/T*100)+'%';}
- R.step=function(dt){if(!R.on)return;if(R.play){const a=R.t-(t0+TI),k=R.slow&&a>-.25&&a<1.1?.28:1;R.t=Math.min(T,R.t+dt*k);if(R.t>=T)R.play=false;}apply();
+  const i=t<t0+TI*.5?0:t<t0+TI?1:2;if(i!==lastCap){if(i===2&&lastCap===1&&R.play&&!RMO){fl.classList.remove('on');void fl.offsetWidth;fl.classList.add('on');}lastCap=i;cap.textContent=caps[i];window.AtlasReader?.replay(caps[i],cap);}bar.style.width=(t/T*100)+'%';}
+ R.step=function(dt){if(!R.on)return;if(R.play){const a=R.t-(t0+TI),k=R.slow&&a>-.25&&a<1.1?.28:1;R.t=window.AtlasReader?.advance(R.t,Math.min(T,R.t+dt*k),[t0+TI*.5,t0+TI],T)??Math.min(T,R.t+dt*k);if(R.t>=T)R.play=false;}apply();
   if(R.play||R._snap){camAt(R.t,cp,cg);camera.position.copy(cp);controls.target.copy(cg);R._snap=0;if(R.play&&!RMO){const a=R.t-(t0+TI);if(a>0&&a<.75){const k=1-a/.75,amp=k*k*cp.distanceTo(cg)*.011;camera.position.x+=Math.sin(R.t*97.3)*amp;camera.position.y+=Math.sin(R.t*131.9+1.3)*amp*.7;camera.position.z+=Math.sin(R.t*113.1+2.1)*amp;}}}else if(c.hold){camera.position.copy(cp);controls.target.copy(cg);}};
- R.start=function(){if(!R.rt)build();if(!R.on){sv.p.copy(camera.position);sv.g.copy(controls.target);sv.max=controls.maxDistance;sv.pol=controls.maxPolarAngle;sv.min=controls.minDistance;if(c.enter)c.enter(R);if(c.clear){R.rt.G.visible=false;R._clr=FX.rangeClear(scene,(c.o&&c.o.at)||[0,0,0],c.clear===true?{}:c.clear);}}controls.maxDistance=Math.max(controls.maxDistance||0,4000);controls.minDistance=.5;if(c.polar)controls.maxPolarAngle=Math.max(controls.maxPolarAngle,c.polar);
+ R.start=function(){window.AtlasReader?.stopReplay();if(!R.rt)build();if(!R.on){sv.p.copy(camera.position);sv.g.copy(controls.target);sv.max=controls.maxDistance;sv.pol=controls.maxPolarAngle;sv.min=controls.minDistance;if(c.enter)c.enter(R);if(c.clear){R.rt.G.visible=false;R._clr=FX.rangeClear(scene,(c.o&&c.o.at)||[0,0,0],c.clear===true?{}:c.clear);}}controls.maxDistance=Math.max(controls.maxDistance||0,4000);controls.minDistance=.5;if(c.polar)controls.maxPolarAngle=Math.max(controls.maxPolarAngle,c.polar);
   R.on=true;R.t=0;R.play=true;R._f=0;lastCap=-1;btn.hidden=true;hud.hidden=false;st.classList.add('rtm-on');FX._rtm=1;document.documentElement.classList.add('rtm-live');};
- R.exit=function(){if(!R.on)return;R.on=false;R.play=false;if(R.rt)R.rt.set(-1);if(R._clr){R._clr.restore();R._clr=null;}if(c.exit)c.exit(R);controls.maxDistance=sv.max;controls.maxPolarAngle=sv.pol;controls.minDistance=sv.min;camera.position.copy(sv.p);controls.target.copy(sv.g);btn.hidden=false;hud.hidden=true;st.classList.remove('rtm-on');FX._rtm=0;document.documentElement.classList.remove('rtm-live');};
+ R.exit=function(){if(!R.on)return;window.AtlasReader?.stopReplay();R.on=false;R.play=false;if(R.rt)R.rt.set(-1);if(R._clr){R._clr.restore();R._clr=null;}if(c.exit)c.exit(R);controls.maxDistance=sv.max;controls.maxPolarAngle=sv.pol;controls.minDistance=sv.min;camera.position.copy(sv.p);controls.target.copy(sv.g);btn.hidden=false;hud.hidden=true;st.classList.remove('rtm-on');FX._rtm=0;document.documentElement.classList.remove('rtm-live');};
  R.at=function(t){if(!R.on)R.start();R.play=false;R.t=t;R._snap=1;R.step(0);};
  btn.addEventListener('click',()=>R.start());
- hud.addEventListener('click',e=>{const b=e.target.closest('button[data-a]');if(!b)return;const a=b.dataset.a;if(a==='exit')R.exit();else if(a==='replay'){R.t=0;R.play=true;lastCap=-1;}else if(a==='angle'){R.angle=R.angle?0:1;b.setAttribute('aria-pressed',String(!!R.angle));mkShots();R.t=0;R.play=true;lastCap=-1;}else if(a==='slow'){R.slow=!R.slow;b.setAttribute('aria-pressed',String(R.slow));}});
+ hud.addEventListener('click',e=>{const b=e.target.closest('button[data-a]');if(!b)return;const a=b.dataset.a;if(a==='exit')R.exit();else if(a==='replay'){window.AtlasReader?.stopReplay();R.t=0;R.play=true;lastCap=-1;}else if(a==='angle'){R.angle=R.angle?0:1;b.setAttribute('aria-pressed',String(!!R.angle));mkShots();window.AtlasReader?.stopReplay();R.t=0;R.play=true;lastCap=-1;}else if(a==='slow'){R.slow=!R.slow;b.setAttribute('aria-pressed',String(R.slow));}});
  addEventListener('keydown',e=>{if(R.on&&e.key==='Escape')R.exit();});
  window.__rt=R;return R;};
 /* W29 · clear the range: hide every compact object near the target (vehicles, scale figures, kit) so the test plays on an empty range;
@@ -4158,10 +4131,10 @@ function applyMission(t,snap){SHEET.apply(t,'mission',tt);if(S.scene!=='mission'
   if(snap||!camMis){camera.position.copy(_c1);controls.target.copy(_t1);}
   else{const d=_f.copy(_t1).sub(lastFoc);camera.position.add(d);controls.target.add(d);if(S.drive){const off=_o.copy(camera.position).sub(controls.target),want=_p.copy(_c1).sub(_t1);/* W99: eased by time, so a slow device keeps the subject in frame */const k9=performance.now(),g9=k9-(window.__d99||0),n9=g9>1500?1:Math.max(.25,g9/16.7);window.__d99=k9;off.lerp(want,1-Math.pow(.9,n9));controls.target.lerp(_t1,1-Math.pow(.75,n9));camera.position.copy(controls.target).add(off);}}
   lastFoc.copy(_t1);camMis=true;}
-function caption(t){const c=$('cine'),p=$('cineCap');if(!t)return;c.classList.remove('cine-off');p.classList.remove('in');clearTimeout(capTimer);setTimeout(()=>{p.textContent=t;p.classList.add('in');},60);capTimer=setTimeout(()=>p.classList.remove('in'),6200);}
+function caption(t){const c=$('cine'),p=$('cineCap');if(!t)return;window.AtlasReader?.replay(t,p);c.classList.remove('cine-off');p.classList.remove('in');clearTimeout(capTimer);setTimeout(()=>{p.textContent=t;p.classList.add('in');},60);capTimer=setTimeout(()=>p.classList.remove('in'),6200);}
 function missionEvents(t,prevT){for(const [et,key] of MI.events){if(et>prevT&&et<=t)caption(A.caps[key]);}}
 function setPlayBtn(){const b=$('mPlay');b.setAttribute('aria-pressed',S.playing?'true':'false');b.textContent=S.playing?'❚❚':'▶';$('runBtn').textContent=S.playing?'Pause the demo':(MI.run||A.runLabel||'Run the demo');}
-function play(on){if(S.scene!=='mission')setScene('mission');if(on&&S.t>=TT)S.t=0;S.playing=on;S.drive=on;if(on&&S.t<.05)caption(A.caps[MI.events[0][1]]);setPlayBtn();}
+function play(on){window.AtlasReader?.pause(!on);if(S.scene!=='mission')setScene('mission');if(on&&S.t>=TT)S.t=0;S.playing=on;S.drive=on;if(on&&S.t<.05)caption(A.caps[MI.events[0][1]]);setPlayBtn();}
 const hudC=[];function hud(){const rows=SHEET.hud(S.scene==='mission'?S.t:tt,S.scene);for(let i=0;i<6;i++){const r=rows[i]||['','·'],c=hudC[i]||(hudC[i]={k:$('hk'+i),v:$('hv'+i),a:null,b:null,e:null}),e=!!r[2];if(c.a!==r[0]){c.a=r[0];c.k.textContent=r[0];}if(c.b!==r[1]){c.b=r[1];c.v.textContent=r[1];}if(c.e!==e){c.e=e;c.v.classList.toggle('isest',e);}}
   const mi=S.scene==='mission';$('mFill').style.width=(mi?S.t/TT*100:0)+'%';$('mRead').textContent=mi?`${phaseName(S.t)} · ${S.t.toFixed(1)} s of ${TT} s`:'Demo · ready';const tp=$('mtape');tp.style.setProperty('--k',mi?S.t/TT:0);const sp=tp.querySelectorAll('span');let pi=-1;if(mi)MI.phases.forEach((p,i)=>{if(S.t>=p.t)pi=i;});sp.forEach((e,i)=>e.classList.toggle('on',i===pi));
   document.querySelectorAll('#phaseList button').forEach((b,i)=>b.classList.toggle('on',mi&&i===pi));}
@@ -4201,12 +4174,12 @@ function frameOnce(){const P=sun.userData.dir,c=controls.target;sun.target.posit
 let RTM=null;/*W29 range*/
 function loop(now){if(!S.vis||document.hidden){last=now;return;}const dt=Math.min(window.__ARGUS_SOFT?.34:.1,Math.max(0,(now-last)/1000));last=now;tt+=dt;adapt(dt);
   if(tour.on){tour.t+=dt;if(tour.t>5.4){tour.i++;tourStep();}}
-  const mi=S.scene==='mission';if(S.playing&&mi){prevT=S.t;S.t=Math.min(TT,S.t+dt*S.spd);missionEvents(S.t,prevT);if(S.t>=TT){S.playing=false;S.drive=false;setPlayBtn();}}
+  const mi=S.scene==='mission';if(S.playing&&mi){prevT=S.t;S.t=window.AtlasReader?.advance(S.t,Math.min(TT,S.t+dt*S.spd),MI.events,TT)??Math.min(TT,S.t+dt*S.spd);missionEvents(S.t,prevT);if(S.t>=TT){S.playing=false;S.drive=false;setPlayBtn();}}
   if(mi)applyMission(S.t,false);else SHEET.apply(tt,S.scene,tt);
   if(RTM&&RTM.on){if(tween){if(tween.intro)stage.classList.remove('intro');tween=null;}S.drive=false;}
   /* W99: a demo started during the opening swoop takes the camera at once */if(tween&&tween.intro&&mi){stage.classList.remove('intro');tween=null;}if(tween){tween.t+=dt/tween.d;const k=Math.min(1,tween.t),e=k<.5?4*k*k*k:1-Math.pow(-2*k+2,3)/2;camera.position.lerpVectors(tween.a,tween.b,e);if(tween.tg)controls.target.lerpVectors(tween.ta,tween.tg,e);if(k>=1){if(tween.intro)stage.classList.remove('intro');tween=null;}}
   else if(S.orbit>0&&!dragging&&!S.drive&&!RM&&!(RTM&&RTM.on)){_dq.setFromAxisAngle(_y,dt*S.orbit*.16);camera.position.sub(controls.target).applyQuaternion(_dq).add(controls.target);}
-  buildStep(dt);polar();controls.autoRotate=orb&&!tween&&!(S.drive&&S.playing)&&!tour.on&&!(RTM&&RTM.on);if(RTM)RTM.step(dt);controls.update();if(camera.position.y<MINY&&!(RTM&&RTM.on))camera.position.y=MINY;frameOnce();if((hudN++&3)===0){hud();const d=camera.position.clone().sub(controls.target);$('camRead').textContent='AZ '+String(Math.round((Math.atan2(d.x,d.z)/D2R+360)%360)).padStart(3,'0')+'° EL '+Math.round(Math.asin(clamp(d.y/d.length(),-1,1))/D2R)+'°';}}
+  buildStep(dt);polar();controls.autoRotate=orb&&!tween&&!(S.drive&&S.playing)&&!tour.on&&!(RTM&&RTM.on);if(RTM)RTM.step(dt);controls.update(dt);if(camera.position.y<MINY&&!(RTM&&RTM.on))camera.position.y=MINY;frameOnce();if((hudN++&3)===0){hud();const d=camera.position.clone().sub(controls.target);$('camRead').textContent='AZ '+String(Math.round((Math.atan2(d.x,d.z)/D2R+360)%360)).padStart(3,'0')+'° EL '+Math.round(Math.asin(clamp(d.y/d.length(),-1,1))/D2R)+'°';}}
 /* W27: Build it. A clipping plane sweeps through the model, bottom to top for tall subjects and nose to tail for long ones, with a glowing scan plane and the envelope as a hologram frame. Model materials only; ground and sky untouched. */
 let bld=null;const BPL=new THREE.Plane(v3(0,-1,0),1e9);
 function bldMats(){const out=new Set();scene.traverse(o=>{if(o===sky||o===ground)return;let p=o;while(p){if(p===ground||p===sky)return;p=p.parent;}if(!(o.isMesh||o.isLine||o.isLineSegments))return;const ms=Array.isArray(o.material)?o.material:[o.material];for(const m of ms)if(m&&!m.isShaderMaterial&&!m.isRawShaderMaterial)out.add(m);});return out;}
@@ -4570,7 +4543,7 @@ function clearPath(a,b,c,box){const S=[],w=V3(),d0=b.distanceTo(c);SCN.traverseV
  const q=V3(),dir=V3(),bad=p=>{dir.copy(c).sub(p);const d=dir.length();dir.multiplyScalar(1/d);for(const [s,r,own] of S){q.copy(s).sub(p);const l=q.length();if(l<r+.6)return true;const t=q.dot(dir);if(t<=0||t>d*(own?.27:.45)||r/t<.06)continue;if(Math.sqrt(Math.max(0,l*l-t*t))<t*.7+r)return true;}return false;},Y=V3(0,1,0),m=V3();
  for(const up of [0,.16])for(const t of [0,.35,-.35,.7,-.7,1.1,-1.1,1.6,-1.6]){const f=p=>{const o=p.clone().sub(c),l=o.length();o.applyAxisAngle(Y,t);o.y+=up*l;return o.setLength(l).add(c);},A=f(a),B=f(b);let ok=true;for(let i=0;i<=4&&ok;i++)ok=!bad(m.copy(A).lerp(B,i/4));if(ok){a.copy(A);b.copy(B);return;}}}
 /* while the second camera covers the right side, the main picture moves over to the left */
-let vo=0,vt=0,vr=0;const vs=()=>{vr=0;vo+=(vt-vo)*(K.rm()?1:.08);if(Math.abs(vt-vo)<.0015)vo=vt;const a=camera.aspect*1000;if(vo)camera.setViewOffset(a,1000,vo*a,0,a,1000);else camera.clearViewOffset();if(vo!==vt)vr=requestAnimationFrame(vs);},shift=f=>{vt=f;if(!vr&&vo!==vt)vr=requestAnimationFrame(vs);};
+let vo=0,vt=0,vr=0,vtime=0;const vs=now=>{vr=0;const elapsed=Math.max(0,Math.min(.05,(now-vtime)/1000));vtime=now;vo+=(vt-vo)*(K.rm()?1:1-Math.exp(-5*elapsed));if(Math.abs(vt-vo)<.0015)vo=vt;const a=camera.aspect*1000;if(vo)camera.setViewOffset(a,1000,vo*a,0,a,1000);else camera.clearViewOffset();if(vo!==vt)vr=requestAnimationFrame(vs);},shift=f=>{vt=f;if(!vr&&vo!==vt)vr=requestAnimationFrame(vs);};
 /* two sheets cut open without moving the camera: here it goes to the open side */
 function openSide(){const e=window.__w92&&window.__w92.I[0];if(!e||!e.G)return;const C=e.C,L=C.nose-C.tail,x=(C.nose+C.tail)/2,y=(C.top+C.bot)/2;tween={a:camera.position.clone(),b:e.G.localToWorld(V3(x-L*.12,y+L*.3,L*1.25)),t:0,d:K.dur(2),tg:e.G.localToWorld(V3(x,y-L*.05,0)),ta:controls.target.clone()};}
 let cut=false,prev=null,keep=null;
@@ -4606,7 +4579,7 @@ function reset(){prev=null;shift(0);S.playing=false;S.drive=false;S.spd=keep&&ke
 let att=false;function run(){if(!renderer)return;if(K.on){K.stop(false);return;}if(!att){K.pipAttach(renderer,scene,THREE);att=true;}try{if(tour.on)tourStop();}catch(e){}try{if(typeof bld!=='undefined'&&bld)buildEnd();}catch(e){}try{if(typeof orb!=='undefined'&&orb)orbIt(false);}catch(e){}st.classList.remove('intro');tween=null;keep={spd:S.spd,tod:S.tod==='night'?'day':S.tod};
  K.run(st,beats(),{onStart:()=>label(true),onStop:()=>{try{reset();}catch(e){console.warn('W102 reset',e);}const o=document.getElementById('orbit');S.orbit=o?+o.value:.2;label(false);}});}
 const tb=TB();if(tb){tb.addEventListener('click',e=>{e.stopImmediatePropagation();e.preventDefault();run();},true);const a=tb.closest('.dg'),r=document.getElementById('runBtn')&&document.getElementById('runBtn').closest('.dg');if(a&&r&&a!==r)r.after(a);label(false);setTimeout(()=>{if(!K.on)label(false);},2500);}
-const back=e=>{if(!K.on||!e.isTrusted)return;const t=e.target&&e.target.closest&&e.target.closest('button,input,select,[role="tab"]');if(!t||t===TB()||t.closest('header.hero')||t.closest('.w71bar'))return;if(t.closest('#v3dPanel,#v3dDock,.dock,.cgroup,.mbar,.mrail,#mPlay,#mScrub'))K.stop(false);};
+const back=e=>{if(!K.on||!e.isTrusted)return;const t=e.target&&e.target.closest&&e.target.closest('button,input,select,[role="tab"]');if(!t||t===TB()||t.closest('header.hero')||t.closest('.w71bar,.atlas-hear'))return;if(t.closest('#v3dPanel,#v3dDock,.dock,.cgroup,.mbar,.mrail,#mPlay,#mScrub'))K.stop(false);};
 for(const v of ['pointerdown','click','change'])document.addEventListener(v,back,true);
 const wrap=()=>{const h=window.__heroAct;if(!h)return false;if(h.__w71)return true;const f=function(a){return a==='tour71'?run():h.apply(this,arguments);};f.__w71=1;window.__heroAct=f;return true;};
 if(!wrap()){const iv=setInterval(()=>{if(wrap())clearInterval(iv);},100);setTimeout(()=>clearInterval(iv),60000);}
