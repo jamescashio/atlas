@@ -23,9 +23,19 @@ Each sheet has a live 3D model you can turn, scaled drawings, dimensions in impe
 
 Open the sheet menu and switch on **Spoken captions**. The browser remembers the setting. A demo opened from a link may ask for a tap on **Hear narration**. Sound effects have their own switch.
 
+Pause keeps the current chapter in place. Resume continues it and Replay starts that chapter again. In **Study → Chapters**, select a caption to start there.
+
 Each guided section waits for both the animation and the last spoken sentence, followed by a short pause. Replays hold at the next caption when needed. Skipping or stopping a tour interrupts the current voice. If the browser has no working voice, the original timed captions continue.
 
 Run `node --test tools/check_narration.cjs` from the repo root to check timing and sheet integration without playing audio. When editing `sheet.js`, update its query string on each sheet to the first 12 characters of its SHA-256 digest. The test checks that every sheet loads the same revision.
+
+## Study a sheet
+
+Press **/** on a sheet or choose **Study → Explore** to find a neighboring or related exhibit. Use the star to save a favorite. **Save view** keeps one camera setup in this browser. **Copy link** shares the view without sharing your history. Feet are the default. Changing units also updates the sheet.
+
+In **Drawings**, select an original drawing or the dimensioned model views. Use **+** and **−** to zoom, the arrow keys to pan and **0** to fit. Drag a zoomed drawing or scroll it by touch. Where a registration is available, **3D outline** projects the comparison model over the drawing.
+
+See [Phase III comparisons, measurements and verification](docs/phase-iii.md).
 
 ## On a phone
 

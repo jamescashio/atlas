@@ -13,7 +13,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-TEXT = {".html", ".js", ".json", ".md", ".txt", ".py", ".yml", ".xml", ".css", ".svg"}
+TEXT = {".html", ".js", ".cjs", ".json", ".md", ".txt", ".py", ".yml", ".xml", ".css", ".svg"}
 ALLOWED_EMAIL = {"cashio.us", "users.noreply.github.com"}
 RULES = {
     "private network address": r"\b(?:10(?:\.\d{1,3}){3}|192\.168(?:\.\d{1,3}){2}|172\.(?:1[6-9]|2\d|3[01])(?:\.\d{1,3}){2})\b",
@@ -24,6 +24,10 @@ RULES = {
 EMAIL = re.compile(r"\b[A-Z0-9._%+-]+@([A-Z0-9-]+(?:\.[A-Z0-9-]+)*\.[A-Z]{2,6})\b", re.I)
 LINK = re.compile(r"[\"'(](/atlas/[A-Za-z0-9@._/-]*)")
 SHEETS = 114
+# Published length, height and span in metres. Allow for fittings on the
+# simplified meshes. X-04 is specifically the landing pose (see docs).
+REFERENCE = {"a-01": (18.923, 5.08, 13.5636), "p-17": (20.3, 5, 13.4),
+             "x-04": (8.9154, 2.8956, 4.5466)}
 
 
 def check_study(sheets, faults):
@@ -44,7 +48,7 @@ def check_study(sheets, faults):
         faults.append("3D subjects, catalog and comparison files differ")
     for key in sorted(meshes & binaries & keys):
         buf = (ROOT / "plates" / (key + ".bin")).read_bytes()
-        if not 32 <= len(buf) <= 160032:
+        if not 32 <= len(buf) <= 160000:
             faults.append(f"{key} comparison size outside budget")
             continue
         magic, n, m, _, scale, *ext = struct.unpack_from("<4I4f", buf)
@@ -55,6 +59,8 @@ def check_study(sheets, faults):
             continue
         if max(struct.unpack_from(f"<{m}H", buf, 32 + 8*n)) >= n:
             faults.append(f"{key} triangle references missing vertex")
+        if key in REFERENCE and any(abs(a-b) > 0.05 for a, b in zip(ext, REFERENCE[key])):
+            faults.append(f"{key} comparison differs from documented envelope by over 5 cm")
     print(f"Study checked {len(meshes)} compact models")
 
 

@@ -48,13 +48,13 @@ function capture(){
  renderer.render(sc,camera);
  return {shot:sheet.toDataURL('image/jpeg',.86).split(',')[1],contrast:result};
 }
-async function routes(page){
+async function routes(page,checkout=root){
   await page.route('**/*',r=>{
     const u=new URL(r.request().url());
-    if(!u.pathname.startsWith('/atlas/'))return r.abort();
+    if(u.origin!=='http://localhost'||!u.pathname.startsWith('/atlas/'))return r.abort();
 
-    const f=path.resolve(root,decodeURIComponent(u.pathname.slice(7))+(u.pathname.endsWith('/')?'index.html':''));
-    if(!f.startsWith(root+path.sep)||!fs.existsSync(f))return r.fulfill({status:404});
+    const f=path.resolve(checkout,decodeURIComponent(u.pathname.slice(7))+(u.pathname.endsWith('/')?'index.html':''));
+    if(!f.startsWith(checkout+path.sep)||!fs.existsSync(f))return r.fulfill({status:404});
     return r.fulfill({path:f});
   });
 }

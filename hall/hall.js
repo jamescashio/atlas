@@ -76,6 +76,10 @@ void main(){float r=length(p)/uR;float pool=exp(-r*r*.34);float far=exp(-r*r*.05
  }`}));floor.rotation.x=-Math.PI/2;floor.renderOrder=-2;floor.frustumCulled=false;S.add(floor);
   floor.material.toneMapped=false;
   shade=new T.Mesh(new T.PlaneGeometry(2,2),new T.ShadowMaterial({opacity:.62,color:0x01060c,depthWrite:false}));shade.rotation.x=-Math.PI/2;shade.receiveShadow=true;shade.renderOrder=-1;S.add(shade);
+  // An early resize can draw the floor before the first exhibit has loaded.
+  // Allocate a depth texture before the floor samples the key light.
+  shade.visible=R.shadowMap.enabled;
+  R.shadowMap.needsUpdate=R.shadowMap.enabled;
 }
 function light(r,h){key.position.set(r*.7,r*1.5+h,r*.95);key.target.position.set(0,0,0);const c=key.shadow.camera,q=r*1.35;c.left=-q;c.right=q;c.top=q;c.bottom=-q;c.near=r*.1;c.far=r*5+h;c.updateProjectionMatrix();key.shadow.normalBias=r*.013;key.shadow.needsUpdate=true;R.shadowMap.needsUpdate=true;
   floor.material.uniforms.uR.value=r;shade.scale.setScalar(r*3);shade.position.y=r*.0006;}

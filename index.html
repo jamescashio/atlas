@@ -82,7 +82,7 @@ let pr=0;addEventListener('beforeprint',()=>{pr=H.classList.contains('w108');all
 @media (max-width:720px){.demo72 a{flex:1 1 calc(50% - 6px);min-width:0;font-size:13px}}
 @media (prefers-reduced-motion:reduce){.demo72 a{transition:none}.demo72 a:hover{transform:none}}
 </style><style>/* wide screens: more cards in a row */
-@media (min-width:1900px){main.wrap{max-width:min(2560px,calc(100vw - 96px))}#cardsTop.sheets{grid-template-columns:repeat(auto-fill,minmax(330px,1fr))}}</style><link rel="modulepreload" href="/atlas/hall/hall.js?v=74065e684c"><link rel="modulepreload" href="/atlas/vendor/three@0.185.1/build/three.module.min.js"><link rel="modulepreload" href="/atlas/vendor/three@0.185.1/build/three.core.min.js"><link rel="preload" as="fetch" crossorigin href="/atlas/hall/a-01.bin?v=001f646e10"><style id="hallcss">/* the front hall: one live model on a drafting floor, full width, above the register */
+@media (min-width:1900px){main.wrap{max-width:min(2560px,calc(100vw - 96px))}#cardsTop.sheets{grid-template-columns:repeat(auto-fill,minmax(330px,1fr))}}</style><link rel="modulepreload" href="/atlas/hall/hall.js?v=e933aa7f85"><link rel="modulepreload" href="/atlas/vendor/three@0.185.1/build/three.module.min.js"><link rel="modulepreload" href="/atlas/vendor/three@0.185.1/build/three.core.min.js"><link rel="preload" as="fetch" crossorigin href="/atlas/hall/a-01.bin?v=001f646e10"><style id="hallcss">/* the front hall: one live model on a drafting floor, full width, above the register */
 .hall{position:relative;width:100vw;margin:-94px calc(50% - 50vw) 18px!important;background:#06111d;color:#eaf4fa;overflow:hidden;isolation:isolate}
 html.w96 body{overflow-x:clip}html.w96 main.wrap>#hero{display:none!important}
 #topnav{z-index:60}
@@ -6083,7 +6083,7 @@ W.__w96={F,apply,show,BY,view:()=>view};
 </script>
 <script id="halljs">/* the title, the newest sheet and the reel move into the hall; the model loads once the page is ready */(()=>{const D=document,s=D.getElementById('hall');if(!s)return;const put=()=>{const t=D.querySelector('#hero .hero-txt');if(!t)return;s.querySelector('.hl-top').append(t);D.getElementById('hero').hidden=true;};
 if(D.readyState==='loading')D.addEventListener('DOMContentLoaded',put);else put();
-const fail=()=>{const i=s.querySelector('.hl-still');if(!i.getAttribute('src'))i.src=i.dataset.src;s.classList.add('still');};const run=()=>import('/atlas/hall/hall.js?v=74065e684c').catch(fail);const later=()=>(window.requestIdleCallback||(f=>setTimeout(f,120)))(run,{timeout:350});
+const fail=()=>{const i=s.querySelector('.hl-still');if(!i.getAttribute('src'))i.src=i.dataset.src;s.classList.add('still');};const run=()=>import('/atlas/hall/hall.js?v=e933aa7f85').catch(fail);const later=()=>(window.requestIdleCallback||(f=>setTimeout(f,120)))(run,{timeout:350});
 if(navigator.connection&&navigator.connection.saveData){fail();return;}if(D.readyState==='loading')D.addEventListener('DOMContentLoaded',later);else later();})();</script><style id="w107css">/* the other tabs: room under the bar, whole names on the ladder, arrows for the revisions, larger type on a very wide screen */
 html.w96 main.wrap>.w6-vh{padding-top:22px}
 .lrow .ln{white-space:normal;overflow:visible}.spotgrid{background:transparent}.stile{box-shadow:0 0 0 1px var(--rule)}
