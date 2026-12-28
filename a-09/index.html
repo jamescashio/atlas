@@ -4305,10 +4305,35 @@ function init(){host.appendChild(renderer.domElement);renderer.setPixelRatio(Mat
   for(const [x,z] of [[N0.x+.4,N0.z-4.2],[N0.x+3.4,N0.z-3.2]]){const n=buildNest(true);n.position.set(x,0,z);setDoors(n,0);siteG.add(n);}
   G.rrS=buildRR(false);G.rrS.quaternion.copy(UPQ);G.rrS.position.set(-3.4,.1+BASE,.5);siteG.add(G.rrS);G.rrP=new THREE.Group();{const ps=Bld();ps.cylY('bench',.5,0,.1,-3.4,.5,24);ps.build(G.rrP);}siteG.add(G.rrP);
   G.iso=buildISO(false);G.iso.position.set(-8.5,0,-6.5);G.iso.rotation.y=.42;siteG.add(G.iso);
+  // Cut away foreground scenery when an orbit puts the eye inside the
+  // container or behind its wall. Keep it intact when it is the subject.
+  {
+    const {L,H,W}=GE.iso,box=new THREE.Box3(v3(-L/2,0,-W/2),v3(L/2,H,W/2)).expandByScalar(.65);
+    const inverse=new THREE.Matrix4(),ray=new THREE.Ray(),target=v3(0,0,0),hit=v3(0,0,0);
+    const before=scene.onBeforeRender,after=scene.onAfterRender;
+    let cut=false,shadow=false;
+    scene.onBeforeRender=function(r,s,cam,...args){
+      before.call(this,r,s,cam,...args);
+      if(!G.iso.visible||!siteG.visible||!cam.isPerspectiveCamera)return;
+      inverse.copy(G.iso.matrixWorld).invert();
+      ray.origin.setFromMatrixPosition(cam.matrixWorld).applyMatrix4(inverse);
+      target.copy(controls.target).applyMatrix4(inverse);
+      ray.direction.subVectors(target,ray.origin).normalize();
+      if(box.containsPoint(ray.origin)||(!box.containsPoint(target)&&ray.intersectBox(box,hit)&&
+          ray.origin.distanceToSquared(hit)<ray.origin.distanceToSquared(target))){
+        cut=true;G.iso.visible=false;
+        shadow=G.isoShadow.visible;G.isoShadow.visible=false;
+      }
+    };
+    scene.onAfterRender=function(...args){
+      if(cut){G.iso.visible=true;G.isoShadow.visible=shadow;cut=false}
+      after.apply(this,args);
+    };
+  }
   G.fig=person(M.crew,M.vest);G.fig.position.set(-2.1,0,1.55);G.fig.rotation.y=.9;siteG.add(G.fig);
   {const cs=G.cs=[];const put=(w,d,x,z,ry=0,a)=>{const m=csBlob(w,d,a);m.position.x=x;m.position.z=z;m.rotation.y=ry;siteG.add(m);cs.push(m);return m;};
    put(3.4,1.2,0,0);put(1.3,.7,0,-2.0,0,.45);put(NB.W,NB.D,N0.x,N0.z,0,.6);put(NB.W,NB.D,N0.x+.4,N0.z-4.2,0,.6);put(NB.W,NB.D,N0.x+3.4,N0.z-3.2,0,.6);
-   put(GE.iso.L,GE.iso.W,-8.5,-6.5,.42,.6);put(.9,.9,-3.4,.5,0,.5);G.figCS=put(.5,.4,-2.1,1.55,.9,.5);}
+   G.isoShadow=put(GE.iso.L,GE.iso.W,-8.5,-6.5,.42,.6);put(.9,.9,-3.4,.5,0,.5);G.figCS=put(.5,.4,-2.1,1.55,.9,.5);}
   smoke=pts(SMALL?500:1100);siteG.add(smoke);dust=pts(SMALL?160:320);siteG.add(dust);
   /* air: cloud deck far below, puffs for parallax, the fighter and the flying round */
   airG=new THREE.Group();scene.add(airG);deck=FX.cloudDeck({size:26000,cov:.5,hor:0xc9b9a8,sea:0x355a7a,cloud:0xf2efe9,sun:[.42,.2,-.88]});deck.position.y=-1600;deck.userData.U.uA.value=1;airG.add(deck);

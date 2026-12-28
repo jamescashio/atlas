@@ -1,12 +1,12 @@
 /* The study dialog is lazy. No WebGL context, comparison mesh or extra Three.js copy on page load. */
-import {viewer,trace} from './view.js?v=2';
+import {viewer,trace} from './view.js?v=3';
 let files;
 const root='/atlas/study/';
 function library(){
  if(files)return files;
- const css=document.createElement('link');css.rel='stylesheet';css.href=root+'study.css?v=2';
+ const css=document.createElement('link');css.rel='stylesheet';css.href=root+'study.css?v=3';
  const ready=new Promise((ok,no)=>{css.onload=ok;css.onerror=no});document.head.append(css);
- return files=Promise.all([fetch(root+'catalog.json?v=2').then(r=>r.json()),ready]).then(r=>r[0]).catch(e=>{files=null;css.remove();throw e});
+ return files=Promise.all([fetch(root+'catalog.json?v=3').then(r=>r.json()),ready]).then(r=>r[0]).catch(e=>{files=null;css.remove();throw e});
 }
 const node=(tag,cls,text)=>{
  const n=document.createElement(tag);if(cls)n.className=cls;if(text!=null)n.textContent=text;return n;
@@ -29,6 +29,20 @@ export async function open(ctx,page){
  const q=s=>dialog.querySelector(s),head=q('nav'),content=q('.as-content');
  q('.as-name b').textContent=id.toUpperCase()+'  /  STUDY';
  q('#as-title').textContent=self.name;
+ const star=btn('',()=>{
+   if(!ctx.favorite(id)){star.title='Browser storage is unavailable';return}
+   mark();
+   if(session.tab==='library')show('library');
+ },'as-star');
+ function mark(){
+   const yes=ctx.favorites().includes(id);
+   star.setAttribute('aria-pressed',String(yes));star.textContent=yes?'★':'☆';
+   star.title=yes?'Remove this sheet from favorites':'Add this sheet to favorites';
+   star.setAttribute('aria-label',star.title);
+ }
+ mark();q('.as-name').append(star);
+ const refresh=e=>{if(e.key==='atlas.fav'){mark();if(session.tab==='library')show('library')}};
+ addEventListener('storage',refresh);
  const labels={compare:'3D studio',draw:'Drawings',tour:'Chapters',library:'Explore'};
  let done=()=>{},turn=0;
  const close=()=>dialog.close();
@@ -84,7 +98,7 @@ export async function open(ctx,page){
  }
  function explore(){
    const wrap=node('div','as-list');
-   const list=(title,keys)=>{
+   const list=(title,keys,parent=wrap)=>{
      const group=node('div','as-links');
      for(const k of keys){
        if(!catalog[k]||k===id)continue;
@@ -92,25 +106,57 @@ export async function open(ctx,page){
        a.append(node('b',null,k.toUpperCase()),node('strong',null,catalog[k].name),node('span',null,'↗'));
        group.append(a);
      }
-     if(group.children.length)wrap.append(node('h2',null,title),group);
+     if(group.children.length)parent.append(node('h2',null,title),group);
    };
    const bar=node('div','as-line');
-   bar.append(node('h2',null,'On this sheet'));
-   wrap.append(bar);
+   const search=node('input','as-search');
+   search.type='search';search.placeholder='Find a sheet by code or name';search.ariaLabel=search.placeholder;
+   const results=node('div');results.setAttribute('aria-live','polite');
+   const browse=node('div');
+   wrap.append(search,results,browse);
+   const keys=Object.keys(catalog);
+   const fold=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/ı/g,'i').replace(/[^a-z0-9]/g,'');
+   const names=keys.map(k=>[k,fold([k,catalog[k].name,catalog[k].subject||''].join(' '))]);
+   search.oninput=()=>{
+     const parts=search.value.trim().split(/\s+/).map(fold).filter(Boolean);
+     results.replaceChildren();browse.hidden=!!parts.length;
+     if(!parts.length)return;
+     const matches=names.filter(([k,name])=>k!==id&&parts.every(p=>name.includes(p))).map(a=>a[0]);
+     if(!matches.length)results.append(node('p',null,'No other sheets match your search.'));
+     else list(matches.length+' matching '+(matches.length===1?'sheet':'s'),matches,results);
+   };
+   search.onkeydown=e=>{if(e.key==='Enter')results.querySelector('a')?.click()};
+   if(session.search){session.search=false;requestAnimationFrame(()=>search.focus())}
+   const pos=keys.indexOf(id);
+   const nav=node('div','as-line as-near');
+   for(const [label,k] of [['‹ Previous',keys[pos-1]],['Next ›',keys[pos+1]]]){
+     if(!k)continue;
+     const a=node('a',null,label+'  '+k.toUpperCase()+' · '+catalog[k].name);a.href='/atlas/'+k+'/';nav.append(a);
+   }
+   browse.append(nav);
+   bar.append(node('h2',null,'On this sheet'),node('small',null,'Press / on a sheet to search'));
+   browse.append(bar);
    const grid=node('div','as-line');
    for(const a of document.querySelectorAll('.w96-nav a')){
      const e=document.getElementById(a.hash.slice(1));
      if(e)grid.append(btn(a.innerText,()=>goTo(e)));
    }
-   wrap.append(grid);
+   browse.append(grid);
+   const saved=ctx.bookmark();
+   if(saved){
+     const actions=node('div','as-line');
+     actions.append(btn('Open saved view · '+saved.split('/')[2].toUpperCase(),()=>ctx.goDirect(saved)),btn('Forget view',()=>{save('bookmark','');show('library')}));
+     browse.append(actions);
+   }
+   list('Favorites',ctx.favorites(),browse);
    const visited=recent().filter(k=>k!==id);
    if(visited.length){
-     list('Recently viewed',visited);
-     wrap.append(btn('Clear history',()=>{save('recent',[]);show('library')}));
+     list('Recently viewed',visited,browse);
+     browse.append(btn('Clear history',()=>{save('recent',[]);try{localStorage.removeItem('atlas.seen')}catch{}show('library')}));
    }
    const similar=Object.keys(catalog).filter(k=>catalog[k].group===self.group&&k!==id)
      .sort((a,b)=>Math.abs(self.ft-catalog[a].ft)-Math.abs(self.ft-catalog[b].ft)).slice(0,8);
-   list('Related sheets',similar);
+   list('Related sheets',similar,browse);
    content.append(wrap);
  }
 
@@ -122,6 +168,11 @@ export async function open(ctx,page){
    pick.ariaLabel='Select drawing';
    drawings.forEach((svg,i)=>pick.add(new Option((i+1)+' · '+titleOf(svg),i)));
    if(self.mesh)pick.add(new Option('Model views · plan, side and front','model'));
+   const requested=session.query.get('drawing');
+   if(requested&&session.drawing==null){
+     const index=drawings.findIndex(s=>s.id===requested);
+     if(index>=0)session.drawing=index;
+   }
    if(self.mesh&&startPlate)pick.value='model';
    else if(drawings[session.drawing])pick.value=String(session.drawing);
    let s,zoom=1,cleanup=()=>{},ticket=0;
@@ -129,11 +180,52 @@ export async function open(ctx,page){
    model.hidden=!self.mesh;
    const print=btn('Print',()=>window.print());
    const visit=btn('View on sheet',()=>goTo(s.closest('.panel')));
-   const scale=()=>{surface.style.width=zoom*100+'%';surface.style.height=zoom*100+'%'};
-   const bigger=btn('+',()=>{zoom=Math.min(5,zoom*1.35);scale()});
-   const smaller=btn('−',()=>{zoom=Math.max(1,zoom/1.35);scale()});
+   stage.tabIndex=0;stage.setAttribute('aria-label','Drawing. Use plus or minus to zoom, arrow keys to pan and 0 to fit.');
+   function scale(to=zoom,x=stage.clientWidth/2,y=stage.clientHeight/2){
+     const prev=zoom;zoom=Math.min(6,Math.max(1,to));
+     const left=(stage.scrollLeft+x)*zoom/prev-x,top=(stage.scrollTop+y)*zoom/prev-y;
+     surface.style.width=zoom*100+'%';surface.style.height=zoom*100+'%';
+     stage.dataset.zoomed=String(zoom>1);stage.scrollTo(left,top);
+     bigger.disabled=zoom>=6;smaller.disabled=zoom<=1;
+     fit.textContent=zoom===1?'Fit':Math.round(zoom*100)+'%';
+   }
+   const bigger=btn('+',()=>scale(zoom*1.35));
+   const smaller=btn('−',()=>scale(zoom/1.35));
    bigger.ariaLabel='Zoom in';smaller.ariaLabel='Zoom out';
-   const reset=()=>{zoom=1;scale();stage.scrollTo(0,0)};
+   const reset=()=>{scale(1);stage.scrollTo(0,0)};
+   const fit=btn('Fit',reset);fit.ariaLabel='Fit drawing to window';
+   let drag;
+   stage.onpointerdown=e=>{
+     if(zoom===1||e.button||e.pointerType==='touch')return;
+     e.preventDefault();stage.setPointerCapture(e.pointerId);stage.focus();
+     drag=[e.clientX+stage.scrollLeft,e.clientY+stage.scrollTop];
+   };
+   stage.onpointermove=e=>{if(drag)stage.scrollTo(drag[0]-e.clientX,drag[1]-e.clientY)};
+   stage.onlostpointercapture=stage.onpointercancel=stage.onpointerup=()=>{drag=null};
+   stage.ondblclick=e=>{
+     const b=stage.getBoundingClientRect();
+     if(zoom>1)reset();else scale(2.4,e.clientX-b.left,e.clientY-b.top);
+   };
+   stage.onwheel=e=>{
+     if(!e.ctrlKey)return;
+     e.preventDefault();const b=stage.getBoundingClientRect();
+     scale(zoom*Math.exp(-.004*e.deltaY),e.clientX-b.left,e.clientY-b.top);
+   };
+   stage.onkeydown=e=>{
+     if(['-','+','=','0'].includes(e.key)){e.preventDefault();if(e.key==='0')reset();else scale(zoom*(e.key==='-'?1/1.35:1.35))}
+   };
+   const units=btn('',()=>{
+     const value=!(window.__unitsMode?window.__unitsMode()==='met':read('metric',false));
+     save('metric',value);window.__setUnits?.(value?'met':'imp');change();
+   });
+   const share=btn('Copy link',async()=>{
+     const u=new URL('/atlas/'+id+'/',location.origin),model=pick.value==='model';
+     u.searchParams.set('study',model?'plate':'draw');
+     if(!model)u.searchParams.set('drawing',s.id);
+     if(!model&&overlay.ariaPressed==='true')u.searchParams.set('outline','1');
+     try{await navigator.clipboard.writeText(u.href);share.textContent='Copied';setTimeout(()=>share.textContent='Copy link',1600)}
+     catch{const input=node('input','as-url');input.readOnly=true;input.value=u.href;input.ariaLabel='Drawing link';share.after(input);input.select();input.onblur=()=>input.remove()}
+   });
    const overlay=btn('3D outline',async()=>{
      if(overlay.ariaPressed==='true'){cleanup();cleanup=()=>{};overlay.ariaPressed='false';note.textContent=caption();return}
      const seq=++ticket;
@@ -150,6 +242,10 @@ export async function open(ctx,page){
    async function change(){
      const seq=++ticket;cleanup();cleanup=()=>{};reset();
      const fromModel=pick.value==='model';
+     const metric=window.__unitsMode?window.__unitsMode()==='met':read('metric',false);
+     units.textContent=metric?'Use feet':'Use metres';
+     surface.toggleAttribute('data-metric',fromModel);
+     overlay.ariaPressed='false';
      session.tab=fromModel?'plate':'draw';
      if(!fromModel)session.drawing=Number(pick.value);
      visit.hidden=fromModel;print.disabled=fromModel;
@@ -157,7 +253,7 @@ export async function open(ctx,page){
      if(fromModel){
        overlay.hidden=true;surface.replaceChildren();note.textContent='Preparing model views…';
        try{
-         const {plate}=await import('./plate.js?v=2');
+         const {plate}=await import('./plate.js?v=3');
          if(ticket!==seq)return;
          const drawing=await plate(ctx,self,()=>seq===ticket);
          if(ticket!==seq)return;
@@ -184,8 +280,9 @@ export async function open(ctx,page){
      clone.setAttribute('preserveAspectRatio','xMidYMid meet');clone.setAttribute('role','img');
      surface.replaceChildren(clone);
      note.textContent=caption();
+     if(!overlay.hidden&&seq===1&&session.query.get('outline')==='1'&&requested===s.id)overlay.click();
    }
-   controls.append(pick,smaller,btn('Fit',reset),bigger,overlay,model,visit,print);
+   controls.append(pick,smaller,fit,bigger,overlay,model,units,visit,share,print);
    stage.append(surface);content.append(controls,stage,note);
    pick.onchange=change;change();
    return ()=>{ticket++;cleanup()};
@@ -193,7 +290,7 @@ export async function open(ctx,page){
  function show(name){
    const mode=name==='plate'?'draw':Object.hasOwn(labels,name)?name:self.mesh?'compare':'draw';
    session.tab=mode;
-   done();done=()=>{};content.replaceChildren();content.dataset.tab=mode;const seq=++turn;
+   done();done=()=>{};content.removeAttribute('data-metric');content.replaceChildren();content.dataset.tab=mode;const seq=++turn;
    for(const b of head.children)b.setAttribute('aria-pressed',String(b.dataset.tab===mode));
    if(mode==='draw')done=draw(name==='plate')||done;
    if(mode==='tour')transcript();
@@ -216,7 +313,8 @@ export async function open(ctx,page){
  const key=e=>{
    if(!dialog.open)return;
    if(e.key==='Escape'){e.stopImmediatePropagation();e.preventDefault();close();return}
-   if(e.target.tagName!=='CANVAS'&&!e.ctrlKey&&!e.altKey&&!e.metaKey&&(e.key.length===1||/^Arrow/.test(e.key)))e.stopImmediatePropagation();
+   if(e.target.closest?.('.as-search,.as-scroll')||e.target.tagName==='CANVAS')return;
+   if(e.target.tagName!=='CANVAS'&&!e.target.closest('.as-scroll')&&!e.ctrlKey&&!e.altKey&&!e.metaKey&&(e.key.length===1||/^Arrow/.test(e.key)))e.stopImmediatePropagation();
  };
  addEventListener('keydown',key,true);
  const outside=e=>{
@@ -227,7 +325,7 @@ export async function open(ctx,page){
  dialog.addEventListener('pointerdown',e=>{hitBackdrop=outside(e)});
  dialog.addEventListener('click',e=>{if(hitBackdrop&&outside(e))close();hitBackdrop=false});
  dialog.addEventListener('close',()=>{
-   turn++;done();removeEventListener('keydown',key,true);dialog.remove();
+   turn++;done();removeEventListener('storage',refresh);removeEventListener('keydown',key,true);dialog.remove();
    document.documentElement.classList.remove('as-show');
  },{once:true});
  document.body.append(dialog);dialog.showModal();document.documentElement.classList.add('as-show');show(page);

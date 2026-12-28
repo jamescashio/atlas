@@ -15,7 +15,7 @@ async function routes(page){
     return r.fulfill({path:f});
   });
 }
-function pack({key,path,unit=1,omit,flip,scene:index=0,level,upright,profile}){
+function pack({key,path,unit=1,omit,flip,scene:index=0,level,upright,profile,landing}){
  const {THREE:T}=W104.view,scene=[W104.scenes].flat().filter(Boolean)[index];
  if(window.__as?.stop)window.__as.stop();
  scene.updateMatrixWorld(true);
@@ -36,7 +36,7 @@ function pack({key,path,unit=1,omit,flip,scene:index=0,level,upright,profile}){
    if(Math.abs(x-item.len)>.001)throw Error('inconsistent illustration '+key);
    group.updateMatrixWorld(true);return group;
  }
- const root=profile?drawing():pick(path);if(!root)throw Error('missing '+key);
+ const root=landing?W104.landingView():profile?drawing():pick(path);if(!root)throw Error('missing '+key);
  // Level the launch pose so the comparison shows the same axes for each subject.
  if(['a-08','p-31','r-10'].includes(key)){root.rotation.z=0;root.updateMatrixWorld(true)}
  for(const p of omit||[]){const o=pick(p);if(o)o.visible=false}
@@ -46,13 +46,14 @@ function pack({key,path,unit=1,omit,flip,scene:index=0,level,upright,profile}){
  if(upright)rev.multiply(new T.Matrix4().makeRotationZ(-Math.PI/2));
  if(level||upright)rev.multiply(new T.Matrix4().makeRotationFromQuaternion(root.getWorldQuaternion(new T.Quaternion()).invert()));
  // Keep slender landing gear, wheels and attachment points on the most affected subjects.
- const detail='a-01 a-02 a-06 a-08 a-10 a-17 p-17 p-14 p-15 p-16 p-07 p-31 r-10 p-09 p-10 x-04'.split(' ').includes(key);
+ const detail='a-01 a-02 a-06 a-08 a-10 a-17 a-19 a-20 a-23 p-17 p-14 p-15 p-16 p-07 p-11 p-31 r-10 p-09 p-10 x-04'.split(' ').includes(key);
  const meshes=[];
  root.traverseVisible(m=>{
   if(!m.isMesh||!m.geometry?.attributes?.position||m.userData.noMeasure&&m.userData.noShadow||m.userData.w44)return;
   const mat=Array.isArray(m.material)?m.material[0]:m.material;
   if(!mat||mat.visible===false||mat.isShadowMaterial||mat.opacity<.21||mat.blending===T.AdditiveBlending||mat.wireframe||mat.isShaderMaterial)return;
-  const col=mat.color?.getHex()??0x8c9ead;
+  // A neutral paint swatch stands in for texture maps. Glass is a tint in this format.
+  const col=mat.transparent&&mat.isMeshPhysicalMaterial&&mat.opacity<.65?0x49748a:mat.color?.getHex()??0x8c9ead;
   const rgb=((col>>>8)&63488)|((col>>>5)&2016)|((col>>>3)&31);
   for(let j=0;j<(m.isInstancedMesh?m.count:1);j++){
    mt.multiplyMatrices(rev,m.matrixWorld);
@@ -73,10 +74,10 @@ function pack({key,path,unit=1,omit,flip,scene:index=0,level,upright,profile}){
  const cen=box.getCenter(v).toArray(),ext=box.getSize(v).toArray(),side=Math.max(...ext);
  if(!(side>0&&side<3000))throw Error('bad extents '+ext);
  let pts,ind;
- for(const cells of [1700,960,600,380,230,160,104,64,40]){
+ for(const cells of [1700,960,600,460,380,300,260,230,198,176,160,142,124,104,90,76,64,56,48,40]){
   const grids=new Map();pts=[];ind=[];
   for(const {px,idx,rgb,small,flip} of meshes){
-   const grid=small&&cells>64?Math.max(cells,Math.min(980,Math.ceil(2.4*side/small))):cells;
+   const grid=small&&cells>64?Math.max(cells,Math.min(980,Math.ceil(3*side/small))):cells;
    if(!grids.has(grid))grids.set(grid,new Map());
    const seen=grids.get(grid);
    const map=new Uint32Array(px.length/3);
@@ -92,9 +93,24 @@ function pack({key,path,unit=1,omit,flip,scene:index=0,level,upright,profile}){
     if(a!==b&&a!==c&&b!==c)ind.push(a,flip?c:b,flip?b:c)
    }
   }
-  if(pts.length*2+ind.length*2<160000)break;
+  if(pts.length/4>65534 || ind.length*2>190000)continue;
+  // Grid collapse can leave unattached vertices and identical or reversed faces.
+  // Double-sided rendering needs one triangle per face. Retain hard color seams.
+  const remap=new Map(),unique=new Set(),packed=[],faces=[];
+  for(let j=0;j<ind.length;j+=3){
+    const a=ind[j],b=ind[j+1],c=ind[j+2];
+    const lo=Math.min(a,b,c),hi=Math.max(a,b,c),key=(lo*65536+a+b+c-lo-hi)*65536+hi;
+    if(unique.has(key))continue;
+    unique.add(key);
+    for(const x of [a,b,c]){
+      if(!remap.has(x)){remap.set(x,packed.length/4);packed.push(...pts.slice(4*x,4*x+4))}
+      faces.push(remap.get(x));
+    }
+  }
+  pts=packed;ind=faces;
+  if(32+2*(pts.length+ind.length)<=160000)break;
  }
- if(2*(pts.length+ind.length)>=160000||pts.length/4>65534||!ind.length)throw Error('index range');
+ if(32+2*(pts.length+ind.length)>160000||pts.length/4>65534||!ind.length)throw Error('index range');
  const bytes=new Uint8Array(32+2*(pts.length+ind.length));
  new Uint32Array(bytes.buffer,0,4).set([0x314c5441,pts.length/4,ind.length,0]);
  new Float32Array(bytes.buffer,16,4).set([side,...ext]);new Uint16Array(bytes.buffer,32).set(pts);

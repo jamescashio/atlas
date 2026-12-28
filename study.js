@@ -5,6 +5,18 @@
  const read=(k,f)=>{try{return JSON.parse(localStorage.getItem('atlas.study.'+k))??f}catch{return f}};
  const save=(k,v)=>{try{localStorage.setItem('atlas.study.'+k,JSON.stringify(v))}catch{}};
  const recent=()=>[read('recent',[])].flat().filter(k=>typeof k==='string'&&/^[a-z]{1,2}-\d\d$/.test(k)).slice(0,10);
+ const favorites=()=>{
+   try{const a=JSON.parse(localStorage.getItem('atlas.fav')||'[]');return Array.isArray(a)?a.filter(k=>typeof k==='string'&&/^[A-Z]{1,2}-\d\d$/.test(k)).map(k=>k.toLowerCase()):[]}catch{return []}
+ };
+ const favorite=k=>{
+   const a=new Set(favorites());
+   if(a.has(k))a.delete(k);else a.add(k);
+   try{localStorage.setItem('atlas.fav',JSON.stringify([...a].map(k=>k.toUpperCase())));return true}catch{return false}
+ };
+ const bookmark=()=>{
+   const url=read('bookmark','');
+   return typeof url==='string'&&/^\/atlas\/[a-z]{1,2}-\d\d\/\?study=compare(?:&[a-z]+=[a-z0-9.-]+)*$/i.test(url)?url:'';
+ };
  const chapters=()=>window.W71||window.AtlasSubTour;
  const make=(text,fn)=>{
    const b=document.createElement('button');b.type='button';b.className='as-trigger';
@@ -55,7 +67,7 @@ body .w96-dk:has(.as-trigger) button[data-k]{font-size:min(3.1vw,12px)!important
 .as-recent{display:flex;gap:7px;align-items:center;overflow:auto;padding:3px 0 8px;font:600 13px/1.2 system-ui,sans-serif;color:#bbd0de}
 .as-recent a,.as-recent button{display:inline-block;white-space:nowrap;color:#bde4ff;background:#102337;border:1px solid #34516a;padding:9px 11px;border-radius:3px;cursor:pointer}
 .as-recent b{color:#f4c877;white-space:nowrap}
-.as-recent a:hover{border-color:#f4c877}
+.as-recent a:hover{border-color:#f4c877}.as-recent a.as-bookmark{color:#ffdb87;border-color:#bca065}
 .as-recent button{font:inherit;color:#afbfcd;margin-left:auto}
 html body .as-notice{position:fixed;left:50%;bottom:75px;transform:translateX(-50%);padding:12px 18px;z-index:2147483610;background:#102537;border:1px solid #d7bf79;color:white}`;
  document.head.append(style);
@@ -100,27 +112,33 @@ html body .as-notice{position:fixed;left:50%;bottom:75px;transform:translateX(-5
    if(list){
      const draw=()=>{
        $('.as-recent')?.remove();
-       const items=recent();if(!items.length)return;
+       const items=recent(),saved=bookmark();if(!items.length&&!saved)return;
+       // Older register builds also render a clicked-links row. Keep one actual visit list.
+       const older=$('.w6-rec');if(older&&items.length)older.style.display='none';
        const row=document.createElement('div');row.className='as-recent';row.dataset.w6v='sheets';
-       const head=document.createElement('b');head.textContent='Recently viewed';row.append(head);
+       if(saved){
+         const link=document.createElement('a');link.className='as-bookmark';
+         link.textContent='Open saved view · '+saved.split('/')[2].toUpperCase();link.href=saved;row.append(link);
+       }
+       if(items.length){const head=document.createElement('b');head.textContent='Recently viewed';row.append(head)}
        for(const code of items.slice(0,6)){
          const shot=$('article.card a.shot[href*="/'+code+'/"]');if(!shot)continue;
          const a=document.createElement('a');a.href=shot.href;
          a.textContent=code.toUpperCase()+' · '+(shot.closest('article').querySelector('h3,h2')?.firstChild?.textContent?.trim()||'Open');
          row.append(a);
        }
-       const b=document.createElement('button');b.type='button';b.textContent='Clear history';b.onclick=()=>{save('recent',[]);draw()};
-       row.append(b);list.after(row);
+       const b=document.createElement('button');b.type='button';b.textContent='Clear history';b.onclick=()=>{save('recent',[]);try{localStorage.removeItem('atlas.seen')}catch{}draw()};
+       if(items.length)row.append(b);list.after(row);
      };
      draw();addEventListener('pageshow',draw);
-     addEventListener('storage',e=>{if(e.key==='atlas.study.recent')draw()});
+     addEventListener('storage',e=>{if(e.key==='atlas.study.recent'||e.key==='atlas.study.bookmark'||!e.key)draw()});
    }
    if(!pick)return;
    const panel=document.createElement('div');panel.className='as-hub';
    const go=make('Compare in 3D',async()=>{
      go.disabled=true;
      try{
-       const data=await (await fetch('/atlas/study/catalog.json?v=2')).json();
+       const data=await (await fetch('/atlas/study/catalog.json?v=3')).json();
        const pair=['a','b'].map(x=>{
          const sel=$('#c74'+x);
          return (sel.selectedOptions[0]?.textContent.match(/[a-z]{1,2}-\d\d/i)?.[0]||sel.value).toLowerCase();
@@ -182,13 +200,14 @@ html body .as-notice{position:fixed;left:50%;bottom:75px;transform:translateX(-5
    if(loading)return;
    loading=true;
    try{
-     const study=await import('/atlas/study/main.js?v=2');
-     await study.open({id,read,save,chapters,recent,jump,notice,goDirect,session},session.tab);
+     const study=await import('/atlas/study/main.js?v=3');
+     await study.open({id,read,save,chapters,recent,jump,notice,goDirect,session,favorites,favorite,bookmark},session.tab);
    }catch(err){console.warn('Atlas study',err);notice('Could not open Study. The sheet is still available.')}
    finally{loading=false}
  }
  function init(){
    if(!id){register();return}
+   addEventListener('atlas-units',e=>{if(e.detail?.mode)save('metric',e.detail.mode==='met')});
    if(window.top===window)save('recent',[id,...recent().filter(x=>x!==id)].slice(0,10));
    const button=()=>{const b=make('Study',e=>{e.stopPropagation();open()});
      b.setAttribute('aria-haspopup','dialog');b.setAttribute('aria-label','Study · 3D comparison, drawings and chapters');
@@ -205,6 +224,10 @@ html body .as-notice{position:fixed;left:50%;bottom:75px;transform:translateX(-5
    if(!insert()){let n=0;const t=setInterval(()=>{if(insert()||++n>80)clearInterval(t)},100)}
    addEventListener('click',onJump,true);
    if(query.has('study'))open();
+   addEventListener('keydown',e=>{
+     if(e.defaultPrevented||e.ctrlKey||e.altKey||e.metaKey||e.shiftKey||e.key!=='/'||e.target.closest?.('input,textarea,select,[contenteditable=true]')||$('dialog[open]')||chapters()?.on)return;
+     e.preventDefault();e.stopImmediatePropagation();session.tab='library';session.search=true;open();
+   },true);
    // Reuse the existing paint grain as microroughness. Keep clear parts and markings intact.
    let tries=0;
    const finish=setInterval(()=>{
