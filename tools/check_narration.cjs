@@ -32,7 +32,7 @@ function player() {
     localStorage:{getItem(){return null;},setItem(){}},setTimeout,clearTimeout,setInterval(){}});
   window.argusVoice(true);
   return {
-    reader:window.AtlasReader, enable:window.argusVoice, words,
+    reader:window.AtlasReader, enable:window.argusVoice, words,events,ss,
     get active(){return active;}, get canceled(){return canceled;},
     hide(hidden){document.hidden=hidden;events.visibilitychange();},
     end(){const u=active;active=null;u.onend();},
@@ -53,6 +53,34 @@ test('every sheet loads the current player and uses the completion gate',()=>{
     if (k!=='s-01') assert.ok(s.includes('AtlasReader?.advance(') && s.includes('AtlasReader?.replay('),k);
     assert.ok(s.includes('AtlasFinish?.apply('),k);
   }
+});
+test('pause keeps the active native utterance and blocks the chapter clock',()=>{
+  const p=player(), r=p.reader;
+  p.ss.pause=()=>{p.ss.paused=true};p.ss.resume=()=>{p.ss.paused=false};
+  r.guide('Long sentence.');const u=p.active;
+  r.hold(true);
+  assert.ok(p.ss.paused&&r.held&&r.waiting);
+  assert.equal(r.advance(1,2,[]),1);
+  p.tick();r.hold(false);
+  assert.ok(!p.ss.paused&&!r.held);
+  assert.equal(p.active,u);assert.equal(p.canceled,0);
+  p.end();p.tick();assert.equal(r.waiting,false);
+});
+test('a page-cache return never restarts completed speech',()=>{
+  const p=player(),r=p.reader;
+  r.guide('Complete');p.end();p.tick();
+  p.events.pagehide({persisted:true});p.events.pageshow({persisted:true});
+  assert.equal(p.active,null);
+  r.guide('Remaining text');p.events.pagehide({persisted:true});
+  assert.equal(p.active,null);
+  p.events.pageshow({persisted:true});assert.equal(p.active.text,'Remaining text');
+});
+test('an interruption retries once, and a delayed end event cannot finish the retry',()=>{
+  const p=player(),r=p.reader;r.guide('Interrupted');
+  const old=p.active;const fn=old.onerror;
+  old.onerror=()=>{};p.ss.cancel();fn({error:'interrupted'});p.tick();
+  old.onend();assert.equal(p.active.text,'Interrupted');assert.ok(r.waiting);
+  p.fail();assert.equal(r.waiting,false);
 });
 test('a late voice holds the cue, including at double speed',()=>{
   const p=player(), r=p.reader, cues=[[0,'orbit'],[3,'stow'],[10.5,'burn']];

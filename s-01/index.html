@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><head><meta charset=utf8><script defer src="/atlas/sheet.js?v=5cdbf9fddeba"></script><script defer src="/atlas/study.js?v=1"></script><title>Virginia · S-01 · Cashio Arms Atlas</title><meta name="description" content="Attack submarine by block, with X ray, cutaway and blueprint views, masts, payload tubes and scenes from harbor to arctic ice."><link rel="canonical" href="https://cashio.us/atlas/s-01/"><meta name="theme-color" content="#0b1420"><meta property="og:type" content="website"><meta property="og:site_name" content="Cashio Arms Atlas"><meta property="og:title" content="Virginia · S-01 · Cashio Arms Atlas"><meta property="og:description" content="Attack submarine by block, with X ray, cutaway and blueprint views, masts, payload tubes and scenes from harbor to arctic ice."><meta property="og:url" content="https://cashio.us/atlas/s-01/"><meta property="og:image" content="https://cashio.us/atlas/og/s-01.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="Virginia, drawn in 3D"><meta name="twitter:card" content="summary_large_image"><meta name=viewport content="width=device-width,initial-scale=1"><style id="w108all">/* the loading screen rests once the model is up */#v3dLoading.done{visibility:hidden;transition:opacity .5s,visibility 0s .6s}#v3dLoading.done .w70s,#v3dLoading.done .w70b i{animation:none}</style><style id="w108css">html.w108 main>:is(section:not(#v3dPanel),div#sheets,div.namefix,#tblock):not(.w108on){content-visibility:auto;contain-intrinsic-size:none 900px}
+<!doctype html><html lang="en"><head><meta charset=utf8><script defer src="/atlas/sheet.js?v=6d8ed9b54c3f"></script><script defer src="/atlas/study.js?v=3"></script><title>Virginia · S-01 · Cashio Arms Atlas</title><meta name="description" content="Attack submarine by block, with X ray, cutaway and blueprint views, masts, payload tubes and scenes from harbor to arctic ice."><link rel="canonical" href="https://cashio.us/atlas/s-01/"><meta name="theme-color" content="#0b1420"><meta property="og:type" content="website"><meta property="og:site_name" content="Cashio Arms Atlas"><meta property="og:title" content="Virginia · S-01 · Cashio Arms Atlas"><meta property="og:description" content="Attack submarine by block, with X ray, cutaway and blueprint views, masts, payload tubes and scenes from harbor to arctic ice."><meta property="og:url" content="https://cashio.us/atlas/s-01/"><meta property="og:image" content="https://cashio.us/atlas/og/s-01.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="Virginia, drawn in 3D"><meta name="twitter:card" content="summary_large_image"><meta name=viewport content="width=device-width,initial-scale=1"><style id="w108all">/* the loading screen rests once the model is up */#v3dLoading.done{visibility:hidden;transition:opacity .5s,visibility 0s .6s}#v3dLoading.done .w70s,#v3dLoading.done .w70b i{animation:none}</style><style id="w108css">html.w108 main>:is(section:not(#v3dPanel),div#sheets,div.namefix,#tblock):not(.w108on){content-visibility:auto;contain-intrinsic-size:none 900px}
 /* blurring what is behind a panel, and shining text, cost a phone a repaint on every frame */
 html.w108 *,html.w108 ::before,html.w108 ::after{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
 html.w108 .chr-bar{background:var(--bg,#081726)}html.w108 .hud{background:rgba(7,21,34,.82)}
@@ -1424,7 +1424,15 @@ const G={get held(){return H&&performance.now()-hT<120;},holds:0,skips:0,longest
 function gate(R,scenes){
   scenes=[].concat(scenes);if(!R||!scenes[0]||R.__w103)return;const gl=R.getContext(),X=gl.getExtension('KHR_parallel_shader_compile');R.__w103=G;
   const DONE=X&&X.COMPLETION_STATUS_KHR,par=gl.getProgramParameter,log=gl.getProgramInfoLog,rb=R.renderBufferDirect,rr=R.render;
-  let live=false,n=0,wait=false,t0=0;
+  let live=false,n=0,wait=false,t0=0,warm=0,cover=false;
+  function readyFrame(pending){
+    if(warm>=2)return;
+    const root=document.documentElement;
+    if(pending){
+      warm=0;
+      if(!cover){cover=true;root.classList.add('atlas-warming');setTimeout(()=>{if(cover){warm=2;cover=false;root.classList.remove('atlas-warming')}},7000)}
+    }else if(++warm===2&&cover){cover=false;root.classList.remove('atlas-warming')}
+  }
   const ok=p=>!X||par.call(gl,p,DONE)!==false;
   gl.getProgramInfoLog=function(p){if(live&&!ok(p))throw SKIP;return log.call(gl,p);};
   gl.getProgramParameter=function(p,k){if(live&&k===gl.ACTIVE_UNIFORMS&&!ok(p))throw SKIP;return par.call(gl,p,k);};
@@ -1439,6 +1447,7 @@ function gate(R,scenes){
     if(top&&G.held)return;/* the corner view waits with the main picture */
     if(top)H=false;
     const was=live;live=true;n=0;try{rr.call(this,sc,cam);}finally{live=was;}
+    if(!this.getScissorTest())readyFrame(n);
     if(n){G.skips+=n;if(this.shadowMap.autoUpdate===false)this.shadowMap.needsUpdate=true;if(!top)wait=true;else if(this.getScissorTest())this.clear();}};
 }
 /* size of the 3D stage, kept by an observer: reading it from the page after labels move made the browser lay the page out twice a frame */
@@ -2412,8 +2421,8 @@ function stopTour(){
   cancelAnimationFrame(tourT);clearInterval(tourTyping);tourT=null;
   $('tourCap').textContent='';window.AtlasReader?.guide('');syncUI();
 }
-window.AtlasSubTour={chapters:()=>runTour('list'),stop:stopTour,get on(){return !!tourT;}};
-function runTour(mode){const ddsPrev=state.off.dds;const pip=on=>{V.pip=on;pipEl.hidden=!on;zonesT=0;};const son=on=>{V.sonar=on;sonEl.hidden=!on;zonesT=0;};const say=t=>{window.AtlasReader?.guide(t);const c=$('tourCap');clearInterval(tourTyping);if(!t){c.textContent='';return;}c.innerHTML=`<span class="vh">${t}</span><span class="tw" aria-hidden="true"></span>`;const tw=c.querySelector('.tw');if(REDUCE){tw.textContent=t;return;}let n=0;tourTyping=setInterval(()=>{n+=2;tw.textContent=t.slice(0,n);if(n>=t.length)clearInterval(tourTyping);},22);};const cam=k=>{const[p,t]=presetPos(k);flyTo(p,t,2.4);};const steps=[
+let tourIndex=0;window.AtlasSubTour={replay(){stopTour();this.startAt=tourIndex;runTour()},chapters:()=>runTour('list'),stop:stopTour,get on(){return !!tourT;}};
+function runTour(mode){const ddsPrev=state.off.dds;const pip=on=>{V.pip=on;pipEl.hidden=!on;zonesT=0;};const son=on=>{V.sonar=on;sonEl.hidden=!on;zonesT=0;};const say=t=>{window.AtlasReader?.guide(t);const c=$('tourCap');clearInterval(tourTyping);if(!t){c.textContent='';return;}c.innerHTML=`<span class="vh">${t}</span><span class="tw" aria-hidden="true"></span>`;const tw=c.querySelector('.tw');if(REDUCE||window.AtlasReader?.speaking){tw.textContent=t;return;}let n=0;tourTyping=setInterval(()=>{if(window.AtlasReader?.held)return;n+=2;tw.textContent=t.slice(0,n);if(n>=t.length)clearInterval(tourTyping);},22);};const cam=k=>{const[p,t]=presetPos(k);flyTo(p,t,2.4);};const steps=[
   [()=>{V.mode='solid';V.env='harbor';V.time='dusk';setDepth('surf',false);V.underway=false;V.tow=false;V.explode=0;$('explode').value=0;applyMaterials();applyEnv();cam('iso');},'Moored pier side at dusk, rigged for port',7000],
   [()=>{V.hatches=true;V.doors=true;cam('bow');},'Payload hatches open on the canister cells; muzzle shutters slide aft',7000],
   [()=>{V.hatches=false;V.doors=false;V.env='studio';V.mode='cutaway';V.cut=0;$('cut').value=0;applyMaterials();applyEnv();cam('room');},'Control room: pilot and copilot ship control station and photonics display wall',7000],
@@ -2437,10 +2446,10 @@ function runTour(mode){const ddsPrev=state.off.dds;const pip=on=>{V.pip=on;pipEl
   window.AtlasSubTour.startAt=0;
   const next=()=>{
     window.dispatchEvent(new CustomEvent('atlas-chapter',{detail:i<steps.length-1?i:-1}));
-    const st=steps[i++];st[0]();say(st[1]);applyVis();wake();
+    tourIndex=i;const st=steps[i++];st[0]();say(st[1]);applyVis();wake();
     let left=st[2], last=performance.now();
     const tick=now=>{
-      if(!document.hidden && !window.W103?.held)left-=Math.min(250,Math.max(0,now-last));
+      if(!document.hidden && !window.W103?.held && !window.AtlasReader?.held)left-=Math.min(250,Math.max(0,now-last));
       last=now;
       if(left<=0 && !document.hidden && !window.AtlasReader?.waiting) next();
       else tourT=requestAnimationFrame(tick);
@@ -2782,7 +2791,7 @@ new IntersectionObserver(es=>{onscreen=es[es.length-1].isIntersecting;if(onscree
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)wake();});controls.addEventListener('change',wake);
 const wp=new THREE.Vector3(),sph=new THREE.Spherical();
 function tick(now){try{tickInner(now);}catch(err){running=false;reportErr(err);setTimeout(wake,250);}}
-function tickInner(now){if(document.hidden||!stageVisible()){running=false;return;}
+function tickInner(now){if(window.AtlasReader?.suspended){last=now;requestAnimationFrame(tick);return}if(document.hidden||!stageVisible()){running=false;return;}
   const rawDt=Math.max(0,(now-last)/1000),dt=Math.min(DTCAP,rawDt);last=now;
   fpsF++;fpsT+=rawDt;if(fpsT>=.6){fpsS=fpsF/fpsT;fpsF=fpsT=0;}if(rawDt<1){perfAcc+=rawDt;perfN++;if(perfAcc>=2){const avg=perfAcc/perfN;perfAcc=perfN=0;if(avg>1/24&&perfStep<4){goodRun=0;degrade();}else if(avg<1/50&&perfStep>0&&!SOFT){if(++goodRun>=3){goodRun=0;restore();}}else goodRun=0;}}time+=dt;const k=REDUCE?1:1-Math.exp(-dt*2.6),ks=REDUCE?1:1-Math.exp(-dt*.55);
   let busy=false;const ap=(cur,tgt,kk=k)=>{const v=lerp(cur,tgt,kk);if(Math.abs(v-tgt)>.001)busy=true;return Math.abs(v-tgt)<.0005?tgt:v;};

@@ -6,7 +6,8 @@
   const gap = 350;
   let enabled = false, activated = false, failed = false, voice;
   let guided = '', current = null, timer = 0, paused = false, queue = [];
-  let tap;
+  let tap, strip, holdButton, held=false, nativePause=false, parked=false;
+  const suspended=()=>held||D.documentElement?.classList?.contains('as-show')||false;
   try { enabled = supported && localStorage.getItem('argusVoice') === '1'; } catch {}
   const clean = t => String(t || '').replace(/\s+/g, ' ').replace(/\s*·\s*/g, ', ').trim();
   const busy = () => !!current;
@@ -19,7 +20,7 @@
       (/hazel/i.test(v.name) ? 4 : /susan|libby|sonia|maisie|female/i.test(v.name) ? 2 : 0) + Number(!!v.default);
     voice = english.sort((a,b) => score(b)-score(a))[0];
     // A browser may not have populated its voice list at the first gesture.
-    return voice || !all.length;
+    return voice;
   }
 
   function reflect() {
@@ -52,6 +53,7 @@
     const utterance = current?.utterance;
     if (current) current.utterance = null; // invalidate callbacks before cancel(), even synchronous ones
     if (utterance) { try { ss.cancel(); } catch {} }
+    if (nativePause) { nativePause=false; try { ss.resume(); } catch {} }
   }
   function reset() {
     release();
@@ -67,7 +69,7 @@
   }
   function speak() {
     const job = current;
-    if (!job || paused || D.hidden || job.utterance || !ready()) return;
+    if (!job || paused || held || parked || D.hidden || job.utterance || !ready()) return;
     if (!job.lines.length) {
       timer = setTimeout(() => {
         if (job !== current) return;
@@ -78,7 +80,13 @@
       return;
     }
     try {
-      if (!voice && !pick()) return unavailable();
+      if (!voice && !pick()) {
+        // A silent, bounded wait for the browser's voice list. Never select an
+        // unidentified default while a preferred voice provider is excluded.
+        job.polls=(job.polls||0)+1;
+        if (job.polls<=12) { timer=setTimeout(speak,200);return; }
+        return unavailable();
+      }
       const u = job.utterance = new SpeechSynthesisUtterance(job.lines[0]);
       if (voice) u.voice = voice;
       u.lang = voice?.lang || 'en-GB';
@@ -89,15 +97,27 @@
         clearTimeout(timer);
         job.utterance = null;
         job.lines.shift();
+        job.retried=false;job.idle=false;
         if (job.lines.length) timer = setTimeout(speak,70);
         else speak();
       };
-      u.onerror = () => { if (live()) { job.utterance = null; unavailable(); } };
+      u.onerror = e => {
+        if (!live()) return;
+        clearTimeout(timer);
+        job.utterance=null;
+        if ((e?.error==='interrupted'||e?.error==='canceled') && !job.retried) {
+          job.retried=true;
+          timer=setTimeout(speak,240);
+        } else unavailable();
+      };
       // Recover a missing end event only after the engine has actually gone idle.
       const check = () => {
         if (!live()) return;
-        if (ss.speaking || ss.pending || ss.paused) timer = setTimeout(check,1000);
-        else u.onend();
+        if (paused || held || parked || D.hidden || ss.speaking || ss.pending || ss.paused) {
+          job.idle=false; timer=setTimeout(check,1000);
+        } else if (!job.idle) {
+          job.idle=true; timer=setTimeout(check,500);
+        } else u.onend();
       };
       timer = setTimeout(check, Math.max(6000, u.text.length * 115));
       ss.speak(u);
@@ -140,7 +160,9 @@
   }
   function guide(text) {
     reset(); // a new chapter, explicit seek, stop, or replay
+    held=false;
     guided = clean(text);
+    controls();
     hint();
     if (guided) line(guided);
   }
@@ -150,13 +172,55 @@
   function pause(value) {
     if (guided || W.W71?.on) return;
     paused = !!value;
-    if (paused) release();
-    else if (current) speak();
+    freeze(paused);
+  }
+  function freeze(value) {
+    if (value) {
+      if (current?.utterance && ss.pause && ss.resume) {
+        try { ss.pause(); nativePause=true; return; } catch {}
+      }
+      release();
+    } else if (current && !D.hidden && !parked && !paused && !held) {
+      if (nativePause) {
+        try { ss.resume(); nativePause=false; return; } catch { release(); }
+      }
+      speak();
+    }
+  }
+  function hold(value) {
+    if (!guided || held===!!value) return;
+    held=!!value;
+    freeze(held);
+    controls();
+  }
+  function controls() {
+    if (!D.getElementById) return;
+    const stage=D.getElementById('v3dStage');
+    if (!stage) return;
+    if (!strip && guided) {
+      strip=D.createElement('div'); strip.className='atlas-transport';
+      const add=(label,action)=>{
+        const b=D.createElement('button'); b.type='button'; b.textContent=label;
+        b.onclick=e=>{e.stopPropagation();action()}; strip.append(b); return b;
+      };
+      holdButton=add('Pause',()=>hold(!held));
+      add('Replay',()=>{
+        const t=W.W71 || W.AtlasSubTour;
+        t?.replay?.();
+      }).title='Replay this chapter';
+      (stage.querySelector('.w71bar')||stage).append(strip);
+    }
+    if (strip) {
+      strip.hidden=!guided;
+      holdButton.textContent=held?'Resume':'Pause';
+      holdButton.setAttribute('aria-label',held?'Resume chapter':'Pause chapter');
+    }
   }
   // Run the animation up to its next cue. Hold there if the preceding line is still playing.
   function advance(t, next, cues, end = Infinity, scale = 1) {
+    if (held || paused || parked) return t;
     if (W.W71?.on) return W.W71.waiting ? t : next;
-    if (!current || paused) return next;
+    if (!current) return next;
     if (next >= end) return t;
     for (const e of cues || []) {
       const at = (e[0] ?? e.t ?? e.k ?? e) * scale;
@@ -182,10 +246,28 @@
     hint();
     reflect();
   }
-  W.AtlasReader = {guide,replay,advance,busy,pause,
+  W.AtlasReader = {guide,replay,advance,busy,pause,hold,
+    get speaking(){return ready()},
+    get suspended(){return suspended()},
+    get held(){return held},
     stopReplay() { if (!guided && !W.W71?.on) reset(); },
-    get waiting() { return !!guided && busy(); }
+    get waiting() { return held || (!!guided && busy()); }
   };
+  if (D.getElementById) {
+    const style=D.createElement('style');
+    style.textContent=`
+    #v3dStage .atlas-transport{position:absolute;top:20px;left:50%;transform:translateX(-50%);display:flex;gap:3px;z-index:12;pointer-events:auto;padding:3px;background:#071524ed;border:1px solid #68899c;border-radius:6px}
+    #v3dStage .atlas-transport[hidden]{display:none}
+    #v3dStage .atlas-transport button{font:600 13px/1.15 system-ui;border:none;border-radius:3px;color:#d3ebff;background:#183147;min-height:34px;min-width:70px;cursor:pointer}
+    #v3dStage .atlas-transport button:first-child{background:#f3ce79;color:#092131}
+    #v3dStage .atlas-transport button:focus-visible{outline:2px solid white;outline-offset:2px}
+    #v3dStage .w71bar:has(.atlas-transport:not([hidden])) .w71chap{margin-top:52px!important}
+    #v3dStage .w71cap{overflow:auto;overscroll-behavior:contain}
+    #v3dStage .w71pip[data-preparing]::after{content:'Preparing second view…';position:absolute;inset:0;display:grid;place-items:center;color:#bfe2fa;background:linear-gradient(150deg,#112f45,#0a1722);font:600 13px system-ui}
+    @media(max-width:640px){#v3dStage .atlas-transport{left:8px;transform:none;top:19px}#v3dStage .atlas-transport button{min-width:63px}}
+    html.atlas-warming #v3dLoading.done{visibility:visible!important;opacity:1!important;transition:none!important}`;
+    D.head.append(style);
+  }
   if (!supported) return;
   W.argusVoice = v => set(v == null ? !enabled : v);
   W.__agVoiceName = () => voice?.name || '';
@@ -206,8 +288,15 @@
     if (D.hidden) release();
     else if (!paused && current) speak();
   });
-  W.addEventListener('pagehide',reset);
-  W.addEventListener('pageshow',e => { if (e.persisted && guided && !current) line(guided); });
+  W.addEventListener('pagehide',e => {
+    parked=!!e.persisted;
+    if(parked)release();else reset();
+  });
+  W.addEventListener('pageshow',e => {
+    if(!e.persisted)return;
+    parked=false;
+    if(current&&!paused&&!held)speak();
+  });
   D.addEventListener('click',e => {
     if (!e.isTrusted || guided) return;
     if (e.target.closest?.('#phaseList button,#misSeg button,#sceneSeg button,#mTrack,[data-phase],[data-scene]')) reset();

@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><head><meta charset=utf8><script defer src="/atlas/sheet.js?v=5cdbf9fddeba"></script><script defer src="/atlas/study.js?v=1"></script><title>SR-72 · A-03 · Cashio Arms Atlas</title><meta name="description" content="Lockheed’s Mach 6 concept beside the SR-71 at true scale."><link rel="canonical" href="https://cashio.us/atlas/a-03/"><meta name="theme-color" content="#0b1420"><meta property="og:type" content="website"><meta property="og:site_name" content="Cashio Arms Atlas"><meta property="og:title" content="SR-72 · A-03 · Cashio Arms Atlas"><meta property="og:description" content="Lockheed’s Mach 6 concept beside the SR-71 at true scale."><meta property="og:url" content="https://cashio.us/atlas/a-03/"><meta property="og:image" content="https://cashio.us/atlas/og/a-03.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="SR-72, drawn in 3D"><meta name="twitter:card" content="summary_large_image"><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style id="w108all">/* the loading screen rests once the model is up */#v3dLoading.done{visibility:hidden;transition:opacity .5s,visibility 0s .6s}#v3dLoading.done .w70s,#v3dLoading.done .w70b i{animation:none}</style><style id="w108css">html.w108 main>:is(section:not(#v3dPanel),div#sheets,div.namefix,#tblock):not(.w108on){content-visibility:auto;contain-intrinsic-size:none 900px}
+<!doctype html><html lang="en"><head><meta charset=utf8><script defer src="/atlas/sheet.js?v=6d8ed9b54c3f"></script><script defer src="/atlas/study.js?v=3"></script><title>SR-72 · A-03 · Cashio Arms Atlas</title><meta name="description" content="Lockheed’s Mach 6 concept beside the SR-71 at true scale."><link rel="canonical" href="https://cashio.us/atlas/a-03/"><meta name="theme-color" content="#0b1420"><meta property="og:type" content="website"><meta property="og:site_name" content="Cashio Arms Atlas"><meta property="og:title" content="SR-72 · A-03 · Cashio Arms Atlas"><meta property="og:description" content="Lockheed’s Mach 6 concept beside the SR-71 at true scale."><meta property="og:url" content="https://cashio.us/atlas/a-03/"><meta property="og:image" content="https://cashio.us/atlas/og/a-03.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="SR-72, drawn in 3D"><meta name="twitter:card" content="summary_large_image"><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style id="w108all">/* the loading screen rests once the model is up */#v3dLoading.done{visibility:hidden;transition:opacity .5s,visibility 0s .6s}#v3dLoading.done .w70s,#v3dLoading.done .w70b i{animation:none}</style><style id="w108css">html.w108 main>:is(section:not(#v3dPanel),div#sheets,div.namefix,#tblock):not(.w108on){content-visibility:auto;contain-intrinsic-size:none 900px}
 /* blurring what is behind a panel, and shining text, cost a phone a repaint on every frame */
 html.w108 *,html.w108 ::before,html.w108 ::after{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
 html.w108 .chr-bar{background:var(--bg,#081726)}html.w108 .hud{background:rgba(7,21,34,.82)}
@@ -3053,7 +3053,15 @@ const G={get held(){return H&&performance.now()-hT<120;},holds:0,skips:0,longest
 function gate(R,scenes){
   scenes=[].concat(scenes);if(!R||!scenes[0]||R.__w103)return;const gl=R.getContext(),X=gl.getExtension('KHR_parallel_shader_compile');R.__w103=G;
   const DONE=X&&X.COMPLETION_STATUS_KHR,par=gl.getProgramParameter,log=gl.getProgramInfoLog,rb=R.renderBufferDirect,rr=R.render;
-  let live=false,n=0,wait=false,t0=0;
+  let live=false,n=0,wait=false,t0=0,warm=0,cover=false;
+  function readyFrame(pending){
+    if(warm>=2)return;
+    const root=document.documentElement;
+    if(pending){
+      warm=0;
+      if(!cover){cover=true;root.classList.add('atlas-warming');setTimeout(()=>{if(cover){warm=2;cover=false;root.classList.remove('atlas-warming')}},7000)}
+    }else if(++warm===2&&cover){cover=false;root.classList.remove('atlas-warming')}
+  }
   const ok=p=>!X||par.call(gl,p,DONE)!==false;
   gl.getProgramInfoLog=function(p){if(live&&!ok(p))throw SKIP;return log.call(gl,p);};
   gl.getProgramParameter=function(p,k){if(live&&k===gl.ACTIVE_UNIFORMS&&!ok(p))throw SKIP;return par.call(gl,p,k);};
@@ -3068,6 +3076,7 @@ function gate(R,scenes){
     if(top&&G.held)return;/* the corner view waits with the main picture */
     if(top)H=false;
     const was=live;live=true;n=0;try{rr.call(this,sc,cam);}finally{live=was;}
+    if(!this.getScissorTest())readyFrame(n);
     if(n){G.skips+=n;if(this.shadowMap.autoUpdate===false)this.shadowMap.needsUpdate=true;if(!top)wait=true;else if(this.getScissorTest())this.clear();}};
 }
 /* size of the 3D stage, kept by an observer: reading it from the page after labels move made the browser lay the page out twice a frame */
@@ -3286,7 +3295,7 @@ let sayIv=0;
 function say(t){if(!capEl)return;window.AtlasReader?.guide(t);clearInterval(sayIv);capEl.classList.remove('done');if(!t){capEl.textContent='';return;}
   const esc=String(t).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
   capEl.innerHTML=`<span class="vh">${esc}</span><span class="tw" aria-hidden="true"></span>`;const tw=capEl.querySelector('.tw');
-  if(rm()){tw.textContent=t;capEl.classList.add('done');return;}let n=0;sayIv=setInterval(()=>{n+=2;tw.textContent=t.slice(0,n);if(n>=t.length){clearInterval(sayIv);capEl.classList.add('done');}},22);}
+  if(rm()||window.AtlasReader?.speaking){tw.textContent=t;capEl.classList.add('done');return;}let n=0;sayIv=setInterval(()=>{if(window.AtlasReader?.held)return;n+=2;tw.textContent=t.slice(0,n);if(n>=t.length){clearInterval(sayIv);capEl.classList.add('done');}},22);}
 
 /* live inset: a second camera drawn into a corner of the sheet's own canvas, right after the sheet puts its frame on screen */
 const P={R:null,scene:null,cam:null,on:false,busy:false,frame:0,drawn:-1,upd:null,v0:null,s0:null,THREE:null,raf:0};
@@ -3297,7 +3306,7 @@ function pipAttach(R,scene,THREE){if(P.R===R)return;P.R=R;P.scene=scene;P.THREE=
     const x=er.left-cr.left+1,w=er.width-2,h=er.height-2,y=cr.bottom-er.bottom+1;if(w<20||h<20)return;
     P.busy=true;this.getViewport(P.v0);this.getScissor(P.s0);const st=this.getScissorTest(),ac=this.autoClear;
     try{if(P.upd)P.upd(P.cam);P.cam.aspect=w/h;P.cam.updateProjectionMatrix();
-      this.setScissorTest(true);this.setScissor(x,y,w,h);this.setViewport(x,y,w,h);this.autoClear=true;orig.call(this,P.scene,P.cam);}
+      this.setScissorTest(true);this.setScissor(x,y,w,h);this.setViewport(x,y,w,h);this.autoClear=true;const before=window.W103?.skips;orig.call(this,P.scene,P.cam);pipEl.toggleAttribute('data-preparing',before!==window.W103?.skips||!!window.W103?.held);}
     catch(e){P.on=false;pipEl.hidden=true;}
     finally{this.autoClear=ac;this.setScissorTest(st);this.setScissor(P.s0);this.setViewport(P.v0);P.busy=false;}};}
 /* the frame counter only runs while an inset is showing, so an idle sheet pays nothing after the demo */
@@ -3310,7 +3319,7 @@ function pip(o){if(!pipEl)return;if(!o){P.on=false;P.upd=null;pipEl.hidden=true;
 let scopeFn=null,scopeT0=0,scopeRaf=0;
 function scope(o){if(!scopeEl)return;cancelAnimationFrame(scopeRaf);if(!o){scopeFn=null;scopeEl.hidden=true;return;}
   scopeEl.querySelector('.pl').textContent=o.label||'SCOPE';scopeEl.querySelector('.pf').textContent=o.foot||'';scopeFn=o.draw;scopeT0=performance.now();scopeEl.hidden=false;
-  const ctx=scopeCv.getContext('2d');const run=now=>{if(!scopeFn)return;const t=(now-scopeT0)/1000;try{scopeFn(ctx,scopeCv.width,scopeCv.height,t);}catch(e){}scopeRaf=requestAnimationFrame(run);};scopeRaf=requestAnimationFrame(run);}
+  const ctx=scopeCv.getContext('2d');const run=now=>{if(!scopeFn)return;if(window.AtlasReader?.suspended){scopeRaf=requestAnimationFrame(run);return}const t=(now-scopeT0)/1000;try{scopeFn(ctx,scopeCv.width,scopeCv.height,t);}catch(e){}scopeRaf=requestAnimationFrame(run);};scopeRaf=requestAnimationFrame(run);}
 /* ready made radar face: sweep, rings and blips; blips(t) returns [{az (deg, 0 up), r (0..1), tag, c}] */
 function radar(blips,o={}){const trail=[];return (g,w,h,t)=>{const cx=w/2,cy=h*.54,R=Math.min(w,h)*.44;g.fillStyle='rgba(2,11,16,.35)';g.fillRect(0,0,w,h);
   g.strokeStyle='rgba(111,227,192,.28)';g.lineWidth=1;for(let i=1;i<=4;i++){g.beginPath();g.arc(cx,cy,R*i/4,0,7);g.stroke();}
@@ -3337,14 +3346,14 @@ let lbl0=null;function labels(off){const on=document.querySelector('#lblSeg [dat
 /* the director: beats run in order on a clock that stops while the tab is hidden; Esc stops, arrows skip */
 const R={on:false,beats:null,i:-1,t:0,last:0,raf:0,opt:null};
 function chap(){if(!segEl)return;const n=R.beats.length;if(segEl.childElementCount!==n){segEl.innerHTML=R.beats.map((b,k)=>`<button type="button" aria-label="Go to part ${k+1} of ${n}: ${(b.t||'').replace(/"/g,'')}" title="${k+1}. ${(b.t||'').replace(/"/g,'')}"><i><b></b></i></button>`).join('');
-    [...segEl.children].forEach((e,k)=>e.addEventListener('click',ev=>{ev.stopPropagation();if(R.on&&k!==R.i)enter(k);}));}
+    [...segEl.children].forEach((e,k)=>e.addEventListener('click',ev=>{ev.stopPropagation();if(R.on)enter(k);}));}
   [...segEl.children].forEach((e,k)=>{e.classList.toggle('done',k<R.i);e.setAttribute('aria-current',k===R.i?'step':'false');e.querySelector('b').style.width=k<R.i?'100%':'0';});
   const b=R.beats[R.i];chapEl.innerHTML=`<em>Guided demo ${String(R.i+1).padStart(2,'0')}/${String(n).padStart(2,'0')}</em>${b.t||''}`;}
 function enter(i){R.i=i;R.t=0;R.last=performance.now();const b=R.beats[i];window.dispatchEvent(new CustomEvent('atlas-chapter',{detail:b?i:-1}));if(!b){stop(true);return;}chap();
   try{pip(b.pip||null);}catch(e){}try{scope(b.scope||null);}catch(e){}
   try{b.go&&b.go();}catch(e){console.warn('W71 beat',i,e);}if(R.on && R.i===i)say(b.cap||'');
   /* effects only: a soft tick on each new part, through the sheet's own sound switch */try{if(window.argusCue)window.argusCue('tick',.55);}catch(e){}}
-function frame(now){if(!R.on)return;const dt=D.hidden||window.W103?.held?0:Math.max(0,Math.min(window.__w71nocap?5:.25,(now-R.last)/1000));R.last=now;const b=R.beats[R.i];R.t=Math.min(b.ms,R.t+dt*1000);
+function frame(now){if(!R.on)return;if(window.AtlasReader?.suspended){R.last=now;R.raf=requestAnimationFrame(frame);return;}const dt=D.hidden||window.W103?.held?0:Math.max(0,Math.min(window.__w71nocap?5:.25,(now-R.last)/1000));R.last=now;const b=R.beats[R.i];R.t=Math.min(b.ms,R.t+dt*1000);
   if(b){const seg=segEl&&segEl.children[R.i];if(seg)seg.querySelector('b').style.width=Math.min(window.AtlasReader?.waiting?98:100,R.t/b.ms*100)+'%';try{b.tick&&b.tick(R.t/1000);}catch(e){}
     if(R.t>=b.ms && !D.hidden && !window.AtlasReader?.waiting){enter(R.i+1);if(!R.on)return;}}
   R.raf=requestAnimationFrame(frame);}
@@ -3356,7 +3365,7 @@ D.addEventListener('keydown',e=>{if(!R.on)return;if(e.key==='Escape'){stop(false
   const tg=e.target;if(tg&&tg.nodeType===1&&(/INPUT|TEXTAREA|SELECT/.test(tg.tagName)||tg.isContentEditable||tg.closest('[role="tablist"],[role="radiogroup"],[role="slider"],[role="listbox"],[role="menu"]')))return;
   skip(e.key==='ArrowRight'?1:-1);e.preventDefault();},true);
 D.addEventListener('visibilitychange',()=>{R.last=performance.now();});
-window.W71={activeBeats:()=>R.beats,ensure,say,pip,pipAttach,scope,radar,waterfall,chase,labels,run,stop,skip,rm,dur:d=>rm()?Math.min(d,.05):d,get on(){return R.on;},get waiting(){return R.on && R.t>=R.beats[R.i].ms && !!window.AtlasReader?.waiting;},get i(){return R.i;},get n(){return R.beats?R.beats.length:0;},get RM(){return rm();}};
+window.W71={replay(){if(R.on)enter(R.i)},activeBeats:()=>R.beats,ensure,say,pip,pipAttach,scope,radar,waterfall,chase,labels,run,stop,skip,rm,dur:d=>rm()?Math.min(d,.05):d,get on(){return R.on;},get waiting(){return R.on && R.t>=R.beats[R.i].ms && !!window.AtlasReader?.waiting;},get i(){return R.i;},get n(){return R.beats?R.beats.length:0;},get RM(){return rm();}};
 })();
 </script>
 <script type="module">
@@ -4536,7 +4545,7 @@ function director(dt){fovT=32;if(!S.fly||!S.dir||tween||dragging||performance.no
 const PH=[[0,'Takeoff roll'],[.3,'Liftoff'],[.6,'Climb'],[.95,'Sound barrier'],[1.4,'Supersonic climb'],[3.1,'Blackbird speed'],[3.6,'Mode transition'],[4.9,'Scramjet'],[5.8,'Mach 6 cruise']];
 let phLast=-1,pitLast='';
 let RTM=null;/*W29 range*/
-function loop(now){if(!S.vis||document.hidden){last=now;return;}const dt=Math.min(.1,(now-last)/1000);last=now;tt+=dt;adapt(dt);flyStep(dt);
+function loop(now){if(window.AtlasReader?.suspended||!S.vis||document.hidden){last=now;return;}const dt=Math.min(.1,(now-last)/1000);last=now;tt+=dt;adapt(dt);flyStep(dt);
   if(tour.on){tour.t+=dt;if(tour.t>5.4){tour.i++;tourStep();}}
   const M=S.mach,alt=altFor(M);
   // takeoff roll: the runway, crew figure and missiles slide aft under the aircraft
