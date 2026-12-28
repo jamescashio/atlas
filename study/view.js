@@ -116,11 +116,29 @@ export function surface(T,data){
  function dispose(){group.traverse(o=>{o.geometry?.dispose();o.material?.dispose()})}
  return {data,group,mode,section,dispose};
 }
-export async function viewer(ctx,host,catalog,requested,alive,openPlate){
- const T=window.W104?.view?.THREE;
- if(!T)throw Error('3D module is still loading');
+// Reuse the page's imported module. Opening Study must not depend on the
+// original animated scene starting first, especially on mobile.
+export async function graphics(){
+ let gl;
+ try{
+   const T=window.W104?.view?.THREE||await import('three');
+   const canvas=document.createElement('canvas');
+   const opts={alpha:true,antialias:true,powerPreference:'low-power'};
+   gl=canvas.getContext('webgl2',opts);
+   if(gl){
+     const renderer=new T.WebGLRenderer({...opts,canvas,context:gl});
+     return {canvas,renderer,T};
+   }
+ }catch{gl?.getExtension('WEBGL_lose_context')?.loseContext()}
+ const {project}=await import('./project.js?v=2');
+ return {canvas:document.createElement('canvas'),project};
+}
+export async function viewer(ctx,host,catalog,alive,openPlate){
+ const session=ctx.session,requested=session.second;
  const keys=Object.keys(catalog).filter(k=>catalog[k].mesh).sort();
- const first=catalog[ctx.id].mesh?ctx.id:'',second=keys.includes(requested)&&requested!==first?requested:'';
+ const first=keys.includes(session.first)?session.first:ctx.id,second=keys.includes(requested)&&requested!==first?requested:'';
+ const {canvas,renderer,T,project}=await graphics();
+ if(!alive()){renderer?.dispose();renderer?.forceContextLoss();return}
  host.innerHTML=
  '<div class="as-panel"><div class="as-visual">'+
  '<div class="as-line as-ctrl"><button data-view="iso">3/4</button><button data-view="plan">Plan</button><button data-view="side">Side</button><button data-view="front">Front</button><button data-act="spin">Orbit</button><span class="as-split"></span><button data-act="out" aria-label="Zoom out">−</button><button data-act="fit">Fit</button><button data-act="in" aria-label="Zoom in">+</button></div>'+
@@ -143,22 +161,44 @@ export async function viewer(ctx,host,catalog,requested,alive,openPlate){
  a.value=first;b.value=second;
  let metric=ctx.read('metric',null)??!!document.querySelector('[aria-pressed="true"][data-u="met"]');
  const len=x=>+(metric?x:x/.3048).toFixed(2)+(metric?'\u202fm':'\u202fft');
- const renderer=new T.WebGLRenderer({alpha:true,antialias:true,powerPreference:'low-power'});
- renderer.autoClear=false;renderer.localClippingEnabled=true;renderer.setClearColor(0,0);
- renderer.setPixelRatio(Math.min(devicePixelRatio,innerWidth<700?1.3:1.7));
- const canvas=renderer.domElement;el.prepend(canvas);canvas.tabIndex=0;canvas.ariaLabel='3D study. Drag to rotate or use arrow keys.';
- const camera=new T.OrthographicCamera(-1,1,1,-1,.01,6000),scene=new T.Scene();
- scene.add(new T.HemisphereLight(0xe6f5ff,0x8495b5,1.65));
- for(const [c,i,x,y,z] of [[0xfff0d9,2.05,5,8,4],[0x9bcfff,1.25,-4,4,-6],[0xd9efff,.55,1,-2,4]]){
-   const light=new T.DirectionalLight(c,i);light.position.set(x,y,z);scene.add(light)
+ el.prepend(canvas);canvas.tabIndex=0;canvas.ariaLabel='3D study. Drag to rotate or use arrow keys.';
+ let camera,scene;
+ if(renderer){
+   renderer.autoClear=false;renderer.localClippingEnabled=true;renderer.setClearColor(0,0);
+   renderer.setPixelRatio(Math.min(devicePixelRatio,innerWidth<700?1.3:1.7));
+   camera=new T.OrthographicCamera(-1,1,1,-1,.01,6000);scene=new T.Scene();
+   scene.add(new T.HemisphereLight(0xe6f5ff,0x8495b5,1.65));
+   for(const [c,i,x,y,z] of [[0xfff0d9,2.05,5,8,4],[0x9bcfff,1.25,-4,4,-6],[0xd9efff,.55,1,-2,4]]){
+     const light=new T.DirectionalLight(c,i);light.position.set(x,y,z);scene.add(light)
+   }
+ }else{
+   act('spin').hidden=true;
+   q('.as-foot').textContent='Lightweight mode · Drag to rotate · Scroll to zoom';
  }
  let group=[],width=0,height=0,az=.58,alt=.38,zoom=1,view='iso',spin=false,stack=false,print=false,serial=0,disposed=false;
+ const views={plan:[0,Math.PI/2],front:[Math.PI/2,0],side:[0,0],iso:[.58,.38]};
+ const params=session.query,initial=session.pose;
+ const number=(v,f,lo,hi)=>v!=null&&v!==''&&Number.isFinite(+v)?Math.max(lo,Math.min(hi,+v)):f;
+ const key=initial?.view??params.get('view');
+ view=Object.hasOwn(views,key)?key:'iso';
+ [az,alt]=views[view];
+ if(key==='free'||key===''){
+   view='';az=number(initial?.az??params.get('az'),az,-7,7);alt=number(initial?.alt??params.get('alt'),alt,-1.569,1.569);
+ }
+ print=initial?.print??(params.get('surface')==='blueprint');
+ zoom=number(initial?.zoom??params.get('zoom'),1,.25,12);
+ axis.value=String(Math.round(number(initial?.axis??params.get('axis'),0,0,2)));
+ range.value=String(Math.round(number(initial?.cut??params.get('cut'),100,1,100)));
+ const pose=()=>({view,az:az%(2*Math.PI),alt,zoom,print,stack,axis:axis.value,cut:range.value});
  let raf=0,last=0,cutDirty=false;
  const select=(n,on)=>n.setAttribute('aria-pressed',String(on));
  function draw(now){
    raf=0;if(disposed||!alive())return;
    const w=el.clientWidth,h=el.clientHeight;if(!w||!h)return;
-   if(w!==width||h!==height){width=w;height=h;renderer.setSize(w,h,false)}
+   if(w!==width||h!==height){
+     width=w;height=h;
+     if(renderer)renderer.setSize(w,h,false);else{canvas.width=w;canvas.height=h}
+   }
    if(spin&&!document.hidden){
      const dt=Math.min(.06,(now-(last||now))*.001);last=now;
      // Ease through broadside views and rise gradually to reveal the planform.
@@ -170,13 +210,24 @@ export async function viewer(ctx,host,catalog,requested,alive,openPlate){
    const max=Math.max(.001,...group.map(m=>Math.hypot(...m.data.extent)));
    const wide=group.map(m=>m.data.extent[view==='front'?2:0]),tall=group.map(m=>m.data.extent[view==='plan'?2:1]);
    const straight=['plan','front','side'].includes(view)&&!spin;
-   const px=zoom*(straight?.82:.94)*(straight?Math.min(dw/Math.max(.001,...wide),dh/Math.max(.001,...tall)):Math.min(dw,dh*1.13)/max);
-   camera.left=-dw/(2*px);camera.right=-camera.left;camera.top=dh/(2*px);camera.bottom=-camera.top;
-   camera.position.set(Math.sin(az)*Math.cos(alt),Math.sin(alt),Math.cos(az)*Math.cos(alt)).multiplyScalar(max*2);
-   camera.up.set(0,1,0);if(view==='plan'&&!spin)camera.up.set(0,0,-1);
-   camera.lookAt(0,0,0);camera.near=Math.max(.0001,max*.08);camera.far=max*5;camera.updateProjectionMatrix();
-   renderer.setScissorTest(false);renderer.setViewport(0,0,w,h);renderer.clear();
+   const verticalLimit=Math.max(.001,...group.map(m=>{
+     const [l,h,w]=m.data.extent;
+     return h*Math.cos(alt)+Math.abs(Math.sin(alt))*(l*Math.abs(Math.sin(az))+w*Math.abs(Math.cos(az)));
+   }));
+   const px=zoom*(straight?.82:.94)*(straight?Math.min(dw/Math.max(.001,...wide),dh/Math.max(.001,...tall)):Math.min(Math.min(dw,dh*1.13)/max,.82*dh/verticalLimit));
+   if(renderer){
+     camera.left=-dw/(2*px);camera.right=-camera.left;camera.top=dh/(2*px);camera.bottom=-camera.top;
+     camera.position.set(Math.sin(az)*Math.cos(alt),Math.sin(alt),Math.cos(az)*Math.cos(alt)).multiplyScalar(max*2);
+     camera.up.set(0,1,0);if(view==='plan'&&!spin)camera.up.set(0,0,-1);
+     camera.lookAt(0,0,0);camera.near=Math.max(.0001,max*.08);camera.far=max*5;camera.updateProjectionMatrix();
+     renderer.setScissorTest(false);renderer.setViewport(0,0,w,h);renderer.clear();
+   }else canvas.getContext('2d').clearRect(0,0,w,h);
    for(const [i,m] of group.entries()){
+     if(!renderer){
+       project(canvas,m.data,dw/2+(split&&!vertical?dw*i:0),dh/2+(split&&vertical?dh*i:0),dw,dh,px,az,alt,
+         {blue:print,tint:stack?(i?0xf9bd53:0x62c5ff):0,ghost:stack&&i===1,axis:+axis.value,ratio:+range.value/100});
+       continue;
+     }
      if(cutDirty)m.section(Number(axis.value),Number(range.value)/100);
      renderer.setViewport(split&&!vertical?dw*i:0,split&&vertical?dh*(1-i):0,dw,dh);
      renderer.setScissor(split&&!vertical?dw*i:0,split&&vertical?dh*(1-i):0,dw,dh);renderer.setScissorTest(true);
@@ -201,7 +252,7 @@ export async function viewer(ctx,host,catalog,requested,alive,openPlate){
    request();
  }
  function finish(){
-   group.forEach((g,i)=>g.mode(print,stack?(i?0xf9bd53:0x62c5ff):null,stack&&i===1));
+   group.forEach((g,i)=>g.mode?.(print,stack?(i?0xf9bd53:0x62c5ff):null,stack&&i===1));
    cutDirty=true;controls();
  }
  function readings(){
@@ -210,30 +261,35 @@ export async function viewer(ctx,host,catalog,requested,alive,openPlate){
      const model=group[i],k=i?b.value:a.value;
      m.replaceChildren();if(!model||!k)return;
      const item=catalog[k],title=document.createElement('span');
-     title.textContent=(i?'B  ':'A  ')+k.toUpperCase()+' · '+(item.subject||item.name).split(' ').slice(0,3).join(' ');
+     title.textContent=(i?'B  ':'A  ')+k.toUpperCase()+' · '+(item.subject||item.name);
      caption.append(title);
-     m.textContent='L '+len(model.data.extent[0])+'  ·  W '+len(model.data.extent[2]);
+     const [l,h,w]=model.data.extent;
+     m.textContent='L '+len(l)+'  ·  W '+len(w)+'  ·  H '+len(h);
      m.classList.toggle('as-marked',item.estimate||!item.ft);
      if(item.estimate||!item.ft)m.append(' · est.');
    });
    q('.as-info').textContent='Scaled from the displayed mesh, including protrusions. Amber values are estimates. Cut surfaces show modeled geometry only.';
-   if(!a.value){caption.textContent='Choose a subject below or use Drawings for '+ctx.id.toUpperCase()+'.';q('.as-info').textContent='This sheet has no isolated 3D model. Other sheets are available for comparison.'}
+   if(catalog[a.value]?.profile||catalog[b.value]?.profile)q('.as-info').prepend('X-02 shows a schematic based on the GBI drawing. ');
  }
  async function load(){
    const seq=++serial;
    if(a.value===b.value||!a.value)b.value='';
+   session.first=a.value;session.second=b.value;
    b.disabled=!a.value;for(const opt of b.options)opt.disabled=!!a.value&&opt.value===a.value;
    const keys=[a.value,b.value].filter(Boolean);
-   caption.textContent='Loading models…';stack=false;zoom=1;
-   for(const x of group)x.dispose();group=[];controls();
+   caption.textContent='Loading models…';
+   const restoreStack=seq===1&&!!b.value&&(initial?.stack??(params.get('overlay')==='1'));
+   stack=false;if(seq!==1)zoom=1;
+   for(const x of group)x.dispose?.();group=[];controls();
+   qa('.as-read').forEach(n=>n.replaceChildren());
    try{
      const loaded=await Promise.all(keys.map(getModel));if(seq!==serial||disposed||!alive())return;
-     group=loaded.map(d=>surface(T,d));readings();finish();
+     group=loaded.map(data=>renderer?surface(T,data):{data});stack=restoreStack;readings();finish();
    }catch{if(seq===serial&&!disposed){readings();caption.textContent='Model unavailable. Choose another subject.';request()}}
  }
  function update(k){
    spin=false;view=k;
-   [az,alt]=({plan:[0,Math.PI/2],front:[Math.PI/2,0],side:[0,0],iso:[.58,.38]})[k];
+   [az,alt]=views[k];
    zoom=1;controls();
  }
  a.onchange=b.onchange=load;
@@ -258,8 +314,19 @@ export async function viewer(ctx,host,catalog,requested,alive,openPlate){
    if(!a.value)return;
    const url=new URL('/atlas/'+a.value+'/',location.origin);url.searchParams.set('study','compare');
    if(b.value)url.searchParams.set('with',b.value);
+   const p=pose(),set=(k,v)=>url.searchParams.set(k,String(v));
+   if(stack)set('overlay',1);
+   if(print)set('surface','blueprint');
+   if(view!=='iso')set('view',view||'free');
+   if(!view){set('az',p.az.toFixed(4));set('alt',alt.toFixed(4))}
+   if(zoom!==1)set('zoom',zoom.toFixed(3));
+   if(p.cut!=='100'){set('axis',p.axis);set('cut',p.cut)}
    const el=act('share');
-   try{await navigator.clipboard.writeText(url.href);el.textContent='Pair link copied'}catch{el.textContent='Copy unavailable'}
+   try{await navigator.clipboard.writeText(url.href);el.textContent='View link copied'}catch{
+     let input=q('.as-url');
+     if(!input){input=document.createElement('input');input.className='as-url';input.readOnly=true;input.ariaLabel='Study link';el.after(input)}
+     input.value=url.href;input.focus();input.select();
+   }
    setTimeout(()=>el.textContent='Copy study link',1800);
  };
  const points=new Map();let span=0;
@@ -283,5 +350,5 @@ export async function viewer(ctx,host,catalog,requested,alive,openPlate){
    if(d){e.preventDefault();turn(...d)}
  };
  load();
- return ()=>{disposed=true;cancelAnimationFrame(raf);resize.disconnect();group.forEach(m=>m.dispose());renderer.dispose();renderer.forceContextLoss()};
+ return ()=>{session.pose=pose();disposed=true;cancelAnimationFrame(raf);resize.disconnect();group.forEach(m=>m.dispose?.());renderer?.dispose();renderer?.forceContextLoss()};
 }

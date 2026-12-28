@@ -21,6 +21,35 @@ body .w96-dk:has(.as-trigger) button[data-k]{font-size:min(3.1vw,12px)!important
 @media(max-width:600px){html body .chr-in .as-trigger.as-trigger{display:none}}
 @media(min-width:601px) and (max-width:1190px){html body .chr-in .as-trigger.as-trigger{padding:0 7px}.chr-in .as-trigger span{display:none}}
 .as-hub{display:flex;flex-wrap:wrap;align-items:center;gap:9px;padding:6px 0 14px}
+.hall .hl-go:has(.as-hall){container:atlasActions / inline-size;gap:8px}
+.hall .hl-go .as-hall{border-color:#75bcdc;color:#b8e9ff;background:#0c2438}
+.hall .hl-go .as-hall:hover,.hall .hl-go .as-hall:focus-visible{color:white;background:#164568}
+.hall .hl-go .as-hall[hidden],.hall[data-mode="all"] .hl-go .as-hall{display:none}
+@media(max-width:899px){
+ .hall[data-mode="one"] .hl-cap:has(.as-hall){display:flex;flex-direction:column}
+ .hall[data-mode="one"] .hl-cap:has(.as-hall) :is(.hl-line,.hl-figs){order:2}
+ .hall[data-mode="one"] .hl-go:has(.as-hall){margin:10px 0 6px}
+}
+@media(max-width:359px){
+ html.w96 body #topnav:has(.tn-home){padding-inline:4px;gap:1px}
+ html.w96 body #topnav .tn-home{font-size:16px!important;letter-spacing:0!important;padding-inline:2px}
+ html.w96 body #topnav .hbrand{margin-left:0}
+}
+@container atlasActions (max-width:600px){
+ .hall .hl-go:has(.as-hall:not([hidden])) a{padding-inline:13px;font-size:16px;gap:6px;justify-content:center}
+}
+@container atlasActions (max-width:505px){
+ .hall .hl-go:has(.as-hall:not([hidden])) .hl-open b{display:none}
+ .hall .hl-go:has(.as-hall:not([hidden])) a{font-size:15px;padding-inline:10px}
+}
+@container atlasActions (max-width:412px){
+ .hall .hl-go:has(.as-hall:not([hidden])) a{font-size:14px;padding-inline:7px}
+ .hall .hl-go:has(.as-hall:not([hidden])) .hl-demo span{display:none}
+ .hall .hl-go:has(.as-hall:not([hidden])) .hl-demo:after{content:'Guided demo'}
+}
+@container atlasActions (max-width:319px){
+ .hall .hl-go:has(.as-hall:not([hidden])) .hl-demo:after{content:'Demo'}
+}
 .as-hub small a{color:#ffdb87;text-decoration:underline}
 .as-hub small{color:#afc7d6;font-size:14px}
 .as-recent{display:flex;gap:7px;align-items:center;overflow:auto;padding:3px 0 8px;font:600 13px/1.2 system-ui,sans-serif;color:#bbd0de}
@@ -46,6 +75,28 @@ html body .as-notice{position:fixed;left:50%;bottom:75px;transform:translateX(-5
  }
  function register(){
    const list=$('.w6-hits'),pick=$('.c74-pairs');
+   const hall=$('#hall'),sheet=$('#hall .hl-open');
+   if(hall&&sheet){
+     const shortcut=document.createElement('a');
+     shortcut.className='as-hall';shortcut.textContent='Study';
+     const sync=()=>{
+       const code=sheet.pathname.match(/^\/atlas\/([a-z]{1,2}-\d\d)\/?$/i)?.[1];
+       shortcut.hidden=!code||hall.dataset.mode==='all';
+       if(!code)return;
+       shortcut.href='/atlas/'+code.toLowerCase()+'/?study=compare';
+       shortcut.title='Study '+code.toUpperCase()+' · compare models, see drawings and replay chapters';
+       shortcut.setAttribute('aria-label',shortcut.title);
+     };
+     sheet.after(shortcut);sync();
+     const observer=new MutationObserver(sync);
+     observer.observe(sheet,{attributes:true,attributeFilter:['href']});
+     observer.observe(hall,{attributes:true,attributeFilter:['data-mode']});
+     shortcut.onclick=e=>{
+       if(e.ctrlKey||e.shiftKey||e.altKey||e.metaKey||e.button)return;
+       e.preventDefault();e.stopPropagation();sync();
+       if(!shortcut.hidden)goDirect(shortcut.href);
+     };
+   }
    if(list){
      const draw=()=>{
        $('.as-recent')?.remove();
@@ -69,7 +120,7 @@ html body .as-notice{position:fixed;left:50%;bottom:75px;transform:translateX(-5
    const go=make('Compare in 3D',async()=>{
      go.disabled=true;
      try{
-       const data=await (await fetch('/atlas/study/catalog.json?v=1')).json();
+       const data=await (await fetch('/atlas/study/catalog.json?v=2')).json();
        const pair=['a','b'].map(x=>{
          const sel=$('#c74'+x);
          return (sel.selectedOptions[0]?.textContent.match(/[a-z]{1,2}-\d\d/i)?.[0]||sel.value).toLowerCase();
@@ -84,7 +135,7 @@ html body .as-notice{position:fixed;left:50%;bottom:75px;transform:translateX(-5
        goDirect('/atlas/'+supported[0]+'/?study=compare&with='+supported[1]);
      }catch{notice('The 3D library is unavailable. Try again.')}finally{go.disabled=false}
    });
-   const subtitle=document.createElement('small');subtitle.textContent='Rotate supported pairs together at the same scale.';
+   const subtitle=document.createElement('small');subtitle.textContent='Rotate two subjects together at the same scale. For multi-part scenes, Study identifies the selected subject.';
    subtitle.setAttribute('role','status');
    const hint=subtitle.textContent;
    for(const sel of document.querySelectorAll('#c74a,#c74b'))sel.addEventListener('change',()=>subtitle.textContent=hint);
@@ -122,19 +173,22 @@ html body .as-notice{position:fixed;left:50%;bottom:75px;transform:translateX(-5
    const node=document.getElementById(section.slice(1));if(!node)return;
    ev.preventDefault();ev.stopImmediatePropagation();jump(node);
  }
+ // Keep the selection for this sheet when the dialog closes or switches tabs.
+ // Study links may arrive before the original WebGL scene has initialized.
+ const query=new URLSearchParams(location.search);
+ const session={tab:query.get('study'),first:id,second:query.get('with')?.toLowerCase(),query};
  let loading;
- async function open(page,peer){
+ async function open(){
    if(loading)return;
    loading=true;
    try{
-     const study=await import('/atlas/study/main.js?v=1');
-     await study.open({id,read,save,chapters,recent,jump,notice,goDirect},page,peer);
+     const study=await import('/atlas/study/main.js?v=2');
+     await study.open({id,read,save,chapters,recent,jump,notice,goDirect,session},session.tab);
    }catch(err){console.warn('Atlas study',err);notice('Could not open Study. The sheet is still available.')}
    finally{loading=false}
  }
  function init(){
    if(!id){register();return}
-   if(!window.W104)return;
    if(window.top===window)save('recent',[id,...recent().filter(x=>x!==id)].slice(0,10));
    const button=()=>{const b=make('Study',e=>{e.stopPropagation();open()});
      b.setAttribute('aria-haspopup','dialog');b.setAttribute('aria-label','Study · 3D comparison, drawings and chapters');
@@ -150,18 +204,11 @@ html body .as-notice{position:fixed;left:50%;bottom:75px;transform:translateX(-5
    }
    if(!insert()){let n=0;const t=setInterval(()=>{if(insert()||++n>80)clearInterval(t)},100)}
    addEventListener('click',onJump,true);
-   const q=new URLSearchParams(location.search);
-   if(q.has('study')){
-     let n=0;const t=setInterval(()=>{
-       if(++n>200){clearInterval(t);return}
-       if(!window.W104.view||!chapters()?.chapters)return;
-       clearInterval(t);open(q.get('study'),q.get('with'));
-     },100);
-   }
+   if(query.has('study'))open();
    // Reuse the existing paint grain as microroughness. Keep clear parts and markings intact.
    let tries=0;
    const finish=setInterval(()=>{
-     const view=window.W104.view;if(++tries>100||view)clearInterval(finish);if(!view)return;
+     const view=window.W104?.view;if(++tries>100||view)clearInterval(finish);if(!view)return;
      const seen=new Set();
      for(const scene of [W104.scenes].flat())scene?.traverse(o=>{
        if(!o.isMesh||o.userData.noMeasure)return;

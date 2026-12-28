@@ -1,12 +1,12 @@
 /* The study dialog is lazy. No WebGL context, comparison mesh or extra Three.js copy on page load. */
-import {viewer,trace} from './view.js?v=1';
+import {viewer,trace} from './view.js?v=2';
 let files;
 const root='/atlas/study/';
 function library(){
  if(files)return files;
- const css=document.createElement('link');css.rel='stylesheet';css.href=root+'study.css?v=1';
+ const css=document.createElement('link');css.rel='stylesheet';css.href=root+'study.css?v=2';
  const ready=new Promise((ok,no)=>{css.onload=ok;css.onerror=no});document.head.append(css);
- return files=Promise.all([fetch(root+'catalog.json?v=1').then(r=>r.json()),ready]).then(r=>r[0]).catch(e=>{files=null;css.remove();throw e});
+ return files=Promise.all([fetch(root+'catalog.json?v=2').then(r=>r.json()),ready]).then(r=>r[0]).catch(e=>{files=null;css.remove();throw e});
 }
 const node=(tag,cls,text)=>{
  const n=document.createElement(tag);if(cls)n.className=cls;if(text!=null)n.textContent=text;return n;
@@ -18,8 +18,8 @@ function titleOf(svg){
  return svg.closest('.panel')?.querySelector('h2,h3')?.textContent.trim().split('·')[0].trim().slice(0,62)||svg.ariaLabel||svg.id;
 }
 
-export async function open(ctx,page,peer){
- const {id,chapters,jump,read,save,recent}=ctx;
+export async function open(ctx,page){
+ const {id,chapters,jump,read,save,recent,session}=ctx;
  const catalog=await library(),self=catalog[id];
  if(!self||document.querySelector('#atlas-study'))return;
  const tour=chapters();
@@ -30,12 +30,13 @@ export async function open(ctx,page,peer){
  q('.as-name b').textContent=id.toUpperCase()+'  /  STUDY';
  q('#as-title').textContent=self.name;
  const labels={compare:'3D studio',draw:'Drawings',tour:'Chapters',library:'Explore'};
- const drawings=[...document.querySelectorAll('.panel .scroller svg')].filter(s=>s.id&&!s.closest('dialog'));
  let done=()=>{},turn=0;
  const close=()=>dialog.close();
  const goTo=el=>{close();requestAnimationFrame(()=>jump(el))};
  function transcript(){
-   const all=tour?.chapters?.()||[],pos=read('cue.'+id,-1);
+   const tour=chapters(),pos=read('cue.'+id,-1);
+   let all=[];
+   try{all=tour?.chapters?.()||[]}catch{}
    const wrap=node('div','as-list');
    const start=i=>{
      if(!Number.isInteger(i)||!all[i])return;
@@ -57,7 +58,19 @@ export async function open(ctx,page,peer){
      }
    }
    wrap.append(bar);
-   if(!all.length)wrap.append(node('p',null,'The model is still loading. Try Chapters again in a moment.'));
+   if(!all.length){
+     const status=node('p',null,'Loading the guided tour…');wrap.append(status);
+     let tries=0;
+     const timer=setInterval(()=>{
+       if(++tries>60){
+         clearInterval(timer);
+         status.textContent='The guided tour could not load. Drawings and Explore are still available.';
+         wrap.append(btn('Retry',()=>show('tour')));return;
+       }
+       try{if(chapters()?.chapters?.()?.length)show('tour')}catch{}
+     },250);
+     done=()=>clearInterval(timer);
+   }
    for(const [i,b] of all.entries()){
      const row=btn('',()=>start(i),'as-row');
      row.setAttribute('aria-label','Play chapter '+(i+1)+' · '+b.title);
@@ -102,6 +115,7 @@ export async function open(ctx,page,peer){
  }
 
  function draw(startPlate=false){
+   const drawings=[...document.querySelectorAll('.panel .scroller svg')].filter(s=>s.id&&!s.closest('dialog'));
    if(!drawings.length){content.append(node('p',null,'Use Explore for the individual sections on this sheet.'));return}
    const controls=node('div','as-line as-ctrl'),pick=node('select'),surface=node('div','as-paper'),stage=node('div','as-scroll');
    const note=node('div','as-foot');
@@ -109,8 +123,9 @@ export async function open(ctx,page,peer){
    drawings.forEach((svg,i)=>pick.add(new Option((i+1)+' · '+titleOf(svg),i)));
    if(self.mesh)pick.add(new Option('Model views · plan, side and front','model'));
    if(self.mesh&&startPlate)pick.value='model';
+   else if(drawings[session.drawing])pick.value=String(session.drawing);
    let s,zoom=1,cleanup=()=>{},ticket=0;
-   const model=btn('Model views',()=>{pick.value=pick.value==='model'?'0':'model';change()});
+   const model=btn('Model views',()=>{pick.value=pick.value==='model'?String(session.drawing||0):'model';change()});
    model.hidden=!self.mesh;
    const print=btn('Print',()=>window.print());
    const visit=btn('View on sheet',()=>goTo(s.closest('.panel')));
@@ -135,17 +150,19 @@ export async function open(ctx,page,peer){
    async function change(){
      const seq=++ticket;cleanup();cleanup=()=>{};reset();
      const fromModel=pick.value==='model';
+     session.tab=fromModel?'plate':'draw';
+     if(!fromModel)session.drawing=Number(pick.value);
      visit.hidden=fromModel;print.disabled=fromModel;
      model.textContent=fromModel?'Original drawings':'Model views';
      if(fromModel){
        overlay.hidden=true;surface.replaceChildren();note.textContent='Preparing model views…';
        try{
-         const {plate}=await import('./plate.js?v=1');
+         const {plate}=await import('./plate.js?v=2');
          if(ticket!==seq)return;
          const drawing=await plate(ctx,self,()=>seq===ticket);
          if(ticket!==seq)return;
          surface.replaceChildren(drawing);print.disabled=false;
-         note.textContent='Plan, side and front use the same scale. Dimensions include visible fittings on the simplified model. For illustration only.';
+         note.textContent=(self.profile?'Schematic based on the published profile. ':'')+'Plan, side and front use the same scale. Dimensions include visible fittings on the simplified model. For illustration only.';
        }catch(e){if(ticket===seq)note.textContent='Model views unavailable. Choose an original drawing above.'}
        return;
      }
@@ -175,6 +192,7 @@ export async function open(ctx,page,peer){
  }
  function show(name){
    const mode=name==='plate'?'draw':Object.hasOwn(labels,name)?name:self.mesh?'compare':'draw';
+   session.tab=mode;
    done();done=()=>{};content.replaceChildren();content.dataset.tab=mode;const seq=++turn;
    for(const b of head.children)b.setAttribute('aria-pressed',String(b.dataset.tab===mode));
    if(mode==='draw')done=draw(name==='plate')||done;
@@ -182,7 +200,7 @@ export async function open(ctx,page,peer){
    if(mode==='library')explore();
    if(mode==='compare'){
      const alive=()=>turn===seq&&dialog.open;
-     viewer(ctx,content,catalog,peer,alive,()=>show('plate')).then(dispose=>{
+     viewer(ctx,content,catalog,alive,()=>show('plate')).then(dispose=>{
        if(alive())done=dispose;else dispose?.();
      }).catch(e=>{
        if(!alive())return;
@@ -201,7 +219,13 @@ export async function open(ctx,page,peer){
    if(e.target.tagName!=='CANVAS'&&!e.ctrlKey&&!e.altKey&&!e.metaKey&&(e.key.length===1||/^Arrow/.test(e.key)))e.stopImmediatePropagation();
  };
  addEventListener('keydown',key,true);
- dialog.addEventListener('click',e=>{if(e.target===dialog)close()});
+ const outside=e=>{
+   const r=dialog.getBoundingClientRect();
+   return e.target===dialog&&(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom);
+ };
+ let hitBackdrop=false;
+ dialog.addEventListener('pointerdown',e=>{hitBackdrop=outside(e)});
+ dialog.addEventListener('click',e=>{if(hitBackdrop&&outside(e))close();hitBackdrop=false});
  dialog.addEventListener('close',()=>{
    turn++;done();removeEventListener('keydown',key,true);dialog.remove();
    document.documentElement.classList.remove('as-show');

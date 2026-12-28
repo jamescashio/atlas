@@ -84,7 +84,8 @@
   "name": "Shield AI X-BAT",
   "group": "dr",
   "ft": 32,
-  "estimate": false
+  "estimate": false,
+  "mesh": true
  },
  "a-13": {
   "name": "Rapid Dragon",
@@ -183,7 +184,9 @@
   "name": "Zumwalt Prompt Strike",
   "group": "sh",
   "ft": 610,
-  "estimate": false
+  "estimate": false,
+  "mesh": true,
+  "subject": "USS Zumwalt"
  },
  "s-07": {
   "name": "Orca XLUUV",
@@ -210,7 +213,9 @@
   "name": "USX-1 Defiant",
   "group": "sh",
   "ft": 180,
-  "estimate": false
+  "estimate": false,
+  "mesh": true,
+  "subject": "USX-1 Defiant"
  },
  "s-11": {
   "name": "SSN(X) Attack Submarine",
@@ -230,7 +235,9 @@
   "name": "Anduril Seabed Sentry",
   "group": "su",
   "ft": 8,
-  "estimate": false
+  "estimate": false,
+  "mesh": true,
+  "subject": "Seabed Sentry · sensor only"
  },
  "x-01": {
   "name": "ASM-135 ASAT",
@@ -244,13 +251,18 @@
   "name": "Golden Dome",
   "group": "de",
   "ft": 54,
-  "estimate": false
+  "estimate": true,
+  "mesh": true,
+  "subject": "Golden Dome · GBI drawing profile",
+  "profile": true
  },
  "x-03": {
   "name": "Aegis BMD and SM-3",
   "group": "de",
   "ft": 509.5,
-  "estimate": false
+  "estimate": false,
+  "mesh": true,
+  "subject": "USS Jack H. Lucas"
  },
  "x-04": {
   "name": "X-37B Space Plane",
@@ -265,7 +277,8 @@
   "name": "LGM-35A Sentinel ICBM",
   "group": "ms",
   "ft": 59.9,
-  "estimate": true
+  "estimate": true,
+  "mesh": true
  },
  "n-02": {
   "name": "Trident II D5",
@@ -278,7 +291,9 @@
   "name": "Dark Eagle Hypersonic",
   "group": "ms",
   "ft": 31.5,
-  "estimate": true
+  "estimate": true,
+  "mesh": true,
+  "subject": "Dark Eagle · round"
  },
  "l-02": {
   "name": "M1E3 Abrams",
@@ -291,7 +306,9 @@
   "name": "Typhon Launcher",
   "group": "ms",
   "ft": 28.2,
-  "estimate": true
+  "estimate": true,
+  "mesh": true,
+  "subject": "Typhon · tractor and trailer"
  },
  "l-04": {
   "name": "MV-75 Cheyenne II",
@@ -304,7 +321,9 @@
   "name": "PrSM Precision Strike Missile",
   "group": "ms",
   "ft": 22.77,
-  "estimate": false
+  "estimate": true,
+  "mesh": true,
+  "subject": "PrSM · HIMARS carrier"
  },
  "l-06": {
   "name": "Altius and Bolt-M",
@@ -318,25 +337,32 @@
   "name": "Patriot PAC-3 MSE",
   "group": "de",
   "ft": 17.1,
-  "estimate": true
+  "estimate": true,
+  "mesh": true,
+  "subject": "PAC-3 MSE · interceptor"
  },
  "l-08": {
   "name": "THAAD",
   "group": "de",
   "ft": 20.2,
-  "estimate": false
+  "estimate": false,
+  "mesh": true,
+  "subject": "THAAD · interceptor"
  },
  "l-09": {
   "name": "XM30 Lynx and Wolf",
   "group": "la",
   "ft": 25.7,
-  "estimate": false
+  "estimate": true,
+  "mesh": true,
+  "subject": "XM30 · Lynx"
  },
  "l-10": {
   "name": "NMESIS Launcher",
   "group": "ms",
   "ft": 21,
-  "estimate": true
+  "estimate": true,
+  "mesh": true
  },
  "l-11": {
   "name": "IFPC Inc 2 Enduring Shield",
@@ -357,13 +383,17 @@
   "name": "Directed Energy",
   "group": "el",
   "ft": 0,
-  "estimate": false
+  "estimate": false,
+  "mesh": true,
+  "subject": "Directed Energy · CHAMP"
  },
  "e-02": {
   "name": "Anduril Counter Drone",
   "group": "el",
   "ft": 32.8,
-  "estimate": false
+  "estimate": true,
+  "mesh": true,
+  "subject": "Anduril · Sentry tower"
  },
  "e-03": {
   "name": "EagleEye Headset",
@@ -376,7 +406,9 @@
   "name": "Epirus Leonidas HPM",
   "group": "el",
   "ft": 21,
-  "estimate": true
+  "estimate": true,
+  "mesh": true,
+  "subject": "Leonidas · trailer"
  },
  "i-01": {
   "name": "Squad Weapons M7 M8 M250",
@@ -442,7 +474,8 @@
   "name": "Uran-9 Combat Robot",
   "group": "la",
   "ft": 16.8,
-  "estimate": false
+  "estimate": false,
+  "mesh": true
  },
  "r-07": {
   "name": "Tupolev PAK DA",
@@ -456,7 +489,8 @@
   "name": "9M730 Burevestnik",
   "group": "ms",
   "ft": 39.4,
-  "estimate": true
+  "estimate": true,
+  "mesh": true
  },
  "r-09": {
   "name": "S8000 Banderol small cruise missile",
@@ -573,13 +607,17 @@
   "name": "Hyper Velocity Gliding Projectile",
   "group": "ms",
   "ft": 38.9,
-  "estimate": true
+  "estimate": true,
+  "mesh": true,
+  "subject": "HVGP · launcher truck"
  },
  "p-03": {
   "name": "Iron Beam Laser",
   "group": "el",
   "ft": 36.1,
-  "estimate": true
+  "estimate": true,
+  "mesh": true,
+  "subject": "Iron Beam · shelter"
  },
  "p-10": {
   "name": "REX MK II Robot Vehicle",
@@ -686,13 +724,15 @@
   "name": "Type-X Robot Combat Vehicle",
   "group": "la",
   "ft": 19.7,
-  "estimate": false
+  "estimate": false,
+  "mesh": true
  },
  "ir-01": {
   "name": "Aria Robot Vehicle",
   "group": "la",
   "ft": 10.8,
-  "estimate": false
+  "estimate": false,
+  "mesh": true
  },
  "p-14": {
   "name": "GCAP (Tempest)",
@@ -745,7 +785,8 @@
   "name": "HYDIS Aquila interceptor",
   "group": "de",
   "ft": 22.3,
-  "estimate": false
+  "estimate": false,
+  "mesh": true
  },
  "p-24": {
   "name": "A26 Blekinge class submarine",
@@ -786,7 +827,8 @@
   "name": "Super Sonic Strike Missile (3SM) Tyrfing",
   "group": "ms",
   "ft": 20,
-  "estimate": true
+  "estimate": true,
+  "mesh": true
  },
  "p-29": {
   "name": "River class destroyer",

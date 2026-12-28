@@ -60,6 +60,8 @@ html.as-show{overflow:hidden!important}
 #atlas-study .as-canvas .as-caption{position:absolute;left:14px;top:12px;pointer-events:none;max-width:calc(100% - 28px);display:flex;flex-wrap:wrap;gap:6px 15px}
 #atlas-study .as-caption span{font:700 13px/1.25 ui-monospace,monospace;color:#b1e4ff;text-shadow:0 1px 3px black}
 #atlas-study .as-caption span+span{color:var(--accent)}
+#atlas-study .as-caption span{white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+#atlas-study .as-tools .as-url{width:100%;min-width:0;padding:9px;color:#ebf6ff;background:#091827;border:var(--rule)}
 #atlas-study .as-scale{position:absolute;bottom:10px;left:15px;text-align:center;font:600 12px/1.6 ui-monospace,monospace;color:#d7eeff;border-bottom:1px solid currentColor;pointer-events:none;white-space:nowrap}
 #atlas-study .as-scale:before,#atlas-study .as-scale:after{content:'';position:absolute;width:1px;height:7px;bottom:0;background:currentColor}
 #atlas-study .as-scale:before{left:0}#atlas-study .as-scale:after{right:0}

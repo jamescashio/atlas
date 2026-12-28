@@ -59,7 +59,8 @@ async function routes(page){
   });
 }
 
-(async()=>{const b=await chromium.launch({channel:'chrome',headless:true,args:['--mute-audio','--disable-background-timer-throttling']});
+module.exports={routes};
+if(require.main===module)(async()=>{const b=await chromium.launch({channel:'chrome',headless:true,args:['--mute-audio','--disable-background-timer-throttling']});
 try{async function worker(){while(keys.length){
  const k=keys.shift(),errors=[],p=await b.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true,deviceScaleFactor:1});
  p.on('pageerror',err=>errors.push(err.message.slice(0,100)));

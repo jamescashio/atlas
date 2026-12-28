@@ -1,9 +1,9 @@
 /* Draw on demand from the same data used by the 3D viewer.
    Orthographic views share a scale. The angled inset is independently fitted. */
-import {getModel,surface} from './view.js?v=1';
+import {getModel,surface,graphics} from './view.js?v=2';
 
 export async function plate(ctx,item,active){
- const T=window.W104?.view?.THREE, data=await getModel(ctx.id);
+ const data=await getModel(ctx.id);
  if(!active())return;
  const [L,H,W]=data.extent;
  const metric=ctx.read('metric',null)??!!document.querySelector('[aria-pressed="true"][data-u="met"]');
@@ -45,15 +45,20 @@ export async function plate(ctx,item,active){
  const tick=mag*([5,2,1].find(v=>v<=approx/mag)||1),end=1381,start=end-px*tick*unit;
  label(start-24,854,fmt(tick*unit),20,white,'end');
  line(start,848,end,848,white);for(let i=0;i<=4;i++){const x=start+(end-start)*i/4;line(x,838,x,858,white)}
- const renderer=new T.WebGLRenderer({alpha:true,antialias:true,powerPreference:'low-power'});
+ const {T,renderer,project,canvas}=await graphics();
  let m;
  try{
-   renderer.autoClear=false;renderer.setClearColor(0,0);renderer.setPixelRatio(innerWidth<650?1:1.5);renderer.setSize(1440,900,false);renderer.clear();
-   const scene=new T.Scene(),max=Math.hypot(L,H,W);
-   m=surface(T,data);m.mode(true,null,false);scene.add(m.group);
-   scene.add(new T.HemisphereLight(0xf0fbff,0x97c8ff,2.55));
-   const key=new T.DirectionalLight(0xcdebff,2.4);key.position.set(3,6,4);scene.add(key);
+   if(!active())return;
+   const max=Math.hypot(L,H,W);let scene;
+   if(renderer){
+     renderer.autoClear=false;renderer.setClearColor(0,0);renderer.setPixelRatio(innerWidth<650?1:1.5);renderer.setSize(1440,900,false);renderer.clear();
+     scene=new T.Scene();
+     m=surface(T,data);m.mode(true,null,false);scene.add(m.group);
+     scene.add(new T.HemisphereLight(0xf0fbff,0x97c8ff,2.55));
+     const key=new T.DirectionalLight(0xcdebff,2.4);key.position.set(3,6,4);scene.add(key);
+   }else{canvas.width=1440;canvas.height=900}
    function plot(x,y,w,h,dir,u,scale){
+     if(!renderer)return project(canvas,data,x,y,w,h,scale,Math.atan2(dir[0],dir[2]),Math.asin(dir[1]/Math.hypot(...dir)),{blue:true});
      const cam=new T.OrthographicCamera(-w/(2*scale),w/(2*scale),h/(2*scale),-h/(2*scale),max*.01,max*5);
      cam.position.set(...dir).setLength(max*2);cam.up.set(...u);cam.lookAt(0,0,0);
      renderer.setViewport(x-w/2,900-y-h/2,w,h);renderer.render(scene,cam);
@@ -62,11 +67,11 @@ export async function plate(ctx,item,active){
    plot(460,base,812,740-split,[0,0,1],[0,1,0],px);
    plot(1159,base,474,740-split,[1,0,0],[0,1,0],px);
    plot(1159,top,474,split-149,[.66,.44,1],[0,1,0],Math.min(456,split-165)/max);
-   const img=el('image',{x:0,y:0,width:1440,height:900,href:renderer.domElement.toDataURL()});
+   const img=el('image',{x:0,y:0,width:1440,height:900,href:canvas.toDataURL()});
    img.style.mixBlendMode='screen';
    if(img.decode)await img.decode().catch(()=>{});
  }finally{
-   m?.dispose();renderer.dispose();renderer.forceContextLoss();
+   m?.dispose();renderer?.dispose();renderer?.forceContextLoss();
  }
  return svg;
 }

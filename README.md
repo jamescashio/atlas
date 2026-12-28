@@ -43,9 +43,11 @@ Open http://localhost:8000/atlas/
 
 ## Study
 
-Open Study in the header or phone dock to browse the original drawings, print a view, read or replay a chapter, or find a related sheet. The current chapter, recent sheet codes and Study unit preference stay in this browser. Clear recent sheets from Explore or the register.
+Open Study from the featured model, the sheet header or the phone dock to browse drawings, print a view, read or replay a chapter, or find a related sheet. The current chapter, recent sheet codes and Study unit preference stay in this browser. Clear recent sheets from Explore or the register.
 
-The 3D studio loads simplified comparison models on demand. Both subjects share a physical scale and camera. Model views use the same geometry for plan, side and front, with an independently fitted angled inset. The dimensions include protrusions. These are illustrations. Only drawings with a known registration and scale offer a projected outline. The original sheets keep their own models and tours.
+The 3D studio loads simplified comparison models on demand. Each sheet has a named subject. For scenes with several objects, the picker identifies the individual object used. X-02 uses a schematic based on the GBI profile from its lineup drawing. Both subjects share a scale and camera. Model views use the same geometry for plan, side and front, with an independently fitted angled inset. The dimensions include protrusions. These are illustrations. Only drawings with a known registration and scale offer a projected outline. The original sheets keep their own models and tours.
+
+Switching tabs and reopening Study preserves the comparison on that page. Copy study link captures the subjects, overlay, surface, viewing angle, zoom and section plane. A lightweight software renderer supports rotation and printable views in Study if WebGL is unavailable. Automatic orbit uses WebGL.
 
 Example links include [paired models](/atlas/p-17/?study=compare&with=a-01), [drawings](/atlas/a-01/?study=draw), [model views](/atlas/p-17/?study=plate) and [chapters](/atlas/x-04/?study=tour).
 
@@ -53,8 +55,9 @@ Example links include [paired models](/atlas/p-17/?study=compare&with=a-01), [dr
 
 - The existing publish check runs `python -B tools/safety_check.py`. It checks Study references, catalog coverage, file sizes, mesh dimensions and triangle indices.
 - Run `node --test tools/check_narration.cjs` for narration timing checks.
+- Run `node tools/check_study.cjs` with Playwright and Chrome for the WebGL and software paths. It tests every comparison subject, restoring a shared view, switching tabs, loading a printable plate and reopening Study.
 - With Playwright and Chrome available, run `node tools/inspect.cjs` for the mobile layout, drawing jumps, chapters, geometry and four camera angles per sheet. Append sheet codes for a targeted run. Set `SHOTS` to a directory outside this repository to save the four-view contact sheets for visual review. A nonblank render alone cannot verify accuracy.
-- If the source model changes, review the subject path, metres per source unit, facing and excluded child paths in `tools/subjects.json`. Rebuild affected files with `node tools/bake.cjs p-17` using the relevant sheet codes. Check orientation, dimensions and separation from staging objects before publishing.
+- If the source model changes, review the subject path, metres per source unit, facing and excluded child paths in `tools/subjects.json`. Named options also support selecting a scene, removing pose rotations and turning upright objects into a side view. Rebuild affected files with `node tools/bake.cjs p-17` using the relevant sheet codes. Check orientation, dimensions and separation from staging objects before publishing.
 
 ## Credits
 

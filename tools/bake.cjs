@@ -15,17 +15,36 @@ async function routes(page){
     return r.fulfill({path:f});
   });
 }
-function pack({key,path,unit,omit,flip}){
- const {THREE:T}=W104.view,scene=[W104.scenes].flat()[0];
+function pack({key,path,unit=1,omit,flip,scene:index=0,level,upright,profile}){
+ const {THREE:T}=W104.view,scene=[W104.scenes].flat().filter(Boolean)[index];
  if(window.__as?.stop)window.__as.stop();
  scene.updateMatrixWorld(true);
  const pick=p=>String(p).split('.').reduce((a,n)=>a?.children[Number(n)],scene);
- const root=pick(path);if(!root)throw Error('missing '+key);
+ // The global coverage scene uses enlarged map symbols. Use the separately
+ // dimensioned sheet illustration for a schematic comparison, never a map symbol.
+ function drawing(){
+   const item=window.GD?.interceptors?.find(z=>z.key===profile);
+   if(!item?.shape)throw Error('missing illustration '+key);
+   const group=new T.Group();let x=0;
+   item.shape.forEach(({t,l,d},i)=>{
+     const radius=d/2;
+     const g=new T.CylinderGeometry(t==='cone'?radius*.32:radius,radius,l,32);
+     g.rotateZ(-Math.PI/2);
+     const m=new T.Mesh(g,new T.MeshStandardMaterial({color:t==='cone'?0x555d65:i%2?0x82919e:0x98a6b2}));
+     m.position.x=x+l/2;x+=l;group.add(m);
+   });
+   if(Math.abs(x-item.len)>.001)throw Error('inconsistent illustration '+key);
+   group.updateMatrixWorld(true);return group;
+ }
+ const root=profile?drawing():pick(path);if(!root)throw Error('missing '+key);
  // Level the launch pose so the comparison shows the same axes for each subject.
  if(['a-08','p-31','r-10'].includes(key)){root.rotation.z=0;root.updateMatrixWorld(true)}
  for(const p of omit||[]){const o=pick(p);if(o)o.visible=false}
- const tris=[],v=new T.Vector3(),box=new T.Box3(),mt=new T.Matrix4(),tmp=new T.Matrix4();
+ const v=new T.Vector3(),box=new T.Box3(),mt=new T.Matrix4(),tmp=new T.Matrix4();
  const rev=new T.Matrix4().makeRotationY(flip?Math.PI:0);
+ // Align to the subject's axes, independently of its carrier, camera or initial pose.
+ if(upright)rev.multiply(new T.Matrix4().makeRotationZ(-Math.PI/2));
+ if(level||upright)rev.multiply(new T.Matrix4().makeRotationFromQuaternion(root.getWorldQuaternion(new T.Quaternion()).invert()));
  // Keep slender landing gear, wheels and attachment points on the most affected subjects.
  const detail='a-01 a-02 a-06 a-08 a-10 a-17 p-17 p-14 p-15 p-16 p-07 p-31 r-10 p-09 p-10 x-04'.split(' ').includes(key);
  const meshes=[];
@@ -91,8 +110,10 @@ try{async function worker(){while(keys.length){
  await p.evaluate(()=>document.getElementById('v3dStage').scrollIntoView({block:'center',behavior:'instant'}));
  await p.waitForFunction(()=>window.W104?.view&&!window.W103?.held,null,{timeout:35000});
  await p.evaluate(async()=>{for(let i=0;i<4;i++)await new Promise(requestAnimationFrame)});
- const [part,unit=1,flip=false,omit=[]]=catalog[k];
- const d=await p.evaluate(pack,{key:k,path:part,unit,flip,omit});
+ const spec=catalog[k];
+ const opts=Array.isArray(spec)?{path:spec[0],unit:spec[1],flip:spec[2],omit:spec[3]}:spec;
+ if(!opts)throw Error('unknown subject '+k);
+ const d=await p.evaluate(pack,{key:k,...opts});
  fs.writeFileSync(path.join(dir,k+'.bin'),Buffer.from(d.data,'base64'));
  console.log(k,d.tri,d.ext.map(v=>+v.toFixed(3)),d.bytes)
  }catch(e){process.exitCode=1;console.error('FAIL',k,e.message.slice(0,240))}finally{await p.close()}

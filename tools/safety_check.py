@@ -28,7 +28,7 @@ SHEETS = 114
 
 def check_study(sheets, faults):
     """Check references, dimensions and triangle ranges before publishing."""
-    for rel in ("study.js", "study/main.js", "study/view.js", "study/plate.js", "study/study.css"):
+    for rel in ("study.js", "study/main.js", "study/view.js", "study/plate.js", "study/project.js", "study/study.css"):
         if not (ROOT / rel).is_file():
             faults.append(f"Study needs {rel}")
     data = json.loads((ROOT / "study/catalog.json").read_text(encoding="utf-8"))
@@ -37,6 +37,8 @@ def check_study(sheets, faults):
     if keys != set(data):
         faults.append("Catalog and sheet directories differ")
     meshes = {k for k, item in data.items() if item.get("mesh")}
+    if meshes != keys:
+        faults.append("Each sheet must have a Study subject")
     binaries = {f.stem for f in (ROOT / "plates").glob("*.bin")}
     if set(targets) != meshes or binaries != meshes:
         faults.append("3D subjects, catalog and comparison files differ")
