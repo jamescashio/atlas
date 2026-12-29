@@ -38,6 +38,8 @@ def check_study(sheets, faults):
                 "study/study.css", "study/exhibit.css", "study/display.js", "study/exhibit.js",
                 "study/ar.js", "study/history.js", "study/museum.js", "study/visit.js",
                 "study/collection.js", "study/lens.js", "study/land.svg", "study/access.js",
+                "study/feature.js", "study/guide.js", "study/features.json", "study/milestones.json",
+                "study/lobby.js", "study/lobby.css", "study/research.js", "study/hall.js", "study/roomtone.js",
                 "study/reference.js", "study/light.js", "atlas-worker.js", "atlas.webmanifest",
                 "atlas-192.png", "atlas-512.png", "offline.html", "tools/check_visual.cjs", "tools/projections.json"):
         if not (ROOT / rel).is_file():
@@ -47,6 +49,19 @@ def check_study(sheets, faults):
     keys = {p.parent.name for p in sheets}
     if keys != set(data):
         faults.append("Catalog and sheet directories differ")
+    stories = json.loads((ROOT / "study/features.json").read_text(encoding="utf-8"))
+    events = json.loads((ROOT / "study/milestones.json").read_text(encoding="utf-8"))
+    if keys != set(stories) or keys != set(events):
+        faults.append("Feature and history records must match the full register")
+    if len({s["title"] for s in stories.values()}) != len(stories):
+        faults.append("Each signature feature needs its own title")
+    for k, story in stories.items():
+        if (not all(story.get(f) for f in ("title", "cue", "kind"))
+                or not isinstance(story.get("beat"), int) or story["beat"] < 0
+                or len(story.get("lines", [])) != 2 or not all(story["lines"])):
+            faults.append(f"{k} needs a chapter, feature region and both captions")
+        if not events.get(k) or not all(len(row) == 2 and all(row) for row in events[k]):
+            faults.append(f"{k} has missing or incomplete milestones")
     meshes = {k for k, item in data.items() if item.get("mesh")}
     if meshes != keys:
         faults.append("Each sheet must have a Study subject")

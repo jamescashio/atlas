@@ -1,6 +1,6 @@
-import {lens} from './lens.js?v=6';
-import {events} from './history.js?v=6';
-import {install,offline,installed,available,unpin} from './access.js?v=6';
+import {lens} from './lens.js?v=7';
+import {events} from './history.js?v=7';
+import {install,offline,installed,available,unpin} from './access.js?v=7';
 
 const el=(tag,text,cls)=>{const v=document.createElement(tag);if(cls)v.className=cls;if(text)v.textContent=text;return v};
 const button=(name,fn,cls)=>{const b=el('button',name,cls);b.type='button';b.onclick=fn;return b};
@@ -235,23 +235,23 @@ export function records(ctx,host,catalog,show){
  host.append(title,summary,tools,count,items,list);redraw();
  const subject=catalog[ctx.id];
  if(subject?.referenceOverlap){
-   const box=el('details',null,'mx-overlap'),caption=el('summary','Compare the 3D silhouette with the plan');
+   const box=el('details',null,'mx-overlap'),caption=el('summary','Compare the 3D silhouette with the drawing');
    box.append(caption);tools.before(box);
    box.ontoggle=async()=>{
      if(!box.open||box.childElementCount>1)return;
      const note=el('p','Projecting the model…');box.append(note);
      try{
-       const {compareDrawing}=await import('./reference.js?v=6'),fit=await compareDrawing(document,ctx.id,subject);
-       if(!fit)throw Error('Plan unavailable');
+       const {compareDrawing}=await import('./reference.js?v=7'),fit=await compareDrawing(document,ctx.id,subject);
+       if(!fit)throw Error('Drawing unavailable');
        const pct=(100*fit.score).toFixed(1)+'% overlap';
-       fit.canvas.setAttribute('role','img');fit.canvas.ariaLabel=pct+' between the model and the Atlas plan';
+       fit.canvas.setAttribute('role','img');fit.canvas.ariaLabel=pct+' between the model and the Atlas drawing';
        const legend=el('div');
        for(const [shade,label] of [['#91c1d0','Both'],['#ffba56','Model only'],['#4994ff','Drawing only']]){
          const key=el('span',label);key.style.borderLeftColor=shade;legend.append(key)
        }
        note.textContent=pct+'. The two outlines share the same scale and origin. This measures agreement with the Atlas illustration. Real dimensions require independent sources.';
        box.append(legend,fit.canvas)
-     }catch{note.textContent='The plan could not be compared. Reopen this exhibit to try again.'}
+     }catch{note.textContent='The drawing could not be compared. Reopen this exhibit to try again.'}
    }
  }
  const mo=new MutationObserver(redraw);for(const t of [table,spec])if(t)mo.observe(t,{subtree:true,childList:true});

@@ -1,0 +1,49 @@
+#hall.v6-front{isolation:isolate}
+#hall.v6-front .hl-stage:after{position:absolute;content:"";inset:0;pointer-events:none;background:linear-gradient(90deg,#030f1fb3,transparent 54%),linear-gradient(0deg,#03101bbb,transparent 30%)}
+#hall.v6-front .hl-in{position:relative;z-index:2}
+#hall.v6-front .hero-h1{letter-spacing:.04em;background:linear-gradient(105deg,#b1d6f3 6%,#f9fbff 29%,#f3ca88 43%,#d4eeff 57%,#c3ddf4 94%);background-size:200% 100%;background-clip:text;color:transparent}
+#hall.v6-front .hbrand .hb-mk,.hbrand .hb-mk{filter:drop-shadow(0 0 7px #83d1ff55)}
+#hall.v6-front .hl-name{letter-spacing:-.026em;font-weight:720}
+#hall.v6-front .hl-go a{border-radius:5px}
+#hall.v6-front .hl-go .lobby-play{color:#ffdb8f;background:#392c19;border-color:#eac685}
+#hall.v6-front .hl-go .lobby-play:hover{color:#0a1622;background:#ffda92}
+#hall.v6-front .hl-pick button{border-radius:5px}
+#hall.v6-front .hl-pick button[aria-current=true]{box-shadow:0 0 22px #daa55025}
+@media(prefers-reduced-motion:no-preference){
+ #hall.v6-front .hero-h1{animation:inkpass 9s ease-in-out infinite alternate}
+ .hbrand .hb-mk{animation:marklight 6s ease-in-out infinite alternate}
+}
+@keyframes inkpass{0%,14%{background-position:0 50%}75%,100%{background-position:100% 50%}}
+@keyframes marklight{0%{filter:drop-shadow(0 0 3px #ffc07233)}100%{filter:drop-shadow(0 0 10px #ffbf69ad)}}
+.atlas-lobby{margin:28px auto 22px;color:#e4eff8;width:100%;max-width:100%;min-width:0;font-family:system-ui,sans-serif}
+.atlas-lobby *{box-sizing:border-box}
+.lobby-heading,.lobby-settings{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px}
+.atlas-lobby .lobby-heading h2{margin:5px 0 0;color:#f0f5fa;font:640 clamp(24px,2.3vw,36px)/1.17 system-ui;letter-spacing:-.035em}
+.atlas-lobby small{font:600 11px/1.4 monospace;color:#eac080;letter-spacing:.12em;text-transform:uppercase;white-space:normal}
+.atlas-lobby :is(.lobby-settings,.lobby-categories) button{border:1px solid #324961;padding:9px 13px;border-radius:5px;min-height:40px;color:#bcd0e0;background:#102333;cursor:pointer;font:550 14px/1.2 system-ui;white-space:nowrap}
+.lobby-cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin:18px 0 9px}
+.atlas-lobby .lobby-tile{display:block;padding:0;overflow:hidden;min-width:0;border:1px solid #2c455c;border-radius:9px;text-decoration:none;background:linear-gradient(120deg,#122a40,#0b1929);color:#f3f8fd}
+.lobby-tile img{display:block;width:100%;height:auto;aspect-ratio:2 / 1;object-fit:cover;object-position:center}
+.lobby-tile div{display:flex;flex-direction:column;gap:6px;padding:15px}
+.lobby-tile strong{font:650 18px/1.2 system-ui;letter-spacing:-.02em}
+.lobby-tile span{font:400 14px/1.42 system-ui;color:#b9d3e6}
+.atlas-lobby .lobby-tile:hover,.atlas-lobby :is(.lobby-settings,.lobby-categories) button:is(:hover,[aria-pressed=true]){border-color:#f1c87f;color:#ffe2a9;background:#162e43}
+.lobby-categories{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:15px 0}
+.atlas-lobby .lobby-categories button{display:flex;gap:8px;align-items:center;padding:4px 10px 4px 5px;font-size:13px}
+.atlas-lobby .lobby-categories button:first-child{padding-inline:14px}
+.atlas-lobby .lobby-categories img{width:45px;height:31px;object-fit:cover;border-radius:3px}
+.lobby-more summary{cursor:pointer;font-size:14px;padding-block:10px;color:#b7d6eb}
+.atlas-lobby .as-visits{padding:8px 0;gap:8px}
+html body .atlas-lobby .as-visits .as-trigger{color:#bfdbef;background:transparent;border:1px solid #364e61;font-size:14px}
+html body .atlas-lobby .as-visits .as-trigger:hover{color:#15293b;background:#ffd796}
+.atlas-lobby .as-visits svg{display:none}
+@media(max-width:980px){.lobby-cards{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:610px){
+ #hall.v6-front .hl-stage:after{background:linear-gradient(0deg,#061624aa,transparent 42%)}
+ #hall.v6-front .hl-go a.as-hall{font-size:13px;padding:6px 3px}
+ .lobby-cards,.lobby-categories,.atlas-lobby .as-visits{display:flex;flex-wrap:nowrap;max-width:100%;overflow:auto;scroll-snap-type:x proximity;scrollbar-width:thin;padding-bottom:8px}
+ .lobby-tile{flex:0 0 min(75vw,290px);scroll-snap-align:start}
+ .lobby-categories button,.atlas-lobby .as-visits button{flex:none}
+ .atlas-lobby{margin-top:18px}
+}
+@media(forced-colors:active){#hall.v6-front .hero-h1{color:CanvasText}}

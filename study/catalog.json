@@ -76,7 +76,8 @@
    6,
    1,
    true
-  ]
+  ],
+  "referenceOverlap": 0.85
  },
  "a-05": {
   "name": "CCA Vengeance and Fury",
@@ -122,7 +123,8 @@
    [
     "6.0.85"
    ]
-  ]
+  ],
+  "referenceOverlap": 0.911
  },
  "a-07": {
   "name": "MQ-25A Stingray",
@@ -143,7 +145,8 @@
    7,
    1,
    true
-  ]
+  ],
+  "referenceOverlap": 0.958
  },
  "a-08": {
   "name": "LUCAS One Way Attack Drone",
@@ -245,7 +248,8 @@
    6,
    1,
    true
-  ]
+  ],
+  "referenceOverlap": 0.985
  },
  "a-12": {
   "name": "Shield AI X-BAT",
@@ -332,6 +336,15 @@
   "origin": "us",
   "extract": [
    6
+  ],
+  "reg": "views",
+  "drawing": "ln",
+  "views": [
+   [
+    660,
+    210,
+    "side"
+   ]
   ]
  },
  "a-17": {
@@ -350,7 +363,8 @@
   "origin": "us",
   "extract": [
    5
-  ]
+  ],
+  "referenceOverlap": 0.877
  },
  "a-18": {
   "name": "Talon-A Hypersonic Test Aircraft",
@@ -368,7 +382,8 @@
   "origin": "us",
   "extract": [
    5
-  ]
+  ],
+  "referenceOverlap": 0.978
  },
  "a-19": {
   "name": "Quarterhorse Mk 2.1 Supersonic Test Aircraft",
@@ -386,7 +401,8 @@
   "origin": "us",
   "extract": [
    5
-  ]
+  ],
+  "referenceOverlap": 0.944
  },
  "a-20": {
   "name": "X-65 CRANE Active Flow Control X-Plane",
@@ -446,7 +462,8 @@
    4,
    1,
    true
-  ]
+  ],
+  "referenceOverlap": 0.92
  },
  "s-03": {
   "name": "Seawolf Class",
@@ -488,7 +505,8 @@
    6,
    1,
    true
-  ]
+  ],
+  "referenceOverlap": 0.984
  },
  "s-05": {
   "name": "Ford Class Carrier",
@@ -550,7 +568,8 @@
   "origin": "us",
   "extract": [
    5
-  ]
+  ],
+  "referenceOverlap": 0.974
  },
  "s-08": {
   "name": "Manta Ray Glider",
@@ -571,7 +590,8 @@
    6,
    1,
    true
-  ]
+  ],
+  "referenceOverlap": 0.982
  },
  "s-09": {
   "name": "Saronic Marauder",
@@ -591,7 +611,8 @@
    6,
    1,
    true
-  ]
+  ],
+  "referenceOverlap": 0.961
  },
  "s-10": {
   "name": "USX-1 Defiant",
@@ -649,7 +670,8 @@
   "origin": "us",
   "extract": [
    5
-  ]
+  ],
+  "referenceOverlap": 0.958
  },
  "s-13": {
   "name": "Anduril Seabed Sentry",
@@ -676,7 +698,8 @@
     320,
     "front"
    ]
-  ]
+  ],
+  "referenceOverlap": 0.894
  },
  "x-01": {
   "name": "ASM-135 ASAT",
@@ -772,7 +795,8 @@
   "origin": "us",
   "extract": [
    "8.0"
-  ]
+  ],
+  "referenceOverlap": 0.958
  },
  "l-01": {
   "name": "Dark Eagle Hypersonic",
@@ -851,7 +875,8 @@
     390.23,
     "left"
    ]
-  ]
+  ],
+  "referenceOverlap": 0.874
  },
  "l-05": {
   "name": "PrSM Precision Strike Missile",
@@ -892,7 +917,16 @@
   "extract": {
    "path": "14.0",
    "level": true
-  }
+  },
+  "reg": "views",
+  "drawing": "msl",
+  "views": [
+   [
+    671.2,
+    190,
+    "side"
+   ]
+  ]
  },
  "l-08": {
   "name": "THAAD",
@@ -905,7 +939,16 @@
   "extract": {
    "path": "26.0",
    "level": true
-  }
+  },
+  "reg": "views",
+  "drawing": "msl",
+  "views": [
+   [
+    562.05,
+    170,
+    "side"
+   ]
+  ]
  },
  "l-09": {
   "name": "XM30 Lynx and Wolf",
@@ -1102,7 +1145,8 @@
   "origin": "us",
   "extract": [
    5
-  ]
+  ],
+  "referenceOverlap": 0.965
  },
  "a-23": {
   "name": "NASA X-59 Quesst",
@@ -1154,7 +1198,8 @@
   "origin": "ru",
   "extract": [
    5
-  ]
+  ],
+  "referenceOverlap": 0.962
  },
  "r-06": {
   "name": "Uran-9 Combat Robot",
@@ -1173,7 +1218,8 @@
   "extract": {
    "path": "5.0",
    "level": true
-  }
+  },
+  "referenceOverlap": 0.96
  },
  "r-07": {
   "name": "Tupolev PAK DA",
@@ -1238,7 +1284,8 @@
   "origin": "cn",
   "extract": [
    5
-  ]
+  ],
+  "referenceOverlap": 0.991
  },
  "c-02": {
   "name": "Sichuan Type 076 and GJ-21",
@@ -1276,7 +1323,8 @@
   "origin": "cn",
   "extract": [
    5
-  ]
+  ],
+  "referenceOverlap": 0.904
  },
  "c-04": {
   "name": "DF-17, DF-ZF and DF-27",
@@ -1311,7 +1359,8 @@
   "origin": "cn",
   "extract": [
    5
-  ]
+  ],
+  "referenceOverlap": 0.96
  },
  "c-06": {
   "name": "Fujian Type 003 Carrier",
@@ -1329,7 +1378,8 @@
   "origin": "cn",
   "extract": [
    5
-  ]
+  ],
+  "referenceOverlap": 0.938
  },
  "c-07": {
   "name": "GJ-11 Sharp Sword and GJ-21",
@@ -1348,7 +1398,8 @@
   "origin": "cn",
   "extract": [
    5
-  ]
+  ],
+  "referenceOverlap": 0.99
  },
  "c-08": {
   "name": "Robot Wolf Four Legged Robot",
@@ -1403,7 +1454,8 @@
   "origin": "cn",
   "extract": [
    5
-  ]
+  ],
+  "referenceOverlap": 0.966
  },
  "c-11": {
   "name": "Xian H-20",
@@ -1448,7 +1500,8 @@
   "origin": "jp",
   "extract": [
    5
-  ]
+  ],
+  "referenceOverlap": 0.987
  },
  "p-02": {
   "name": "Hyper Velocity Gliding Projectile",
@@ -1508,7 +1561,8 @@
   "origin": "il",
   "extract": [
    "5.0"
-  ]
+  ],
+  "referenceOverlap": 0.909
  },
  "p-04": {
   "name": "DragonFire Laser",
@@ -1544,7 +1598,8 @@
   "origin": "gb",
   "extract": [
    5
-  ]
+  ],
+  "referenceOverlap": 0.983
  },
  "p-20": {
   "name": "SSN-AUKUS",
@@ -1575,7 +1630,8 @@
   "origin": "au",
   "extract": [
    5
-  ]
+  ],
+  "referenceOverlap": 0.934
  },
  "p-05": {
   "name": "MQ-28A Ghost Bat",
@@ -1593,7 +1649,8 @@
   "origin": "au",
   "extract": [
    5
-  ]
+  ],
+  "referenceOverlap": 0.93
  },
  "p-06": {
   "name": "Bayraktar Kızılelma",
@@ -1611,7 +1668,8 @@
   "origin": "tr",
   "extract": [
    5
-  ]
+  ],
+  "referenceOverlap": 0.871
  },
  "p-17": {
   "name": "TAI KAAN",
@@ -1649,7 +1707,8 @@
   "origin": "kr",
   "extract": [
    5
-  ]
+  ],
+  "referenceOverlap": 0.981
  },
  "p-09": {
   "name": "Arion-SMET Robot Vehicle",
@@ -1667,7 +1726,8 @@
   "origin": "kr",
   "extract": [
    "5.0"
-  ]
+  ],
+  "referenceOverlap": 0.917
  },
  "p-11": {
   "name": "KF-21 Boramae Fighter",
@@ -1685,7 +1745,8 @@
   "origin": "kr",
   "extract": [
    5
-  ]
+  ],
+  "referenceOverlap": 0.861
  },
  "p-21": {
   "name": "South Korean nuclear attack submarine",
@@ -1716,7 +1777,8 @@
   "origin": "de",
   "extract": [
    5
-  ]
+  ],
+  "referenceOverlap": 0.974
  },
  "p-12": {
   "name": "Type-X Robot Combat Vehicle",
@@ -1735,7 +1797,8 @@
   "extract": {
    "path": "5.0",
    "level": true
-  }
+  },
+  "referenceOverlap": 0.883
  },
  "ir-01": {
   "name": "Aria Robot Vehicle",
@@ -1754,7 +1817,8 @@
   "extract": {
    "path": "5.0",
    "level": true
-  }
+  },
+  "referenceOverlap": 0.917
  },
  "p-14": {
   "name": "GCAP (Tempest)",
@@ -1938,7 +2002,8 @@
   "origin": "ca",
   "extract": [
    5
-  ]
+  ],
+  "referenceOverlap": 0.961
  },
  "p-30": {
   "name": "F-110 Bonifaz class frigate",
@@ -1950,6 +2015,7 @@
   "origin": "es",
   "extract": [
    5
-  ]
+  ],
+  "referenceOverlap": 0.947
  }
 }

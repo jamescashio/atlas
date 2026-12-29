@@ -1,13 +1,13 @@
 /* The study dialog is lazy. No WebGL context, comparison mesh or extra Three.js copy on page load. */
-import {viewer,trace} from './view.js?v=6';
-import {entries,choose,calls} from './exhibit.js?v=6';
+import {viewer,trace} from './view.js?v=7';
+import {entries,choose,calls} from './exhibit.js?v=7';
 let files;
 const root='/atlas/study/';
 function library(){
  if(files)return files;
- const css=document.createElement('link');css.rel='stylesheet';css.href=root+'study.css?v=6';
+ const css=document.createElement('link');css.rel='stylesheet';css.href=root+'study.css?v=7';
  const ready=new Promise((ok,no)=>{css.onload=ok;css.onerror=no});document.head.append(css);
- return files=Promise.all([fetch(root+'catalog.json?v=6').then(r=>r.json()),ready]).then(r=>r[0]).catch(e=>{files=null;css.remove();throw e});
+ return files=Promise.all([fetch(root+'catalog.json?v=7').then(r=>r.json()),ready]).then(r=>r[0]).catch(e=>{files=null;css.remove();throw e});
 }
 const node=(tag,cls,text)=>{
  const n=document.createElement(tag);if(cls)n.className=cls;if(text!=null)n.textContent=text;return n;
@@ -269,7 +269,7 @@ export async function open(ctx,page){
      if(fromModel){
        overlay.hidden=true;surface.replaceChildren();note.textContent='Preparing model views…';
        try{
-         const {plate}=await import('./plate.js?v=6');
+         const {plate}=await import('./plate.js?v=7');
          if(ticket!==seq)return;
          const drawing=await plate(ctx,self,()=>seq===ticket);
          if(ticket!==seq)return;
@@ -343,12 +343,12 @@ export async function open(ctx,page){
    if(mode==='tour')transcript();
    if(mode==='library')explore();
    if(mode==='museum'){
-     import('./museum.js?v=6').then(m=>{
+     import('./museum.js?v=7').then(m=>{
        if(seq===turn&&dialog.open)done=m.museum(ctx,content,catalog,show);
      }).catch(e=>{if(seq===turn){console.warn('Museum',e);content.textContent='Museum unavailable. Open 3D studio to inspect the model.'}});
    }
    if(mode==='timeline'){
-     import('./history.js?v=6').then(m=>{
+     import('./history.js?v=7').then(m=>{
        if(seq===turn&&dialog.open)m.history(ctx,catalog,content);
      }).catch(()=>{if(seq===turn)content.textContent='Timeline unavailable. Open Explore to browse the collection.'});
    }

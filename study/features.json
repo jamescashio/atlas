@@ -1,0 +1,1142 @@
+{
+ "a-01": {
+  "beat": 8,
+  "kind": "jet",
+  "title": "Supercruise",
+  "lines": [
+   "Follow the twin exhausts. The Raptor can sustain supersonic flight without continuous afterburner.",
+   "That leaves more fuel for the rest of the flight. The moving lines illustrate speed."
+  ],
+  "cue": "Supercruise"
+ },
+ "a-02": {
+  "beat": 4,
+  "kind": "wing",
+  "title": "One continuous flying wing",
+  "lines": [
+   "Trace the leading edge from the nose to each tip. The body blends into the lifting surface.",
+   "As the view turns overhead, look for the W in the trailing edge. The public outline is an estimate."
+  ],
+  "cue": "Planform"
+ },
+ "a-10": {
+  "beat": 5,
+  "kind": "lift",
+  "title": "A jet that can hover",
+  "lines": [
+   "Watch the region behind the cockpit. A lift fan helps support the front of the aircraft during vertical flight.",
+   "The rear nozzle turns down to balance that lift. Watch the original conversion sequence to see the doors move."
+  ],
+  "cue": "Conversion"
+ },
+ "p-17": {
+  "beat": 3,
+  "kind": "fins",
+  "title": "KAAN’s outward leaning fins",
+  "lines": [
+   "Look at the two fins from behind. Their tips sit farther apart than their roots.",
+   "The rear view reveals a defining part of KAAN’s silhouette that the side view hides. Fin dimensions are estimated."
+  ],
+  "cue": "Twin canted fins"
+ },
+ "x-04": {
+  "beat": 10,
+  "kind": "return",
+  "title": "From orbit to a runway",
+  "lines": [
+   "Follow the underside of this reusable spaceplane. Its protective tiles face the heat of reentry.",
+   "Short wings carry the vehicle through its final glide. It can land on wheels and return experiments to Earth."
+  ],
+  "cue": "Touchdown"
+ },
+ "a-03": {
+  "beat": 9,
+  "kind": "body",
+  "title": "Two speed regimes",
+  "lines": [
+   "A single aircraft concept connects turbine flight with a much faster regime.",
+   "Watch the transition in the original animation. The SR-72 layout here is conceptual."
+  ],
+  "cue": "Mode transition"
+ },
+ "a-04": {
+  "beat": 1,
+  "kind": "wing",
+  "title": "Eight new engines",
+  "lines": [
+   "Follow the four twin pods beneath the wing. This proposal changes the engines while keeping the recognizable B-52 outline.",
+   "The original scene shows how a long-serving airframe can take on a new generation of propulsion."
+  ],
+  "cue": "Engine swap"
+ },
+ "a-05": {
+  "beat": 1,
+  "kind": "air",
+  "title": "A partner without a cockpit",
+  "lines": [
+   "This prototype has room for equipment where a crewed fighter would need a pilot and canopy.",
+   "The collaborative aircraft concept pairs an uncrewed jet with a crewed aircraft."
+  ],
+  "cue": "YFQ-44A Fury"
+ },
+ "a-06": {
+  "beat": 4,
+  "kind": "lower",
+  "title": "Power from the slipstream",
+  "lines": [
+   "The Growler carries equipment in pods under its wings.",
+   "A small turbine in the pod turns passing air into electricity. Watch the doors open in the original scene."
+  ],
+  "cue": "Ram air turbine"
+ },
+ "a-07": {
+  "beat": 5,
+  "kind": "back",
+  "title": "A flying fuel station",
+  "lines": [
+   "An uncrewed aircraft carries a trailing hose with a basket at the end.",
+   "The basket lets another aircraft receive fuel in flight. Watch it extend in the refueling scene."
+  ],
+  "cue": "Hose and drogue"
+ },
+ "a-08": {
+  "beat": 2,
+  "kind": "wing",
+  "title": "The cropped delta",
+  "lines": [
+   "Follow the triangular outline to the ends of the wings.",
+   "The short, cut-off tips give this design a recognizable profile even from directly above."
+  ],
+  "cue": "Cropped delta wing"
+ },
+ "a-09": {
+  "beat": 8,
+  "kind": "wing",
+  "title": "From folded wings to flight",
+  "lines": [
+   "The compact body looks very different with the wings stowed.",
+   "Watch the original scene to see a narrow transport shape become a winged aircraft."
+  ],
+  "cue": "Wings out"
+ },
+ "a-11": {
+  "beat": 1,
+  "kind": "air",
+  "title": "The F-47’s proposed forward surfaces",
+  "lines": [
+   "Look at where the forward surfaces meet the central body.",
+   "The original scene separates published dimensions from artistic clues and conjecture. Much of this design remains unknown."
+  ],
+  "cue": "Known versus notional"
+ },
+ "a-12": {
+  "beat": 9,
+  "kind": "body",
+  "title": "Standing on its tail",
+  "lines": [
+   "The X-BAT concept reorients the entire aircraft for vertical flight.",
+   "Watch the body rise upright. The change in attitude explains its compact ground footprint."
+  ],
+  "cue": "Stand up"
+ },
+ "a-13": {
+  "beat": 2,
+  "kind": "bay",
+  "title": "A cargo hold built for interchangeable loads",
+  "lines": [
+   "The key feature sits inside an existing transport aircraft.",
+   "Its broad rear cargo opening makes it possible to exchange palletized equipment between flights."
+  ],
+  "cue": "Cargo bay"
+ },
+ "a-14": {
+  "beat": 1,
+  "kind": "rotor",
+  "title": "Rotors that fold away",
+  "lines": [
+   "The SPRINT concept combines vertical lift with a very different forward-flight configuration.",
+   "The original sequence shows the proprotor blades coming to a stop and folding."
+  ],
+  "cue": "Proprotor, stop and fold"
+ },
+ "a-15": {
+  "beat": 2,
+  "kind": "wing",
+  "title": "Forward sweep",
+  "lines": [
+   "Look toward the rear of the body where the wings meet it.",
+   "The panels angle forward when extended. Compare their outline with a conventional swept-back wing."
+  ],
+  "cue": "Forward swept wings"
+ },
+ "a-16": {
+  "beat": 6,
+  "kind": "body",
+  "title": "The long profile of the AIM-174B",
+  "lines": [
+   "A single object on an empty stage can be hard to judge.",
+   "The original lineup places this long airframe beside related designs at a common scale."
+  ],
+  "cue": "The lineup"
+ },
+ "a-17": {
+  "beat": 3,
+  "kind": "wing",
+  "title": "A lambda wing",
+  "lines": [
+   "Trace the changes in angle along the outer edge of the wing.",
+   "The resulting bend gives Talon Blue its distinctive overhead silhouette."
+  ],
+  "cue": "Lambda wing"
+ },
+ "a-18": {
+  "beat": 1,
+  "kind": "nose",
+  "title": "A reusable test vehicle",
+  "lines": [
+   "Look for the dark material around the pointed nose.",
+   "Thermal protection is part of the story of bringing a high-speed research vehicle home to fly again."
+  ],
+  "cue": "Ogive nose, dark tiles"
+ },
+ "a-19": {
+  "beat": 1,
+  "kind": "nose",
+  "title": "An instrumented nose",
+  "lines": [
+   "A fine probe extends ahead of the already long nose of this research aircraft.",
+   "It turns the profile itself into part of a flight-test instrument."
+  ],
+  "cue": "Long pointed nose and probe"
+ },
+ "a-20": {
+  "beat": 4,
+  "kind": "wing",
+  "title": "Steering with air",
+  "lines": [
+   "The X-65 project studies control through air moving across the wings.",
+   "Watch the original roll sequence to see the effect represented without conventional moving control surfaces."
+  ],
+  "cue": "14 effectors"
+ },
+ "s-01": {
+  "beat": 9,
+  "kind": "bow",
+  "title": "A submarine with a companion",
+  "lines": [
+   "The Virginia exhibit pairs a crewed submarine with a smaller uncrewed vehicle.",
+   "The high-level demonstration shows the smaller craft returning to its host."
+  ],
+  "cue": "Chapter 10"
+ },
+ "s-02": {
+  "beat": 0,
+  "kind": "hull",
+  "title": "A hull built for long service",
+  "lines": [
+   "Look at the length of the central hull relative to the sail.",
+   "Columbia was designed around a power plant intended to last the life of the boat without refueling."
+  ],
+  "cue": "Night at the pier"
+ },
+ "s-03": {
+  "beat": 5,
+  "kind": "body",
+  "title": "A longer middle section",
+  "lines": [
+   "One Seawolf-class boat, Jimmy Carter, has an extra section of hull.",
+   "Watch the original scene to see how the added space changes the proportions of the whole boat."
+  ],
+  "cue": "Multi-Mission Platform"
+ },
+ "s-04": {
+  "beat": 2,
+  "kind": "mast",
+  "title": "An integrated mast",
+  "lines": [
+   "Look up from the hull to the cluster of flat faces high above the deck.",
+   "The concept groups several electronic systems into one distinctive structure."
+  ],
+  "cue": "Integrated mast"
+ },
+ "s-05": {
+  "beat": 3,
+  "kind": "deck",
+  "title": "An electric flight deck",
+  "lines": [
+   "Trace the long lines running along the deck of this carrier.",
+   "Ford uses electromagnetic aircraft launch equipment. The original animation follows an aircraft as it leaves the deck."
+  ],
+  "cue": "Cat shot"
+ },
+ "s-06": {
+  "beat": 1,
+  "kind": "bow",
+  "title": "A bow that cuts through waves",
+  "lines": [
+   "Follow the forward edge of the hull down to the waterline.",
+   "The upper sides slope inward. From the front this reverses the familiar flared profile of many ships."
+  ],
+  "cue": "Wave piercing tumblehome bow"
+ },
+ "s-07": {
+  "beat": 3,
+  "kind": "bay",
+  "title": "A modular undersea vehicle",
+  "lines": [
+   "Orca is built around an uncrewed hull with space for a separate mission module.",
+   "That space can carry different equipment while the basic vehicle remains familiar."
+  ],
+  "cue": "Payload module"
+ },
+ "s-08": {
+  "beat": 9,
+  "kind": "wing",
+  "title": "Gliding underwater",
+  "lines": [
+   "The broad body acts much like a wing in water.",
+   "The original scene follows a climbing glide. Changes in buoyancy help turn vertical movement into forward travel."
+  ],
+  "cue": "Climbing leg"
+ },
+ "s-09": {
+  "beat": 3,
+  "kind": "top",
+  "title": "A deckhouse without a crew",
+  "lines": [
+   "Look at the compact structure above the aluminum hull.",
+   "An uncrewed ship can devote deck space to equipment that would otherwise be needed for people."
+  ],
+  "cue": "Deckhouse, no crew"
+ },
+ "s-10": {
+  "beat": 6,
+  "kind": "hull",
+  "title": "Designed without living quarters",
+  "lines": [
+   "Look at the narrow hull of the uncrewed demonstrator.",
+   "The original comparison adds a hypothetical bridge, passageways and berths to show how much space people need."
+  ],
+  "cue": "With a crew"
+ },
+ "s-11": {
+  "beat": 6,
+  "kind": "hull",
+  "title": "SSN(X) beside today’s submarines",
+  "lines": [
+   "The next-generation submarine is still a concept. Its outline is an illustration.",
+   "The original scale view sets that idea beside existing classes whose design priorities differ."
+  ],
+  "cue": "To scale"
+ },
+ "s-12": {
+  "beat": 9,
+  "kind": "bow",
+  "title": "A ship that meets the shore",
+  "lines": [
+   "The broad cargo deck runs toward an opening near the bow.",
+   "The original scene shows how vehicles can leave the ship at the shoreline without a conventional pier."
+  ],
+  "cue": "Unloading"
+ },
+ "s-13": {
+  "beat": 4,
+  "kind": "body",
+  "title": "A listening array that unfolds",
+  "lines": [
+   "The exhibit starts with a compact seabed instrument.",
+   "A lightweight extendable structure carries the listening array far beyond the body shown here."
+  ],
+  "cue": "Sea Spear array"
+ },
+ "x-01": {
+  "beat": 1,
+  "kind": "air",
+  "title": "A flying launch platform",
+  "lines": [
+   "A familiar F-15A is the starting point of this historical exhibit.",
+   "The research program gave an existing aircraft an unusual second role. Look for the different outline below the fuselage."
+  ],
+  "cue": "F-15A 76-0084"
+ },
+ "x-02": {
+  "beat": 0,
+  "kind": "body",
+  "title": "A proposed network of defenses",
+  "lines": [
+   "The profile here represents one element of a proposed defense network.",
+   "Open the original overview to see how the exhibit moves from an individual object to a system of systems."
+  ],
+  "cue": "Four layers"
+ },
+ "x-03": {
+  "beat": 1,
+  "kind": "mast",
+  "title": "Flat panels at sea",
+  "lines": [
+   "Look high on the ship for broad flat radar faces.",
+   "Unlike the familiar spinning dish, these arrays are fixed in the superstructure."
+  ],
+  "cue": "AN/SPY-6(V)1, forward faces"
+ },
+ "n-01": {
+  "beat": 2,
+  "kind": "body",
+  "title": "A sectional illustration",
+  "lines": [
+   "The simple exterior keeps the divisions between major sections hard to see.",
+   "The original museum view separates those shapes for comparison. The interior illustration is schematic."
+  ],
+  "cue": "The stack apart"
+ },
+ "n-02": {
+  "beat": 5,
+  "kind": "body",
+  "title": "A cylindrical envelope",
+  "lines": [
+   "The exhibit moves between a submarine and the much smaller object it carries.",
+   "Compare the proportions in the original scene to see the space constraints of the host vessel."
+  ],
+  "cue": "The missile"
+ },
+ "l-01": {
+  "beat": 9,
+  "kind": "air",
+  "title": "Two paths through the sky",
+  "lines": [
+   "The display pairs a compact shape with a much larger illustration of its flight.",
+   "The original comparison contrasts the shape of a glide path with a familiar ballistic arc. Both paths are schematic."
+  ],
+  "cue": "Glide against ballistic"
+ },
+ "l-02": {
+  "beat": 2,
+  "kind": "lower",
+  "title": "A hybrid tracked vehicle",
+  "lines": [
+   "The M1E3 exhibit imagines a new power system beneath the familiar tracked outline.",
+   "Follow the hybrid drive illustration to see the proposed role of electric propulsion."
+  ],
+  "cue": "Hybrid drive"
+ },
+ "l-03": {
+  "beat": 3,
+  "kind": "front",
+  "title": "A road transport silhouette",
+  "lines": [
+   "The tractor at the front looks familiar because the equipment rides on a semitrailer.",
+   "The exhibit shows how a large mobile system can be organized around separate road vehicles."
+  ],
+  "cue": "Prime mover"
+ },
+ "l-04": {
+  "beat": 7,
+  "kind": "rotor",
+  "title": "Rotors that turn into propellers",
+  "lines": [
+   "Watch the large rotors at the ends of the wing. They change orientation between hover and forward flight.",
+   "On the MV-75, the engines stay level while the proprotors tilt."
+  ],
+  "cue": "Conversion"
+ },
+ "l-05": {
+  "beat": 1,
+  "kind": "wheel",
+  "title": "A wheeled carrier",
+  "lines": [
+   "Beneath the large rear module is a compact truck chassis.",
+   "The wheeled carrier gives the entire exhibit a distinctive road vehicle profile."
+  ],
+  "cue": "M142 HIMARS"
+ },
+ "l-06": {
+  "beat": 2,
+  "kind": "wing",
+  "title": "Wings that pack away",
+  "lines": [
+   "This small aircraft changes its shape between transport and flight.",
+   "The original folding-wing scene shows just how much span disappears into a compact package."
+  ],
+  "cue": "Folding wing"
+ },
+ "l-07": {
+  "beat": 0,
+  "kind": "body",
+  "title": "From one object to a whole system",
+  "lines": [
+   "The museum model isolates one component of a much larger exhibit.",
+   "The original overview switches scale to show the vehicles and equipment that surround it."
+  ],
+  "cue": "Build it"
+ },
+ "l-08": {
+  "beat": 5,
+  "kind": "nose",
+  "title": "A distinct upper section",
+  "lines": [
+   "The long lower body and smaller upper section have very different proportions.",
+   "The original exhibit separates their silhouettes. Internal details in this model are illustrative."
+  ],
+  "cue": "The interceptor"
+ },
+ "l-09": {
+  "beat": 3,
+  "kind": "top",
+  "title": "A crew separated from the turret",
+  "lines": [
+   "The XM30 proposals place a remotely operated structure above the hull.",
+   "That arrangement changes how designers allocate space for people inside the vehicle."
+  ],
+  "cue": "Remotely operated turret"
+ },
+ "l-10": {
+  "beat": 1,
+  "kind": "front",
+  "title": "A vehicle without a cab",
+  "lines": [
+   "The front of this uncrewed carrier looks unusually low.",
+   "Taking the driver out of the vehicle removes the familiar cab from its profile."
+  ],
+  "cue": "ROGUE-Fires launcher vehicle"
+ },
+ "l-11": {
+  "beat": 0,
+  "kind": "lower",
+  "title": "A platform on four supports",
+  "lines": [
+   "The exhibit sits above a broad base with four visible feet.",
+   "Compare the support structure with the body it carries. The base gives this platform its distinctive stance."
+  ],
+  "cue": "Emplaced"
+ },
+ "l-12": {
+  "beat": 3,
+  "kind": "wheel",
+  "title": "Six airless wheels",
+  "lines": [
+   "Look at the open structure inside the wheels of this robotic cargo carrier.",
+   "Flexible spokes carry the load without the air chamber of a conventional tire."
+  ],
+  "cue": "Six Michelin Tweels"
+ },
+ "e-01": {
+  "beat": 1,
+  "kind": "wing",
+  "title": "A wing hidden in the body",
+  "lines": [
+   "The aircraft shown here is an example of a compact flying platform.",
+   "The original exhibit draws attention to how its wings change position between storage and flight."
+  ],
+  "cue": "Folding wing"
+ },
+ "e-02": {
+  "beat": 2,
+  "kind": "mast",
+  "title": "A sensor head above the landscape",
+  "lines": [
+   "The mast raises a compact sensor package above its supporting structure.",
+   "The original scene shows how a physical instrument relates to the information presented on a map."
+  ],
+  "cue": "Sensor head"
+ },
+ "e-03": {
+  "beat": 3,
+  "kind": "glass",
+  "title": "A display you look through",
+  "lines": [
+   "The glasses sit directly in front of the wearer’s eyes.",
+   "The original scene layers digital information over a view of the surrounding landscape."
+  ],
+  "cue": "Augmented glasses"
+ },
+ "e-04": {
+  "beat": 2,
+  "kind": "top",
+  "title": "A flat electronic array",
+  "lines": [
+   "The large face above the trailer is the defining visual feature.",
+   "The exhibit represents many smaller electronic elements together as a single flat surface."
+  ],
+  "cue": "Array"
+ },
+ "i-01": {
+  "beat": 4,
+  "kind": "body",
+  "title": "Two members of a family",
+  "lines": [
+   "The M250 is one of two related objects in this exhibit.",
+   "The original museum lineup lets you compare their overall size and form without changing scale."
+  ],
+  "cue": "M250 automatic rifle"
+ },
+ "i-02": {
+  "beat": 4,
+  "kind": "body",
+  "title": "A concept drawing in three dimensions",
+  "lines": [
+   "The form shown here represents a program requirement rather than a specific manufacturer’s product.",
+   "Use the original illustration to distinguish published information from artistic interpretation."
+  ],
+  "cue": "Launcher"
+ },
+ "a-21": {
+  "beat": 1,
+  "kind": "wing",
+  "title": "A folding silhouette",
+  "lines": [
+   "The long body dominates the appearance of the stowed design.",
+   "The original wing animation reveals how different the outline looks once the panels are visible."
+  ],
+  "cue": "Pop out wings"
+ },
+ "a-22": {
+  "beat": 2,
+  "kind": "body",
+  "title": "Longitudinal ridges",
+  "lines": [
+   "Trace the narrow raised surfaces along the sides of the body.",
+   "Viewed from an angle, these shallow ridges become much easier to distinguish from the tail."
+  ],
+  "cue": "Body strakes"
+ },
+ "s-15": {
+  "beat": 4,
+  "kind": "back",
+  "title": "A flight deck and a hangar",
+  "lines": [
+   "The open stern deck meets a sheltered space just forward of it.",
+   "The ship exhibit follows a helicopter from touchdown to its covered parking place."
+  ],
+  "cue": "Hangar and RAM"
+ },
+ "a-23": {
+  "beat": 3,
+  "kind": "glass",
+  "title": "A cockpit without a windshield",
+  "lines": [
+   "The X-59 has an unusually long nose and no conventional forward windshield.",
+   "A camera and cockpit display give the pilot a forward view while preserving the aircraft’s slender outline."
+  ],
+  "cue": "Canopy, no windshield"
+ },
+ "r-01": {
+  "beat": 3,
+  "kind": "wing",
+  "title": "A flying wing with no tail",
+  "lines": [
+   "Trace the smooth transition between the central body and the swept wings.",
+   "From above, the entire aircraft reads as one lifting surface."
+  ],
+  "cue": "Flying wing"
+ },
+ "r-05": {
+  "beat": 2,
+  "kind": "wing",
+  "title": "Moving wing roots",
+  "lines": [
+   "Look at the small surfaces where the forward wing meets the body.",
+   "The Su-57 exhibit shows how a moving section can blend into the larger wing outline."
+  ],
+  "cue": "Movable root extensions"
+ },
+ "r-06": {
+  "beat": 4,
+  "kind": "mast",
+  "title": "A raised sensor head",
+  "lines": [
+   "The small upper housing stands out against the low tracked chassis.",
+   "This uncrewed vehicle carries its viewpoint above the body instead of behind a windshield."
+  ],
+  "cue": "Sensor head"
+ },
+ "r-07": {
+  "beat": 3,
+  "kind": "wing",
+  "title": "A proposed flying wing",
+  "lines": [
+   "The broad wing and center section flow together in this concept.",
+   "The exact profile remains uncertain. The original scene shows one interpretation of the design."
+  ],
+  "cue": "Flying wing"
+ },
+ "r-08": {
+  "beat": 2,
+  "kind": "body",
+  "title": "A study in uncertainty",
+  "lines": [
+   "The elongated shape is a reconstruction of a design with limited public detail.",
+   "The exhibit marks the cruise body as notional. Treat the silhouette as an illustration."
+  ],
+  "cue": "Cruise body"
+ },
+ "r-09": {
+  "beat": 1,
+  "kind": "wing",
+  "title": "A changing span",
+  "lines": [
+   "The body looks almost wingless in its compact form.",
+   "Compare that narrow outline with the original illustration of the panels extended."
+  ],
+  "cue": "Pop out wings"
+ },
+ "r-10": {
+  "beat": 2,
+  "kind": "top",
+  "title": "An engine above the body",
+  "lines": [
+   "The raised engine breaks the otherwise straight upper profile.",
+   "From the side, the separate propulsion pod stands out clearly from the wing."
+  ],
+  "cue": "Turbojet on top"
+ },
+ "c-01": {
+  "beat": 1,
+  "kind": "wing",
+  "title": "A double delta without a tail",
+  "lines": [
+   "Trace the change in sweep along each leading edge.",
+   "The broad triangular outline has no separate upright tail. The illustrated dimensions are estimates."
+  ],
+  "cue": "Double delta wing"
+ },
+ "c-02": {
+  "beat": 2,
+  "kind": "deck",
+  "title": "Two islands on one deck",
+  "lines": [
+   "Two separate structures rise above the same wide flight deck.",
+   "From above, compare the gap between them with the continuous deck alongside."
+  ],
+  "cue": "Aft island"
+ },
+ "c-03": {
+  "beat": 3,
+  "kind": "tail",
+  "title": "An H-shaped tail",
+  "lines": [
+   "Look at the two vertical surfaces at opposite ends of the horizontal tail.",
+   "The rear view makes the H outline clear and shows the open space between the fins."
+  ],
+  "cue": "H-tail"
+ },
+ "c-04": {
+  "beat": 4,
+  "kind": "nose",
+  "title": "The glider’s distinctive outline",
+  "lines": [
+   "Look at the transition from the long cylindrical body to the upper shape.",
+   "The original exhibit identifies the separate glide vehicle and illustrates its outline."
+  ],
+  "cue": "DF-ZF glide vehicle"
+ },
+ "c-05": {
+  "beat": 2,
+  "kind": "tip",
+  "title": "Moving wingtips",
+  "lines": [
+   "The tailless outline puts the ends of the wings in focus.",
+   "The model illustrates swiveling tips. Their exact motion and function remain uncertain."
+  ],
+  "cue": "Swiveling wingtips"
+ },
+ "c-06": {
+  "beat": 2,
+  "kind": "deck",
+  "title": "A flat launch deck",
+  "lines": [
+   "Trace the long, flat forward deck on Fujian.",
+   "The original scene illustrates the carrier’s electromagnetic aircraft launch system."
+  ],
+  "cue": "Bow catapults"
+ },
+ "c-07": {
+  "beat": 3,
+  "kind": "tail",
+  "title": "A sawtooth trailing edge",
+  "lines": [
+   "Follow the broken line across the rear of this flying wing.",
+   "The repeated changes in sweep give the otherwise simple outline its distinctive shape."
+  ],
+  "cue": "Sawtooth trailing edge"
+ },
+ "c-08": {
+  "beat": 3,
+  "kind": "wheel",
+  "title": "Four articulated legs",
+  "lines": [
+   "The Robot Wolf uses jointed legs in place of a wheeled chassis.",
+   "In the original movement scene you can see the body remain supported as the feet change position."
+  ],
+  "cue": "Four two part legs"
+ },
+ "c-09": {
+  "beat": 3,
+  "kind": "tip",
+  "title": "A wing built around span",
+  "lines": [
+   "Trace the long outer panels to their raked tips.",
+   "From above, the span dominates the short blended center body."
+  ],
+  "cue": "Long outer wings, raked tips"
+ },
+ "c-10": {
+  "beat": 3,
+  "kind": "body",
+  "title": "A possible modular hull",
+  "lines": [
+   "The markings and lifting points break up a nearly continuous cylindrical hull.",
+   "A visible joint suggests transport in sections. That interpretation remains an estimate."
+  ],
+  "cue": "Lifting lugs and a joint"
+ },
+ "p-01": {
+  "beat": 1,
+  "kind": "deck",
+  "title": "A floating test site",
+  "lines": [
+   "JS Asuka is a trials ship. Its purpose is to carry equipment under evaluation.",
+   "The open deck gives the vessel a different appearance from a ship designed for a fixed equipment fit."
+  ],
+  "cue": "JS Asuka"
+ },
+ "p-02": {
+  "beat": 0,
+  "kind": "wheel",
+  "title": "A road-mobile exhibit",
+  "lines": [
+   "The long modules sit above a conventional wheeled transport chassis.",
+   "Compare the height of the upper package with the much lower cab at the front."
+  ],
+  "cue": "On the road"
+ },
+ "p-03": {
+  "beat": 1,
+  "kind": "body",
+  "title": "A shelter as an exhibit",
+  "lines": [
+   "The compact shelter is the subject of this museum model.",
+   "The larger scene puts the shelter in context alongside the optical equipment shown in the exhibit."
+  ],
+  "cue": "Shelter"
+ },
+ "p-10": {
+  "beat": 2,
+  "kind": "wheel",
+  "title": "A hybrid cargo carrier",
+  "lines": [
+   "Look at the open carrying space above the four wheels of the REX.",
+   "The hybrid electric vehicle is designed to move supplies without a driver seated on board."
+  ],
+  "cue": "Four wheels, hybrid electric"
+ },
+ "p-04": {
+  "beat": 2,
+  "kind": "top",
+  "title": "An optical dome",
+  "lines": [
+   "Look for the rounded white structure above the trial cabin.",
+   "Its smooth, rotating housing stands out against the rectangular structure beneath it."
+  ],
+  "cue": "Turret dome"
+ },
+ "p-13": {
+  "beat": 2,
+  "kind": "bow",
+  "title": "A tunnel through the bow",
+  "lines": [
+   "The blunt forward section has a small transverse opening.",
+   "It houses a side thruster. This detail can be hard to see against the dark hull."
+  ],
+  "cue": "Side thruster tunnel"
+ },
+ "p-20": {
+  "beat": 3,
+  "kind": "stern",
+  "title": "An X at the stern",
+  "lines": [
+   "Watch the rear surfaces emerge as the viewpoint turns behind the submarine.",
+   "Their diagonal arrangement makes an X rather than a vertical and horizontal cross. This future design is illustrated."
+  ],
+  "cue": "X stern"
+ },
+ "s-14": {
+  "beat": 3,
+  "kind": "bay",
+  "title": "A configurable center section",
+  "lines": [
+   "Ghost Shark has a distinct equipment section between its nose and tail.",
+   "The exhibit highlights a side opening in a hull designed to operate without people aboard."
+  ],
+  "cue": "Payload section and side bay"
+ },
+ "p-05": {
+  "beat": 7,
+  "kind": "air",
+  "title": "A wingman without a pilot",
+  "lines": [
+   "Look for the smooth upper profile where a crewed aircraft would have a cockpit.",
+   "In the original scene the Ghost Bat flies alongside a much larger crewed Wedgetail. The spacing is illustrative."
+  ],
+  "cue": "Wingman"
+ },
+ "p-06": {
+  "beat": 3,
+  "kind": "nose",
+  "title": "Forward control surfaces",
+  "lines": [
+   "Two small surfaces sit ahead of the main wing on Kızılelma.",
+   "These canards give an uncrewed aircraft a very different silhouette from a flying wing."
+  ],
+  "cue": "Canards"
+ },
+ "p-32": {
+  "beat": 2,
+  "kind": "tip",
+  "title": "A wing that folds for the deck",
+  "lines": [
+   "Watch the outer panels of the TB3 wing.",
+   "Folding those panels reduces the aircraft’s parking width, a valuable feature on a crowded flight deck."
+  ],
+  "cue": "Folding outer wing"
+ },
+ "p-07": {
+  "beat": 4,
+  "kind": "tail",
+  "title": "A tail shaped like a V",
+  "lines": [
+   "Look at the two inclined surfaces behind the swept wing.",
+   "The rear view makes their V shape especially clear on this uncrewed prototype."
+  ],
+  "cue": "V tail"
+ },
+ "p-09": {
+  "beat": 2,
+  "kind": "wheel",
+  "title": "Six wheels on electric power",
+  "lines": [
+   "The ARION-SMET combines a low cargo body with six driven wheels.",
+   "The original exhibit introduces its electric drive and shows how it moves without an onboard driver."
+  ],
+  "cue": "Six wheels, all electric"
+ },
+ "p-11": {
+  "beat": 1,
+  "kind": "nose",
+  "title": "The radar behind the nose",
+  "lines": [
+   "The Boramae’s smoothly pointed nose hides an electronically scanned radar.",
+   "The original scene identifies the sensor behind the radome. Its internal form is an illustration."
+  ],
+  "cue": "Nose and APY-016K radar"
+ },
+ "p-21": {
+  "beat": 3,
+  "kind": "stern",
+  "title": "A cross at the stern",
+  "lines": [
+   "Turn toward the rear of this proposed submarine.",
+   "The illustrated control surfaces form a cross. Compare it with the X-shaped stern of other designs in the collection."
+  ],
+  "cue": "Cruciform stern"
+ },
+ "p-08": {
+  "beat": 3,
+  "kind": "wing",
+  "title": "A notch in the wing",
+  "lines": [
+   "Follow the leading edge until its sweep changes abruptly.",
+   "This dogtooth shape is a useful visual clue for recognizing the Europa concept from above."
+  ],
+  "cue": "Dogtooth wing"
+ },
+ "p-12": {
+  "beat": 1,
+  "kind": "lower",
+  "title": "A low tracked chassis",
+  "lines": [
+   "The upper hull sits close to the tracks and has no driver’s cab.",
+   "An uncrewed platform can use the space above that low body for different equipment."
+  ],
+  "cue": "Hull"
+ },
+ "ir-01": {
+  "beat": 3,
+  "kind": "wheel",
+  "title": "Eight wheels in a small footprint",
+  "lines": [
+   "The compact body has four wheels along each side.",
+   "The side view makes it easier to see how much of the vehicle’s length is supported by its wheels."
+  ],
+  "cue": "Eight wheels"
+ },
+ "p-14": {
+  "beat": 2,
+  "kind": "wing",
+  "title": "A broad delta concept",
+  "lines": [
+   "The GCAP model presents a broad delta wing merging into a twin-engine body.",
+   "This is a concept shown during development. The final shape may change."
+  ],
+  "cue": "Large delta wing"
+ },
+ "p-15": {
+  "beat": 1,
+  "kind": "nose",
+  "title": "Canards close to the wing",
+  "lines": [
+   "Look at how little space separates the small forward surfaces from the delta wing.",
+   "This close pairing is one of the most recognizable features of the Rafale family."
+  ],
+  "cue": "Close coupled canards"
+ },
+ "p-18": {
+  "beat": 2,
+  "kind": "deck",
+  "title": "Three lines across the deck",
+  "lines": [
+   "The future French carrier is illustrated with electromagnetic aircraft launch equipment.",
+   "Two tracks at the bow and a third farther back shape the deck arrangement. Their positions are estimated."
+  ],
+  "cue": "Three EMALS catapults"
+ },
+ "p-19": {
+  "beat": 4,
+  "kind": "stern",
+  "title": "A diagonal tail arrangement",
+  "lines": [
+   "Look back along the large hull toward the stern.",
+   "The diagonal surfaces form an X when seen from behind. This is an interpretation of a future class."
+  ],
+  "cue": "X stern"
+ },
+ "p-23": {
+  "beat": 2,
+  "kind": "body",
+  "title": "The proposed intake profile",
+  "lines": [
+   "The illustrated intake is one of the few features that interrupts the smooth body.",
+   "Its exact shape is unknown. The original chapter explains why it appears in the illustration."
+  ],
+  "cue": "Air intake"
+ },
+ "p-16": {
+  "beat": 2,
+  "kind": "wing",
+  "title": "A diamond in plan view",
+  "lines": [
+   "The leading and trailing edges meet at sharply defined outer corners.",
+   "The outline of the proposed AMCA becomes much easier to read as the camera turns overhead."
+  ],
+  "cue": "Diamond wing"
+ },
+ "p-22": {
+  "beat": 1,
+  "kind": "body",
+  "title": "A layered concept model",
+  "lines": [
+   "The long body in this exhibit represents a project still in development.",
+   "The original illustration separates the major sections. Their exact dimensions remain uncertain."
+  ],
+  "cue": "Two stage booster"
+ },
+ "p-24": {
+  "beat": 2,
+  "kind": "bow",
+  "title": "A portal in the bow",
+  "lines": [
+   "The A26 exhibit places a large multipurpose opening in the middle of the bow.",
+   "It gives the crew a way to work with underwater vehicles and other equipment outside the hull."
+  ],
+  "cue": "Bow tubes and portal"
+ },
+ "p-25": {
+  "beat": 3,
+  "kind": "stern",
+  "title": "A conventional cross on a new hull",
+  "lines": [
+   "The stern has a vertical fin and horizontal surfaces.",
+   "Seen from behind, their cross shape distinguishes this illustration from the diagonal tails elsewhere in the gallery."
+  ],
+  "cue": "Cruciform stern"
+ },
+ "p-26": {
+  "beat": 3,
+  "kind": "stern",
+  "title": "Hai Kun’s X stern",
+  "lines": [
+   "Look toward the point where the hull narrows at the rear.",
+   "The four tilted surfaces frame the end of the hull in a distinct X pattern."
+  ],
+  "cue": "X stern"
+ },
+ "p-27": {
+  "beat": 4,
+  "kind": "stern",
+  "title": "A covered propulsor",
+  "lines": [
+   "The Orka illustration ends in a ring surrounding the propulsor.",
+   "The housing gives the rear profile a different outline from an exposed propeller. The form is estimated."
+  ],
+  "cue": "Pump jet"
+ },
+ "p-31": {
+  "beat": 3,
+  "kind": "top",
+  "title": "A separate engine pod",
+  "lines": [
+   "Follow the long upper surface to the small housing that sits proud of the body.",
+   "The raised turbojet pod gives the Ruta model a distinctive side profile."
+  ],
+  "cue": "Turbojet pod"
+ },
+ "p-28": {
+  "beat": 3,
+  "kind": "body",
+  "title": "An illustrated intake",
+  "lines": [
+   "Look for the air intake along the otherwise continuous body.",
+   "The project is still under development. This view illustrates the idea without assuming the final shape is known."
+  ],
+  "cue": "Ramjet intake"
+ },
+ "p-29": {
+  "beat": 3,
+  "kind": "mast",
+  "title": "An integrated sensor tower",
+  "lines": [
+   "Trace the flat panels on the structure rising above the bridge.",
+   "The upper structure combines several functions in a single, compact silhouette on the Canadian ship."
+  ],
+  "cue": "Integrated mast"
+ },
+ "p-30": {
+  "beat": 4,
+  "kind": "back",
+  "title": "Shared space at the stern",
+  "lines": [
+   "Follow the after deck to the hangar and adjoining multipurpose bay.",
+   "The F-110 exhibit shows how aviation and other shipboard activities share the rear of the hull."
+  ],
+  "cue": "Hangar and multi mission bay"
+ },
+ "c-11": {
+  "beat": 3,
+  "kind": "wing",
+  "title": "An uninterrupted wing",
+  "lines": [
+   "The H-20 concept combines the central body and swept wing into one broad form.",
+   "The lack of a conventional tail defines this interpretation. The actual outline remains uncertain."
+  ],
+  "cue": "Flying wing"
+ },
+ "c-12": {
+  "beat": 4,
+  "kind": "stern",
+  "title": "Surfaces around a tapered stern",
+  "lines": [
+   "Watch how the large cylindrical hull narrows behind the upper deck.",
+   "The control surfaces outline the end of the boat. This future class is shown as a concept."
+  ],
+  "cue": "Stern planes"
+ }
+}

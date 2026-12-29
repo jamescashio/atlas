@@ -592,7 +592,7 @@ export async function viewer(ctx,host,catalog,alive,openPlate,openDrawing){
  act('ar').onclick=async()=>{
    const model=group[0]?.data,k=a.value;if(!model)return;
    try{
-     const {openAR}=await import('./ar.js?v=5');
+     const {openAR}=await import('./ar.js?v=7');
      if(!disposed&&model===group[0]?.data) dismissAR=openAR(host,model,catalog[k],len,surface,act('ar'));
    }catch{q('.as-saved').textContent='Unable to load the AR preview.'}
  };
@@ -620,7 +620,7 @@ export async function viewer(ctx,host,catalog,alive,openPlate,openDrawing){
    restore={...pose(),a:a.value,b:b.value};reel.open(a.value,full);
  }
  act('gallery').onclick=()=>startGallery(true);
- load().then(ok=>{if(ok&&params.get('gallery')==='1'&&!session.shown){session.shown=true;startGallery(false)}});
+ load().then(ok=>{if(ok&&session.ar){session.ar=false;act('ar').click();return}if(ok&&params.get('gallery')==='1'&&!session.shown){session.shown=true;startGallery(false)}});
  const stopSpin=()=>{if(reduced.matches){spin=false;motion=null;controls()}};
  reduced.addEventListener('change',stopSpin);
  return ()=>{dismissAR?.();reel.stop(true);dialog.classList.remove('as-immersive');dropMetric();reduced.removeEventListener('change',stopSpin);clearTimeout(dragTimer);clearTimeout(softwareTick);session.pose=pose();disposed=true;cancelAnimationFrame(raf);resize.disconnect();group.forEach(m=>m.dispose?.());renderer?.dispose();renderer?.forceContextLoss()};

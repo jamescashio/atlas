@@ -1,5 +1,6 @@
 /* Room previews use only the selected compact mesh. No video is fetched,
    recorded or uploaded. Only the explicit Place action can request XR. */
+import {project} from './project.js?v=4';
 export function miniature(data,target){
  return Math.min(1,target/Math.max(...data.extent));
 }
@@ -85,6 +86,11 @@ async function place(session,data,factor,build,readout,root,onEnd){
      mesh.group.visible=true;ring.visible=false;
      message('Placed. Walk around the model or tap Move.');
    };
+   for(const [key,n] of [['smaller',.8],['bigger',1.25]])root.querySelector('[data-xr='+key+']').onclick=()=>{
+     const prev=mesh.group.scale.x,k=Math.max(.0001,Math.min(1,prev*n));
+     mesh.group.scale.setScalar(k);mesh.group.position.y+=(k-prev)*data.extent[1]/2;factor=k;
+     if(placed)message('Model scale 1∶'+Number((1/k).toFixed(2))+' · '+Number((Math.max(...data.extent)*k).toFixed(2))+' m overall')
+   };
    session.addEventListener('select',put);
    root.querySelector('[data-xr=move]').onclick=()=>{placed=false;mesh.group.visible=false};
    root.querySelector('[data-xr=turn]').onclick=()=>{mesh.group.rotation.y+=Math.PI/6};
@@ -103,14 +109,23 @@ async function place(session,data,factor,build,readout,root,onEnd){
 
 export function openAR(host,data,item,len,build,from){
  const root=document.createElement('dialog');root.className='as-ar';root.setAttribute('aria-label','View in your space');
- root.innerHTML='<div class="ar-details"><b>AR · SUBJECT A</b><h2></h2><label>Model size<select><option value=".4">Tabletop</option><option value="1">Floor</option><option value="real">Actual model scale</option></select></label><p class="ar-measure"></p><p class="ar-status" role="status">Checking this device…</p><div class="as-line"><button class="ar-start" hidden>Place in room</button><a class="ar-file"></a><button class="ar-close">Close</button></div></div>'+
- '<div class="ar-hud" hidden><p></p><button data-xr="move">Move</button><button data-xr="turn">Turn 30°</button><button data-xr="end">End AR</button></div>';
+ root.innerHTML='<div class="ar-details"><b>AR · SUBJECT A</b><h2></h2><label>Model size<select><option value=".4">Tabletop</option><option value="1">Floor</option><option value="real">Actual model scale</option><option value="72x">1∶72 scale</option><option value="144x">1∶144 scale</option><option value="700x">1∶700 scale</option></select></label><canvas class="ar-preview" width="680" height="234" aria-label="Rotatable model preview"></canvas><label>Preview angle<input type="range" class="ar-orbit" min="-180" max="180" value="32" step="1"></label><p class="ar-measure"></p><p class="ar-status" role="status">Checking this device…</p><div class="as-line"><button class="ar-start" hidden>Place in room</button><a class="ar-file"></a><button class="ar-close">Close</button></div></div>'+
+ '<div class="ar-hud" hidden><p></p><button data-xr="move">Move</button><button data-xr="turn">Turn 30°</button><button data-xr="smaller">−</button><button data-xr="bigger">+</button><button data-xr="end">End AR</button></div>';
  const q=s=>root.querySelector(s),sel=q('select'),file=q('a'),launch=q('.ar-start'),note=q('.ar-status');
  q('h2').textContent=item.subject||item.name;
  const ios=file.relList?.supports?.('ar');
+ const orbit=q('.ar-orbit'),preview=q('.ar-preview'),g=preview.getContext('2d');
+ function render(){
+   const w=preview.width,h=preview.height;
+   g.fillStyle='#061421';g.fillRect(0,0,w,h);
+   g.strokeStyle='#1d3348';for(let i=0;i<w;i+=34){g.beginPath();g.moveTo(i,h);g.lineTo((i-w/2)*.26+w/2,h*.44);g.stroke()}
+   const a=Number(orbit.value)*Math.PI/180,[l,dy,dz]=data.extent,ca=Math.abs(Math.cos(a)),sa=Math.abs(Math.sin(a)),f=Math.min(w*.87/(l*ca+dz*sa),h*.78/(dy+.33*(l*sa+dz*ca)));
+   project(preview,data,w/2,h/2,w,h,f,a,.33)
+ }
+ orbit.oninput=render;render();
  let url,xr,scale,closed=false;
  function update(){
-   scale=sel.value==='real'?1:miniature(data,Number(sel.value));
+   scale=sel.value==='real'?1:sel.value.endsWith('x')?1/parseInt(sel.value,10):miniature(data,Number(sel.value));
    const ratio=scale===1?'1∶1':'1∶'+Number((1/scale).toFixed(2));
    const measure=data.extent.map(v=>len(v*scale));
    q('.ar-measure').textContent=ratio+' · '+measure[0]+' long × '+measure[2]+' wide × '+measure[1]+' high. '+(item.estimate||!item.ft?'Estimated shape and scale. ':'Illustrative shape. ')+(scale===1&&Math.max(...data.extent)>3?'Large model. Choose an open space.':'');

@@ -46,8 +46,8 @@ async function page(){
    await send({models});
    const keys=Object.keys(models);
    const summary={count:0,labels:0,compared:0,overlays:0,sheets:0,flagged:[]};
-   const {trace}=await import('/atlas/study/view.js?v=6');
-   const {compareDrawing}=await import('/atlas/study/reference.js?v=6');
+   const {trace}=await import('/atlas/study/view.js?v=7');
+   const {compareDrawing}=await import('/atlas/study/reference.js?v=7');
    const catalog=await (await fetch('/atlas/study/catalog.json')).json();
    const f=document.createElement('iframe');f.width=1280;f.height=840;
    document.body.append(f);
@@ -133,9 +133,9 @@ const server=http.createServer(async(req,res)=>{
      if(data.progress!=null){console.log('Inspecting drawing set',data.progress+1);return}
      if(data.models){compare(data.models);seen=true;return}
      const s=data.summary;
-     if(s.overlays!==128||s.sheets!==97)throw Error('Expected 128 overlays on 97 sheets, got '+s.overlays+' on '+s.sheets);
+     if(s.overlays!==131||s.sheets!==100)throw Error('Expected 131 overlays on 100 sheets, got '+s.overlays+' on '+s.sheets);
      console.log(s.overlays+' drawing overlays on '+s.sheets+' sheets');
-     if(s.compared!==32)throw Error('Expected 32 model and plan comparisons, got '+s.compared);
+     if(s.compared!==71)throw Error('Expected 71 model and drawing comparisons, got '+s.compared);
      console.log(s.compared+' silhouettes compared to the Atlas drawings');
      if(!seen||s.count!==606||s.flagged.length){
        for(const item of s.flagged.slice(0,100))console.error('Drawing label',JSON.stringify(item));

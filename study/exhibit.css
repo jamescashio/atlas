@@ -144,3 +144,10 @@
 @media(max-width:900px){#v3dPanel.ax-exhibit .ax-links{grid-column:2;grid-row:1/3}}
 @media(max-width:600px){#v3dPanel.ax-exhibit .ax-links{grid-row:1;gap:4px}#v3dPanel.ax-exhibit .ax-museum{font-size:12px;height:34px;padding:0 8px}#v3dPanel.ax-exhibit .ax-links .ax-studio svg{display:none!important}}
 @media(max-width:390px){#v3dPanel.ax-exhibit .w96-k .fl{display:none!important}#v3dPanel.ax-exhibit .w96-k{font-size:11px;gap:4px}}
+
+#v3dStage .ax-bar .fx-launch{color:#ffdd94;background:#68502277;padding-inline:10px}
+#v3dStage .fx-badge{position:absolute;top:15%;left:4%;max-width:min(65%,320px);padding:10px 15px;border-radius:3px;background:#071927ed;border:0;border-left:3px solid #ffc469;text-align:left;z-index:19;cursor:pointer;color:white;box-shadow:0 8px 20px #02091133;font:600 clamp(13px,1.4vw,18px)/1.3 system-ui}
+#v3dStage .fx-badge small{display:block;color:#ffd48d;font:600 10px/1.6 monospace;letter-spacing:1.4px}
+#v3dStage .fx-badge[hidden]{display:none!important}
+@media(max-width:640px){html.w96 body #v3dStage .ax-bar :is(button,.ax-camera) svg{display:none!important}#v3dStage .ax-bar .fx-launch{padding-inline:6px}}
+@media(max-width:360px){#v3dStage .ax-bar :is(button,.ax-camera){padding-inline:4px!important;font-size:11px!important}}

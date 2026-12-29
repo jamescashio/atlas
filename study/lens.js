@@ -1,7 +1,7 @@
-import {getModel} from './view.js?v=6';
+import {getModel} from './view.js?v=7';
 import {project} from './project.js?v=4';
-import {assembly,compact,displacement,family} from './collection.js?v=6';
-import {coat,sky} from './light.js?v=6';
+import {assembly,compact,displacement,family} from './collection.js?v=7';
+import {coat,sky} from './light.js?v=7';
 
 const clamp=(x,l,h)=>Math.max(l,Math.min(h,x)),PI=Math.PI;
 const deg=a=>a*PI/180;
@@ -85,13 +85,34 @@ function accent(data,region){
  return {...data,color}
 }
 export async function lens(ctx,item,canvas,options,changed){
- const {id}=ctx,model=accent(await getModel(id),options.region),chunks=compact(model),shadow=footprint(model);
+ const {id}=ctx,raw=await getModel(id),model=accent(raw,options.region),chunks=compact(model),shadow=footprint(model);
+ const guide=options.guide, zone=guide?.zone;
+ function attach(p,s){
+   const [a,b,c]=guide.desired||zone;
+   guide.desired??=zone.slice();
+   const pair=['fins','tip','wing','rotor','jet','wheel'].includes(guide.kind);
+   guide.anchors=(pair?[-1,1]:[1]).map(side=>{
+     let best=Infinity,hit=[a,b,c*side];
+     for(let i=0;i<p.length;i+=3){
+       const x=p[i]/s[0],y=p[i+1]/s[1],z=p[i+2]/s[2];
+       const d=(x-a)**2+(y-b)**2*.38+(z-side*c)**2;
+       if(d<best){best=d;hit=[x,y,z]}
+     }
+     return hit
+   });
+   const near=guide.anchors.at(-1);
+   zone[0]=near[0];zone[1]=near[1];zone[2]=Math.abs(near[2])
+ }
+ if(guide)attach(model.pos,model.extent);
+ const guided=zone?accent(model,zone.slice(0,6).map((n,i)=>n*model.extent[i%3]/Math.max(...model.extent))):model;
  const pen=canvas.getContext('2d'),reduce=matchMedia('(prefers-reduced-motion:reduce)');
  let bg,skyId,bundle,quickMesh,detail,mesh,scene,camera,T,gl,shader,frame,disposed=false,resizing,angleAt,spinFrame,lastInput=0,tween,slow=0;
  let requestedMode='model';
  const pose={az:.57,alt:.35,zoom:1,part:-1,inspect:false,eye:false,blue:0,spread:0,xray:false,spin:false,panX:0,panY:0};
  const mobile=matchMedia('(pointer:coarse),(max-width:720px)').matches||navigator.deviceMemory<4;
- const styles={'a-01':1,'a-02':2,'a-10':3,'p-17':4,'x-04':5};
+ const styles={'a-01':1,'a-02':2,'a-10':3,'p-17':4,'x-04':5,
+   'a-13':6,'x-01':6,'x-03':7,'l-03':9,'l-05':9,'l-10':9,'p-02':9,'l-11':9};
+ const finish=styles[id]||({ac:6,dr:6,sh:7,su:8,la:9,el:10,so:10,ms:11,de:11})[item.group]||0;
  let size=Math.max(...model.extent),extent=model.extent,activeNames=family('',item),pending=false;
  const chooseMesh=()=>{
    if(!gl)return;
@@ -100,6 +121,7 @@ export async function lens(ctx,item,canvas,options,changed){
    mesh.geometry=bundle.geo;
    extent=full?detail.extent:model.extent;size=Math.max(...extent);
    activeNames=family(full?id:'',item);
+   if(guide)attach(bundle.geo.attributes.position.array,extent);
    if(!bundle.bins.has(pose.part))pose.part=-1;
  };
  function parts(){
@@ -129,6 +151,16 @@ export async function lens(ctx,item,canvas,options,changed){
    if(skyId!==kind){bg=sky(kind);skyId=kind}
    const screen=Math.max(w/bg.width,h/bg.height);
    g.drawImage(bg,(w-screen*bg.width)/2,(h-screen*bg.height)/2,screen*bg.width,screen*bg.height);
+   if((kind==='sea'||kind==='runway'||kind==='orbit')&&!reduce.matches&&!snapshot){
+     const t=performance.now()*.001;g.save();
+     if(kind==='orbit'){
+       g.globalAlpha=.28;g.translate(w*.04*Math.cos(t*.04),0);g.drawImage(bg,(w-screen*bg.width)/2,(h-screen*bg.height)/2,screen*bg.width,screen*bg.height);
+     }else{
+       for(let i=0;i<75;i++){const p=(i*.661+t*.015)%1;g.fillStyle=kind==='sea'?'rgba(173,225,240,'+(.13+.11*Math.sin(i+t*1.3))+')':'rgba(255,211,132,'+(.33+.29*Math.sin(i+t*2))+')';
+         g.fillRect(w*p,kind==='sea'?h*(.57+.42*(i*.187%1)):h*.565,kind==='sea'?w*.024:2,1.25)}
+     }
+     g.restore()
+   }
    let s=extent,ca=Math.cos(az),sa=Math.sin(az),ce=Math.cos(alt),se=Math.sin(alt);
    // The same pixels per metre drive the camera, shadow and drawing.
    const viewW=Math.abs(ca)*s[0]+Math.abs(sa)*s[2],depth=Math.abs(sa)*s[0]+Math.abs(ca)*s[2];
@@ -136,6 +168,10 @@ export async function lens(ctx,item,canvas,options,changed){
    const drawScale=Math.min(.81*w/model.extent[0],.66*h/model.extent[2]);
    f=f*(1-blue)+drawScale*blue;
    let x=w*(.5+pose.panX),y=h*(.5+pose.panY);
+   if(guide){
+     const padX=Math.min(.46*w,viewW*f*.5),padY=Math.min(.43*h,(Math.abs(se)*depth+ce*s[1])*f*.5);
+     x=clamp(x,.035*w+padX,.965*w-padX);y=clamp(y,.055*h+padY,.955*h-padY)
+   }
    const meas=inspect&&bundle?.bins.get(part);
    let center=meas?meas.getCenter(new T.Vector3()):null;
    if(meas){
@@ -175,10 +211,10 @@ export async function lens(ctx,item,canvas,options,changed){
        camera.position.copy(focus).addScaledVector(dir,dist);
      }
      camera.up.set(-sa*Math.sin(pitch),Math.cos(pitch),-ca*Math.sin(pitch));camera.lookAt(focus);camera.updateProjectionMatrix();
-     shader.render(scene,camera,{kind,xray,occlude:quality==='fine'||quality==='auto'&&!mobile&&!slow,part,spread,size,style:bundle===detail?styles[id]||0:0,inspect});
+     shader.render(scene,camera,{kind,xray,occlude:quality==='fine'||quality==='auto'&&!mobile&&!slow,part,spread,size,style:bundle===detail||finish>=6?finish:0,inspect,guide,extent:s});
      g.drawImage(gl.domElement,0,0);
    }else if(blue<1){
-     if(!xray&&!spread&&part<0)project(g.canvas,model,x,y,w,h,f,az,pitch);
+     if(!xray&&!spread&&part<0)project(g.canvas,guided,x,y,w,h,f,az,pitch);
      else for(const chunk of chunks){
        const [u,v,z]=displacement('',chunk.part).map((n,a)=>n*size*spread-shift[a]);
        project(g.canvas,chunk,x,y,w,h,f,az,pitch,{blue:xray,ghost:xray&&chunk.part!==part,tint:chunk.part===part?0xf6ab4c:0,cx:sa*z-ca*u,cy:ce*v-se*(sa*u+ca*z)});
@@ -189,6 +225,7 @@ export async function lens(ctx,item,canvas,options,changed){
      else{const d=document.createElement('canvas');d.width=w;d.height=h;paper(d.getContext('2d'),w,h,drawScale,w/2,h/2);
        g.save();g.globalAlpha=blue;g.drawImage(d,0,0);g.restore()}
    }
+   if(guide)guide.paint(g,{x,y,sa,ca,se,ce,f,w,h,extent:s},guide);
    if(snapshot){
      const m=w/1920;g.save();g.scale(m,m);g.fillStyle='rgba(4,15,26,.83)';g.fillRect(0,1004,1920,76);
      g.fillStyle='#f5cf8d';g.font='bold 24px monospace';g.textAlign='left';g.fillText('cAshIo   /   ARMS ATLAS     '+id.toUpperCase(),38,1051);
@@ -209,7 +246,8 @@ export async function lens(ctx,item,canvas,options,changed){
    if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}
    paint(pen,w,h);
    if(performance.now()-start>75&&options.quality==='auto'&&gl)slow=Math.min(3,slow+1);
-   if(tween||pose.spin&&!reduce.matches)redraw()
+   if(tween||pose.spin&&!reduce.matches)redraw();
+   else if(!guide&&!reduce.matches&&['runway','orbit','sea'].includes(options.kind)&&!pose.blue&&!disposed&&!slow){clearTimeout(resizing);resizing=setTimeout(redraw,125)}
  }
  function qualityDpr(){return options.quality==='light'?.85:options.quality==='fine'?Math.min(2.2,Math.max(1.45,devicePixelRatio)):slow>1?.82:Math.min(devicePixelRatio,mobile?1.1:1.55)}
  function redraw(){if(!frame&&!disposed)frame=requestAnimationFrame(draw)}
@@ -305,7 +343,7 @@ export async function lens(ctx,item,canvas,options,changed){
  }
  function change(){chooseMesh();status();redraw();if(gl)upgrade()}
  function destroy(){
-   disposed=true;cancelAnimationFrame(frame);observer.disconnect();abort.abort();
+   disposed=true;clearTimeout(resizing);cancelAnimationFrame(frame);observer.disconnect();abort.abort();
    quickMesh?.geo.dispose();detail?.geo.dispose();shader?.dispose();gl?.dispose();gl?.forceContextLoss()
  }
  redraw();status();boot();
