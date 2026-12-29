@@ -99,6 +99,8 @@ Example links include [paired models](/atlas/p-17/?study=compare&with=a-01), [dr
 
 ## Model and navigation checks
 
+The Pages build runs `tools/version_study.py --write` in its temporary checkout before testing. All 115 entry pages receive the same content-based Study script URL. Run `python -B tools/version_study.py` without arguments to check every script tag without changing the source pages.
+
 - Run `node tools/check_signature.cjs` to check all 114 feature animations in Chrome with Playwright. Set `CPU=1` for software mode. Pass individual sheet IDs to review a selection. Set `SHOTS` to a local directory to save frames for review.
 - Run `node tools/check_phase6.cjs` to exercise the new museum rooms, original scene handoff, delayed narration, saved moments, private reports and AR export. It uses a controlled voice for reproducible timing.
 
