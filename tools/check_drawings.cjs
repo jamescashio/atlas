@@ -4,7 +4,6 @@
    Rotated labels, fine tangencies and leader lines require visual review.
    Set STRICT=1 to fail on any candidate, PAR to set concurrent tabs.
    Use CHECKOUT for a local baseline with the same sheet IDs. */
-const {chromium}=require('playwright'),{routes}=require('./inspect.cjs');
 const checkout=process.env.CHECKOUT?require('node:path').resolve(process.env.CHECKOUT):undefined;
 async function readLabels(){
  await document.fonts.ready;
@@ -39,7 +38,9 @@ async function readLabels(){
  const met=all.map(check);
  return {total:all.length,n:imp.reduce((s,i)=>s+i.n,0),imp:imp.filter(q=>q.pairs.length||q.clip.length),met:met.filter(q=>q.pairs.length||q.clip.length),mode:window.__unitsMode?.()};
 }
-(async()=>{
+module.exports={readLabels};
+if(require.main===module)(async()=>{
+ const {chromium}=require('playwright'),{routes}=require('./inspect.cjs');
  const todo=process.argv.slice(2),full=!todo.length;let count=0,labels=0,review=0;if(!todo.length)todo.push(...Object.keys(require('../study/catalog.json')));
  const b=await chromium.launch({channel:'chrome',args:['--mute-audio','--disable-background-timer-throttling']});
  async function worker(){while(todo.length){

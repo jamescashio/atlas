@@ -1,12 +1,13 @@
 /* The study dialog is lazy. No WebGL context, comparison mesh or extra Three.js copy on page load. */
-import {viewer,trace} from './view.js?v=4';
+import {viewer,trace} from './view.js?v=5';
+import {entries,choose,calls} from './exhibit.js?v=5';
 let files;
 const root='/atlas/study/';
 function library(){
  if(files)return files;
- const css=document.createElement('link');css.rel='stylesheet';css.href=root+'study.css?v=4';
+ const css=document.createElement('link');css.rel='stylesheet';css.href=root+'study.css?v=5';
  const ready=new Promise((ok,no)=>{css.onload=ok;css.onerror=no});document.head.append(css);
- return files=Promise.all([fetch(root+'catalog.json?v=3').then(r=>r.json()),ready]).then(r=>r[0]).catch(e=>{files=null;css.remove();throw e});
+ return files=Promise.all([fetch(root+'catalog.json?v=5').then(r=>r.json()),ready]).then(r=>r[0]).catch(e=>{files=null;css.remove();throw e});
 }
 const node=(tag,cls,text)=>{
  const n=document.createElement(tag);if(cls)n.className=cls;if(text!=null)n.textContent=text;return n;
@@ -43,7 +44,7 @@ export async function open(ctx,page){
  mark();q('.as-name').append(star);
  const refresh=e=>{if(e.key==='atlas.fav'){mark();if(session.tab==='library')show('library')}};
  addEventListener('storage',refresh);
- const labels={compare:'3D studio',draw:'Drawings',tour:'Chapters',library:'Explore'};
+ const labels={compare:'3D studio',draw:'Drawings',tour:'Chapters',timeline:'Timeline',library:'Explore'};
  let done=()=>{},turn=0;
  const close=()=>dialog.close();
  const goTo=el=>{close();requestAnimationFrame(()=>jump(el))};
@@ -64,6 +65,13 @@ export async function open(ctx,page){
    if(all.length){
      if(pos>=0&&all[pos])bar.append(btn('Resume '+(pos+1),()=>start(pos),'as-active'));
      bar.append(btn('Play from start',()=>start(0)));
+     const film=btn('Cinematic camera',()=>{save('cinema',!read('cinema',true));syncCamera()});
+     const reduce=matchMedia('(prefers-reduced-motion:reduce)');
+     function syncCamera(){
+       film.disabled=reduce.matches;film.ariaPressed=String(!film.disabled&&read('cinema',true));
+       film.textContent=film.disabled?'Reduced motion':film.ariaPressed==='true'?'Cinematic camera':'Standard camera';
+     }
+     syncCamera();bar.append(film);
      if(window.argusVoice){
        const toggle=btn('',()=>{window.argusVoice();sync()});
        function sync(){const on=document.querySelector('.chr-voice')?.getAttribute('aria-pressed')==='true';
@@ -165,6 +173,13 @@ export async function open(ctx,page){
    if(!drawings.length){content.append(node('p',null,'Use Explore for the individual sections on this sheet.'));return}
    const controls=node('div','as-line as-ctrl'),pick=node('select'),surface=node('div','as-paper'),stage=node('div','as-scroll');
    const note=node('div','as-foot');
+   const selected=()=>session.part??session.query.get('part');
+   const choice=btn('Focus in 3D',()=>{
+     const n=selected();if(!n)return;
+     if(!choose(n)){choice.textContent='Model loading…';setTimeout(()=>{choice.textContent='Focus in 3D'},1100);return}
+     goTo(document.getElementById('v3dPanel'));
+   },'as-return');
+   choice.hidden=true;
    pick.ariaLabel='Select drawing';
    drawings.forEach((svg,i)=>pick.add(new Option((i+1)+' · '+titleOf(svg),i)));
    if(self.mesh)pick.add(new Option('Model views · plan, side and front','model'));
@@ -196,7 +211,7 @@ export async function open(ctx,page){
    const fit=btn('Fit',reset);fit.ariaLabel='Fit drawing to window';
    let drag;
    stage.onpointerdown=e=>{
-     if(zoom===1||e.button||e.pointerType==='touch')return;
+     if(zoom===1||e.button||e.pointerType==='touch'||e.target.closest('.as-call'))return;
      e.preventDefault();stage.setPointerCapture(e.pointerId);stage.focus();
      drag=[e.clientX+stage.scrollLeft,e.clientY+stage.scrollTop];
    };
@@ -223,6 +238,7 @@ export async function open(ctx,page){
      u.searchParams.set('study',model?'plate':'draw');
      if(!model)u.searchParams.set('drawing',s.id);
      if(!model&&overlay.ariaPressed==='true')u.searchParams.set('outline','1');
+     if(!model&&!choice.hidden)u.searchParams.set('part',selected());
      try{await navigator.clipboard.writeText(u.href);share.textContent='Copied';setTimeout(()=>share.textContent='Copy link',1600)}
      catch{const input=node('input','as-url');input.readOnly=true;input.value=u.href;input.ariaLabel='Drawing link';share.after(input);input.select();input.onblur=()=>input.remove()}
    });
@@ -231,16 +247,16 @@ export async function open(ctx,page){
      const seq=++ticket;
      overlay.disabled=true;
      try{
-       const result=await trace(ctx,s,surface,()=>seq===ticket);
+       const result=await trace({...ctx,registration:self},s,surface,()=>seq===ticket);
        if(seq!==ticket)return;
        cleanup=result;overlay.ariaPressed='true';
-       note.textContent='Amber shows the projected model at drawing scale. Outlines are centered. Exposed fittings and schematic parts can differ.';
+       note.textContent='Amber shows the model at the drawing’s scale. Outlines include visible fittings. Schematic shapes and poses can differ.';
      }catch{if(seq===ticket)note.textContent='This drawing does not have a compatible model projection.'}
      finally{overlay.disabled=false}
    });
    function caption(){return s.closest('.panel')?.querySelector('.phead p')?.textContent?.trim()||s.getAttribute('aria-label')||titleOf(s)}
    async function change(){
-     const seq=++ticket;cleanup();cleanup=()=>{};reset();
+     const seq=++ticket;cleanup();cleanup=()=>{};reset();choice.hidden=true;
      const fromModel=pick.value==='model';
      const metric=window.__unitsMode?window.__unitsMode()==='met':read('metric',false);
      units.textContent=metric?'Use feet':'Use metres';
@@ -253,7 +269,7 @@ export async function open(ctx,page){
      if(fromModel){
        overlay.hidden=true;surface.replaceChildren();note.textContent='Preparing model views…';
        try{
-         const {plate}=await import('./plate.js?v=4');
+         const {plate}=await import('./plate.js?v=5');
          if(ticket!==seq)return;
          const drawing=await plate(ctx,self,()=>seq===ticket);
          if(ticket!==seq)return;
@@ -264,8 +280,12 @@ export async function open(ctx,page){
      }
      s=drawings[Number(pick.value)];
      overlay.ariaPressed='false';
-     overlay.hidden=!(self.reg&&s.hasAttribute('data-mpu')&&(
-        self.reg==='ft'?['plan','side'].includes(s.id):self.reg==='elev'?['ga','plan'].includes(s.id):s.id==='ga'));
+     // The Virginia plan changes length with the selected block. The model depicts Block V.
+     const box=s.viewBox.baseVal;
+     const matchesBlock=id!=='s-01'||Math.abs(box.width+2*box.x-self.ft)<1;
+     overlay.hidden=!(matchesBlock&&self.reg&&s.hasAttribute('data-mpu')&&(
+        self.reg==='ft'?['plan','side'].includes(s.id):self.reg==='elev'?['ga','plan'].includes(s.id):
+        s.id===(self.drawing||'ga')&&(!self.drawingScale||Math.abs(1/s.dataset.mpu-self.drawingScale)<.02)));
      const clone=s.cloneNode(true);
      clone.classList.remove('rv-wait','rv-go','plotting','preplot');
      const ids=new Map();
@@ -277,12 +297,39 @@ export async function open(ctx,page){
        }
      }
      clone.querySelectorAll('[tabindex]').forEach(e=>e.removeAttribute('tabindex'));
-     clone.setAttribute('preserveAspectRatio','xMidYMid meet');clone.setAttribute('role','img');
+     const source=[...s.querySelectorAll('*')];
+     const markers=calls(id,s).map(([el,n])=>[source.indexOf(el),n]);
+     const children=clone.querySelectorAll('*'),buttons=[];
+     const highlight=n=>{
+       session.part=n;
+       let match=false;
+       for(const [el,key] of buttons){
+         el.classList.toggle('as-chosen',key===n);
+         if(key===n)match=true;
+       }
+       const name=entries().find(e=>e.n===n)?.name;
+       choice.hidden=!match;
+       if(match){
+         choice.textContent='Focus #'+n+' in 3D';choice.title=name||choice.textContent;
+         if(name)note.textContent='#'+n+' · '+name+' — Select Focus to see this part on the live model.';
+       }
+     };
+     for(const [i,n] of markers){
+       const el=children[i];if(!el||!/^\d+$/.test(n))continue;
+       el.removeAttribute('data-n');el.classList.remove('hl');el.classList.add('as-call');
+       el.setAttribute('tabindex','0');el.setAttribute('role','button');
+       el.setAttribute('aria-label','Locate part '+n+' '+(entries().find(x=>x.n===n)?.name||''));
+       el.onclick=e=>{e.stopPropagation();highlight(n)};
+       el.onkeydown=e=>{if([' ','Enter'].includes(e.key)){e.preventDefault();e.stopPropagation();highlight(n)}};
+       buttons.push([el,n]);
+     }
+     clone.setAttribute('preserveAspectRatio','xMidYMid meet');clone.setAttribute('role',buttons.length?'group':'img');
      surface.replaceChildren(clone);
-     note.textContent=caption();
-     if(!overlay.hidden&&seq===1&&session.query.get('outline')==='1'&&requested===s.id)overlay.click();
+     note.textContent=caption();highlight(selected());
+     if(!overlay.hidden&&seq===1&&(session.trace===s.id||session.query.get('outline')==='1'&&requested===s.id))overlay.click();
+     session.trace='';
    }
-   controls.append(pick,smaller,fit,bigger,overlay,model,units,visit,share,print);
+   controls.append(pick,smaller,fit,bigger,overlay,choice,model,units,visit,share,print);
    stage.append(surface);content.append(controls,stage,note);
    pick.onchange=change;change();
    return ()=>{ticket++;cleanup()};
@@ -295,9 +342,18 @@ export async function open(ctx,page){
    if(mode==='draw')done=draw(name==='plate')||done;
    if(mode==='tour')transcript();
    if(mode==='library')explore();
+   if(mode==='timeline'){
+     import('./history.js?v=5').then(m=>{
+       if(seq===turn&&dialog.open)m.history(ctx,catalog,content);
+     }).catch(()=>{if(seq===turn)content.textContent='Timeline unavailable. Open Explore to browse the collection.'});
+   }
    if(mode==='compare'){
      const alive=()=>turn===seq&&dialog.open;
-     viewer(ctx,content,catalog,alive,()=>show('plate')).then(dispose=>{
+     viewer(ctx,content,catalog,alive,()=>show('plate'),drawing=>{
+       const pages=[...document.querySelectorAll('.panel .scroller svg')].filter(s=>s.id&&!s.closest('dialog'));
+       session.drawing=Math.max(0,pages.findIndex(s=>s.id===drawing));
+       session.trace=drawing;session.part='';show('draw');
+     }).then(dispose=>{
        if(alive())done=dispose;else dispose?.();
      }).catch(e=>{
        if(!alive())return;
@@ -312,6 +368,7 @@ export async function open(ctx,page){
  q('.as-close').onclick=close;
  const key=e=>{
    if(!dialog.open)return;
+   if(dialog.classList.contains('as-gallery')||dialog.querySelector('.as-ar[open]')||(e.key!=='Escape'&&e.target.closest('.as-wipe,.as-call')))return;
    if(e.key==='Escape'){
      e.stopImmediatePropagation();e.preventDefault();
      if(dialog.classList.contains('as-immersive'))q('[data-act=focus]')?.click();else close();

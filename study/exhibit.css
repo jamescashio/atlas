@@ -98,3 +98,36 @@
  @media(min-width:901px) and (max-width:1000px){#v3dPanel.ax-exhibit.w96v #v3dStage.ax-data>.hud{top:64px!important}}
  @media(prefers-reduced-motion:reduce){#v3dPanel.ax-exhibit .ax-studio,#w96cmp .ax-compare{transition:none}}
 }
+
+@media screen{
+ #v3dStage .ax-parts{position:absolute;top:62px;left:14px;display:flex;align-items:center;gap:3px;z-index:10;max-width:calc(100% - 28px);padding:4px;border-radius:8px;border:1px solid #45657c;background:#081927f5;box-shadow:0 4px 15px #0003}
+ #v3dStage .ax-parts[hidden],body.w71run #v3dStage .ax-parts,#v3dStage:not(:has(.ax-bar)) .ax-parts,
+ html:is(.st-cine,.st-cineon,.rtm-live) #v3dStage .ax-parts,#v3dPanel #v3dStage:is(.cine-on,.w71-on,.sortie-on) .ax-parts{display:none!important}
+ #v3dStage .ax-parts :is(select,button){background:#102a40;color:#e0f2ff;border:1px solid #38566d;border-radius:5px;min-height:35px;box-sizing:border-box;padding:4px 7px;cursor:pointer;text-transform:none;letter-spacing:0;font:600 13px/1.2 system-ui,sans-serif;color-scheme:dark}
+ #v3dStage .ax-parts select{width:222px;min-width:0;text-overflow:ellipsis}
+ #v3dStage .ax-parts button{color:#ffda87;min-width:35px;font-size:19px}
+ #v3dStage .ax-parts button:hover{border-color:#ffda87}
+ #v3dStage #selCard .sc-a{flex-wrap:wrap;justify-content:flex-end}
+ #v3dStage #selCard .ax-match{color:#ffde97;border-color:#dfbd70;cursor:pointer}
+ #v3dStage #selCard .ax-match[hidden]{display:none!important}
+ #v3dStage #selCard:has(.ax-match){max-height:44%;overflow:auto;overscroll-behavior:contain;max-width:min(680px,calc(100% - 24px));box-sizing:border-box}
+ #v3dStage #selCard:has(.ax-match) .sc-b{min-width:0;overflow-wrap:anywhere}
+ @media(max-width:800px){
+  #v3dStage .ax-parts{left:9px;top:57px;max-width:calc(100% - 18px);box-sizing:border-box}
+  #v3dStage .ax-parts select{font-size:16px;width:201px}
+  #v3dStage .ax-parts :is(select,button){min-height:38px}
+  #v3dStage #selCard:has(.ax-match){grid-template-columns:30px minmax(0,1fr);gap:6px;padding:9px}
+  #v3dStage #selCard:has(.ax-match) .sc-a{grid-column:1/-1;justify-content:flex-start}
+  #v3dStage #selCard:has(.ax-match) .sc-a button{padding:6px;min-height:32px;box-sizing:border-box;font-size:11px}
+ }
+}
+
+@media screen{
+ #v3dStage:has(#selCard:not([hidden])) :is(.w36-gh,.rtm-btn,.w92chip){display:none!important}
+ #v3dStage:has(#selCard:not([hidden])) #selCard{z-index:14!important}
+ #v3dStage .ax-parts button:focus-visible,#v3dStage .ax-parts select:focus-visible{outline:2px solid #ffdc94}
+ @media(max-width:1000px){
+  html.w96 body #v3dPanel.ax-exhibit.w96v #v3dStage.ax-data:has(.ax-parts:not([hidden]))>.hud{top:110px!important;max-height:28%;overflow:auto}
+  #v3dStage #selCard:has(.ax-match){width:calc(100% - 24px)}
+ }
+}

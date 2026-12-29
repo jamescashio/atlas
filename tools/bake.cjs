@@ -89,6 +89,10 @@ function pack({key,path,unit=1,omit,flip,scene:index=0,level,upright,profile,lan
   if(['p-16','p-17','p-32'].includes(key)&&m.userData.noMeasure&&mat.map?.isCanvasTexture&&mat.alphaTest>0&&m.geometry.type==='PlaneGeometry'){
    roundel(m,mat);return;
   }
+  // The closed X-37B doors use the same triangles twice. The inside
+  // paint has back-face culling and a depth offset in the live scene,
+  // both lost on a compact two-sided plate.
+  if(landing&&mat.side===T.BackSide&&mat.polygonOffset)return;
   // A neutral paint swatch stands in for texture maps. Glass is a tint in this format.
   const col=mat.transparent&&mat.isMeshPhysicalMaterial&&mat.opacity<.65?0x49748a:mat.color?.getHex()??0x8c9ead;
   const rgb=((col>>>8)&63488)|((col>>>5)&2016)|((col>>>3)&31);
@@ -105,7 +109,10 @@ function pack({key,path,unit=1,omit,flip,scene:index=0,level,upright,profile,lan
      if((g.type==='CylinderGeometry'||g.type==='BoxGeometry')&&dim[2]>dim[1]*1.7&&dim[1]>.005)small=dim[1];
      else if(col<0x252525&&dim[1]>.25&&dim[1]<1.8&&dim[2]<dim[1]*1.6&&dim[0]<dim[1]*.75)small=dim[1]/3;
    }
-   meshes.push({px,idx,rgb,small,flip:mt.determinant()<0});
+   // X-37B's live shader mixes protective tiles and blankets from the
+   // source vertex channel. Retain that boundary in all compact renderers.
+   const tile=key==='x-04'&&mat.userData.U?.uTile?g.attributes.aT:null;
+   meshes.push({px,idx,rgb,tile,small,flip:mt.determinant()<0});
   }
  });
  const cen=box.getCenter(v).toArray(),ext=box.getSize(v).toArray(),side=Math.max(...ext);
@@ -113,13 +120,15 @@ function pack({key,path,unit=1,omit,flip,scene:index=0,level,upright,profile,lan
  let pts,ind;
  for(const cells of [1700,960,600,460,380,300,260,230,198,176,160,142,124,104,90,76,64,56,48,40]){
   const grids=new Map();pts=[];ind=[];
-  for(const {px,idx,rgb,small,flip,mark} of meshes){
+  for(const {px,idx,rgb:base,tile,small,flip,mark} of meshes){
    const grid=mark?1700:small&&cells>64?Math.max(cells,Math.min(980,Math.ceil(3*side/small))):cells;
    if(!grids.has(grid))grids.set(grid,new Map());
    const seen=grids.get(grid);
    const map=new Uint32Array(px.length/3);
    for(let j=0;j<px.length;j+=3){
     const x=(px[j]-cen[0])/side+.5,y=(px[j+1]-cen[1])/side+.5,z=(px[j+2]-cen[2])/side+.5;
+    const t=tile?.getX(j/3);
+    const rgb=t==null?base:t>=.70?0x2125:t>.33?0x738d:0xdedb;
     const b=1702,h=(((Math.round(x*grid)*b+Math.round(y*grid))*b+Math.round(z*grid))*65536+rgb);
     if(!seen.has(h)){seen.set(h,pts.length/4);pts.push(Math.round(x*65534),Math.round(y*65534),Math.round(z*65534),rgb)}
     map[j/3]=seen.get(h);

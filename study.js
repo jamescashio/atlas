@@ -72,7 +72,7 @@ body .w96-dk:has(.as-trigger) button[data-k]{font-size:min(3.1vw,12px)!important
 html body .as-notice{position:fixed;left:50%;bottom:75px;transform:translateX(-50%);padding:12px 18px;z-index:2147483610;background:#102537;border:1px solid #d7bf79;color:white}`;
  document.head.append(style);
  if(id){
-   const css=document.createElement('link');css.rel='stylesheet';css.href='/atlas/study/exhibit.css?v=4';
+   const css=document.createElement('link');css.rel='stylesheet';css.href='/atlas/study/exhibit.css?v=5';
    document.head.append(css);
  }
  function notice(t){
@@ -137,12 +137,20 @@ html body .as-notice{position:fixed;left:50%;bottom:75px;transform:translateX(-5
      draw();addEventListener('pageshow',draw);
      addEventListener('storage',e=>{if(e.key==='atlas.study.recent'||e.key==='atlas.study.bookmark'||!e.key)draw()});
    }
+   if(list){
+     const browse=document.createElement('div');browse.className='as-hub as-visits';browse.dataset.w6v='sheets';
+     for(const [label,tail] of [['Gallery','compare&gallery=1'],['Timeline','timeline']]){
+       const button=make(label,()=>goDirect('/atlas/a-01/?study='+tail));
+       browse.append(button);
+     }
+     list.after(browse);
+   }
    if(!pick)return;
    const panel=document.createElement('div');panel.className='as-hub';
    const go=make('Compare in 3D',async()=>{
      go.disabled=true;
      try{
-       const data=await (await fetch('/atlas/study/catalog.json?v=3')).json();
+       const data=await (await fetch('/atlas/study/catalog.json?v=5')).json();
        const pair=['a','b'].map(x=>{
          const sel=$('#c74'+x);
          return (sel.selectedOptions[0]?.textContent.match(/[a-z]{1,2}-\d\d/i)?.[0]||sel.value).toLowerCase();
@@ -204,7 +212,7 @@ html body .as-notice{position:fixed;left:50%;bottom:75px;transform:translateX(-5
    if(loading)return;
    loading=true;
    try{
-     const study=await import('/atlas/study/main.js?v=4');
+     const study=await import('/atlas/study/main.js?v=5');
      await study.open({id,read,save,chapters,recent,jump,notice,goDirect,session,favorites,favorite,bookmark},session.tab);
    }catch(err){console.warn('Atlas study',err);notice('Could not open Study. The sheet is still available.')}
    finally{loading=false}
@@ -313,23 +321,9 @@ html body .as-notice{position:fixed;left:50%;bottom:75px;transform:translateX(-5
      if(e.defaultPrevented||e.ctrlKey||e.altKey||e.metaKey||e.shiftKey||e.key!=='/'||e.target.closest?.('input,textarea,select,[contenteditable=true]')||$('dialog[open]')||chapters()?.on)return;
      e.preventDefault();e.stopImmediatePropagation();session.tab='library';session.search=true;open();
    },true);
-   // Reuse the existing paint grain as microroughness. Keep clear parts and markings intact.
-   let tries=0;
-   const finish=setInterval(()=>{
-     const view=window.W104?.view;if(++tries>100||view)clearInterval(finish);if(!view)return;
-     const seen=new Set();
-     for(const scene of [W104.scenes].flat())scene?.traverse(o=>{
-       if(!o.isMesh||o.userData.noMeasure)return;
-       for(const m of [o.material].flat()){
-         if(!m?.isMeshStandardMaterial||seen.has(m)||m.wireframe||m.flatShading||m.emissive?.getHex())continue;
-         seen.add(m);
-         if(m.map?.isDataTexture&&m.map.image?.width===64&&m.map.image?.height===64&&
-            !m.transparent&&!m.roughnessMap&&!m.userData.noGrime&&m.metalness<.65){
-           m.roughnessMap=m.map;m.roughness=Math.min(.94,Math.max(.4,m.roughness*1.018));m.needsUpdate=true;
-         }
-       }
-     });
-   },240);
+   import('/atlas/study/exhibit.js?v=5').then(m=>m.enhance({id,session,open,read})).catch(()=>{
+     notice('Part shortcuts are unavailable. The original exhibit controls remain active.');
+   });
  }
  addEventListener('atlas-chapter',e=>{if(id&&Number.isInteger(e.detail))save('cue.'+id,e.detail)});
  if(document.readyState==='complete')init();else document.addEventListener('DOMContentLoaded',init,{once:true});

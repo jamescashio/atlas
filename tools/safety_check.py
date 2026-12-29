@@ -7,6 +7,8 @@ The private data rules are the same ones the cashio.us site uses.
 
 import json
 import math
+import os
+import subprocess
 import re
 import struct
 import sys
@@ -33,7 +35,8 @@ REFERENCE = {"a-01": (18.923, 5.08, 13.5636), "p-17": (20.3, 5, 13.4),
 def check_study(sheets, faults):
     """Check references, dimensions and triangle ranges before publishing."""
     for rel in ("study.js", "study/main.js", "study/view.js", "study/plate.js", "study/project.js",
-                "study/study.css", "study/exhibit.css"):
+                "study/study.css", "study/exhibit.css", "study/display.js", "study/exhibit.js",
+                "study/ar.js", "study/history.js", "tools/check_visual.cjs", "tools/projections.json"):
         if not (ROOT / rel).is_file():
             faults.append(f"Study needs {rel}")
     data = json.loads((ROOT / "study/catalog.json").read_text(encoding="utf-8"))
@@ -62,6 +65,14 @@ def check_study(sheets, faults):
             faults.append(f"{key} triangle references missing vertex")
         if key in REFERENCE and any(abs(a-b) > 0.05 for a, b in zip(ext, REFERENCE[key])):
             faults.append(f"{key} comparison differs from documented envelope by over 5 cm")
+    for key, item in data.items():
+        if item.get("reg") == "views" and not item.get("views"):
+            faults.append(f"{key} needs a registered projection")
+        for view in item.get("views", []):
+            if len(view) not in (2, 3) or not all(isinstance(x, (float, int)) and math.isfinite(x) for x in view[:2]):
+                faults.append(f"{key} invalid registration point")
+            if len(view) == 3 and view[2] not in ("side", "side-left", "front", "up", "left", "plan"):
+                faults.append(f"{key} unknown projection direction")
     print(f"Study checked {len(meshes)} compact models")
 
 
@@ -109,7 +120,14 @@ def main() -> int:
     for fault in sorted(set(faults)):
         print("FAULT", fault)
     print(f"{files} files, {len(sheets)} sheets, {len(links)} links checked, {len(set(faults))} faults")
-    return 1 if faults else 0
+    if faults:
+        return 1
+    # The Check and publish workflow runs this before packing the site.
+    # Use the runner's Chrome and Node. No downloads, accounts or browser profiles.
+    if os.environ.get("GITHUB_ACTIONS") == "true" or "--visual" in sys.argv:
+        print("Checking four rendered views per model and both drawing units", flush=True)
+        return subprocess.run(["node", "tools/check_visual.cjs"], cwd=ROOT, check=False).returncode
+    return 0
 
 
 if __name__ == "__main__":

@@ -20,14 +20,39 @@
   "group": "ac",
   "ft": 102,
   "estimate": true,
-  "mesh": true
+  "mesh": true,
+  "reg": "views",
+  "views": [
+   [
+    308.5,
+    238
+   ]
+  ]
  },
  "a-04": {
   "name": "B-52J Stratofortress",
   "group": "ac",
   "ft": 159.33,
   "estimate": false,
-  "mesh": true
+  "mesh": true,
+  "reg": "views",
+  "views": [
+   [
+    303,
+    359.4
+   ],
+   [
+    813,
+    173,
+    "side"
+   ],
+   [
+    810.6,
+    543,
+    "front"
+   ]
+  ],
+  "drawingScale": 9.2
  },
  "a-05": {
   "name": "CCA Vengeance and Fury",
@@ -42,21 +67,44 @@
   "group": "ac",
   "ft": 60.2,
   "estimate": false,
-  "mesh": true
+  "mesh": true,
+  "reg": "views",
+  "views": [
+   [
+    364,
+    280
+   ]
+  ]
  },
  "a-07": {
   "name": "MQ-25A Stingray",
   "group": "dr",
   "ft": 51,
   "estimate": false,
-  "mesh": true
+  "mesh": true,
+  "reg": "views",
+  "views": [
+   [
+    306,
+    360,
+    "left"
+   ]
+  ]
  },
  "a-08": {
   "name": "LUCAS One Way Attack Drone",
   "group": "dr",
   "ft": 9.8,
   "estimate": false,
-  "mesh": true
+  "mesh": true,
+  "reg": "views",
+  "views": [
+   [
+    360,
+    322,
+    "left"
+   ]
+  ]
  },
  "a-09": {
   "name": "Barracuda and Roadrunner",
@@ -71,21 +119,58 @@
   "group": "ac",
   "ft": 51.2,
   "estimate": false,
-  "mesh": true
+  "mesh": true,
+  "reg": "views",
+  "views": [
+   [
+    375.3,
+    340.2
+   ],
+   [
+    375.3,
+    691,
+    "side"
+   ],
+   [
+    880,
+    691,
+    "front"
+   ]
+  ]
  },
  "a-11": {
   "name": "F-47 Sixth Generation Fighter",
   "group": "ac",
   "ft": 0,
   "estimate": false,
-  "mesh": true
+  "mesh": true,
+  "reg": "views",
+  "views": [
+   [
+    353.5,
+    500,
+    "left"
+   ],
+   [
+    353.5,
+    158,
+    "side-left"
+   ]
+  ]
  },
  "a-12": {
   "name": "Shield AI X-BAT",
   "group": "dr",
   "ft": 32,
   "estimate": false,
-  "mesh": true
+  "mesh": true,
+  "reg": "views",
+  "views": [
+   [
+    420,
+    445
+   ]
+  ]
  },
  "a-13": {
   "name": "Rapid Dragon",
@@ -93,21 +178,43 @@
   "ft": 97.75,
   "estimate": false,
   "mesh": true,
-  "subject": "C-130J · Rapid Dragon"
+  "subject": "C-130J · Rapid Dragon",
+  "reg": "views",
+  "views": [
+   [
+    330,
+    440
+   ]
+  ],
+  "drawing": "ac"
  },
  "a-14": {
   "name": "Bell X-76 SPRINT",
   "group": "ac",
   "ft": 42.7,
   "estimate": true,
-  "mesh": true
+  "mesh": true,
+  "reg": "views",
+  "views": [
+   [
+    300,
+    390
+   ]
+  ]
  },
  "a-15": {
   "name": "X-68A LongShot",
   "group": "dr",
   "ft": 19.7,
   "estimate": true,
-  "mesh": true
+  "mesh": true,
+  "reg": "views",
+  "views": [
+   [
+    430,
+    345
+   ]
+  ]
  },
  "a-16": {
   "name": "AIM-174B Gunslinger, AIM-424 Malice and AIM-260 JATM",
@@ -122,63 +229,131 @@
   "group": "dr",
   "ft": 36,
   "estimate": true,
-  "mesh": true
+  "mesh": true,
+  "reg": "views",
+  "views": [
+   [
+    519.5,
+    560
+   ]
+  ]
  },
  "a-18": {
   "name": "Talon-A Hypersonic Test Aircraft",
   "group": "ac",
   "ft": 28,
   "estimate": false,
-  "mesh": true
+  "mesh": true,
+  "reg": "views",
+  "views": [
+   [
+    480,
+    620
+   ]
+  ]
  },
  "a-19": {
   "name": "Quarterhorse Mk 2.1 Supersonic Test Aircraft",
   "group": "ac",
   "ft": 49,
   "estimate": true,
-  "mesh": true
+  "mesh": true,
+  "reg": "views",
+  "views": [
+   [
+    491.5,
+    585
+   ]
+  ]
  },
  "a-20": {
   "name": "X-65 CRANE Active Flow Control X-Plane",
   "group": "ac",
   "ft": 32,
   "estimate": true,
-  "mesh": true
+  "mesh": true,
+  "reg": "views",
+  "views": [
+   [
+    330,
+    355,
+    "up"
+   ]
+  ]
  },
  "s-01": {
   "name": "Virginia Class Submarine",
   "group": "su",
   "ft": 461,
   "estimate": false,
-  "mesh": true
+  "mesh": true,
+  "reg": "views",
+  "views": [
+   [
+    230.5,
+    0
+   ]
+  ],
+  "drawing": "plan"
  },
  "s-02": {
   "name": "Columbia Ballistic Missile Sub",
   "group": "su",
   "ft": 560,
   "estimate": false,
-  "mesh": true
+  "mesh": true,
+  "reg": "views",
+  "views": [
+   [
+    550,
+    446,
+    "left"
+   ]
+  ]
  },
  "s-03": {
   "name": "Seawolf Class",
   "group": "su",
   "ft": 353,
   "estimate": false,
-  "mesh": true
+  "mesh": true,
+  "reg": "views",
+  "views": [
+   [
+    638,
+    181,
+    "side"
+   ]
+  ],
+  "drawing": "prof"
  },
  "s-04": {
   "name": "USS Defiant BBGN-1",
   "group": "sh",
   "ft": 860,
   "estimate": true,
-  "mesh": true
+  "mesh": true,
+  "reg": "views",
+  "views": [
+   [
+    626.5,
+    705
+   ]
+  ]
  },
  "s-05": {
   "name": "Ford Class Carrier",
   "group": "sh",
   "ft": 1106,
   "estimate": false,
-  "mesh": true
+  "mesh": true,
+  "reg": "views",
+  "views": [
+   [
+    602.5,
+    560
+   ]
+  ]
  },
  "s-06": {
   "name": "Zumwalt Prompt Strike",
@@ -186,28 +361,59 @@
   "ft": 610,
   "estimate": false,
   "mesh": true,
-  "subject": "USS Zumwalt"
+  "subject": "USS Zumwalt",
+  "reg": "views",
+  "views": [
+   [
+    602,
+    680
+   ]
+  ]
  },
  "s-07": {
   "name": "Orca XLUUV",
   "group": "su",
   "ft": 85,
   "estimate": false,
-  "mesh": true
+  "mesh": true,
+  "reg": "views",
+  "views": [
+   [
+    536.5,
+    470,
+    "left"
+   ]
+  ],
+  "drawing": "gaO"
  },
  "s-08": {
   "name": "Manta Ray Glider",
   "group": "su",
   "ft": 33,
   "estimate": true,
-  "mesh": true
+  "mesh": true,
+  "reg": "views",
+  "views": [
+   [
+    356,
+    279,
+    "up"
+   ]
+  ]
  },
  "s-09": {
   "name": "Saronic Marauder",
   "group": "sh",
   "ft": 180,
   "estimate": false,
-  "mesh": true
+  "mesh": true,
+  "reg": "views",
+  "views": [
+   [
+    671,
+    720
+   ]
+  ]
  },
  "s-10": {
   "name": "USX-1 Defiant",
@@ -215,7 +421,14 @@
   "ft": 180,
   "estimate": false,
   "mesh": true,
-  "subject": "USX-1 Defiant"
+  "subject": "USX-1 Defiant",
+  "reg": "views",
+  "views": [
+   [
+    660,
+    650
+   ]
+  ]
  },
  "s-11": {
   "name": "SSN(X) Attack Submarine",
@@ -229,7 +442,14 @@
   "group": "sh",
   "ft": 330,
   "estimate": false,
-  "mesh": true
+  "mesh": true,
+  "reg": "views",
+  "views": [
+   [
+    650,
+    700
+   ]
+  ]
  },
  "s-13": {
   "name": "Anduril Seabed Sentry",
@@ -245,7 +465,14 @@
   "ft": 17.75,
   "estimate": false,
   "mesh": true,
-  "subject": "F-15A carrier aircraft"
+  "subject": "F-15A carrier aircraft",
+  "reg": "views",
+  "views": [
+   [
+    282,
+    240
+   ]
+  ]
  },
  "x-02": {
   "name": "Golden Dome",
@@ -285,7 +512,15 @@
   "group": "ms",
   "ft": 44,
   "estimate": false,
-  "mesh": true
+  "mesh": true,
+  "reg": "views",
+  "views": [
+   [
+    586,
+    222,
+    "side"
+   ]
+  ]
  },
  "l-01": {
   "name": "Dark Eagle Hypersonic",
@@ -300,7 +535,24 @@
   "group": "la",
   "ft": 31.5,
   "estimate": true,
-  "mesh": true
+  "mesh": true,
+  "reg": "views",
+  "views": [
+   [
+    396.5,
+    196
+   ],
+   [
+    396.5,
+    491,
+    "side"
+   ],
+   [
+    912,
+    491,
+    "front"
+   ]
+  ]
  },
  "l-03": {
   "name": "Typhon Launcher",
@@ -377,7 +629,14 @@
   "group": "la",
   "ft": 8.3,
   "estimate": false,
-  "mesh": true
+  "mesh": true,
+  "reg": "views",
+  "views": [
+   [
+    600,
+    720
+   ]
+  ]
  },
  "e-01": {
   "name": "Directed Energy",
@@ -408,7 +667,14 @@
   "ft": 21,
   "estimate": true,
   "mesh": true,
-  "subject": "Leonidas · trailer"
+  "subject": "Leonidas · trailer",
+  "reg": "views",
+  "views": [
+   [
+    560,
+    640
+   ]
+  ]
  },
  "i-01": {
   "name": "Squad Weapons M7 M8 M250",
@@ -430,14 +696,16 @@
   "group": "ms",
   "ft": 8.7,
   "estimate": false,
-  "mesh": true
+  "mesh": true,
+  "reg": "elev"
  },
  "a-22": {
   "name": "Stand in Attack Weapon (SiAW)",
   "group": "ms",
   "ft": 13.4,
   "estimate": true,
-  "mesh": true
+  "mesh": true,
+  "reg": "elev"
  },
  "s-15": {
   "name": "Constellation class and FF(X) frigates",
@@ -468,14 +736,28 @@
   "group": "ac",
   "ft": 65.9,
   "estimate": false,
-  "mesh": true
+  "mesh": true,
+  "reg": "views",
+  "views": [
+   [
+    360,
+    365
+   ]
+  ]
  },
  "r-06": {
   "name": "Uran-9 Combat Robot",
   "group": "la",
   "ft": 16.8,
   "estimate": false,
-  "mesh": true
+  "mesh": true,
+  "reg": "views",
+  "views": [
+   [
+    520,
+    720
+   ]
+  ]
  },
  "r-07": {
   "name": "Tupolev PAK DA",
@@ -490,21 +772,24 @@
   "group": "ms",
   "ft": 39.4,
   "estimate": true,
-  "mesh": true
+  "mesh": true,
+  "reg": "elev"
  },
  "r-09": {
   "name": "S8000 Banderol small cruise missile",
   "group": "ms",
   "ft": 16.4,
   "estimate": false,
-  "mesh": true
+  "mesh": true,
+  "reg": "elev"
  },
  "r-10": {
   "name": "Geran-5 jet strike drone",
   "group": "dr",
   "ft": 21.3,
   "estimate": false,
-  "mesh": true
+  "mesh": true,
+  "reg": "elev"
  },
  "c-01": {
   "name": "J-36 Tailless Combat Aircraft",
@@ -520,14 +805,29 @@
   "ft": 853,
   "estimate": true,
   "mesh": true,
-  "subject": "Sichuan Type 076"
+  "subject": "Sichuan Type 076",
+  "reg": "views",
+  "views": [
+   [
+    650,
+    740
+   ]
+  ]
  },
  "c-03": {
   "name": "Jiu Tian Drone Mothership",
   "group": "dr",
   "ft": 82,
   "estimate": false,
-  "mesh": true
+  "mesh": true,
+  "reg": "views",
+  "views": [
+   [
+    380,
+    213,
+    "side"
+   ]
+  ]
  },
  "c-04": {
   "name": "DF-17, DF-ZF and DF-27",
@@ -542,14 +842,28 @@
   "group": "ac",
   "ft": 68.9,
   "estimate": true,
-  "mesh": true
+  "mesh": true,
+  "reg": "views",
+  "views": [
+   [
+    360,
+    370
+   ]
+  ]
  },
  "c-06": {
   "name": "Fujian Type 003 Carrier",
   "group": "sh",
   "ft": 1037,
   "estimate": true,
-  "mesh": true
+  "mesh": true,
+  "reg": "views",
+  "views": [
+   [
+    650,
+    590
+   ]
+  ]
  },
  "c-07": {
   "name": "GJ-11 Sharp Sword and GJ-21",
@@ -557,28 +871,57 @@
   "ft": 40,
   "estimate": true,
   "mesh": true,
-  "subject": "GJ-11 Sharp Sword"
+  "subject": "GJ-11 Sharp Sword",
+  "reg": "views",
+  "views": [
+   [
+    440,
+    560
+   ]
+  ]
  },
  "c-08": {
   "name": "Robot Wolf Four Legged Robot",
   "group": "la",
   "ft": 3,
   "estimate": false,
-  "mesh": true
+  "mesh": true,
+  "reg": "views",
+  "views": [
+   [
+    360,
+    700
+   ]
+  ]
  },
  "c-09": {
   "name": "CH-7 Stealth Survey Drone",
   "group": "dr",
   "ft": 32.8,
   "estimate": false,
-  "mesh": true
+  "mesh": true,
+  "reg": "views",
+  "views": [
+   [
+    640,
+    420,
+    "up"
+   ]
+  ]
  },
  "c-10": {
   "name": "AJX002 Extra Large Undersea Vehicle",
   "group": "su",
   "ft": 65,
   "estimate": false,
-  "mesh": true
+  "mesh": true,
+  "reg": "views",
+  "views": [
+   [
+    600,
+    470
+   ]
+  ]
  },
  "c-11": {
   "name": "Xian H-20",
@@ -593,7 +936,8 @@
   "group": "su",
   "ft": 492,
   "estimate": true,
-  "mesh": true
+  "mesh": true,
+  "reg": "elev"
  },
  "p-01": {
   "name": "Railgun on JS Asuka",
@@ -601,7 +945,14 @@
   "ft": 495.4,
   "estimate": false,
   "mesh": true,
-  "subject": "JS Asuka"
+  "subject": "JS Asuka",
+  "reg": "views",
+  "views": [
+   [
+    660,
+    640
+   ]
+  ]
  },
  "p-02": {
   "name": "Hyper Velocity Gliding Projectile",
@@ -609,7 +960,14 @@
   "ft": 38.9,
   "estimate": true,
   "mesh": true,
-  "subject": "HVGP · launcher truck"
+  "subject": "HVGP · launcher truck",
+  "reg": "views",
+  "views": [
+   [
+    340,
+    700
+   ]
+  ]
  },
  "p-03": {
   "name": "Iron Beam Laser",
@@ -617,56 +975,106 @@
   "ft": 36.1,
   "estimate": true,
   "mesh": true,
-  "subject": "Iron Beam · shelter"
+  "subject": "Iron Beam · shelter",
+  "reg": "views",
+  "views": [
+   [
+    390,
+    690
+   ]
+  ]
  },
  "p-10": {
   "name": "REX MK II Robot Vehicle",
   "group": "la",
   "ft": 9.5,
   "estimate": false,
-  "mesh": true
+  "mesh": true,
+  "reg": "views",
+  "views": [
+   [
+    560,
+    760
+   ]
+  ]
  },
  "p-04": {
   "name": "DragonFire Laser",
   "group": "el",
   "ft": 19.9,
   "estimate": true,
-  "mesh": true
+  "mesh": true,
+  "reg": "views",
+  "views": [
+   [
+    330,
+    690
+   ]
+  ]
  },
  "p-13": {
   "name": "Herne Extra Large Autonomous Underwater Vehicle",
   "group": "su",
   "ft": 39.4,
   "estimate": false,
-  "mesh": true
+  "mesh": true,
+  "reg": "views",
+  "views": [
+   [
+    520,
+    540
+   ]
+  ]
  },
  "p-20": {
   "name": "SSN-AUKUS",
   "group": "su",
   "ft": 361,
   "estimate": true,
-  "mesh": true
+  "mesh": true,
+  "reg": "elev"
  },
  "s-14": {
   "name": "Ghost Shark XL-AUV",
   "group": "su",
   "ft": 36,
   "estimate": true,
-  "mesh": true
+  "mesh": true,
+  "reg": "views",
+  "views": [
+   [
+    540,
+    540
+   ]
+  ]
  },
  "p-05": {
   "name": "MQ-28A Ghost Bat",
   "group": "dr",
   "ft": 38.4,
   "estimate": false,
-  "mesh": true
+  "mesh": true,
+  "reg": "views",
+  "views": [
+   [
+    520,
+    560
+   ]
+  ]
  },
  "p-06": {
   "name": "Bayraktar Kızılelma",
   "group": "dr",
   "ft": 47.6,
   "estimate": false,
-  "mesh": true
+  "mesh": true,
+  "reg": "views",
+  "views": [
+   [
+    492.5,
+    560
+   ]
+  ]
  },
  "p-17": {
   "name": "TAI KAAN",
@@ -697,42 +1105,78 @@
   "group": "la",
   "ft": 9.8,
   "estimate": false,
-  "mesh": true
+  "mesh": true,
+  "reg": "views",
+  "views": [
+   [
+    560,
+    720
+   ]
+  ]
  },
  "p-11": {
   "name": "KF-21 Boramae Fighter",
   "group": "ac",
   "ft": 55.4,
   "estimate": false,
-  "mesh": true
+  "mesh": true,
+  "reg": "views",
+  "views": [
+   [
+    502,
+    575
+   ]
+  ]
  },
  "p-21": {
   "name": "South Korean nuclear attack submarine",
   "group": "su",
   "ft": 315,
   "estimate": true,
-  "mesh": true
+  "mesh": true,
+  "reg": "elev"
  },
  "p-08": {
   "name": "Helsing CA-1 Europa",
   "group": "dr",
   "ft": 36,
   "estimate": false,
-  "mesh": true
+  "mesh": true,
+  "reg": "views",
+  "views": [
+   [
+    460,
+    510
+   ]
+  ]
  },
  "p-12": {
   "name": "Type-X Robot Combat Vehicle",
   "group": "la",
   "ft": 19.7,
   "estimate": false,
-  "mesh": true
+  "mesh": true,
+  "reg": "views",
+  "views": [
+   [
+    560,
+    730
+   ]
+  ]
  },
  "ir-01": {
   "name": "Aria Robot Vehicle",
   "group": "la",
   "ft": 10.8,
   "estimate": false,
-  "mesh": true
+  "mesh": true,
+  "reg": "views",
+  "views": [
+   [
+    560,
+    760
+   ]
+  ]
  },
  "p-14": {
   "name": "GCAP (Tempest)",
@@ -764,14 +1208,16 @@
   "group": "su",
   "ft": 492,
   "estimate": true,
-  "mesh": true
+  "mesh": true,
+  "reg": "elev"
  },
  "p-23": {
   "name": "ASN4G hypersonic cruise missile",
   "group": "ms",
   "ft": 19.7,
   "estimate": true,
-  "mesh": true
+  "mesh": true,
+  "reg": "elev"
  },
  "p-16": {
   "name": "ADA AMCA",
@@ -786,49 +1232,56 @@
   "group": "de",
   "ft": 22.3,
   "estimate": false,
-  "mesh": true
+  "mesh": true,
+  "reg": "elev"
  },
  "p-24": {
   "name": "A26 Blekinge class submarine",
   "group": "su",
   "ft": 216.9,
   "estimate": false,
-  "mesh": true
+  "mesh": true,
+  "reg": "elev"
  },
  "p-25": {
   "name": "Álvaro Alberto nuclear submarine (SN-BR)",
   "group": "su",
   "ft": 328.1,
   "estimate": false,
-  "mesh": true
+  "mesh": true,
+  "reg": "elev"
  },
  "p-26": {
   "name": "Hai Kun class submarine",
   "group": "su",
   "ft": 229.7,
   "estimate": false,
-  "mesh": true
+  "mesh": true,
+  "reg": "elev"
  },
  "p-27": {
   "name": "Orka class submarine",
   "group": "su",
   "ft": 269,
   "estimate": false,
-  "mesh": true
+  "mesh": true,
+  "reg": "elev"
  },
  "p-31": {
   "name": "Destinus Ruta cruise missile family",
   "group": "ms",
   "ft": 14.4,
   "estimate": true,
-  "mesh": true
+  "mesh": true,
+  "reg": "elev"
  },
  "p-28": {
   "name": "Super Sonic Strike Missile (3SM) Tyrfing",
   "group": "ms",
   "ft": 20,
   "estimate": true,
-  "mesh": true
+  "mesh": true,
+  "reg": "elev"
  },
  "p-29": {
   "name": "River class destroyer",

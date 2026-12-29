@@ -1,29 +1,34 @@
 /* Compact, dimensioned meshes for orthographic studies. Metres throughout. */
+import {reference,divider,gallery} from './display.js?v=5';
 const models=new Map();
 export async function getModel(key){
  if(models.has(key))return models.get(key);
- const res=await fetch('/atlas/plates/'+key+'.bin?v='+(['p-16','p-17','p-32'].includes(key)?4:3));
+ const res=await fetch('/atlas/plates/'+key+'.bin?v='+(key==='x-04'?5:['p-16','p-17','p-32'].includes(key)?4:3));
  if(!res.ok)throw Error('Mesh unavailable');
  const raw=await res.arrayBuffer(),[magic,n,m]=new Uint32Array(raw,0,3);
  if(magic!==0x314c5441||32+n*8+m*2!==raw.byteLength||m%3)throw Error('Bad plate');
  const [size,...extent]=new Float32Array(raw,16,4),arr=new Uint16Array(raw,32,n*4);
- const pos=new Float32Array(n*3),color=new Float32Array(n*3);
+ const pos=new Float32Array(n*3),color=new Float32Array(n*3),glazing=new Float32Array(n);
+ // Existing glass colors in the compact palette. Avoid inferring glass from
+ // brightness on the rest of the collection.
+ const canopy={'a-01':0x4bb1,'a-10':0x4bb1,'a-02':0x10a2,'p-17':0x5aa6}[key];
  for(let i=0;i<n;i++){
    for(let j=0;j<3;j++)pos[i*3+j]=(arr[4*i+j]/65534-.5)*size;
    const rawColor=arr[4*i+3];
    // Untextured white in a baked mesh is the missing paint map. Use a satin finish.
    const c=rawColor===65535?0x8493:rawColor;
+   if(rawColor===canopy)glazing[i]=1;
    color[3*i]=((c>>11)/31)**2.2;
    color[3*i+1]=(((c>>5)&63)/63)**2.2;
    color[3*i+2]=((c&31)/31)**2.2;
  }
- const data={extent,pos,color,indices:new Uint16Array(raw,32+n*8,m)};
+ const data={extent,pos,color,glazing,indices:new Uint16Array(raw,32+n*8,m)};
  if(models.size>=4)models.delete(models.keys().next().value);
  models.set(key,data);return data;
 }
 
 // Only trace drawings with an authored scale. Never stretch a mesh to fit the ink.
-export async function trace({id},svg,paper,active){
+export async function trace({id,registration},svg,paper,active){
  const {pos,indices,extent}=await getModel(id);
  if(!active())return;
  const k=1/Number(svg.dataset.mpu),box=svg.viewBox.baseVal;
@@ -36,7 +41,10 @@ export async function trace({id},svg,paper,active){
  // Registration points are in the original SVG coordinate system. All plates use
  // metres per SVG unit, including the legacy drawings laid out in feet.
  let views=[[660,plan?300:320,plan]];
- if(id==='a-01'||id==='a-02'){
+ if(registration?.views){
+   if(registration.drawingScale&&Math.abs(k-registration.drawingScale)>.02)throw Error('Drawing variant has a different scale');
+   views=registration.views.map(([x,y,mode='plan'])=>[x,y,!['side','side-left','front'].includes(mode),mode==='front',mode==='up',mode==='left'||mode==='side-left']);
+ }else if(id==='a-01'||id==='a-02'){
    const u=.3048*k;
    const plateWidth=box.width+2*box.x,plateHeight=box.height+2*box.y;
    views=[[plateWidth/2-u*2.5,plateHeight/2-u*(up?1:plan?3:2),plan]];
@@ -47,8 +55,8 @@ export async function trace({id},svg,paper,active){
  ];
  if(!Number.isFinite(k)||!box.width)throw Error('Unscaled sheet');
  let drawn=0;
- for(const [cx,cy,top,front] of views){
-   const width=(up||front?span:length)*k,height=(up?length:extent[top?2:1])*k;
+ for(const [cx,cy,top,front,vertical=up,left=id==='x-04'] of views){
+   const width=(vertical||front?span:length)*k,height=(vertical?length:extent[top?2:1])*k;
    if(cx-width/2<box.x-10||cx+width/2>box.x+box.width+10||cy-height/2<box.y||cy+height/2>box.y+box.height||!height)continue;
    const f=Math.min(1.7,1850/Math.max(width,height));
    const mask=document.createElement('canvas'),out=document.createElement('canvas');
@@ -57,8 +65,8 @@ export async function trace({id},svg,paper,active){
    for(let i=0;i<indices.length;i+=3){
      for(let j=0;j<3;j++){
        const a=indices[i+j]*3;
-       const x=mask.width/2+(up||front?pos[a+2]:id==='x-04'?-pos[a]:pos[a])*k*f;
-       const y=mask.height/2+(up?-pos[a]:top?pos[a+2]:-pos[a+1])*k*f;
+       const x=mask.width/2+(vertical||front?pos[a+2]:left?-pos[a]:pos[a])*k*f;
+       const y=mask.height/2+(vertical?-pos[a]:top?pos[a+2]:-pos[a+1])*k*f;
        if(j)ctx.lineTo(x,y);else ctx.moveTo(x,y);
      }
      ctx.closePath();
@@ -82,10 +90,37 @@ export function surface(T,data){
  geo.setIndex(new T.BufferAttribute(data.indices,1));geo.computeVertexNormals();geo.computeBoundingSphere();
  // Preserve hard edges and smooth only facets that share a shallow crease.
  // Each corner normal uses area-weighted neighbors at the same indexed vertex.
- const mat=new T.MeshStandardMaterial({flatShading:false,vertexColors:true,side:T.DoubleSide,metalness:.15,roughness:.64});
+ const mat=new T.MeshStandardMaterial({flatShading:false,vertexColors:true,side:T.DoubleSide,metalness:.21,roughness:.53});
+ // View-dependent softbox reflections. Use model coordinates for the fine
+ // grain so it stays attached to the surface. No downloaded texture maps.
+ const finish={value:1};
+ mat.onBeforeCompile=shader=>{
+   shader.uniforms.studioFinish=finish;
+   shader.uniforms.unitSize={value:Math.max(...data.extent)};
+   shader.vertexShader='attribute float glazing; varying float glassMask; varying vec3 localPos; uniform float unitSize;\n'+
+    shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nglassMask=glazing;localPos=position/unitSize;');
+   shader.fragmentShader='varying float glassMask; varying vec3 localPos; uniform float studioFinish;\n'+
+    shader.fragmentShader.replace('#include <roughnessmap_fragment>',`#include <roughnessmap_fragment>
+      roughnessFactor=mix(roughnessFactor,0.19,glassMask*studioFinish);
+    `).replace('#include <opaque_fragment>',`
+      if(studioFinish>0.5){
+        vec3 eye=isOrthographic?vec3(0.,0.,1.):normalize(vViewPosition);
+        vec3 r=reflect(-eye,normal);
+        float rim=pow(1.-clamp(dot(normal,eye),0.,1.),3.);
+        float soft=smoothstep(.08,.36,r.y)*(1.-smoothstep(.52,.83,r.y));
+        float strip=1.-smoothstep(.015,.078,abs(r.y-.62+.28*r.x));
+        vec3 grain=fract(localPos*vec3(387.,1837.,425.));
+        float f=fract(dot(grain,grain.yzx+vec3(19.13,29.5,15.93)))-.5;
+        outgoingLight*=1.+f*.032;
+        outgoingLight+=vec3(.68,.85,1.)*(.028*soft+.014*strip+rim*.085);
+        outgoingLight+=glassMask*(vec3(.47,.74,1.)*(.18*soft+rim*.42)+vec3(.97,.90,.75)*.54*strip);
+      }
+      #include <opaque_fragment>
+    `);
+ };
  const p=data.pos,ix=data.indices,norm=geo.attributes.normal;
  const u=new T.Vector3(),v=new T.Vector3(),w=new T.Vector3(),n=new T.Vector3(),avg=new T.Vector3();
- const positions=[],colors=[],normals=[],faces=[];
+ const positions=[],colors=[],normals=[],faces=[],glass=[];
  for(let i=0;i<ix.length;i+=3){
    u.fromArray(p,3*ix[i]);v.fromArray(p,3*ix[i+1]);w.fromArray(p,3*ix[i+2]);
    n.crossVectors(v.sub(u),w.sub(u)).normalize();
@@ -94,7 +129,7 @@ export function surface(T,data){
      if(avg.dot(n)>.85){faces.push(a);continue}
      const index=norm.count+positions.length/3;
      positions.push(p[3*a],p[3*a+1],p[3*a+2]);colors.push(data.color[3*a],data.color[3*a+1],data.color[3*a+2]);
-     normals.push(n.x,n.y,n.z);faces.push(index);
+     normals.push(n.x,n.y,n.z);faces.push(index);glass.push(data.glazing?.[a]||0);
    }
  }
  function extend(name,more){
@@ -102,6 +137,7 @@ export function surface(T,data){
    all.set(old);all.set(more,old.length);geo.setAttribute(name,new T.BufferAttribute(all,3));
  }
  extend('normal',normals);extend('position',positions);extend('color',colors);geo.setIndex(faces);
+ geo.setAttribute('glazing',new T.BufferAttribute(data.glazing||new Float32Array(p.length/3),1));extend('glazing',glass);
  const group=new T.Group(),body=new T.Mesh(geo,mat);group.add(body);
  const line=new T.LineSegments(new T.BufferGeometry(),new T.LineBasicMaterial({color:0xffcd63,depthTest:false}));
  line.renderOrder=2;line.visible=false;group.add(line);
@@ -127,6 +163,7 @@ export function surface(T,data){
    line.geometry.setAttribute('position',new T.Float32BufferAttribute(out,3));
  }
  function mode(print,tint,ghost){
+   finish.value=print||tint||ghost?0:1;
    if(print&&!edges){
      edges=new T.LineSegments(new T.EdgesGeometry(geo,34),new T.LineBasicMaterial({color:0xaadeff,transparent:true,opacity:.73}));
      group.add(edges);
@@ -189,7 +226,7 @@ function framing(group,w,h,az,alt,stack,spin,layout,straight){
  return {dw,dh,vertical,split,centers,scale:fit(dw,dh),layout:vertical?'rows':split?'columns':'single'};
 }
 
-export async function viewer(ctx,host,catalog,alive,openPlate){
+export async function viewer(ctx,host,catalog,alive,openPlate,openDrawing){
  const session=ctx.session,requested=session.second;
  host.setAttribute('data-metric','');
  const keys=Object.keys(catalog).filter(k=>catalog[k].mesh).sort();
@@ -214,10 +251,13 @@ export async function viewer(ctx,host,catalog,alive,openPlate){
  '<div class="as-tools" role="region" aria-label="Model settings" tabindex="0">'+
  '<div class="as-set"><label><b>Subject A</b><select class="as-first"></select></label><div class="as-read"></div>'+
  '<label><b>Compare with B</b><select class="as-peer"></select></label><div class="as-read"></div>'+
- '<div class="as-line"><button data-act="stack">Overlay</button><button data-act="units">Use metres</button></div></div>'+
+ '<div class="as-line"><button data-act="stack">Overlay</button><button data-act="wipe">Wipe</button></div></div>'+
+ '<div class="as-set as-presentation"><label><b>Scale reference</b><select class="as-guide"><option value="">No reference</option><option value="person">Person</option><option value="car">Car</option><option value="field">Football field</option></select></label>'+
+ '<div class="as-line"><button data-act="gallery">Gallery</button><button data-act="ar">View in AR</button></div></div>'+
  '<div class="as-set"><label><b>Section plane</b><output class="as-percent"></output><select class="as-axis"><option value="0">Length</option><option value="1">Height</option><option value="2">Width</option></select></label>'+
  '<input aria-label="Visible section" type="range" min="1" max="100" value="100" step="1">'+
- '<div class="as-line"><button data-act="restore">Whole</button><button data-act="plate">Model views</button></div></div>'+
+ '<div class="as-line"><button data-act="restore">Whole</button><button data-act="units">Use metres</button></div></div>'+
+ '<div class="as-line as-views"><button data-act="plate">Model views</button><button data-act="trace">Match drawing</button></div>'+
  '<div class="as-line"><button data-act="share">Copy link</button><button data-act="save">Save view</button></div><div class="as-saved" role="status"></div>'+
  '<div class="as-kicker">Model dimensions</div><p class="as-info"></p></div></div>';
 
@@ -243,8 +283,8 @@ export async function viewer(ctx,host,catalog,alive,openPlate){
    renderer.autoClear=false;renderer.localClippingEnabled=true;renderer.setClearColor(0,0);
    renderer.setPixelRatio(Math.min(devicePixelRatio,innerWidth<700?1.3:1.7));
    camera=new T.OrthographicCamera(-1,1,1,-1,.01,6000);scene=new T.Scene();
-   scene.add(new T.HemisphereLight(0xe6f5ff,0x8495b5,1.65));
-   for(const [c,i,x,y,z] of [[0xfff0d9,2.05,5,8,4],[0x9bcfff,1.25,-4,4,-6],[0xd9efff,.55,1,-2,4]]){
+   scene.add(new T.HemisphereLight(0xe6f5ff,0x8495b5,1.32));
+   for(const [c,i,x,y,z] of [[0xfff0d9,2.36,5,8,4],[0x9bcfff,1.64,-4,4,-6],[0xd9efff,.59,1,-2,4]]){
      const light=new T.DirectionalLight(c,i);light.position.set(x,y,z);scene.add(light)
    }
  }else{
@@ -267,6 +307,9 @@ export async function viewer(ctx,host,catalog,alive,openPlate){
  range.value=String(Math.round(number(initial?.cut??params.get('cut'),100,1,100)));
  let panX=number(initial?.panX??params.get('panx'),0,-6,6),panY=number(initial?.panY??params.get('pany'),0,-6,6);
  const dialog=host.closest('dialog');
+ const guide=reference(host),wipe=divider(el,request);
+ let wiping=false,restore=null;
+ guide.setup(initial?.guide??params.get('ref'),metric);
  let focused=initial?.focused??(params.get('focus')==='1');
  function focusMode(){
    dialog.classList.toggle('as-immersive',focused);
@@ -277,7 +320,7 @@ export async function viewer(ctx,host,catalog,alive,openPlate){
  }
  act('focus').onclick=()=>{focused=!focused;focusMode();request()};
  focusMode();
- const pose=()=>({view,az:az%(2*Math.PI),alt,zoom,print,stack,focused,panX,panY,axis:axis.value,cut:range.value});
+ const pose=()=>({view,az:az%(2*Math.PI),alt,zoom,print,stack,focused,panX,panY,guide:guide.sel.value,wipe:wiping?wipe.value:null,axis:axis.value,cut:range.value});
  let layoutLock='',panWidth=1,panHeight=1;
  function resetPan(){panX=panY=0}
  function clampPan(){
@@ -285,7 +328,7 @@ export async function viewer(ctx,host,catalog,alive,openPlate){
    panX=Math.max(-limit,Math.min(limit,panX));panY=Math.max(-limit,Math.min(limit,panY));
  }
  clampPan();
- let raf=0,last=0,cutDirty=false,motion=null;
+ let raf=0,last=0,cutDirty=false,motion=null,softwareTick;
  const nominal=renderer?renderer.getPixelRatio():1;
  let low=false,dragTimer;
  function refine(){
@@ -310,12 +353,14 @@ export async function viewer(ctx,host,catalog,alive,openPlate){
      const dt=Math.min(.06,(now-(last||now))*.001);last=now;
      // Ease through broadside views and rise gradually to reveal the planform.
      az+=dt*(.26-.085*Math.cos(2*az));
-     alt+=(.47+.41*Math.sin(az)-alt)*(1-Math.exp(-dt*1.25));request();
+     alt+=(.47+.41*Math.sin(az)-alt)*(1-Math.exp(-dt*1.25));
+     if(renderer)request();else{clearTimeout(softwareTick);softwareTick=setTimeout(request,60)}
    }
    const max=Math.max(.001,...group.map(m=>Math.hypot(...m.data.extent)));
-   const straight=!spin&&!stack&&['plan','front','side'].includes(view);
-   const {dw,dh,centers,scale,layout,split,vertical}=framing(group,w,h,az,alt,stack,spin,layoutLock,straight);
-   const px=zoom*scale;
+   const straight=!spin&&!stack&&!wiping&&!reel.active()&&['plan','front','side'].includes(view);
+   const {dw,dh,centers,scale,layout,split,vertical}=framing(group,w,h,az,alt,stack||wiping,spin,layoutLock,straight);
+   const px=zoom*guide.fit(scale,zoom);
+   const seam=Math.round(w*wipe.value/100);
    panWidth=dw;panHeight=dh;
    const status=q('.as-pose'),label=(group.length===2?'Same scale · ':'')+Math.round(zoom*100)+'%';
    if(status.textContent!==label)status.textContent=label;
@@ -347,15 +392,20 @@ export async function viewer(ctx,host,catalog,alive,openPlate){
    for(const [i,m] of group.entries()){
      const cx=centers[i][0]-panX*dw/px,cy=centers[i][1]+panY*dh/px;
      if(!renderer){
+       const g=canvas.getContext('2d');
+       if(wiping){g.save();g.beginPath();g.rect(i?seam:0,0,i?w-seam:seam,h);g.clip()}
        project(canvas,m.data,dw/2+(split&&!vertical?dw*i:0),dh/2+(split&&vertical?dh*i:0),dw,dh,px,az,alt,
          {cx,cy,blue:print,tint:stack?(i?0xf9bd53:0x62c5ff):0,ghost:stack&&i===1,axis:+axis.value,ratio:+range.value/100});
+       if(wiping)g.restore();
        continue;
      }
      camera.left=cx-dw/(2*px);camera.right=cx+dw/(2*px);
      camera.bottom=cy-dh/(2*px);camera.top=cy+dh/(2*px);camera.updateProjectionMatrix();
      if(cutDirty)m.section(Number(axis.value),Number(range.value)/100);
      renderer.setViewport(split&&!vertical?dw*i:0,split&&vertical?dh*(1-i):0,dw,dh);
-     renderer.setScissor(split&&!vertical?dw*i:0,split&&vertical?dh*(1-i):0,dw,dh);renderer.setScissorTest(true);
+     if(wiping)renderer.setScissor(i?seam:0,0,i?w-seam:seam,h);
+     else renderer.setScissor(split&&!vertical?dw*i:0,split&&vertical?dh*(1-i):0,dw,dh);
+     renderer.setScissorTest(true);
      renderer.clearDepth();scene.add(m.group);renderer.render(scene,camera);scene.remove(m.group);
    }
    cutDirty=false;
@@ -371,6 +421,12 @@ export async function viewer(ctx,host,catalog,alive,openPlate){
    el.dataset.mode=print?'blueprint':'solid';
    select(act('spin'),spin);select(act('print'),print);select(act('solid'),!print);select(act('stack'),stack);
    act('plate').disabled=!a.value;
+   act('trace').hidden=!catalog[a.value]?.reg;
+   act('ar').disabled=act('gallery').disabled=!group.length;
+   act('wipe').disabled=group.length!==2;
+   select(act('wipe'),wiping);wipe.show(wiping);
+   act('wipe').textContent=wiping?'Separate':'Slider';
+   el.classList.toggle('as-wiping',wiping);
    act('save').disabled=act('share').disabled=!group.length;
    act('stack').disabled=group.length!==2;act('stack').textContent=stack?'Separate':'Overlay';
    const slice=act('slice'),cut=range.value!=='100';
@@ -428,12 +484,14 @@ export async function viewer(ctx,host,catalog,alive,openPlate){
    const keys=[a.value,b.value].filter(Boolean);
    caption.textContent='Loading models…';
    const restoreStack=seq===1&&!!b.value&&(initial?.stack??(params.get('overlay')==='1'));
-   stack=false;layoutLock='';if(seq!==1){zoom=1;resetPan()}
+   const mark=seq===1&&b.value?(initial?initial.wipe:params.get('wipe')):null;
+   stack=false;wiping=false;layoutLock='';if(seq!==1){zoom=1;resetPan()}
    for(const x of group)x.dispose?.();group=[];controls();
    qa('.as-read').forEach(n=>n.replaceChildren());
    try{
      const loaded=await Promise.all(keys.map(getModel));if(seq!==serial||disposed||!alive())return;
-     group=loaded.map(data=>renderer?surface(T,data):{data});stack=restoreStack;readings();finish();
+     group=loaded.map(data=>renderer?surface(T,data):{data});stack=restoreStack;wiping=mark!=null&&!stack&&group.length===2;
+     wipe.set(number(mark,50,0,100));readings();finish();return true;
    }catch{if(seq===serial&&!disposed){readings();caption.textContent='Model unavailable. Choose another subject.';request()}}
  }
  function update(k){
@@ -450,10 +508,18 @@ export async function viewer(ctx,host,catalog,alive,openPlate){
    if(a.value===ctx.id)openPlate();
    else if(catalog[a.value]?.mesh)ctx.goDirect('/atlas/'+a.value+'/?study=plate');
  };
+ act('trace').onclick=()=>{
+   const item=catalog[a.value];if(!item?.reg)return;
+   const drawing=item.drawing||(item.reg==='ft'?(view==='side'?'side':'plan'):item.reg==='elev'&&view==='plan'?'plan':'ga');
+   if(a.value===ctx.id)openDrawing(drawing);
+   else ctx.goDirect('/atlas/'+a.value+'/?study=draw&drawing='+drawing+'&outline=1');
+ };
  act('solid').onclick=()=>{print=false;finish()};
  act('print').onclick=()=>{print=true;finish()};
- act('units').onclick=()=>{metric=!metric;ctx.save('metric',metric);window.__setUnits?.(metric?'met':'imp');readings();controls()};
- act('stack').onclick=()=>{stack=!stack;layoutLock='';resetPan();zoom=1;finish()};
+ guide.sel.onchange=()=>{guide.setup(guide.sel.value,metric);zoom=1;resetPan();request()};
+ act('units').onclick=()=>{metric=!metric;guide.setup(guide.sel.value,metric);ctx.save('metric',metric);window.__setUnits?.(metric?'met':'imp');readings();controls()};
+ act('wipe').onclick=()=>{stack=false;wiping=!wiping;wipe.set(50);layoutLock='';resetPan();zoom=1;finish()};
+ act('stack').onclick=()=>{wiping=false;stack=!stack;layoutLock='';resetPan();zoom=1;finish()};
  act('spin').onclick=()=>{motion=null;spin=!spin;last=0;view='';layoutLock=el.dataset.layout;if(spin){zoom=1;resetPan()}if(Math.abs(alt)>1.35)alt=.59;controls()};
  const section=()=>{cutDirty=true;controls()};
  range.oninput=axis.onchange=section;
@@ -468,6 +534,8 @@ export async function viewer(ctx,host,catalog,alive,openPlate){
    if(b.value)url.searchParams.set('with',b.value);
    const p=pose(),set=(k,v)=>url.searchParams.set(k,String(v));
    if(stack)set('overlay',1);
+   if(wiping)set('wipe',wipe.value);
+   if(guide.sel.value)set('ref',guide.sel.value);
    if(print)set('surface','blueprint');
    if(view!=='iso')set('view',view||'free');
    if(!view){set('az',p.az.toFixed(4));set('alt',alt.toFixed(4))}
@@ -519,8 +587,40 @@ export async function viewer(ctx,host,catalog,alive,openPlate){
    if(d){e.preventDefault();e.stopPropagation();if(e.shiftKey&&zoom>1)pan(d[0]*360,-d[1]*360);else turn(...d)}
    else if(['+','=','-','0'].includes(e.key)){e.preventDefault();e.stopPropagation();if(e.key==='0')update('iso');else scale(e.key==='-'?.8:1.25)}
  };
- load();
+ let dismissAR;
+ act('ar').onclick=async()=>{
+   const model=group[0]?.data,k=a.value;if(!model)return;
+   try{
+     const {openAR}=await import('./ar.js?v=5');
+     if(!disposed&&model===group[0]?.data) dismissAR=openAR(host,model,catalog[k],len,surface,act('ar'));
+   }catch{q('.as-saved').textContent='Unable to load the AR preview.'}
+ };
+ const reel=gallery(dialog,canvas,Object.keys(catalog).filter(k=>catalog[k].mesh),k=>catalog[k].subject||catalog[k].name,
+ async(k,play)=>{
+   spin=play&&!reduced.matches;last=0;
+   if(!k){controls();return}
+   a.value=k;b.value='';view='';az=.7;alt=.34;motion=null;print=false;
+   guide.setup('',metric);range.value='100';return load();
+ },dispose=>{
+   if(!restore)return;
+   const r=restore;restore=null;motion=null;spin=false;layoutLock='';
+   a.value=r.a;b.value=r.b;session.first=r.a;session.second=r.b;
+   ({az,alt,view,zoom,panX,panY,stack,print}=r);range.value=r.cut;wiping=r.wipe!=null;
+   guide.setup(r.guide,metric);wipe.set(r.wipe??50);
+   if(dispose)return;
+   act('gallery').focus({preventScroll:true});
+   load().then(ok=>{
+     if(!ok)return;
+     ({az,alt,view,zoom,panX,panY,stack,print}=r);wiping=r.wipe!=null;wipe.set(r.wipe??50);finish();
+   });
+ },reduced);
+ function startGallery(full){
+   if(restore||!group.length)return;
+   restore={...pose(),a:a.value,b:b.value};reel.open(a.value,full);
+ }
+ act('gallery').onclick=()=>startGallery(true);
+ load().then(ok=>{if(ok&&params.get('gallery')==='1'&&!session.shown){session.shown=true;startGallery(false)}});
  const stopSpin=()=>{if(reduced.matches){spin=false;motion=null;controls()}};
  reduced.addEventListener('change',stopSpin);
- return ()=>{dialog.classList.remove('as-immersive');dropMetric();reduced.removeEventListener('change',stopSpin);clearTimeout(dragTimer);session.pose=pose();disposed=true;cancelAnimationFrame(raf);resize.disconnect();group.forEach(m=>m.dispose?.());renderer?.dispose();renderer?.forceContextLoss()};
+ return ()=>{dismissAR?.();reel.stop(true);dialog.classList.remove('as-immersive');dropMetric();reduced.removeEventListener('change',stopSpin);clearTimeout(dragTimer);clearTimeout(softwareTick);session.pose=pose();disposed=true;cancelAnimationFrame(raf);resize.disconnect();group.forEach(m=>m.dispose?.());renderer?.dispose();renderer?.forceContextLoss()};
 }
