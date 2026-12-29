@@ -107,7 +107,10 @@ const server=http.createServer(async(req,res)=>{
      if(data.progress!=null){console.log('Inspecting drawing set',data.progress+1);return}
      if(data.models){compare(data.models);seen=true;return}
      const s=data.summary;
-     if(!seen||s.count!==606||s.flagged.length)throw Error('Drawing review '+JSON.stringify(s).slice(0,1200));
+     if(!seen||s.count!==606||s.flagged.length){
+       for(const item of s.flagged.slice(0,100))console.error('Drawing label',JSON.stringify(item));
+       throw Error('Drawing review counted '+s.count+' drawings and '+s.flagged.length+' label problems');
+     }
      console.log(s.count+' drawings and '+s.labels+' horizontal labels checked in both units');end();return;
    }
    res.setHeader('Content-Security-Policy',"default-src 'self' data: blob:; script-src 'self' 'unsafe-inline' blob:; style-src 'self' 'unsafe-inline'");

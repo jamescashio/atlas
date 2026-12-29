@@ -5054,7 +5054,7 @@ function drawGa(){const W=1320,H=1000,k=4.4,id='ga',g=sheetSvg('ga',id,W,H,1/k);
   sichProfile(g,X,Y,k,'gal',null);sichPlan(g,X,Yp,k,'gal',null);E('line',{x1:X(-140),x2:X(140),y1:Yp(0),y2:Yp(0),class:'cl'},g);
   dimH(g,id,X(-129),X(129),Yp(-36),'≈ 853 FT · ESTIMATE',{est:1,y1:Yp(-27),y2:Yp(-27)});
   dimV(g,id,X(136),Yp(-27),Yp(23),'≈ 164 FT · ESTIMATE',{est:1,x1:X(129),x2:X(121)});
-  {E('line',{x1:X(-136),x2:X(-136),y1:Y(0),y2:Y(-SH.T),class:'dl'},g);E('text',{x:X(-136)+6,y:Y(-SH.T)+16,class:'g-t isest'},g,'≈ 26 FT DRAFT');}
+  {E('line',{x1:X(-136),x2:X(-136),y1:Y(0),y2:Y(-SH.T),class:'dl'},g);E('text',{x:X(-136)+6,y:Y(-SH.T)+40,class:'g-t isest'},g,'≈ 26 FT DRAFT');}
   E('text',{x:X(40),y:Yp(-15)-8,class:'g-t isest'},g,'CATAPULT · POSITION ILLUSTRATIVE');E('text',{x:X(-100),y:Yp(14),class:'g-t isest'},g,'THREE WIRES · POSITIONS ESTIMATED');
   E('text',{x:X(-60),y:Y(SH.dk+38),class:'g-t isest'},g,'ISLAND AND MAST HEIGHTS ESTIMATED');E('text',{x:X(-120),y:Y(11),class:'g-t'},g,'WELL DOCK GATE');
   const b=(n,[x,y],[tx,ty],Yf)=>bl(g,n,X(x),Yf(y),[[X(tx),Yf(ty)]]);b(1,[70,-34],[70,-22],Yp);b(2,[-10,SH.dk+34],[-22,SH.dk+24],Y);b(3,[-90,SH.dk+30],[-68,SH.dk+24],Y);b(4,[100,-34],[100,-15],Yp);b(5,[-112,-14],[-88,-8],Yp);b(6,[-50,-44],[-34,-36],Yp);b(7,[-122,-12],[-130,6],Y);b(9,[118,SH.dk+12],[124,SH.dk+1],Y);

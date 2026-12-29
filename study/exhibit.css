@@ -1,3 +1,8 @@
+/* Match the width of the design's Consolas fallback in source drawings and
+   enlarged copies. This also fits wider monospace faces when offline. */
+:is(.panel .scroller,.as-paper) svg text:is(.g-t,.g-tb,.tbn,.tbv,.dimt){font-size-adjust:ch-width .545}
+:is(#torp,#as-print-torp) .tbt{font-size-adjust:ch-width .44}
+
 /* Live exhibit. Keep the model and its caption in separate grid tracks. */
 @media screen {
  html.w96 body .chr-in .as-trigger.as-trigger{height:40px;min-height:40px;flex:none;gap:7px;font:650 14px/1 var(--w6f);background:#18232a;border-color:#b69352;color:#ffda8b}
