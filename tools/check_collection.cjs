@@ -18,11 +18,13 @@ async function run(){
      await p.waitForFunction(({software,k})=>{const text=document.querySelector('.mx-cap small')?.textContent;return text&&text.includes('triangles')&&(software?text.includes('Software'):text.includes('Detailed'))},{software,k},{timeout:40000});
      await p.waitForTimeout(350);const info=await $('.mx-cap small').innerText();await fits();await shot('model');
      const hash=async()=>$('.mx-art canvas').evaluate(c=>{let h=0;const ctx=c.getContext('2d'),d=ctx.getImageData(0,0,c.width,c.height).data;for(let i=0;i<d.length;i+=796)h=(Math.imul(h,31)+d[i])|0;return h});
-     const a=await hash();await click('[data-mode=explode]');await p.waitForTimeout(230);const f=await hash();await shot('explode');assert.notEqual(a,f,'no visible separation');
+     // Wait for an actual redraw even when CPU rendering competes with other tabs.
+     const painted=()=>p.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(()=>done()))));
+     await painted();const a=await hash();await click('[data-mode=explode]');await painted();const f=await hash();await shot('explode');assert.notEqual(a,f,'no visible separation');
      const layers=await p.locator('.mx-layers option').count()-1;
-     await click('[data-mode=xray]');await p.waitForTimeout(180);assert.notEqual(await hash(),a,'no transparency');await shot('xray');
+     await click('[data-mode=xray]');await painted();const xray=await hash();assert.notEqual(xray,a,'no transparency');assert.notEqual(xray,f,'exploded view did not clear');await shot('xray');
      await $('.mx-layers').selectOption({index:1});await click('[data-v=zoom]');await click('[data-mode=eye]');await p.waitForTimeout(130);
-     await click('[data-mode=blue]');await p.waitForTimeout(160);await shot('plan');
+     await click('[data-mode=blue]');await painted();await shot('plan');
      await p.setViewportSize({width:390,height:844});await fits();await shot('phone');
      await click('[data-room=sources]');await p.waitForTimeout(80);await fits();
      const sources=await p.locator('.mx-kv').count();assert.ok(sources>0,'missing source rows');

@@ -5290,7 +5290,7 @@ function ddFx(t,o,mi,k,P1,P2){const L=F.L,B=F.ship,hw=B.B/2;
 function ddInt(box,cyl){const B=F.ship,L=B.L,T=B.T,dk=B.fb[1];
  box('Magazine and VLS','weap',[DDX(B.vls.f),dk-4.5,0],[B.vls.n>16?6:4.5,9,B.vls.cols*.7+1]);
  box('Operations room','crew',[DDX((B.sup.f0+B.sup.f1)/2),dk-2,0],[(B.sup.f1-B.sup.f0)*L*.6,3,B.B*.5]);
- box('Bridge','crew',[DDX((B.br.f0+B.br.f1)/2),DDK.sy+B.sup.h+B.br.h*.5,0],[(B.br.f1-B.br.f0)*L*.8,B.br.h*.7,B.B*.5]);
+ box('Bridge','crew',[DDX((B.br.f0+B.br.f1)/2),(DDK.sy??(ddDeckY((DDX(B.sup.f0)+DDX(B.sup.f1))/2)-.2))+B.sup.h+B.br.h*.5,0],[(B.br.f1-B.br.f0)*L*.8,B.br.h*.7,B.B*.5]);
  box('Gas turbine room','prop',[DDX(.47),-T*.2,0],[14,6,B.B*.5]);for(const f of [.4,.56])box('Diesel generators','power',[DDX(f),-T*.25,0],[8,4.5,B.B*.6],{nolab:f>.5});
  box('Electric motor room','prop',[DDX(.72),-T*.35,0],[10,4,B.B*.55]);
  for(const s of [1,-1])cyl('Shaft','prop',[DDX(.74),-T*.5,s*3.4],[DDX(.92),-T*.78,s*3.4],.4,{nolab:s<0});

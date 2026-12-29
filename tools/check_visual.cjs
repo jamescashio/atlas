@@ -60,6 +60,8 @@ async function page(){
      if(!win.__setUnits)throw Error(k+' did not load');
      win.__setUnits('imp',true);
      const r=await win.checkLabels();
+     const invalid=win.document.querySelector('.panel .scroller svg :is([d*="NaN"],[x="NaN"],[y="NaN"],[points*="NaN"],[transform*="NaN"],[cx="NaN"],[cy="NaN"])');
+     if(invalid)throw Error(k+' invalid drawing coordinate in '+invalid.closest('svg').id+' / '+invalid.tagName);
      const entry=catalog[k];
      if(entry.reg){
        const ids=entry.reg==='ft'?['plan','side']:entry.reg==='elev'?['ga','plan']:[entry.drawing||'ga'];
