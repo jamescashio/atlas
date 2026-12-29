@@ -14,7 +14,17 @@ const {routes}=require('./inspect.cjs'),features=require('../study/features.json
    await visit('');await wait('.atlas-lobby');assert.equal(await p.locator('.atlas-lobby > .lobby-cards > a').count(),4);
    assert.match(await first('.lobby-play').getAttribute('href'),/room=feature/);
    await click('.lobby-categories [data-key="sh"]');assert.equal(await first('#w6t').inputValue(),'sh');
-   await visit('a-10/');await wait('.fx-launch');await click('.fx-launch');await wait('.fx-panel .fx-go:enabled');
+   // Simulate the delayed header on a cold visit. The guide may load first.
+   await p.addInitScript(()=>{
+     window.addEventListener('DOMContentLoaded',()=>{
+       const lookup=document.querySelector;
+       document.querySelector=function(s){return s==='.w96-dk'?null:lookup.call(this,s)};
+       setTimeout(()=>{delete document.querySelector},1100)
+     },{capture:true,once:true})
+   });
+   await visit('a-10/');await wait('.fx-launch');
+   assert.equal(await p.locator('.fx-launch').count(),1);
+   await p.waitForSelector('.fx-badge',{state:'attached'});await click('.fx-launch');await wait('.fx-panel .fx-go:enabled');
    assert.equal(await first('.fx-panel .fx-go').innerText(),'Play');
    await p.evaluate(()=>{window.voices=[];speechSynthesis.speak=u=>window.voices.push(u)});
    await click('.fx-panel .fx-controls button:nth-child(3)');

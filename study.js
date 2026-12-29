@@ -305,6 +305,8 @@ html body .as-notice{position:fixed;left:50%;bottom:75px;transform:translateX(-5
      // Let the controls handle their own gestures without starting a drag.
      for(const key of ['pointerdown','mousedown','touchstart','click','dblclick'])bar.addEventListener(key,e=>e.stopPropagation());
      stage.append(bar);
+     // The sheet can construct its toolbar after DOMContentLoaded.
+     import('/atlas/study/guide.js?v=7').then(m=>m.installCue({id,session,open})).catch(()=>{});
    }
    panel.classList.add('ax-exhibit');measure();
  }
@@ -332,7 +334,6 @@ html body .as-notice{position:fixed;left:50%;bottom:75px;transform:translateX(-5
    }
    if(!insert()){let n=0;const t=setInterval(()=>{if(insert()||++n>80)clearInterval(t)},100)}
    addEventListener('click',onJump,true);
-   import('/atlas/study/guide.js?v=7').then(m=>m.installCue({id,session,open})).catch(()=>{});
    if(query.has('study'))open();
    addEventListener('keydown',e=>{
      if(e.defaultPrevented||e.ctrlKey||e.altKey||e.metaKey||e.shiftKey||e.key!=='/'||e.target.closest?.('input,textarea,select,[contenteditable=true]')||$('dialog[open]')||chapters()?.on)return;
