@@ -44,6 +44,27 @@ async function exercise(browser,software){
    assert.equal(await button('print').getAttribute('aria-pressed'),'true');
    assert.equal(await button('stack').getAttribute('aria-pressed'),'true');
    await button('restore').click();await button('solid').click();
+   await button('stack').click();
+   await page.waitForFunction(()=>document.querySelectorAll('.as-dimension:not([hidden])').length===2);
+   const rules=await page.locator('.as-dimension').evaluateAll(a=>a.map(e=>e.getBoundingClientRect().width));
+   assert.ok(Math.abs(rules[0]/rules[1]-20.298/18.922)<.002,'Paired dimensions must use one scale');
+   await button('focus').click();
+   assert.ok(await page.locator('.as-tools').isHidden());
+   const view=page.locator('.as-canvas canvas');
+   await view.press('+');await view.press('Shift+ArrowRight');
+   await page.keyboard.press('Escape');
+   assert.ok(await page.locator('.as-tools').isVisible());
+   await button('share').click();
+   const shifted=new URL(await page.evaluate(()=>window.copiedStudy));
+   assert.equal(shifted.searchParams.get('zoom'),'1.250');
+   assert.ok(Number(shifted.searchParams.get('panx'))>0);
+   await page.goto(shifted.href,{waitUntil:'domcontentloaded',timeout:90000});
+   await active();await button('share').click();
+   assert.equal(await page.evaluate(()=>window.copiedStudy),shifted.href);
+   await button('fit').click();
+   await page.waitForFunction(()=>document.querySelectorAll('.as-dimension:not([hidden])').length===2);
+   await page.locator('#atlas-study [data-view="iso"]').click();
+   await page.waitForFunction(()=>!document.querySelector('.as-dimension:not([hidden])'));
    await page.locator('.as-peer').selectOption('');
    const ids=Object.keys(catalog);
    const result=await page.evaluate(async codes=>{
@@ -65,7 +86,7 @@ async function exercise(browser,software){
    },ids);
    assert.deepEqual(result,[],'Empty frames: '+result.join(', '));
    assert.deepEqual(errors,[]);
-   console.log(software?'Software':'WebGL',ids.length,'models rendered. Shared view, printable plate, tabs and reopen passed.');
+   console.log(software?'Software':'WebGL',ids.length,'models rendered. Scale, focus, shared pan, printed plate, tabs and reopen passed.');
  }finally{await page.close()}
 }
 (async()=>{

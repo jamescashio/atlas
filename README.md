@@ -31,6 +31,12 @@ Run `node --test tools/check_narration.cjs` from the repo root to check timing a
 
 ## Study a sheet
 
+The title strip keeps the name and three reference figures above the live model. Use **Camera** for the sheet's own viewpoints, **Parts** for numbered labels and **Data** for telemetry. The quick switches remember your choice in this browser. Choose **3D studio** in the title strip to inspect the simplified comparison model. From the sheet’s Compare section, **Compare in 3D** opens both subjects together.
+
+In the studio, choose **Focus** to expand the canvas. On a phone, use the expand icon. Escape returns to the controls. Use **Fit** to center the view, or double-click to reset the angle. Zoom with the wheel, a pinch or the plus and minus keys. While zoomed in, pan with Shift and a drag, Shift and the arrow keys, or two fingers. Saved views and shared links retain that offset.
+
+The fitted Side and Plan views show model length. Front shows width. The dimension line appears when there is enough space for it. It goes away on a free rotation, section, overlay or zoom. Amber values indicate estimates. The scale bar works in all views. [Open an example with KAAN and F-22A](https://cashio.us/atlas/p-17/?study=compare&with=a-01&view=side).
+
 Press **/** on a sheet or choose **Study → Explore** to find a neighboring or related exhibit. Use the star to save a favorite. **Save view** keeps one camera setup in this browser. **Copy link** shares the view without sharing your history. Feet are the default. Changing units also updates the sheet.
 
 In **Drawings**, select an original drawing or the dimensioned model views. Use **+** and **−** to zoom, the arrow keys to pan and **0** to fit. Drag a zoomed drawing or scroll it by touch. Where a registration is available, **3D outline** projects the comparison model over the drawing.
@@ -65,6 +71,8 @@ Example links include [paired models](/atlas/p-17/?study=compare&with=a-01), [dr
 
 - The existing publish check runs `python -B tools/safety_check.py`. It checks Study references, catalog coverage, file sizes, mesh dimensions and triangle indices.
 - Run `node --test tools/check_narration.cjs` for narration timing checks.
+- Run `node tools/check_exhibits.cjs` to test every live sheet at desktop and phone widths, including quick controls and the position of the model, title and sidebar. Append sheet codes to limit the run.
+- Run `node tools/check_navigation.cjs` for touch controls, saved views, drawing navigation, unit persistence, the camera menu and direct comparison entry.
 - Run `node tools/check_study.cjs` with Playwright and Chrome for the WebGL and software paths. It tests every comparison subject, restoring a shared view, switching tabs, loading a printable plate and reopening Study.
 - With Playwright and Chrome available, run `node tools/inspect.cjs` for the mobile layout, drawing jumps, chapters, geometry and four camera angles per sheet. Append sheet codes for a targeted run. Set `SHOTS` to a directory outside this repository to save the four-view contact sheets for visual review. A nonblank render alone cannot verify accuracy.
 - If the source model changes, review the subject path, metres per source unit, facing and excluded child paths in `tools/subjects.json`. Named options also support selecting a scene, removing pose rotations and turning upright objects into a side view. Rebuild affected files with `node tools/bake.cjs p-17` using the relevant sheet codes. Check orientation, dimensions and separation from staging objects before publishing.

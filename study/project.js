@@ -1,6 +1,6 @@
 /* Optional CPU rendering for browsers without WebGL. One depth buffer per
    viewport. Limit the work on high-resolution devices and draw on demand. */
-export function project(canvas,data,x,y,w,h,scale,az,alt,{blue=false,tint=0,ghost=false,axis=0,ratio=1}={}){
+export function project(canvas,data,x,y,w,h,scale,az,alt,{blue=false,tint=0,ghost=false,axis=0,ratio=1,cx=0,cy=0}={}){
  const shrink=Math.min(1,960/Math.max(w,h));
  const W=Math.max(1,Math.round(w*shrink)),H=Math.max(1,Math.round(h*shrink));
  const dst=document.createElement('canvas');dst.width=W;dst.height=H;
@@ -11,8 +11,8 @@ export function project(canvas,data,x,y,w,h,scale,az,alt,{blue=false,tint=0,ghos
  const ca=Math.cos(az),sa=Math.sin(az),ce=Math.cos(alt),se=Math.sin(alt);
  for(let n=0;n<p.length;n+=3){
    const z=sa*p[n]+ca*p[n+2];
-   points[n]=W/2+s*(ca*p[n]-sa*p[n+2]);
-   points[n+1]=H/2+s*(se*z-ce*p[n+1]);
+   points[n]=W/2+s*(ca*p[n]-sa*p[n+2]-cx);
+   points[n+1]=H/2+s*(se*z-ce*p[n+1]+cy);
    points[n+2]=s*(ce*z+se*p[n+1]);
  }
  for(let j=0;j<q.length;j+=3){

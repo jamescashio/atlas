@@ -2,7 +2,7 @@
 const models=new Map();
 export async function getModel(key){
  if(models.has(key))return models.get(key);
- const res=await fetch('/atlas/plates/'+key+'.bin?v=3');
+ const res=await fetch('/atlas/plates/'+key+'.bin?v='+(['p-16','p-17','p-32'].includes(key)?4:3));
  if(!res.ok)throw Error('Mesh unavailable');
  const raw=await res.arrayBuffer(),[magic,n,m]=new Uint32Array(raw,0,3);
  if(magic!==0x314c5441||32+n*8+m*2!==raw.byteLength||m%3)throw Error('Bad plate');
@@ -154,9 +154,41 @@ export async function graphics(){
      return {canvas,renderer,T};
    }
  }catch{gl?.getExtension('WEBGL_lose_context')?.loseContext()}
- const {project}=await import('./project.js?v=3');
+ const {project}=await import('./project.js?v=4');
  return {canvas:document.createElement('canvas'),project};
 }
+// Project the actual silhouette instead of the corners of an empty bounding box.
+// Use one pixels-per-metre value for a pair, even when the two panes are different.
+function bounds(data,az,alt){
+ const ca=Math.cos(az),sa=Math.sin(az),ce=Math.cos(alt),se=Math.sin(alt);
+ let left=Infinity,right=-Infinity,top=-Infinity,bottom=Infinity;
+ const p=data.pos;
+ for(let i=0;i<p.length;i+=3){
+   const x=ca*p[i]-sa*p[i+2],y=ce*p[i+1]-se*(sa*p[i]+ca*p[i+2]);
+   left=Math.min(left,x);right=Math.max(right,x);bottom=Math.min(bottom,y);top=Math.max(top,y);
+ }
+ return {left,right,top,bottom};
+}
+function framing(group,w,h,az,alt,stack,spin,layout,straight){
+ const split=group.length===2&&!stack,boxes=group.map(m=>bounds(m.data,az,alt));
+ if(stack&&boxes.length===2){
+   const [a,b]=boxes;
+   boxes.fill({left:Math.min(a.left,b.left),right:Math.max(a.right,b.right),
+     bottom:Math.min(a.bottom,b.bottom),top:Math.max(a.top,b.top)});
+ }
+ const wide=Math.max(.001,...boxes.map(b=>b.right-b.left));
+ const tall=Math.max(.001,...boxes.map(b=>b.top-b.bottom));
+ // Orbit with a fixed radius so the object does not grow and shrink every turn.
+ const diameter=Math.max(.001,...group.map(m=>Math.hypot(...m.data.extent)));
+ const margin=(x,y)=>straight&&y>=172?51:Math.min(stack&&x<560?54:36,y*.18);
+ const fit=(x,y)=>Math.min(x*.90/(spin?diameter:wide),
+    Math.max(1,y-2*margin(x,y))/(spin?diameter:tall));
+ const vertical=split&&(layout?layout==='rows':fit(w,h/2)>=fit(w/2,h));
+ const dw=split&&!vertical?w/2:w,dh=vertical?h/2:h;
+ const centers=boxes.map(b=>spin?[0,0]:[(b.right+b.left)/2,(b.top+b.bottom)/2]);
+ return {dw,dh,vertical,split,centers,scale:fit(dw,dh),layout:vertical?'rows':split?'columns':'single'};
+}
+
 export async function viewer(ctx,host,catalog,alive,openPlate){
  const session=ctx.session,requested=session.second;
  host.setAttribute('data-metric','');
@@ -164,19 +196,31 @@ export async function viewer(ctx,host,catalog,alive,openPlate){
  const first=keys.includes(session.first)?session.first:ctx.id,second=keys.includes(requested)&&requested!==first?requested:'';
  const {canvas,renderer,T,project}=await graphics();
  if(!alive()){renderer?.dispose();renderer?.forceContextLoss();return}
+ const symbol=path=>'<svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="'+path+'"/></svg>';
+ const cube='M12 2 3 7v10l9 5 9-5V7zM3 7l9 5 9-5M12 12v10';
+ const expand='M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6',collapse='M3 9h6V3m6 0v6h6m0 6h-6v6m-6 0v-6H3';
  host.innerHTML=
  '<div class="as-panel"><div class="as-visual">'+
- '<div class="as-line as-ctrl"><button data-view="iso">3/4</button><button data-view="plan">Plan</button><button data-view="side">Side</button><button data-view="front">Front</button><button data-act="spin">Orbit</button><span class="as-split"></span><button data-act="out" aria-label="Zoom out">−</button><button data-act="fit">Fit</button><button data-act="in" aria-label="Zoom in">+</button></div>'+
- '<div class="as-canvas"><div class="as-caption" aria-live="polite"></div><div class="as-scale"></div></div>'+
- '<div class="as-foot">Drag to rotate · Pinch or scroll to zoom · Double-click to reset</div></div>'+
- '<div class="as-tools">'+
+ '<div class="as-line as-ctrl"><button data-view="iso" aria-label="Three-quarter view">3/4</button><button data-view="plan">Plan</button><button data-view="side">Side</button><button data-view="front">Front</button>'+
+ '<span class="as-split"></span><button data-act="out" aria-label="Zoom out">−</button><button data-act="fit" title="Center and fit the model">Fit</button><button data-act="in" aria-label="Zoom in">+</button>'+
+ '<button data-act="focus" aria-label="Expand viewer"></button></div>'+
+ '<div class="as-canvas"><div class="as-caption" aria-live="polite"></div><div class="as-scale"></div><div class="as-pose"></div></div>'+
+ '<div class="as-modes" role="group" aria-label="Display options">'+
+ '<button data-act="solid">'+symbol(cube)+'Solid</button>'+
+ '<button data-act="print">'+symbol('M4 4h16v16H4zM4 10h16M4 15h16M10 4v16M15 4v16')+'Blueprint</button>'+
+ '<button data-act="slice"></button><span class="as-split"></span>'+
+ '<button data-act="spin">'+symbol('M19 6c3 2 3 5-2 9s-11 6-14 3 1-9 5-11m4-3 5 1-3 4M10 12a2 2 0 1 0 4 0 2 2 0 1 0-4 0')+'Orbit</button></div>'+
+ '<div class="as-foot">Drag to rotate · Pinch or scroll to zoom · Shift-drag to pan · Double-click to reset</div></div>'+
+ '<div class="as-tools" role="region" aria-label="Model settings" tabindex="0">'+
  '<div class="as-set"><label><b>Subject A</b><select class="as-first"></select></label><div class="as-read"></div>'+
  '<label><b>Compare with B</b><select class="as-peer"></select></label><div class="as-read"></div>'+
  '<div class="as-line"><button data-act="stack">Overlay</button><button data-act="units">Use metres</button></div></div>'+
- '<div class="as-set"><b>Surface</b><div class="as-line"><button data-act="solid">Solid</button><button data-act="print">Blueprint</button><button data-act="plate">Model views</button></div></div>'+
- '<div class="as-set"><label><b>Section plane</b><select class="as-axis"><option value="0">Length</option><option value="1">Height</option><option value="2">Width</option></select></label>'+
- '<input aria-label="Visible section" type="range" min="1" max="100" value="100" step="1"><div class="as-line"><button data-act="slice">Half section</button><button data-act="restore">Whole</button></div></div>'+
- '<div class="as-kicker">Model dimensions</div><p class="as-info"></p><div class="as-line"><button data-act="share">Copy link</button><button data-act="save">Save view</button></div><div class="as-saved" role="status"></div></div></div>';
+ '<div class="as-set"><label><b>Section plane</b><output class="as-percent"></output><select class="as-axis"><option value="0">Length</option><option value="1">Height</option><option value="2">Width</option></select></label>'+
+ '<input aria-label="Visible section" type="range" min="1" max="100" value="100" step="1">'+
+ '<div class="as-line"><button data-act="restore">Whole</button><button data-act="plate">Model views</button></div></div>'+
+ '<div class="as-line"><button data-act="share">Copy link</button><button data-act="save">Save view</button></div><div class="as-saved" role="status"></div>'+
+ '<div class="as-kicker">Model dimensions</div><p class="as-info"></p></div></div>';
+
  const q=s=>host.querySelector(s),qa=s=>[...host.querySelectorAll(s)];
  const a=q('.as-first'),b=q('.as-peer'),axis=q('.as-axis'),range=q('input'),el=q('.as-canvas'),caption=q('.as-caption');
  const act=k=>q('[data-act="'+k+'"]');
@@ -188,7 +232,12 @@ export async function viewer(ctx,host,catalog,alive,openPlate){
  a.value=first;b.value=second;
  let metric=window.__unitsMode?window.__unitsMode()==='met':ctx.read('metric',false);
  const len=x=>+(metric?x:x/.3048).toFixed(2)+(metric?'\u202fm':'\u202fft');
- el.prepend(canvas);canvas.tabIndex=0;canvas.ariaLabel='3D study. Drag to rotate or use arrow keys.';
+ const rulers=[0,1].map(()=>{
+   const line=document.createElement('div');
+   line.className='as-dimension';line.hidden=true;line.setAttribute('aria-hidden','true');
+   line.append(document.createElement('span'));el.append(line);return line;
+ });
+ el.prepend(canvas);canvas.tabIndex=0;canvas.ariaLabel='3D study. Drag or use arrow keys to turn. Plus and minus zoom. When zoomed, hold Shift to pan. Zero resets.';
  let camera,scene;
  if(renderer){
    renderer.autoClear=false;renderer.localClippingEnabled=true;renderer.setClearColor(0,0);
@@ -200,7 +249,7 @@ export async function viewer(ctx,host,catalog,alive,openPlate){
    }
  }else{
    act('spin').hidden=true;
-   q('.as-foot').textContent='Lightweight mode · Drag to rotate · Scroll to zoom';
+   q('.as-foot').textContent='Lightweight mode · Drag to rotate · Scroll to zoom · Shift-drag to pan';
  }
  let group=[],width=0,height=0,az=.58,alt=.38,zoom=1,view='iso',spin=false,stack=false,print=false,serial=0,disposed=false;
  const views={plan:[0,Math.PI/2],front:[Math.PI/2,0],side:[0,0],iso:[.58,.38]};
@@ -216,7 +265,26 @@ export async function viewer(ctx,host,catalog,alive,openPlate){
  zoom=number(initial?.zoom??params.get('zoom'),1,.25,12);
  axis.value=String(Math.round(number(initial?.axis??params.get('axis'),0,0,2)));
  range.value=String(Math.round(number(initial?.cut??params.get('cut'),100,1,100)));
- const pose=()=>({view,az:az%(2*Math.PI),alt,zoom,print,stack,axis:axis.value,cut:range.value});
+ let panX=number(initial?.panX??params.get('panx'),0,-6,6),panY=number(initial?.panY??params.get('pany'),0,-6,6);
+ const dialog=host.closest('dialog');
+ let focused=initial?.focused??(params.get('focus')==='1');
+ function focusMode(){
+   dialog.classList.toggle('as-immersive',focused);
+   const btn=act('focus'),name=focused?'Show model settings':'Expand viewer';
+   btn.innerHTML=symbol(focused?collapse:expand)+'<span>'+(focused?'Controls':'Focus')+'</span>';
+   btn.ariaLabel=btn.title=name;btn.setAttribute('aria-pressed',String(focused));
+   host.scrollTop=0;
+ }
+ act('focus').onclick=()=>{focused=!focused;focusMode();request()};
+ focusMode();
+ const pose=()=>({view,az:az%(2*Math.PI),alt,zoom,print,stack,focused,panX,panY,axis:axis.value,cut:range.value});
+ let layoutLock='',panWidth=1,panHeight=1;
+ function resetPan(){panX=panY=0}
+ function clampPan(){
+   const limit=Math.max(0,(zoom-1)*.5);
+   panX=Math.max(-limit,Math.min(limit,panX));panY=Math.max(-limit,Math.min(limit,panY));
+ }
+ clampPan();
  let raf=0,last=0,cutDirty=false,motion=null;
  const nominal=renderer?renderer.getPixelRatio():1;
  let low=false,dragTimer;
@@ -230,7 +298,7 @@ export async function viewer(ctx,host,catalog,alive,openPlate){
    raf=0;if(disposed||!alive())return;
    const w=el.clientWidth,h=el.clientHeight;if(!w||!h)return;
    if(w!==width||h!==height){
-     width=w;height=h;
+     width=w;height=h;layoutLock='';
      if(renderer)renderer.setSize(w,h,false);else{canvas.width=w;canvas.height=h}
    }
    if(motion){
@@ -244,32 +312,47 @@ export async function viewer(ctx,host,catalog,alive,openPlate){
      az+=dt*(.26-.085*Math.cos(2*az));
      alt+=(.47+.41*Math.sin(az)-alt)*(1-Math.exp(-dt*1.25));request();
    }
-   const pair=group.length===2,split=pair&&!stack;
    const max=Math.max(.001,...group.map(m=>Math.hypot(...m.data.extent)));
-   const sa=Math.abs(Math.sin(az)),ca=Math.abs(Math.cos(az)),se=Math.abs(Math.sin(alt)),ce=Math.cos(alt);
-   const wide=Math.max(.001,...group.map(({data:{extent:[l,h,d]}})=>l*ca+d*sa));
-   const tall=Math.max(.001,...group.map(({data:{extent:[l,h,d]}})=>h*ce+se*(l*sa+d*ca)));
-   // Keep a stable layout while orbiting. Landscape frames usually fit two long
-   // objects better in rows. Reserve the top label and the bottom scale.
-   const vertical=split&&(w<h*1.2||w<h*1.9&&view!=='plan'&&view!=='front');
-   const dw=split&&!vertical?w/2:w,dh=vertical?h/2:h;
-   const fitW=dw*.91,fitH=Math.max(1,dh-Math.min(68,dh*.30));
-   const px=zoom*(spin?Math.min(fitW/max,fitH/max):Math.min(fitW/wide,fitH/tall));
-   const layout=vertical?'rows':split?'columns':'single';
+   const straight=!spin&&!stack&&['plan','front','side'].includes(view);
+   const {dw,dh,centers,scale,layout,split,vertical}=framing(group,w,h,az,alt,stack,spin,layoutLock,straight);
+   const px=zoom*scale;
+   panWidth=dw;panHeight=dh;
+   const status=q('.as-pose'),label=(group.length===2?'Same scale · ':'')+Math.round(zoom*100)+'%';
+   if(status.textContent!==label)status.textContent=label;
+   status.hidden=!group.length;
    if(el.dataset.layout!==layout)el.dataset.layout=layout;
+   // Dimension the complete model only in an orthographic preset at fit.
+   // A ruler on a partial, moving, or foreshortened silhouette is misleading.
+   for(const [i,line] of rulers.entries()){
+     const model=group[i];
+     if(!straight||zoom!==1||motion||range.value!=='100'||!model||dh<172){if(!line.hidden)line.hidden=true;continue}
+     const extent=model.data.extent,wide=extent[view==='front'?2:0],span=wide*px;
+     const tall=extent[view==='plan'?2:1]*px;
+     const y=(dh+tall)/2+16;
+     if(span<120||y>dh-32||span>dw-4){line.hidden=true;continue}
+     const item=catalog[i?b.value:a.value],estimated=item.estimate||!item.ft;
+     line.style.width=span+'px';
+     line.style.left=((dw-span)/2+(split&&!vertical?dw*i:0))+'px';
+     line.style.top=(y+(vertical?dh*i:0))+'px';
+     line.firstChild.textContent=(estimated?'≈ ':'')+len(wide);
+     line.classList.toggle('as-marked',!!estimated);
+     line.hidden=false;
+   }
    if(renderer){
-     camera.left=-dw/(2*px);camera.right=-camera.left;camera.top=dh/(2*px);camera.bottom=-camera.top;
      camera.position.set(Math.sin(az)*Math.cos(alt),Math.sin(alt),Math.cos(az)*Math.cos(alt)).multiplyScalar(max*2);
      camera.up.set(0,1,0);if(view==='plan'&&!spin&&!motion)camera.up.set(0,0,-1);
-     camera.lookAt(0,0,0);camera.near=Math.max(.0001,max*.08);camera.far=max*5;camera.updateProjectionMatrix();
+     camera.lookAt(0,0,0);camera.near=Math.max(.0001,max*.08);camera.far=max*5;
      renderer.setScissorTest(false);renderer.setViewport(0,0,w,h);renderer.clear();
    }else canvas.getContext('2d').clearRect(0,0,w,h);
    for(const [i,m] of group.entries()){
+     const cx=centers[i][0]-panX*dw/px,cy=centers[i][1]+panY*dh/px;
      if(!renderer){
        project(canvas,m.data,dw/2+(split&&!vertical?dw*i:0),dh/2+(split&&vertical?dh*i:0),dw,dh,px,az,alt,
-         {blue:print,tint:stack?(i?0xf9bd53:0x62c5ff):0,ghost:stack&&i===1,axis:+axis.value,ratio:+range.value/100});
+         {cx,cy,blue:print,tint:stack?(i?0xf9bd53:0x62c5ff):0,ghost:stack&&i===1,axis:+axis.value,ratio:+range.value/100});
        continue;
      }
+     camera.left=cx-dw/(2*px);camera.right=cx+dw/(2*px);
+     camera.bottom=cy-dh/(2*px);camera.top=cy+dh/(2*px);camera.updateProjectionMatrix();
      if(cutDirty)m.section(Number(axis.value),Number(range.value)/100);
      renderer.setViewport(split&&!vertical?dw*i:0,split&&vertical?dh*(1-i):0,dw,dh);
      renderer.setScissor(split&&!vertical?dw*i:0,split&&vertical?dh*(1-i):0,dw,dh);renderer.setScissorTest(true);
@@ -285,11 +368,20 @@ export async function viewer(ctx,host,catalog,alive,openPlate){
  const resize=new ResizeObserver(request);resize.observe(el);
  function controls(){
    for(const el of qa('[data-view]'))select(el,el.dataset.view===view&&!spin);
+   el.dataset.mode=print?'blueprint':'solid';
    select(act('spin'),spin);select(act('print'),print);select(act('solid'),!print);select(act('stack'),stack);
    act('plate').disabled=!a.value;
    act('save').disabled=act('share').disabled=!group.length;
    act('stack').disabled=group.length!==2;act('stack').textContent=stack?'Separate':'Overlay';
-   act('slice').textContent=range.value==='100'?'Half section':range.value+'% visible';
+   const slice=act('slice'),cut=range.value!=='100';
+   select(slice,cut);
+   if(slice.dataset.cut!==String(cut)){
+     slice.dataset.cut=String(cut);
+     slice.innerHTML=symbol('M4 5h16v14H4zM12 2v20M4 11l6-6m2 4-8 8m4 2 4-4')+(cut?'Whole':'Half section');
+   }
+   q('.as-percent').textContent=range.value+'% visible';
+   range.setAttribute('aria-valuetext',range.value+' percent visible');
+   act('restore').disabled=!cut;
    act('units').textContent=metric?'Use feet':'Use metres';
    request();
  }
@@ -336,7 +428,7 @@ export async function viewer(ctx,host,catalog,alive,openPlate){
    const keys=[a.value,b.value].filter(Boolean);
    caption.textContent='Loading models…';
    const restoreStack=seq===1&&!!b.value&&(initial?.stack??(params.get('overlay')==='1'));
-   stack=false;if(seq!==1)zoom=1;
+   stack=false;layoutLock='';if(seq!==1){zoom=1;resetPan()}
    for(const x of group)x.dispose?.();group=[];controls();
    qa('.as-read').forEach(n=>n.replaceChildren());
    try{
@@ -345,7 +437,7 @@ export async function viewer(ctx,host,catalog,alive,openPlate){
    }catch{if(seq===serial&&!disposed){readings();caption.textContent='Model unavailable. Choose another subject.';request()}}
  }
  function update(k){
-   spin=false;view=k;
+   spin=false;view=k;layoutLock='';resetPan();
    if(renderer&&!reduced.matches&&group.length){
      const da=views[k][0]-az;
      motion={az,alt,zoom,time:performance.now(),da:Math.atan2(Math.sin(da),Math.cos(da)),dh:views[k][1]-alt};
@@ -361,14 +453,14 @@ export async function viewer(ctx,host,catalog,alive,openPlate){
  act('solid').onclick=()=>{print=false;finish()};
  act('print').onclick=()=>{print=true;finish()};
  act('units').onclick=()=>{metric=!metric;ctx.save('metric',metric);window.__setUnits?.(metric?'met':'imp');readings();controls()};
- act('stack').onclick=()=>{stack=!stack;finish()};
- act('spin').onclick=()=>{motion=null;spin=!spin;last=0;view='';if(Math.abs(alt)>1.35)alt=.59;controls()};
+ act('stack').onclick=()=>{stack=!stack;layoutLock='';resetPan();zoom=1;finish()};
+ act('spin').onclick=()=>{motion=null;spin=!spin;last=0;view='';layoutLock=el.dataset.layout;if(spin){zoom=1;resetPan()}if(Math.abs(alt)>1.35)alt=.59;controls()};
  const section=()=>{cutDirty=true;controls()};
  range.oninput=axis.onchange=section;
- act('slice').onclick=()=>{range.value=50;section()};
+ act('slice').onclick=()=>{range.value=range.value==='100'?50:100;section()};
  act('restore').onclick=()=>{range.value=100;section()};
- act('fit').onclick=()=>{zoom=1;request()};
- const scale=f=>{if(motion){motion=null;view='';controls()}refine();zoom=Math.max(.25,Math.min(12,zoom*f));request()};
+ act('fit').onclick=()=>{zoom=1;resetPan();layoutLock='';request()};
+ const scale=f=>{if(motion){motion=null;view='';controls()}refine();zoom=Math.max(.25,Math.min(12,zoom*f));clampPan();request()};
  act('out').onclick=()=>scale(.8);act('in').onclick=()=>scale(1.25);
  function viewLink(){
    if(!a.value)return;
@@ -380,6 +472,9 @@ export async function viewer(ctx,host,catalog,alive,openPlate){
    if(view!=='iso')set('view',view||'free');
    if(!view){set('az',p.az.toFixed(4));set('alt',alt.toFixed(4))}
    if(zoom!==1)set('zoom',zoom.toFixed(3));
+   if(panX)set('panx',panX.toFixed(4));
+   if(panY)set('pany',panY.toFixed(4));
+   if(focused)set('focus',1);
    if(p.cut!=='100'){set('axis',p.axis);set('cut',p.cut)}
    return url;
  }
@@ -401,7 +496,11 @@ export async function viewer(ctx,host,catalog,alive,openPlate){
  canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);points.set(e.pointerId,[e.clientX,e.clientY]);span=0;spin=false;controls()};
  canvas.onlostpointercapture=canvas.onpointerup=canvas.onpointercancel=e=>points.delete(e.pointerId);
  function turn(x,y){
+   if(!layoutLock)layoutLock=el.dataset.layout;
    view='';spin=false;motion=null;refine();az+=x;alt=Math.max(-1.565,Math.min(1.565,alt+y));controls()
+ }
+ function pan(dx,dy){
+   panX+=dx/panWidth;panY+=dy/panHeight;clampPan();refine();request();
  }
  canvas.onpointermove=e=>{
    const old=points.get(e.pointerId);if(!old)return;
@@ -409,17 +508,19 @@ export async function viewer(ctx,host,catalog,alive,openPlate){
    if(points.size===2){
      const [a,b]=points.values(),next=Math.hypot(a[0]-b[0],a[1]-b[1]);
      if(span&&next)scale(next/span);span=next;
-   }else turn((old[0]-e.clientX)*.008,(e.clientY-old[1])*.008);
+     pan((e.clientX-old[0])*.5,(e.clientY-old[1])*.5);
+   }else if(e.shiftKey&&zoom>1)pan(e.clientX-old[0],e.clientY-old[1]);
+   else turn((old[0]-e.clientX)*.008,(e.clientY-old[1])*.008);
  };
  canvas.addEventListener('wheel',e=>{e.preventDefault();scale(Math.exp(-e.deltaY*.001))},{passive:false});
  canvas.ondblclick=()=>update('iso');
  canvas.onkeydown=e=>{
    const d={ArrowUp:[0,.1],ArrowDown:[0,-.1],ArrowRight:[.1,0],ArrowLeft:[-.1,0]}[e.key];
-   if(d){e.preventDefault();e.stopPropagation();turn(...d)}
+   if(d){e.preventDefault();e.stopPropagation();if(e.shiftKey&&zoom>1)pan(d[0]*360,-d[1]*360);else turn(...d)}
    else if(['+','=','-','0'].includes(e.key)){e.preventDefault();e.stopPropagation();if(e.key==='0')update('iso');else scale(e.key==='-'?.8:1.25)}
  };
  load();
  const stopSpin=()=>{if(reduced.matches){spin=false;motion=null;controls()}};
  reduced.addEventListener('change',stopSpin);
- return ()=>{dropMetric();reduced.removeEventListener('change',stopSpin);clearTimeout(dragTimer);session.pose=pose();disposed=true;cancelAnimationFrame(raf);resize.disconnect();group.forEach(m=>m.dispose?.());renderer?.dispose();renderer?.forceContextLoss()};
+ return ()=>{dialog.classList.remove('as-immersive');dropMetric();reduced.removeEventListener('change',stopSpin);clearTimeout(dragTimer);session.pose=pose();disposed=true;cancelAnimationFrame(raf);resize.disconnect();group.forEach(m=>m.dispose?.());renderer?.dispose();renderer?.forceContextLoss()};
 }

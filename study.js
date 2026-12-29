@@ -71,6 +71,10 @@ body .w96-dk:has(.as-trigger) button[data-k]{font-size:min(3.1vw,12px)!important
 .as-recent button{font:inherit;color:#afbfcd;margin-left:auto}
 html body .as-notice{position:fixed;left:50%;bottom:75px;transform:translateX(-50%);padding:12px 18px;z-index:2147483610;background:#102537;border:1px solid #d7bf79;color:white}`;
  document.head.append(style);
+ if(id){
+   const css=document.createElement('link');css.rel='stylesheet';css.href='/atlas/study/exhibit.css?v=4';
+   document.head.append(css);
+ }
  function notice(t){
    const x=document.createElement('div');x.className='as-notice';x.setAttribute('role','status');x.textContent=t;
    document.body.append(x);setTimeout(()=>x.remove(),3500);
@@ -200,11 +204,91 @@ html body .as-notice{position:fixed;left:50%;bottom:75px;transform:translateX(-5
    if(loading)return;
    loading=true;
    try{
-     const study=await import('/atlas/study/main.js?v=3');
+     const study=await import('/atlas/study/main.js?v=4');
      await study.open({id,read,save,chapters,recent,jump,notice,goDirect,session,favorites,favorite,bookmark},session.tab);
    }catch(err){console.warn('Atlas study',err);notice('Could not open Study. The sheet is still available.')}
    finally{loading=false}
  }
+ // The live page keeps its own scene, camera paths, and label shortcuts.
+ // Route shortcuts to the original controls so the two surfaces never drift.
+ function exhibit(){
+   const panel=$('#v3dPanel.w96v'),stage=$('#v3dStage'),title=$('#v3dPanel .w96-t');
+   if(!panel||!stage||!title||title.querySelector('.ax-studio'))return;
+   const icon=path=>'<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="'+path+'"/></svg>';
+   const link=document.createElement('button');
+   link.type='button';link.className='ax-studio';link.setAttribute('aria-haspopup','dialog');
+   link.innerHTML=icon('M12 2 3 7v10l9 5 9-5V7zM3 7l9 5 9-5M12 12v10')+'3D studio';
+   link.onclick=()=>{session.tab='compare';open()};
+   title.append(link);
+   const row=$('#w96cmp .w96-ch'),peer=$('#w96s');
+   if(row&&peer){
+     const compare=document.createElement('button');compare.type='button';compare.className='ax-compare';
+     compare.textContent='Compare in 3D';compare.setAttribute('aria-haspopup','dialog');
+     compare.onclick=()=>{
+       session.tab='compare';session.first=id;session.second=peer.value.toLowerCase();
+       session.pose={view:'iso',zoom:1,cut:'100',stack:false,print:false};
+       open();
+     };
+     row.append(compare);
+   }
+   let frame=0;
+   const measure=()=>{
+     frame=0;
+     const height=title.offsetHeight+'px';
+     if(panel.style.getPropertyValue('--ax-header')!==height)panel.style.setProperty('--ax-header',height);
+   };
+   new ResizeObserver(()=>{if(!frame)frame=requestAnimationFrame(measure)}).observe(title);
+   const bar=document.createElement('div');
+   bar.className='ax-bar';bar.setAttribute('role','group');bar.setAttribute('aria-label','Quick model controls');
+   const cams=[...document.querySelectorAll('#camSeg button[data-cam],#v3dStage .camrow button[data-cam]')];
+   if(cams.length){
+     const field=document.createElement('label');field.className='ax-camera';
+     field.innerHTML=icon('M3 6h4l2-3h6l2 3h4a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1M16 13a4 4 0 1 1-8 0 4 4 0 1 1 8 0')+'Camera'+icon('m6 9 6 6 6-6');
+     const menu=document.createElement('select');menu.setAttribute('aria-label','Choose camera angle');
+     menu.add(new Option('Camera angle',''));menu.options[0].disabled=true;
+     cams.forEach(c=>menu.add(new Option(c.textContent.trim(),c.dataset.cam)));
+     menu.onchange=()=>{const c=cams.find(n=>n.dataset.cam===menu.value);menu.value='';c?.click()};
+     menu.value='';field.append(menu);bar.append(field);
+   }
+   const toggle=(name,path,fn)=>{
+     const b=document.createElement('button');b.type='button';b.innerHTML=icon(path)+name;b.onclick=fn;
+     bar.append(b);return value=>b.setAttribute('aria-pressed',String(value));
+   };
+   const on=$('#lblSeg [data-lbl="1"],#v3dDock [data-lab="all"]'),off=$('#lblSeg [data-lbl="0"],#v3dDock [data-lab="off"]');
+   if(on&&off){
+     const showing=()=>off.getAttribute('aria-pressed')!=='true';
+     let touched=false;
+     const pressed=toggle('Parts','M9 4H4v5M15 4h5v5M9 20H4v-5M15 20h5v-5M15 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0',()=>{
+       touched=true;(showing()?off:on).click();save('labels',showing());
+     });
+     const sync=()=>pressed(showing());
+     new MutationObserver(sync).observe(off,{attributes:true,attributeFilter:['aria-pressed']});sync();
+     for(const b of [on,off])b.addEventListener('click',e=>{if(e.isTrusted){touched=true;save('labels',b===on)}});
+     // Wait for the sheet to finish wiring its native controls. Avoid overriding
+     // a tour already in progress or a visitor's own choice during startup.
+     let tries=0;
+     const start=setInterval(()=>{
+       if(!window.W104?.view&&++tries<140)return;
+       clearInterval(start);
+       if(touched||!window.W104?.view||chapters()?.on||query.has('demo')||location.hash.startsWith('#v-'))return;
+       if(!read('labels',false)&&showing())off.click();
+       sync();
+     },75);
+   }
+   if(stage.querySelector(':scope>.hud')){
+     let data=read('telemetry',false)===true;
+     const paint=()=>{stage.classList.toggle('ax-data',data);pressed(data)};
+     const pressed=toggle('Data','M2 12h5l3-9 4 18 3-9h5',()=>{data=!data;save('telemetry',data);paint()});
+     paint();
+   }
+   if(bar.childElementCount){
+     // Let the controls handle their own gestures without starting a drag.
+     for(const key of ['pointerdown','mousedown','touchstart','click','dblclick'])bar.addEventListener(key,e=>e.stopPropagation());
+     stage.append(bar);
+   }
+   panel.classList.add('ax-exhibit');measure();
+ }
+
  function init(){
    if(!id){register();return}
    addEventListener('atlas-units',e=>{if(e.detail?.mode)save('metric',e.detail.mode==='met')});
@@ -213,7 +297,8 @@ html body .as-notice{position:fixed;left:50%;bottom:75px;transform:translateX(-5
      b.setAttribute('aria-haspopup','dialog');b.setAttribute('aria-label','Study · 3D comparison, drawings and chapters');
      b.title=b.getAttribute('aria-label');return b};
    function insert(){
-     if(!$('.w96-dk')||!$('.chr-in'))return false;
+     if(!$('.w96-dk')||!$('.chr-in')||!$('#v3dPanel .w96-t'))return false;
+     exhibit();
      if(!$('.w96-dk .as-trigger')){
        $('.w96-dk').append(button());
        const before=$('.chr-in .w96-lk')||$('.chr-in .w96-mo');

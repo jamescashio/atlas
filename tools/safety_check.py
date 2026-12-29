@@ -32,7 +32,8 @@ REFERENCE = {"a-01": (18.923, 5.08, 13.5636), "p-17": (20.3, 5, 13.4),
 
 def check_study(sheets, faults):
     """Check references, dimensions and triangle ranges before publishing."""
-    for rel in ("study.js", "study/main.js", "study/view.js", "study/plate.js", "study/project.js", "study/study.css"):
+    for rel in ("study.js", "study/main.js", "study/view.js", "study/plate.js", "study/project.js",
+                "study/study.css", "study/exhibit.css"):
         if not (ROOT / rel).is_file():
             faults.append(f"Study needs {rel}")
     data = json.loads((ROOT / "study/catalog.json").read_text(encoding="utf-8"))

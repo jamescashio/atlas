@@ -48,10 +48,47 @@ function pack({key,path,unit=1,omit,flip,scene:index=0,level,upright,profile,lan
  // Keep slender landing gear, wheels and attachment points on the most affected subjects.
  const detail='a-01 a-02 a-06 a-08 a-10 a-17 a-19 a-20 a-23 p-17 p-14 p-15 p-16 p-07 p-11 p-31 r-10 p-09 p-10 x-04'.split(' ').includes(key);
  const meshes=[];
+ // The compact format stores colors without alpha or UV maps. On these three
+ // sheets the old export made a square from each curved roundel. Sample the
+ // three source rings and map their arcs onto the same draped grid as the sheet.
+ function roundel(m,mat){
+   const g=m.geometry,a=g.attributes.position,n=g.parameters.widthSegments;
+   const tex=mat.map.image,ctx=tex.getContext('2d',{willReadFrequently:true});
+   if(n!==10||a.count!==121||tex.width!==256||tex.height!==256)throw Error('Roundel source changed: '+key);
+   const steps=20,center=new T.Vector3(),tmp=new T.Vector3();
+   mt.multiplyMatrices(rev,m.matrixWorld);
+   for(let ring=0;ring<3;ring++){
+     const radius=(3-ring)*124/3,inside=ring===2?0:radius-124/3;
+     const [red,green,blue,alpha]=ctx.getImageData(Math.round(128+(radius+inside)/2),128,1,1).data;
+     if(alpha<240)throw Error('Missing paint: '+key);
+     const col=new T.Color((red<<16)|(green<<8)|blue).multiply(mat.color).getHex();
+     const rgb=((col>>>8)&63488)|((col>>>5)&2016)|((col>>>3)&31);
+     const px=[],faces=[];
+     function sample(rad,angle){
+       const x=n*(.5+Math.cos(angle)*rad/256),y=n*(.5+Math.sin(angle)*rad/256);
+       const i=Math.floor(x),j=Math.floor(y),u=x-i,v=y-j,k=j*(n+1)+i;
+       center.set(0,0,0);
+       for(const [idx,weight] of [[k,(1-u)*(1-v)],[k+1,u*(1-v)],[k+n+1,(1-u)*v],[k+n+2,u*v]])
+         center.addScaledVector(tmp.fromBufferAttribute(a,idx),weight);
+       center.applyMatrix4(mt).multiplyScalar(unit);px.push(center.x,center.y,center.z);
+     }
+     for(let i=0;i<steps;i++)sample(radius,i*2*Math.PI/steps);
+     for(let i=0;i<(inside?steps:1);i++)sample(inside,i*2*Math.PI/steps);
+     for(let i=0;i<steps;i++){
+       const j=(i+1)%steps;
+       if(inside)faces.push(i,i+steps,j,j,i+steps,j+steps);
+       else faces.push(i,steps,j);
+     }
+     meshes.push({px,idx:new T.Uint16BufferAttribute(faces,1),rgb,mark:true,flip:mt.determinant()<0});
+   }
+ }
  root.traverseVisible(m=>{
   if(!m.isMesh||!m.geometry?.attributes?.position||m.userData.noMeasure&&m.userData.noShadow||m.userData.w44)return;
   const mat=Array.isArray(m.material)?m.material[0]:m.material;
   if(!mat||mat.visible===false||mat.isShadowMaterial||mat.opacity<.21||mat.blending===T.AdditiveBlending||mat.wireframe||mat.isShaderMaterial)return;
+  if(['p-16','p-17','p-32'].includes(key)&&m.userData.noMeasure&&mat.map?.isCanvasTexture&&mat.alphaTest>0&&m.geometry.type==='PlaneGeometry'){
+   roundel(m,mat);return;
+  }
   // A neutral paint swatch stands in for texture maps. Glass is a tint in this format.
   const col=mat.transparent&&mat.isMeshPhysicalMaterial&&mat.opacity<.65?0x49748a:mat.color?.getHex()??0x8c9ead;
   const rgb=((col>>>8)&63488)|((col>>>5)&2016)|((col>>>3)&31);
@@ -76,8 +113,8 @@ function pack({key,path,unit=1,omit,flip,scene:index=0,level,upright,profile,lan
  let pts,ind;
  for(const cells of [1700,960,600,460,380,300,260,230,198,176,160,142,124,104,90,76,64,56,48,40]){
   const grids=new Map();pts=[];ind=[];
-  for(const {px,idx,rgb,small,flip} of meshes){
-   const grid=small&&cells>64?Math.max(cells,Math.min(980,Math.ceil(3*side/small))):cells;
+  for(const {px,idx,rgb,small,flip,mark} of meshes){
+   const grid=mark?1700:small&&cells>64?Math.max(cells,Math.min(980,Math.ceil(3*side/small))):cells;
    if(!grids.has(grid))grids.set(grid,new Map());
    const seen=grids.get(grid);
    const map=new Uint32Array(px.length/3);

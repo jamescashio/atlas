@@ -1,10 +1,10 @@
 /* The study dialog is lazy. No WebGL context, comparison mesh or extra Three.js copy on page load. */
-import {viewer,trace} from './view.js?v=3';
+import {viewer,trace} from './view.js?v=4';
 let files;
 const root='/atlas/study/';
 function library(){
  if(files)return files;
- const css=document.createElement('link');css.rel='stylesheet';css.href=root+'study.css?v=3';
+ const css=document.createElement('link');css.rel='stylesheet';css.href=root+'study.css?v=4';
  const ready=new Promise((ok,no)=>{css.onload=ok;css.onerror=no});document.head.append(css);
  return files=Promise.all([fetch(root+'catalog.json?v=3').then(r=>r.json()),ready]).then(r=>r[0]).catch(e=>{files=null;css.remove();throw e});
 }
@@ -253,7 +253,7 @@ export async function open(ctx,page){
      if(fromModel){
        overlay.hidden=true;surface.replaceChildren();note.textContent='Preparing model views…';
        try{
-         const {plate}=await import('./plate.js?v=3');
+         const {plate}=await import('./plate.js?v=4');
          if(ticket!==seq)return;
          const drawing=await plate(ctx,self,()=>seq===ticket);
          if(ticket!==seq)return;
@@ -312,7 +312,11 @@ export async function open(ctx,page){
  q('.as-close').onclick=close;
  const key=e=>{
    if(!dialog.open)return;
-   if(e.key==='Escape'){e.stopImmediatePropagation();e.preventDefault();close();return}
+   if(e.key==='Escape'){
+     e.stopImmediatePropagation();e.preventDefault();
+     if(dialog.classList.contains('as-immersive'))q('[data-act=focus]')?.click();else close();
+     return;
+   }
    if(e.target.closest?.('.as-search,.as-scroll')||e.target.tagName==='CANVAS')return;
    if(e.target.tagName!=='CANVAS'&&!e.target.closest('.as-scroll')&&!e.ctrlKey&&!e.altKey&&!e.metaKey&&(e.key.length===1||/^Arrow/.test(e.key)))e.stopImmediatePropagation();
  };
