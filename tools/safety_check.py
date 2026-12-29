@@ -40,6 +40,8 @@ def check_study(sheets, faults):
                 "study/collection.js", "study/lens.js", "study/land.svg", "study/access.js",
                 "study/feature.js", "study/guide.js", "study/features.json", "study/milestones.json",
                 "study/lobby.js", "study/lobby.css", "study/research.js", "study/hall.js", "study/roomtone.js",
+                "study/cinema.js", "study/cockpit.js", "study/environment.js", "study/motion.js",
+                "study/parts.js", "study/nav.css", "study/soundstage.js", "sfx/atlas-midnight-watch.mp3",
                 "study/reference.js", "study/light.js", "atlas-worker.js", "atlas.webmanifest",
                 "atlas-192.png", "atlas-512.png", "offline.html", "tools/check_visual.cjs", "tools/projections.json"):
         if not (ROOT / rel).is_file():

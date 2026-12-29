@@ -1,66 +1,30 @@
-// Sky and exhibition lighting. Generate once per change of scene, including
-// on disconnected devices. Ground contact is a projection of the subject.
-export function sky(kind){
- const c=document.createElement('canvas');c.width=2400;c.height=1350;
- const g=c.getContext('2d'),W=c.width,H=c.height;
- let seed=14365;
- const rnd=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)>>>8)/16777216;
- const line=(x,y,u,v,color,w=1)=>{g.beginPath();g.moveTo(x,y);g.lineTo(u,v);g.lineWidth=w;g.strokeStyle=color;g.stroke()};
- function haze(x,y,r,light){const a=g.createRadialGradient(x,y,0,x,y,r);a.addColorStop(0,light);a.addColorStop(1,'transparent');g.fillStyle=a;g.fillRect(x-r,y-r,2*r,2*r)}
- const colors={hangar:['#060f18','#243747','#718697','#1d2c38','#091420'],day:['#346fa4','#6eabce','#dee6e6','#9ba9b2','#516475'],night:['#010516','#101a3c','#bd8068','#222b43','#080e19'],orbit:['#01050b','#020710','#050d1c','#050e21','#071327']};
- colors.sea=['#152e46','#769db1','#c5cdd1','#245476','#061727'];colors.runway=['#143350','#5b83a4','#f0cda7','#47515b','#101b25'];
- const gr=g.createLinearGradient(0,0,0,H);
- colors[kind].forEach((s,i)=>gr.addColorStop([0,.36,.489,.495,1][i],s));g.fillStyle=gr;g.fillRect(0,0,W,H);
- if(kind==='orbit'||kind==='night')for(let i=0;i<1150;i++){
-   g.fillStyle='rgba(231,245,255,'+rnd()*.85+')';const s=.45+2.6*rnd()**5;g.fillRect(rnd()*W,rnd()*740,s,s)
+export {sky} from './environment.js?v=8';
+// Mirror the same illustrative regions in the software renderer. Cache a
+// separate color buffer to avoid both mesh mutation and per-frame allocation.
+const previews=new WeakMap();
+export function applyLayer(model,guide){
+ const layer=guide?.layer;
+ if(!['flow','heat','energy'].includes(layer)||!guide.zone)return;
+ let out=previews.get(model);
+ if(!out){out={...model,color:model.color.slice()};previews.set(model,out)}
+ const z=guide.zone,s=model.extent,t=guide.time||0,p=model.pos,c=model.color;
+ for(let i=0;i<p.length;i+=3){
+   const x=p[i]/s[0],y=p[i+1]/s[1],u=Math.abs(p[i+2]/s[2]);
+   const dx=(x-z[0])/z[3],dy=(y-z[1])/z[4],dz=(u-z[2])/z[5];
+   const hot=Math.max(0,1.12-.79*Math.sqrt(dx*dx+dy*dy+dz*dz));
+   const pulse=.5+.5*Math.sin(16*x+32*t+6*u);
+   const red=layer==='heat'?Math.min(.95,.035+hot):.045;
+   const green=layer==='heat'?.035+.42*hot*hot:.53;
+   const blue=layer==='heat'?.37*(1-Math.min(hot,1)):layer==='energy'?.41:.93;
+   const a=layer==='heat'?.68:.23+.34*hot+.24*pulse;
+   out.color[i]=c[i]*(1-a)+red*a;out.color[i+1]=c[i+1]*(1-a)+green*a;out.color[i+2]=c[i+2]*(1-a)+blue*a
  }
- if(kind==='orbit'){
-   g.save();g.translate(1220,5120);g.rotate(-.18);
-   const a=g.createRadialGradient(0,0,3380,0,0,913+3500);
-   ['#081930','#0e385f','#3069a2','#66caff','#dffaff','#629ccd','#184782','#00132600'].forEach((s,i)=>a.addColorStop([0,.67,.806,.84,.849,.852,.879,1][i],s));g.fillStyle=a;g.fillRect(-2100,-4480,4200,1600);
-   for(let i=0;i<4900;i++){const t=rnd()*.86-1.97,r=3630+610*rnd();g.beginPath();g.arc(0,0,r,t,t+rnd()*.018);g.strokeStyle='rgba(198,231,255,'+(.12*rnd())+')';g.lineWidth=rnd()*8;g.stroke()}
-   g.restore();haze(W*.88,H*.16,430,'#bce5fe39');
- }else{
-   if(kind==='sea'||kind==='runway'){
-     haze(500,498,370,'#ffebc854');
-     for(let i=0;i<165;i++)line(i*15,667,i*15+18,667-rnd()*10,'#30455988',2);
-     if(kind==='sea'){
-       for(let i=0;i<7500;i++){const y=rnd()**2,x=rnd()*W;line(x,670+y*690,x+4+45*y,670+y*690,'rgba(203,234,247,'+(.02+rnd()*.14)+')',.5+y*2)}
-       for(let i=0;i<150;i++){
-         const x=1440+i*6;
-         line(x,668,x,667-(6+rnd()*8)*Math.sin(i*Math.PI/150),'#5e798aa8',7)
-       }
-     }else{
-       g.fillStyle='#232d38';g.beginPath();g.moveTo(1035,667);g.lineTo(1365,667);g.lineTo(2440,1350);g.lineTo(-40,1350);g.fill();
-       for(const d of [-1,1]){line(1200+159*d,667,1200+1160*d,1350,'#ccd7dd66',5);
-         for(let i=0;i<16;i++){const n=(i/16)**2;haze(1200+d*(162+1090*n),667+690*n,5+n*19,'#ffdb80ca')}}
-       for(let i=0;i<9;i++){const n=(i/9)**2;g.fillStyle='#dae5ee88';g.fillRect(1197-12*n,667+n*688,6+24*n,7+70*n)}
-     }
-     return c
-   }
-   if(kind==='hangar'){
-     for(let i=-8;i<=8;i++){
-       const x=W/2+i*236;
-       line(x,190,x,665,'#06142277',9);line(x+6,194,x+6,665,'#bed8e71c',3);
-       line(x,195,x+i*98,-20,'#2f4b5e',6);
-       for(let j=0;j<5;j++){g.fillStyle='#d3ecff1d';g.fillRect(x+14+j*43,234,37,68)}
-       if(!(i%2)){line(x-47,187,x+46,187,'#ceeaff',6);haze(x,187,195,'#a3dbff55')}
-     }
-     for(const y of [184,201,316,546,664])line(0,y,W,y,'#09172577',6);
-     haze(1250,622,890,'#b4d4e95a');
-   }else if(kind==='day'){
-     haze(500,182,740,'#fffacbad');
-     for(let i=0;i<110;i++){g.save();g.translate(rnd()*W,200+rnd()*575);g.scale(1,.11);haze(0,0,rnd()*440,'#ffffff3c');g.restore()}
-   }else for(let i=0;i<140;i++){const x=rnd()*W;g.fillStyle='#101832';g.fillRect(x,665-rnd()*32,35,36);haze(x,658,5+rnd()*9,'#ffc583c0')}
-   for(let i=-16;i<=16;i++)line(W/2+80*i,668,W/2+450*i,H,'#a5c9e322',2);
-   for(let i=0;i<=9;i++)line(0,669+i*i*8.35,W,669+i*i*8.35,'#06152345',2);
-   for(let i=0;i<80;i++){const x=i*31;g.fillStyle=i%8?'#afdcff66':'#ffcc87';g.fillRect(x,666,6,3)}
- }
- return c;
+ return out
 }
 export function coat(T,ctx){
  const uniforms={
-   split:{value:0},mode:{value:0},timeOfDay:{value:0},span:{value:1},picked:{value:-1},finish:{value:0},focus:{value:0},cue:{value:new T.Vector3()},reach:{value:new T.Vector3()},progress:{value:-1},motion:{value:0}
+   split:{value:0},mode:{value:0},timeOfDay:{value:0},span:{value:1},picked:{value:-1},finish:{value:0},focus:{value:0},cue:{value:new T.Vector3()},reach:{value:new T.Vector3()},progress:{value:-1},motion:{value:0},
+   layer:{value:0},section:{value:0},envelope:{value:new T.Vector3()},floatLine:{value:-1}
  };
  // A single program for all materials, including vertex-painted glass,
  // textured markings and the space plane's original thermal tile boundary.
@@ -80,12 +44,14 @@ export function coat(T,ctx){
     gl_Position=projectionMatrix*world;
  }`,fragmentShader:`
  uniform float mode,timeOfDay,picked,finish,focus,split,progress,motion;
- uniform vec3 cue,reach;
+ uniform float layer,section,floatLine;
+ uniform vec3 cue,reach,envelope;
  varying vec3 P,N,C,V,W;
  varying float tag;
  float grain(vec3 p){p=fract(p*.1031);p+=dot(p,p.yzx+33.33);return fract((p.x+p.y)*p.z);}
  float line(float k){float d=fwidth(k);return (1.-smoothstep(.0,max(.0001,d*1.2),abs(fract(k+.5)-.5)))*(1.-smoothstep(.04,.32,d));}
  void main(){
+    if(floatLine>-.5 && P.y<envelope.y*floatLine)discard;
     if(finish==5.&&timeOfDay==3.&&tag==5.&&split==0.&&picked!=5.)discard;
     vec3 n=normalize(N);vec3 e=normalize(V);if(dot(n,e)<0.)n=-n;
     vec3 r=reflect(-e,n);float rim=pow(1.-abs(dot(e,n)),3.);
@@ -136,6 +102,48 @@ export function coat(T,ctx){
       spec*=.74+.39*W.y;
       col*=1.-.022*line(P.x*19.);
     }
+    // Surface microfacets. A polished pane has a narrow reflection lobe,
+    // powder-coated panels and non-slip decks scatter the same source.
+    float metal=clamp(W.y,0.,1.);
+    float roughness=clamp(.81-metal*.49-W.x*.18+tile*.12,.24,.91);
+    vec3 h=normalize(l+e);
+    float nv=max(.001,dot(n,e)),nh=max(.001,dot(n,h));
+    float alpha2=pow(roughness,4.);
+    float dMicro=alpha2/max(.001,3.14159*pow(1.+nh*nh*(alpha2-1.),2.));
+    float kVis=.125*pow(roughness+1.,2.);
+    float vis=1./(4.*mix(kVis,1.,nv)*mix(kVis,1.,key));
+    vec3 f0=mix(vec3(.044),C,metal*metal*.7);
+    vec3 fr=f0+(1.-f0)*pow(max(0.,1.-dot(e,h)),5.);
+    vec3 reflected=(.10+.20*metal)*mix(vec3(.14,.18,.245),vec3(.73,.87,1.),smoothstep(-.28,.47,r.y));
+    spec+=min(vec3(.48),fr*dMicro*vis*key*.6)+reflected*(.25+.75*rim);
+    if(timeOfDay==6.){
+      float beam=.5+.5*sin(23.*(P.x+.47*P.z+.23*P.y)+max(progress,0.)*7.);
+      light=.49+.81*key+.34*hi;
+      lightColor=vec3(.40,.83,.94);
+      spec=.5*spec+(.11+.1*beam)*vec3(.24,.69,.82)*hi+.13*vec3(.13,.52,.55)*rim;
+    }
+    if(timeOfDay==7.){light*=1.1;spec+=vec3(.05,.1,.15)*max(.0,-n.y);}
+    if(timeOfDay==8.){
+      float dust=1.-smoothstep(-.44,-.05,P.y/max(.0001,envelope.y));
+      col=mix(col,vec3(.54,.435,.345),dust*.22);
+      spec*=.86;
+    }
+    // Fine seams and recessed fasteners are artistic material details.
+    // Suppress tiny features as the projected surface recedes.
+    if(W.x<.5&&tile<.1&&mode==0.){
+      vec2 seam=vec2(P.x+.11*abs(P.z),P.z+P.y*.78)*vec2(13.,20.);
+      float spacing=max(fwidth(seam.x),fwidth(seam.y));
+      float enabled=1.-smoothstep(.018,.1,spacing);
+      vec2 bolt=vec2(abs(fract(seam.x+.5)-.5)-.052,fract(seam.y*6.+.5)-.5);
+      float pin=1.-smoothstep(.017,.022+spacing,length(bolt*vec2(1.,.155)));
+      float margin=abs(fract(seam.x+.5)-.5);
+      float wear=(1.-smoothstep(.013,.042+spacing,margin))*(chan-.44);
+      col*=1.+enabled*(wear*.15-pin*.25);
+      if(finish==7.&&timeOfDay==5.){
+        float wet=1.-smoothstep(-.34,-.28,P.y/max(.001,envelope.y));
+        col*=1.-.19*wet;spec+=vec3(.08,.12,.14)*wet;
+      }
+    }
     col=col*lightColor*max(.22,light)+spec;
     if(W.x>.5){
       vec3 pane=mix(vec3(.04,.095,.15),vec3(.31,.59,.76),smoothstep(-.15,.8,r.y));
@@ -143,7 +151,7 @@ export function coat(T,ctx){
       col=mix(pane,col,.14)+.46*rim+.27*strip+.66*glint;
     }
     float edge=smoothstep(.08,.48,length(fwidth(n)));
-    float alpha=1.;
+    float alpha=W.x>.5?clamp(.42+.45*rim+.16*strip+.19*glint,.42,.94):1.;
     if(mode==1.){
       col=mix(vec3(.055,.32,.46),vec3(.45,.93,1.),.27*key+.61*rim+.15*edge);
       alpha=min(.82,.075+.43*rim+.18*edge+.12*step(.5,tag));
@@ -167,13 +175,71 @@ export function coat(T,ctx){
        if(motion==3.)path=atan(area.y,area.z+.00001)/3.141593;
        if(motion==4.)path=-area.x;
        float band=(1.-smoothstep(.04,.24,abs(path-(-1.+2.*phase))))*local;
-       vec3 gold=vec3(1.,.58,.16);
-       col=mix(col*.75,col*vec3(1.,.84,.52)+gold*.54,local)+gold*(.33*sweep*local+.26*band);
+       // The amber outline gives way to a translucent surface tint.
+       // Directional streaks track each projected component's coordinates.
+       vec3 gold=vec3(1.,.63,.215);
+       if(timeOfDay==3.&&finish==5.){
+         float transit=smoothstep(.21,.41,progress)*(1.-smoothstep(.53,.68,progress));
+         float glow=.12+.48*rim+.37*smoothstep(.24,.48,q.x)+.3*(1.-smoothstep(-.09,.04,q.y));
+         col+=vec3(1.,.345,.115)*transit*glow;
+       }
+       float trace=(1.-smoothstep(.018,.075,abs(d-.87)));
+       float intro=1.-smoothstep(.17,.42,progress);
+       float strength=.21+.24*intro;
+       if(layer>=0.){
+         col=mix(col*(.89+.08*local),mix(col,gold,strength),local);
+         col+=gold*(.26*trace+(.24*sweep+.15*band)*local);
+       }
+       float lineWeight=.5+.5*cos(25.*q.x+60.*q.z+progress*42.);
+       float pulse=1.-smoothstep(.01,.12,abs(fract(P.x*2.5+progress*4.+.5)-.5));
+       if(layer==1.){
+         float ripple=pow(lineWeight,4.);
+         col=mix(col,vec3(.21,.80,1.),.17+.38*local*ripple)+vec3(.18,.34,.42)*pulse;
+       }else if(layer==2.){
+         // Relative heat and energy are illustrative, never telemetry.
+         float intensity=clamp(local*.79+.13*lineWeight+.15*pulse,0.,1.);
+         vec3 thermal=mix(vec3(.08,.18,.5),vec3(.8,.14,.07),smoothstep(.1,.64,intensity));
+         thermal=mix(thermal,vec3(1.,.84,.31),smoothstep(.61,.96,intensity));
+         col=col*.43+thermal*(.42+.22*key);
+       }else if(layer==3.){
+         float wave=pow(.5+.5*cos(30.*d-46.*progress),6.);
+         col=mix(col,vec3(.42,.97,.84),local*.36)+vec3(.23,.49,.49)*pulse+vec3(.22,.52,.45)*wave*local;
+       }
+       if(section>0.){
+         float dist=(.5-.94*section)*envelope.x-P.x;
+         if(dist<0.)discard;
+         if(!gl_FrontFacing){
+           float hatch=line(122.*(P.y+P.z));
+           col=mix(col,vec3(.045,.135,.18),.42)+hatch*vec3(.06,.14,.18);
+         }
+         float boundary=1.-smoothstep(.0,.0009+2.*fwidth(dist),dist);
+         col=mix(col,vec3(1.,.766,.353),boundary);
+       }
     }
+    // Roll off the brightest metallic glints without losing panel contrast.
+    vec3 high=max(col-.865,0.);
+    col=min(col,.865)+high/(1.+high*6.6);
     gl_FragColor=vec4(col,alpha);
  }`});
  // Short-range depth comparisons darken creases at contacts. Transparent
  // inspection bypasses the depth pass. Distances use camera-space depth.
+ // Opaque surfaces must write depth before a tinted window blends over
+ // them. Only reorder triangle references on the private museum geometry.
+ const prepared=new WeakMap();
+ function glazing(geometry){
+   if(!geometry?.index)return false;
+   if(prepared.has(geometry))return prepared.get(geometry);
+   const ix=geometry.index.array,attr=geometry.attributes.props.array;
+   let end=0;const panes=[];
+   for(let i=0;i<ix.length;i+=3){
+     const a=ix[i],b=ix[i+1],c=ix[i+2];
+     if(attr[3*a]>.5)panes.push(a,b,c);
+     else if(end!==i){ix[end++]=a;ix[end++]=b;ix[end++]=c}
+     else end+=3
+   }
+   if(panes.length){ix.set(panes,end);geometry.index.needsUpdate=true}
+   prepared.set(geometry,!!panes.length);return !!panes.length
+ }
  const screen=new T.Scene(),quad=new T.PlaneGeometry(2,2);
  let target;
  const post=new T.ShaderMaterial({depthTest:false,depthWrite:false,transparent:true,uniforms:{image:{value:null},depth:{value:null},pixel:{value:new T.Vector2()},planes:{value:new T.Vector3()}},
@@ -198,8 +264,13 @@ export function coat(T,ctx){
  pass.frustumCulled=false;screen.add(pass);
  function render(scene,camera,opts){
    const {kind,xray,occlude,part,spread,size,style,inspect}=opts;
-   uniforms.split.value=spread;uniforms.span.value=size;uniforms.mode.value=xray?1:0;uniforms.timeOfDay.value=['hangar','day','night','orbit','runway','sea'].indexOf(kind);
+   uniforms.split.value=spread;uniforms.span.value=size;uniforms.mode.value=xray?1:0;uniforms.timeOfDay.value=['hangar','day','night','orbit','runway','sea','underwater','sky','ground'].indexOf(kind);
    uniforms.progress.value=opts.guide?.time??-1;
+   if(kind==='orbit'&&opts.id==='x-04'&&uniforms.progress.value>.685)uniforms.timeOfDay.value=4;
+   uniforms.envelope.value.set(...opts.extent.map(n=>n/size));
+   uniforms.layer.value=['surface','flow','heat','energy'].indexOf(opts.guide?.layer);
+   uniforms.section.value=Math.min(1,Math.max(0,opts.guide?.cut||0));
+   uniforms.floatLine.value=kind==='sea'&&style===7&&!inspect&&!xray&&!spread&&part<0&&!uniforms.section.value&&(camera.position.y>=0||camera.isPerspectiveCamera)?-.34:-1;
    if(opts.guide){
      const z=opts.guide.zone,s=opts.extent;
      uniforms.motion.value=({wing:1,tip:1,fins:2,mast:2,top:2,glass:2,rotor:3,stern:3,jet:4,return:4,air:4,hull:4,lift:4})[opts.guide.kind]||0;
@@ -207,7 +278,10 @@ export function coat(T,ctx){
      uniforms.reach.value.set(...z.slice(3,6).map((n,i)=>n*s[i]/size));
    }
    uniforms.picked.value=part;uniforms.finish.value=style;uniforms.focus.value=inspect?1:0;
-   if(material.transparent!==xray){material.transparent=xray;material.depthWrite=!xray;material.needsUpdate=true}
+   const blend=xray||glazing(scene.children[0]?.geometry);
+   if(material.transparent!==blend||material.depthWrite===xray){
+     material.transparent=blend;material.depthWrite=!xray;material.forceSinglePass=!xray;material.needsUpdate=true
+   }
    const w=ctx.domElement.width,h=ctx.domElement.height;
    if(!occlude||xray||w*h>4200000){ctx.render(scene,camera);return}
    if(!target||target.width!==w||target.height!==h){

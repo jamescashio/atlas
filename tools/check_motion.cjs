@@ -1,0 +1,83 @@
+// Chrome component tests for the authored pivots. No screenshots, servers
+// or external resources required. Pass exhibit IDs or --all for the catalog.
+const {chromium}=require('playwright'),assert=require('node:assert/strict');
+const {routes}=require('./inspect.cjs'),catalog=require('../study/catalog.json');
+const required={
+ 'a-10':['Lift fan door','Lift fan','Swiveling nozzle'],
+ 'a-02':['Elevons','Split tip surfaces'],
+ 'l-04':['Tilting proprotors','Rotor blades'],
+ 'x-04':['Landing gear','Body flap'],
+ 's-05':['Deck aircraft'],
+ 'a-07':['Folding wings'],
+ 'a-12':['Vertical transition'],
+ 'a-14':['Blade hinges'],
+ 'l-02':['Suspension','Track links','Road wheels'],
+ 'l-03':['Tractor wheels','Trailer wheels'],
+ 'p-09':['Road wheels','Suspension'],
+ 'p-32':['Folding wings'],
+ 's-11':['Rotor','Bow planes'],
+ 'c-08':['Hip joints','Knees']
+};
+const args=process.argv.slice(2);
+const ids=args.includes('--all')?Object.keys(catalog):args.length?args:Object.keys(required);
+
+async function sample({id,item}){
+ const T=window.W104.view.THREE||await import('three');
+ const {tracks}=await import('/atlas/study/motion.js?v=8');
+ const {assembly}=await import('/atlas/study/collection.js?v=8');
+ const {prepare}=await import('/atlas/study/lens.js?v=8');
+ const {getModel}=await import('/atlas/study/view.js?v=8');
+ const src=assembly(T,id,item.extract,(await getModel(id)).extent);
+ if(!src)throw Error('Missing full geometry');
+ const {geo}=prepare(T,id,src.list);
+ const {position,normal,pigment}=geo.attributes;
+ const live=src.list.map(d=>d.node.matrixWorld.clone());
+ const pose=tracks(T,id,src,geo);
+ if(!pose)return {labels:[],frames:0};
+ const frames=new Set(),pins=[];
+ let first,labels;
+ for(const t of [0,.161,.353,.582,.764,.913,1,0]){
+   const state=pose(t);
+   labels=state.labels;
+   if(!Number.isFinite(state.height))throw Error('Invalid elevation');
+   let hash=0;
+   for(let i=0;i<position.array.length;i++){
+     const x=position.array[i];
+     if(!Number.isFinite(x+normal.array[i]+pigment.array[i]))throw Error('Invalid vertex at '+t+' / '+i);
+     hash=(31*hash+Math.round(x*10000))|0
+   }
+   if(!first)first=position.array.slice();
+   else if(!t&&!first.every((v,i)=>v===position.array[i]))throw Error('Seeking changed the original frame');
+   frames.add(hash);
+   const mark=state.anchors?.flat()||state.moving;
+   if(mark){
+     if(!mark.every(Number.isFinite))throw Error('Non-finite annotation');
+     pins.push(mark.join(','))
+   }
+ }
+ if(src.list.some((d,i)=>!d.node.matrixWorld.equals(live[i])))throw Error('Modified the original live scene');
+ return {labels,frames:frames.size,pins:new Set(pins).size}
+}
+
+(async()=>{
+ const browser=await chromium.launch({channel:'chrome',args:['--mute-audio','--disable-background-timer-throttling']});
+ const count=ids.length;let tested=0,moving=0;
+ async function run(){
+   const page=await browser.newPage({viewport:{width:1100,height:770},reducedMotion:'reduce'});
+   await routes(page);
+   while(ids.length){
+     const id=ids.shift();
+     try{
+       await page.goto('http://localhost/atlas/'+id+'/?calm',{waitUntil:'domcontentloaded',timeout:70000});
+       await page.waitForFunction(()=>window.W104?.view&&!window.W103?.held,null,{timeout:45000});
+       const {labels,frames,pins}=await page.evaluate(sample,{id,item:catalog[id]});
+       for(const name of required[id]||[])assert.ok(labels.includes(name),'Missing '+name);
+       if(labels.length){assert.ok(frames>1,'Geometry stayed still');moving++}
+       if(['l-04','a-14','s-05','p-18'].includes(id))assert.ok(pins>1,'Moving anchor stayed still');
+       console.log(id,frames,labels.join(', ')||'rigid');tested++
+     }catch(e){console.error(id,e.message);process.exitCode=1}
+   }
+ }
+ try{await Promise.all([run(),run()]);console.log('Checked',tested,'of',count,'including',moving,'articulated exhibits')}
+ finally{await browser.close()}
+})().catch(e=>{console.error(e);process.exitCode=1});

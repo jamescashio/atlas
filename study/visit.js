@@ -1,6 +1,8 @@
-import {lens} from './lens.js?v=7';
-import {events} from './history.js?v=7';
-import {install,offline,installed,available,unpin} from './access.js?v=7';
+import {lens} from './lens.js?v=8';
+import {features} from './guide.js?v=8';
+import {ambientMusic} from './soundstage.js?v=8';
+import {events} from './history.js?v=8';
+import {install,offline,installed,available,unpin} from './access.js?v=8';
 
 const el=(tag,text,cls)=>{const v=document.createElement(tag);if(cls)v.className=cls;if(text)v.textContent=text;return v};
 const button=(name,fn,cls)=>{const b=el('button',name,cls);b.type='button';b.onclick=fn;return b};
@@ -39,11 +41,67 @@ const cues={
  fleet:[[.20,.066,0,.13,.10,.06],[.02,-.04,0,.32,.09,.07],[-.08,.055,0,.19,.11,.08],[-.15,.05,.08,.16,.13,.08]],
  highlights:[[.245,.035,0,.12,.053,.046],[.115,.039,0,.060,.04,.06],[.065,.04,0,.096,.054,.071],[-.36,.07,.11,.18,.11,.10],[-.33,.095,.15,.17,.136,.11]]
 };
+// Program a walk through existing exhibit records. The saved itinerary is
+// local to this browser, like the favorites and individual tour progress.
+function itinerary(ctx,catalog,start){
+ const box=el('section',null,'v7-path'),bar=el('div',null,'mx-flex'),type=el('select'),length=el('select'),plan=el('ol'),status=el('p');
+ type.ariaLabel='Choose a tour theme';length.ariaLabel='Number of tour stops';
+ for(const n of [3,5,8])length.add(new Option('Up to '+n+' stops',n));
+ const all=Object.keys(catalog),saved=ctx.read('itinerary',{}),keep=ids=>(Array.isArray(ids)?[...new Set(ids.filter(k=>typeof k==='string'&&Object.hasOwn(catalog,k)))]:[]);
+ const favorites=keep(ctx.favorites()),previous=keep(saved?.ids),lists=ctx.read('lists',[]);
+ const themes=new Map(),pick=(key,title,ids)=>{
+   const set=keep(ids);if(set.length<2)return;
+   themes.set(key,set);type.add(new Option(title,key))
+ };
+ pick('stars','Favorites',favorites);
+ pick('highlights','Design in motion',['a-10','a-02','l-04','x-04','s-05']);
+ pick('nearby','More like this exhibit',[ctx.id,...all.filter(k=>catalog[k].group===catalog[ctx.id].group)]);
+ const recent=new Set(ctx.recent());
+ pick('new','Beyond recent visits',all.filter(k=>!recent.has(k)));
+ pick('air','Aircraft and drones',all.filter(k=>['ac','dr'].includes(catalog[k].group)));
+ pick('water','At sea and underwater',all.filter(k=>['sh','su'].includes(catalog[k].group)));
+ pick('land','Vehicles and robotics',all.filter(k=>catalog[k].group==='la'));
+ if(Array.isArray(lists))lists.forEach((list,i)=>pick('set-'+i,list?.name||'Custom list',list?.ids));
+ pick('previous','Last itinerary',previous);
+ if(previous.length>1)type.value='previous';
+ length.value=String(saved?.count||5);if(length.selectedIndex<0)length.value='5';
+ let ids,progress,library;
+ const play=button('Start my tour',()=>launch(0),'mx-primary'),resume=button('Resume my tour',()=>launch(progress));
+ const shuffle=button('Shuffle',()=>refresh(true));
+ const launch=index=>{
+   if(!library||!ids.length)return;
+   ctx.save('itinerary',{ids,count:+length.value});
+   const steps=ids.map(id=>{
+     const f=library[id],flying=['wing','tip','rotor','air','deck'].includes(f.kind);
+     const back=['fins','stern','tail','jet','back'].includes(f.kind);
+     const low=['lower','return','hull'].includes(f.kind);
+     return [id,f.lines.join(' '),back?-1.08:.49,flying?1.03:low?-.48:.28]
+   });
+   start(['My tour',steps],index)
+ };
+ function refresh(randomize=false){
+   const source=themes.get(type.value).slice();
+   if(randomize)for(let i=source.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[source[i],source[j]]=[source[j],source[i]]}
+   ids=source.slice(0,+length.value);plan.replaceChildren();
+   for(const id of ids){
+     const item=el('li');item.append(el('span',id.toUpperCase()+'  '),document.createTextNode(catalog[id].subject||catalog[id].name));plan.append(item)
+   }
+   progress=ctx.read('routes',{})?.custom||0;
+   resume.hidden=!(progress>0&&progress<ids.length&&ids.join(',')===previous.join(','));
+   play.disabled=resume.disabled=!library;
+ }
+ type.onchange=()=>refresh();length.onchange=()=>refresh();refresh();
+ features().then(data=>{library=data;play.disabled=resume.disabled=false}).catch(()=>{status.textContent='Reconnect to load the exhibit notes for a personal tour.'});
+ bar.append(type,length,shuffle,play,resume);status.setAttribute('role','status');
+ box.append(el('h3','Build a personal tour'),el('p','Pick a theme or a saved collection with at least two exhibits. Shuffle to change the order.'),bar,plan,status);
+ return box
+}
 export function routePanel(ctx,host,catalog){
  const get=()=>ctx.read('routes',{});let stop=()=>{};
  function list(){
-   stop();host.replaceChildren();const group=el('div',null,'mx-tours');
-   host.append(el('h2','Guided visits'),el('p','Explore a theme across multiple exhibits. Gold highlights the area discussed at each stop. Captions and camera moves follow the narration. Progress stays in this browser.'),group);
+   stop();host.scrollTop=0;host.replaceChildren();const group=el('div',null,'mx-tours');
+   const personal=itinerary(ctx,catalog,(route,index)=>begin('custom',index,route));
+   host.append(el('h2','Guided visits'),el('p','Follow a theme or build your own route. Captions follow the narration. Progress stays in this browser.'),personal,group);
    for(const [key,[title,stops]] of Object.entries(routes)){
      const card=el('article'),info=el('div'),n=get()[key]||0;
      const actions=el('div',null,'mx-flex');
@@ -53,16 +111,17 @@ export function routePanel(ctx,host,catalog){
      card.append(img(stops[0][0]),info);group.append(card)
    }
  }
- function begin(key,i=0){
-   stop();const [title,steps]=routes[key];let index=i,rev=0,reader=null,engine=null,timer,playing=true,started=0,remain=0,done=false,pending=false;
+ function begin(key,i=0,route=routes[key]){
+   stop();host.scrollTop=0;const [title,steps]=route;let index=i,rev=0,reader=null,engine=null,timer,playing=true,started=0,remain=0,done=false,pending=false;
    let speak=ctx.read('museum-voice',true)&&!!window.speechSynthesis;
    const s=el('div',null,'mx-tour'),art=el('div',null,'mx-art'),canvas=el('canvas'),caption=el('div',null,'mx-speech'),side=el('aside');
    caption.setAttribute('aria-live','polite');canvas.tabIndex=0;canvas.ariaLabel='Guided visit model';
    const cap=el('div',null,'mx-cap'),label=el('b'),progress=el('small');cap.append(label,progress);art.append(canvas,cap,caption);
    const controls=el('div',null,'mx-flex'),nav=el('div',null,'mx-route'),message=el('p'),link=el('a','Open full exhibit');
+   const mix=ambientMusic(controls);
    const save=n=>ctx.save('routes',{...get(),[key]:n});
    function cancel(){
-     rev++;clearTimeout(timer);if(reader){reader.onend=reader.onerror=null;reader=null;speechSynthesis.cancel()}
+     rev++;clearTimeout(timer);mix?.duck(false);if(reader){reader.onend=reader.onerror=null;reader=null;speechSynthesis.cancel()}
    }
    function reset(){cancel();engine?.destroy();engine=null}
    function finish(){
@@ -78,22 +137,25 @@ export function routePanel(ctx,host,catalog){
      if(!speak||!window.speechSynthesis||!window.SpeechSynthesisUtterance){countdown(Math.max(7200,text.length*65));return}
      const utter=new SpeechSynthesisUtterance(text);
      utter.lang='en-GB';utter.rate=.94;
+     try{utter.volume=mix?.volume??JSON.parse(localStorage.getItem('atlas.audio.levels.v7')||'{}').voice??1}catch{}
+     mix?.duck(true);
      const voices=speechSynthesis.getVoices().filter(v=>v.localService&&v.lang.startsWith('en'));
      const voice=voices.find(v=>v.lang==='en-GB')||voices[0];
      if(voice)utter.voice=voice;
      reader=utter;
-     utter.onend=()=>{if(rev!==r||reader!==utter)return;reader=null;countdown(1200)};
-     utter.onerror=()=>{if(rev!==r||reader!==utter)return;reader=null;message.textContent='Voice unavailable. Continuing with timed captions.';countdown(Math.max(7400,text.length*65))};
+     utter.onend=()=>{if(rev!==r||reader!==utter)return;reader=null;mix?.duck(false);countdown(1200)};
+     utter.onerror=()=>{if(rev!==r||reader!==utter)return;reader=null;mix?.duck(false);message.textContent='Voice unavailable. Continuing with timed captions.';countdown(Math.max(7400,text.length*65))};
      speechSynthesis.speak(utter)
    }
    async function run(n){
      reset();index=n;save(n);done=false;const r=rev;pending=true;
      const [k,text,az,alt]=steps[n];
-     label.textContent=k.toUpperCase()+'    /    '+catalog[k].name;progress.textContent=(n+1)+' OF '+steps.length+'   ·   Gold marks the area in focus';caption.textContent=text;link.href='/atlas/'+k+'/?study=museum';
+     label.textContent=k.toUpperCase()+'    /    '+catalog[k].name;progress.textContent=(n+1)+' OF '+steps.length+(key==='custom'?'   ·   My tour':'   ·   Gold marks the area in focus');caption.textContent=text;link.href='/atlas/'+k+'/?study=museum'+(key==='custom'?'&room=feature':'');link.textContent=key==='custom'?'Watch this feature':'Open full exhibit';
      for(const [j,b] of [...nav.children].entries())b.ariaPressed=String(j===index);
      message.textContent='';pause.textContent=playing?'Pause':'Continue';back.disabled=n===0;forward.textContent=n===steps.length-1?'Finish':'Next';
      try{
-       const e=await lens({...ctx,id:k},{...catalog[k],extract:{profile:'compact'}},canvas,{kind:k==='x-04'?'orbit':n%2?'day':'hangar',quality:'light',region:cues[key][n]},()=>{});
+       const kind=k==='x-04'?'orbit':({sh:'sea',su:'underwater',la:'ground',ac:'sky',dr:'sky'})[catalog[k].group]||'hangar';
+       const e=await lens({...ctx,id:k},{...catalog[k],extract:{profile:'compact'}},canvas,{kind,quality:'light',region:cues[key]?.[n]},()=>{});
        if(r!==rev){e.destroy();return}engine=e;e.set({az,alt,spin:playing,zoom:.89,panY:-.055},true);
        pending=false;if(playing)narrate()
      }catch{if(r===rev){pending=false;message.textContent='Model unavailable. Continuing with the caption.';if(playing)narrate()}}
@@ -113,10 +175,11 @@ export function routePanel(ctx,host,catalog){
    });
    audio.ariaPressed=String(speak);audio.disabled=!window.speechSynthesis;
    steps.forEach(([k],n)=>nav.append(button((n+1)+'   '+catalog[k].name,()=>run(n))));
-   controls.append(back,pause,forward,audio);side.append(el('h2',title),nav,controls,message,link,el('p'),button('All tours',list));
+   controls.prepend(back,pause,forward);controls.append(audio);
+   side.append(el('h2',title),controls,message,nav,link,el('p'),button('All tours',list));
    s.append(art,side);host.replaceChildren(s);
    const visibility=()=>{if(document.hidden&&playing)toggle()};document.addEventListener('visibilitychange',visibility);
-   stop=()=>{reset();document.removeEventListener('visibilitychange',visibility)};
+   stop=()=>{reset();mix?.destroy();document.removeEventListener('visibilitychange',visibility)};
    run(i)
  }
  const k=ctx.session.query.get('route');
@@ -241,7 +304,7 @@ export function records(ctx,host,catalog,show){
      if(!box.open||box.childElementCount>1)return;
      const note=el('p','Projecting the model…');box.append(note);
      try{
-       const {compareDrawing}=await import('./reference.js?v=7'),fit=await compareDrawing(document,ctx.id,subject);
+       const {compareDrawing}=await import('./reference.js?v=8'),fit=await compareDrawing(document,ctx.id,subject);
        if(!fit)throw Error('Drawing unavailable');
        const pct=(100*fit.score).toFixed(1)+'% overlap';
        fit.canvas.setAttribute('role','img');fit.canvas.ariaLabel=pct+' between the model and the Atlas drawing';

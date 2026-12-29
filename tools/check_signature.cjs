@@ -14,7 +14,7 @@ const cpu=!!process.env.CPU;
        p.setDefaultTimeout(35000);
        await p.goto('http://localhost/atlas/'+id+'/?study=museum&room=feature',{waitUntil:'domcontentloaded',timeout:70000});
        await p.waitForSelector('.fx-controls button:enabled');
-       const film=p.locator('.fx-panel'),canvas=p.locator('.fx-screen canvas');
+       const film=p.locator('.fx-panel'),canvas=p.locator('.fx-screen canvas:not(.v7-pilot)');
        assert.equal(await film.locator('h2').innerText(),f.title);
        if(!cpu){
          await p.waitForFunction(()=>!!(window.W71||window.AtlasSubTour)?.chapters?.().length);
@@ -22,7 +22,7 @@ const cpu=!!process.env.CPU;
          if(cue)assert.equal(cue,f.cue,'wrong scene '+cue+' vs '+f.cue);
        }
        const seek=async n=>{
-         await film.locator('input').evaluate((s,v)=>{s.value=v;s.dispatchEvent(new Event('input'))},n);
+         await film.locator('input[aria-label="Feature timeline"]').evaluate((s,v)=>{s.value=v;s.dispatchEvent(new Event('input'))},n);
          return canvas.evaluate(async c=>{
            await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
            const g=c.getContext('2d'),d=g.getImageData(0,0,c.width,c.height).data;

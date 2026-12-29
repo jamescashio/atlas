@@ -15,7 +15,7 @@
   "title": "One continuous flying wing",
   "lines": [
    "Trace the leading edge from the nose to each tip. The body blends into the lifting surface.",
-   "As the view turns overhead, look for the W in the trailing edge. The public outline is an estimate."
+   "Watch the panels along the W-shaped trailing edge. Those moving surfaces help steer the aircraft. The outline is estimated."
   ],
   "cue": "Planform"
  },
@@ -24,8 +24,8 @@
   "kind": "lift",
   "title": "A jet that can hover",
   "lines": [
-   "Watch the region behind the cockpit. A lift fan helps support the front of the aircraft during vertical flight.",
-   "The rear nozzle turns down to balance that lift. Watch the original conversion sequence to see the doors move."
+   "Watch the door behind the cockpit rise. A lift fan beneath it helps support the front of the aircraft.",
+   "At the tail, the nozzle turns downward. The two sources of lift work together as the aircraft hovers."
   ],
   "cue": "Conversion"
  },
@@ -155,7 +155,7 @@
   "title": "Rotors that fold away",
   "lines": [
    "The SPRINT concept combines vertical lift with a very different forward-flight configuration.",
-   "The original sequence shows the proprotor blades coming to a stop and folding."
+   "Watch the proprotor blades slow and fold as the aircraft changes configuration."
   ],
   "cue": "Proprotor, stop and fold"
  },
@@ -265,7 +265,7 @@
   "title": "An electric flight deck",
   "lines": [
    "Trace the long lines running along the deck of this carrier.",
-   "Ford uses electromagnetic aircraft launch equipment. The original animation follows an aircraft as it leaves the deck."
+   "Follow the aircraft as it leaves the deck. The Ford uses an electromagnetic launch system in place of older steam equipment."
   ],
   "cue": "Cat shot"
  },
@@ -450,14 +450,14 @@
   "cue": "M142 HIMARS"
  },
  "l-06": {
-  "beat": 2,
+  "beat": 13,
   "kind": "wing",
-  "title": "Wings that pack away",
+  "title": "Four arms that fold away",
   "lines": [
-   "This small aircraft changes its shape between transport and flight.",
-   "The original folding-wing scene shows just how much span disappears into a compact package."
+   "Watch the four arms of the Bolt-M swing out from the body.",
+   "Folding the arms brings the rotors close together for transport. Altius, the other aircraft on this sheet, folds its wings instead."
   ],
-  "cue": "Folding wing"
+  "cue": "Bolt-M arms out"
  },
  "l-07": {
   "beat": 0,

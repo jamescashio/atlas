@@ -1,14 +1,17 @@
-import {getModel} from './view.js?v=7';
+import {getModel} from './view.js?v=8';
 import {project} from './project.js?v=4';
-import {assembly,compact,displacement,family} from './collection.js?v=7';
-import {coat,sky} from './light.js?v=7';
+import {assembly,compact,displacement,family} from './collection.js?v=8';
+import {tracks} from './motion.js?v=8';
+import {coat,sky,applyLayer} from './light.js?v=8';
 
 const clamp=(x,l,h)=>Math.max(l,Math.min(h,x)),PI=Math.PI;
 const deg=a=>a*PI/180;
-function prepare(T,id,list,size){
+export function prepare(T,id,list){
  const pos=[],pigment=[],props=[],shift=[],tag=[],normal=[],index=[],bins=new Map();
- const coord=new T.Vector3(),norm=new T.Vector3(),nm=new T.Matrix3();
- for(const {g,m,mt,part,color,glass,tiles,mark} of list){
+ const coord=new T.Vector3(),norm=new T.Vector3(),nm=new T.Matrix3(),tint=new T.Color();
+ for(const node of list){
+   node.start=pos.length/3;
+   const {g,m,mt,part,color,glass,tiles,mark}=node;
    const a=g.attributes.position,n=g.attributes.normal,uv=g.attributes.uv,tile=g.attributes.aT;
    let paint=null;
    if(mark){const t=m.map.image;try{paint=t.getContext('2d').getImageData(0,0,t.width,t.height)}catch{}}
@@ -16,7 +19,7 @@ function prepare(T,id,list,size){
    nm.getNormalMatrix(mt);
    const box=bins.get(part)||new T.Box3();bins.set(part,box);
    const surface=color.clone().convertLinearToSRGB();
-   const albedo=surface.toArray();
+   const albedo=surface.toArray(),colors=m.vertexColors&&g.attributes.color;
    const shine=Math.max(.04,Math.min(.96,(m.metalness||0)*.7+.33*(1-(m.roughness??.62))));
    for(let i=0;i<a.count;i++){
      coord.fromBufferAttribute(a,i).applyMatrix4(mt);box.expandByPoint(coord);
@@ -30,13 +33,20 @@ function prepare(T,id,list,size){
        else pigment.push(paint.data[off]/255,paint.data[off+1]/255,paint.data[off+2]/255);
      }else if(dark)pigment.push(.16,.18,.2);
      else if(tiles)pigment.push(.86,.87,.88);
-     else if((m.map||id==='p-17')&&Math.min(...albedo)>.96&&id!=='x-04')pigment.push(.49,.55,.60);
+     else if(colors){
+       tint.fromBufferAttribute(colors,i).multiply(color).convertLinearToSRGB();
+       pigment.push(tint.r,tint.g,tint.b);
+     }else if((m.map||id==='p-17')&&Math.min(...albedo)>.96&&id!=='x-04')pigment.push(.49,.55,.60);
      else pigment.push(...albedo);
      props.push(glass?1:0,shine,tiles?1:0);shift.push(...delta);tag.push(part)
    }
    const ix=g.index?.array;
+   // The well is an inside-out box in the original model. The museum
+   // shader is double-sided, so its top would otherwise seal the fan.
+   const inlet=id==='a-10'&&m.side===T.BackSide&&g.type==='BoxGeometry'&&node.part===4;
    for(let i=0;i<(ix?ix.length:a.count)-2;i+=3){
      const x=ix?ix[i]:i,y=ix?ix[i+1]:i+1,z=ix?ix[i+2]:i+2;
+     if(inlet&&n?.getY(x)>.9)continue;
      if(paint&&uv){
        const u=(uv.getX(x)+uv.getX(y)+uv.getX(z))/3-.5,v=(uv.getY(x)+uv.getY(y)+uv.getY(z))/3-.5;
        if(u*u+v*v>.226)continue;
@@ -68,9 +78,21 @@ function compactBounds(chunk){
  }
  return {center:lo.map((x,a)=>(x+hi[a])/2),width:Math.max(...lo.map((x,a)=>hi[a]-x))};
 }
-function footprint(data){
- const c=document.createElement('canvas');c.width=c.height=420;
- project(c,data,210,210,420,420,407/Math.max(...data.extent),0,PI/2,{tint:0x060b14});return c;
+function footprint(data,width=420){
+ const c=document.createElement('canvas');c.width=c.height=width;
+ project(c,data,width/2,width/2,width,width,width*.969/Math.max(...data.extent),0,PI/2,{tint:0x060b14});return c;
+}
+// A fixed copy of the spread wing casts a second, disconnected silhouette
+// as the wing folds. Update the contact mask only on large posture changes.
+function cast(bundle,motion,time,extent,original){
+ if(!motion||!motion.labels.length)return original;
+ const key=Math.round(time*18);
+ if(key!==bundle.shadowFrame){
+   const {attributes,index}=bundle.geo;
+   bundle.shadow=footprint({pos:attributes.position.array,indices:index.array,extent},184);
+   bundle.shadowFrame=key
+ }
+ return bundle.shadow
 }
 // A guide can tint an area of the compact exhibit. Work on a private copy of
 // its colors so neither the detailed scene nor the comparison plate changes.
@@ -87,6 +109,7 @@ function accent(data,region){
 export async function lens(ctx,item,canvas,options,changed){
  const {id}=ctx,raw=await getModel(id),model=accent(raw,options.region),chunks=compact(model),shadow=footprint(model);
  const guide=options.guide, zone=guide?.zone;
+ const folding=['a-07','a-09','a-12','a-14','a-15','l-04','l-06','p-32'].includes(id);
  function attach(p,s){
    const [a,b,c]=guide.desired||zone;
    guide.desired??=zone.slice();
@@ -113,14 +136,19 @@ export async function lens(ctx,item,canvas,options,changed){
  const styles={'a-01':1,'a-02':2,'a-10':3,'p-17':4,'x-04':5,
    'a-13':6,'x-01':6,'x-03':7,'l-03':9,'l-05':9,'l-10':9,'p-02':9,'l-11':9};
  const finish=styles[id]||({ac:6,dr:6,sh:7,su:8,la:9,el:10,so:10,ms:11,de:11})[item.group]||0;
- let size=Math.max(...model.extent),extent=model.extent,activeNames=family('',item),pending=false;
+ const simpleName=['a-01','a-02','a-10','p-17','x-04'].includes(id)?'':id;
+ let size=Math.max(...model.extent),extent=model.extent,activeNames=family(simpleName,item),pending=false;
+ let partBounds=Object.fromEntries(chunks.map(c=>[c.part,c.bounds=compactBounds(c)]));
  const chooseMesh=()=>{
    if(!gl)return;
    const full=detail&&options.quality!=='light';
    bundle=full?detail:quickMesh;
    mesh.geometry=bundle.geo;
+   partBounds=bundle.bounds??=Object.fromEntries([...bundle.bins].map(([part,box])=>[part,{
+     center:box.getCenter(new T.Vector3()).toArray(),width:Math.max(...box.getSize(new T.Vector3()).toArray())
+   }]));
    extent=full?detail.extent:model.extent;size=Math.max(...extent);
-   activeNames=family(full?id:'',item);
+   activeNames=family(full?id:simpleName,item);
    if(guide)attach(bundle.geo.attributes.position.array,extent);
    if(!bundle.bins.has(pose.part))pose.part=-1;
  };
@@ -129,7 +157,7 @@ export async function lens(ctx,item,canvas,options,changed){
    return keys.sort((a,b)=>a-b).map(i=>[i,activeNames[i]||'Section '+i]);
  }
  function status(){
-   changed({requestedMode,parts:parts(),full:!!detail&&bundle===detail,web:!!gl,pending,tri:bundle?bundle.geo.index.count/3:model.indices.length/3,pose,extent});
+   changed({requestedMode,parts:parts(),partBounds,full:!!detail&&bundle===detail,web:!!gl,pending,tri:bundle?bundle.geo.index.count/3:model.indices.length/3,pose,extent});
  }
  function paper(g,w,h,f,x,y){
    const u=Math.max(1,Math.min(h/580,w/900)),step=26*u;
@@ -149,27 +177,17 @@ export async function lens(ctx,item,canvas,options,changed){
    const {kind,quality}=options;
    const {az,alt,zoom,spread,xray,part,inspect,blue,eye}=pose;
    if(skyId!==kind){bg=sky(kind);skyId=kind}
-   const screen=Math.max(w/bg.width,h/bg.height);
-   g.drawImage(bg,(w-screen*bg.width)/2,(h-screen*bg.height)/2,screen*bg.width,screen*bg.height);
-   if((kind==='sea'||kind==='runway'||kind==='orbit')&&!reduce.matches&&!snapshot){
-     const t=performance.now()*.001;g.save();
-     if(kind==='orbit'){
-       g.globalAlpha=.28;g.translate(w*.04*Math.cos(t*.04),0);g.drawImage(bg,(w-screen*bg.width)/2,(h-screen*bg.height)/2,screen*bg.width,screen*bg.height);
-     }else{
-       for(let i=0;i<75;i++){const p=(i*.661+t*.015)%1;g.fillStyle=kind==='sea'?'rgba(173,225,240,'+(.13+.11*Math.sin(i+t*1.3))+')':'rgba(255,211,132,'+(.33+.29*Math.sin(i+t*2))+')';
-         g.fillRect(w*p,kind==='sea'?h*(.57+.42*(i*.187%1)):h*.565,kind==='sea'?w*.024:2,1.25)}
-     }
-     g.restore()
-   }
    let s=extent,ca=Math.cos(az),sa=Math.sin(az),ce=Math.cos(alt),se=Math.sin(alt);
    // The same pixels per metre drive the camera, shadow and drawing.
-   const viewW=Math.abs(ca)*s[0]+Math.abs(sa)*s[2],depth=Math.abs(sa)*s[0]+Math.abs(ca)*s[2];
-   let f=Math.min(.868*w/viewW,.784*h/(Math.abs(se)*depth+ce*s[1]))*zoom/(1+spread*.53);
+   const motion=bundle?.animate?.(guide?.time??options.frame??0);
+   const [length,height,span]=motion?.framing||s;
+   const viewW=Math.abs(ca)*length+Math.abs(sa)*span,depth=Math.abs(sa)*length+Math.abs(ca)*span;
+   let f=Math.min(.868*w/viewW,.784*h/(Math.abs(se)*depth+ce*height))*zoom/(1+spread*.53);
    const drawScale=Math.min(.81*w/model.extent[0],.66*h/model.extent[2]);
    f=f*(1-blue)+drawScale*blue;
    let x=w*(.5+pose.panX),y=h*(.5+pose.panY);
-   if(guide){
-     const padX=Math.min(.46*w,viewW*f*.5),padY=Math.min(.43*h,(Math.abs(se)*depth+ce*s[1])*f*.5);
+   if(guide&&!guide.closeUp){
+     const padX=Math.min(.46*w,viewW*f*.5),padY=Math.min(.43*h,(Math.abs(se)*depth+ce*height)*f*.5);
      x=clamp(x,.035*w+padX,.965*w-padX);y=clamp(y,.055*h+padY,.955*h-padY)
    }
    const meas=inspect&&bundle?.bins.get(part);
@@ -188,15 +206,20 @@ export async function lens(ctx,item,canvas,options,changed){
    }
    let pitch=alt;
    const distance=h/(f*2*Math.tan(deg(17)))+depth*.26;
-   if(eye)pitch=Math.atan2(1.65-s[1]/2,Math.max(distance,.05));
-   if(kind!=='orbit'&&!xray&&blue<1){
-     g.save();g.globalAlpha=(kind==='day'?.3:.45)*(1-blue);
-     g.translate(x,y+Math.cos(pitch)*f*s[1]/2);
-     g.scale(1,Math.max(.065,Math.abs(Math.sin(pitch))));
-     g.rotate(az);g.filter='blur('+Math.max(2,Math.min(36,w*.005))+'px)';
-     if(!inspect)g.drawImage(shadow,-size*f*.52,-size*f*.52,size*f*1.04,size*f*1.04);
-     g.restore()
+   const eyeHeight=1.65-s[1]*(finish===7&&kind==='sea'?.34:.5);
+   if(eye)pitch=Math.atan2(eyeHeight,Math.max(distance,.05));
+   const groundOffset=motion?.height||0;
+   if(guide){
+     guide.articulated=motion?.labels||[];
+     guide.moving=motion?.moving;
+     if(motion?.anchors){
+       guide.anchors=motion.anchors;
+       const [x,y,z]=guide.anchors[0];zone[0]=x;zone[1]=y;zone[2]=Math.abs(z)
+     }
    }
+   const floor=folding&&['ground','runway','hangar'].includes(kind)?cast(bundle,motion,guide?.time??options.frame??0,s,shadow):shadow;
+   const stage={finish,w,h,f,x,y,az,pitch,eye,distance,inspect,xray,spread,shadow:floor,size,extent:s,id,guide,model,groundOffset,still:snapshot||reduce.matches,light:mobile||slow>1||quality==='light'};
+   if(blue<1)bg.draw(g,stage);
    if(gl&&blue<1){
      if(gl.domElement.width!==w||gl.domElement.height!==h)gl.setSize(w,h,false);
      let dist=eye?distance:Math.max(2.4*size,2*h/f);
@@ -205,21 +228,23 @@ export async function lens(ctx,item,canvas,options,changed){
      // Eye height stays fixed across subjects, including full-scale ships.
      if(eye){
        camera=new T.PerspectiveCamera(34,w/h,Math.max(.001,size*.0003),dist+3*size);
-       camera.position.set(sa*distance,1.65-s[1]/2,ca*distance);
+       camera.position.set(sa*distance,eyeHeight,ca*distance);
      }else{
        camera=new T.OrthographicCamera(-x/f,(w-x)/f,y/f,(y-h)/f,.001,dist+size*2);
        camera.position.copy(focus).addScaledVector(dir,dist);
      }
      camera.up.set(-sa*Math.sin(pitch),Math.cos(pitch),-ca*Math.sin(pitch));camera.lookAt(focus);camera.updateProjectionMatrix();
-     shader.render(scene,camera,{kind,xray,occlude:quality==='fine'||quality==='auto'&&!mobile&&!slow,part,spread,size,style:bundle===detail||finish>=6?finish:0,inspect,guide,extent:s});
+     shader.render(scene,camera,{id,kind,xray,occlude:quality==='fine'||quality==='auto'&&!mobile&&!slow,part,spread,size,style:bundle===detail||finish>=6?finish:0,inspect,guide,extent:s});
      g.drawImage(gl.domElement,0,0);
    }else if(blue<1){
-     if(!xray&&!spread&&part<0)project(g.canvas,guided,x,y,w,h,f,az,pitch);
+     const ratio=1-.94*(guide?.cut||0);
+     if(!xray&&!spread&&part<0)project(g.canvas,guide?.layer==='clean'?model:applyLayer(model,guide)||guided,x,y,w,h,f,az,pitch,{axis:0,ratio});
      else for(const chunk of chunks){
        const [u,v,z]=displacement('',chunk.part).map((n,a)=>n*size*spread-shift[a]);
        project(g.canvas,chunk,x,y,w,h,f,az,pitch,{blue:xray,ghost:xray&&chunk.part!==part,tint:chunk.part===part?0xf6ab4c:0,cx:sa*z-ca*u,cy:ce*v-se*(sa*u+ca*z)});
      }
    }
+   if(blue<1)bg.after?.(g,stage);
    if(blue>0){
      if(blue===1)paper(g,w,h,drawScale,w/2,h/2);
      else{const d=document.createElement('canvas');d.width=w;d.height=h;paper(d.getContext('2d'),w,h,drawScale,w/2,h/2);
@@ -247,7 +272,7 @@ export async function lens(ctx,item,canvas,options,changed){
    paint(pen,w,h);
    if(performance.now()-start>75&&options.quality==='auto'&&gl)slow=Math.min(3,slow+1);
    if(tween||pose.spin&&!reduce.matches)redraw();
-   else if(!guide&&!reduce.matches&&['runway','orbit','sea'].includes(options.kind)&&!pose.blue&&!disposed&&!slow){clearTimeout(resizing);resizing=setTimeout(redraw,125)}
+   else if(!guide&&!reduce.matches&&['runway','orbit','sea','underwater','sky','ground'].includes(options.kind)&&!pose.blue&&!disposed&&!slow){clearTimeout(resizing);resizing=setTimeout(redraw,125)}
  }
  function qualityDpr(){return options.quality==='light'?.85:options.quality==='fine'?Math.min(2.2,Math.max(1.45,devicePixelRatio)):slow>1?.82:Math.min(devicePixelRatio,mobile?1.1:1.55)}
  function redraw(){if(!frame&&!disposed)frame=requestAnimationFrame(draw)}
@@ -324,9 +349,10 @@ export async function lens(ctx,item,canvas,options,changed){
      if(disposed||!gl)return;
      const src=assembly(T,id,item.extract,model.extent);
      if(!src)return;
-     const {list,extent,size}=src;
-     detail={...prepare(T,id,list,size),extent};
+     const {list,extent}=src;
+     detail={...prepare(T,id,list),extent};
      if(detail.bins.size<2){detail.geo.dispose();detail=null}
+     else if(guide||Number.isFinite(options.frame))detail.animate=tracks(T,id,src,detail.geo);
    }catch(e){console.warn('Detailed view unavailable',e)}
    finally{if(!disposed){pending=false;chooseMesh();status();redraw()}}
  }

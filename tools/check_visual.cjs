@@ -46,8 +46,8 @@ async function page(){
    await send({models});
    const keys=Object.keys(models);
    const summary={count:0,labels:0,compared:0,overlays:0,sheets:0,flagged:[]};
-   const {trace}=await import('/atlas/study/view.js?v=7');
-   const {compareDrawing}=await import('/atlas/study/reference.js?v=7');
+   const {trace}=await import('/atlas/study/view.js?v=8');
+   const {compareDrawing}=await import('/atlas/study/reference.js?v=8');
    const catalog=await (await fetch('/atlas/study/catalog.json')).json();
    const f=document.createElement('iframe');f.width=1280;f.height=840;
    document.body.append(f);

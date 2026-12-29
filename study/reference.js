@@ -1,6 +1,6 @@
 // Compare an actual projected mesh with the filled exterior of an independently
 // drawn SVG, at its original scale and origin. Never optimize for a closer fit.
-import {getModel} from './view.js?v=7';
+import {getModel} from './view.js?v=8';
 export async function compareDrawing(doc,k,subject){
  const key=subject.reg==='ft'||subject.reg==='elev'?'plan':subject.drawing||'ga';
  const svg=doc.getElementById(key);if(!svg?.dataset.mpu)return null;

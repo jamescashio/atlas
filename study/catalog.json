@@ -898,9 +898,9 @@
   "name": "Altius and Bolt-M",
   "group": "dr",
   "ft": 3.28,
-  "estimate": false,
+  "estimate": true,
   "mesh": true,
-  "subject": "Altius · small drone",
+  "subject": "Bolt-M · folding quadcopter",
   "origin": "us",
   "extract": [
    18

@@ -1,5 +1,6 @@
 // Display geometry only. Work in metres in a separate scene and leave the
 // live exhibit's object hierarchy, motion, textures and materials untouched.
+import {partNames} from './parts.js?v=8';
 const flight=['ac','dr'];
 const names={
  'a-01':['Airframe','Canopy and cockpit','Wing panels','Tail surfaces','Aft group','Lower fittings'],
@@ -23,7 +24,7 @@ const groupOf=(k,n,o,u,v,w,l,h,b)=>{
  return u<-.14?4:u>.14?6:0;
 };
 export function family(key,item){
- return names[key]||(['su','sh'].includes(item.group)?['Hull','Upper outline','Port features','Starboard features','Aft details','Lower outline','Forward details']:
+ return names[key]||partNames(key)||(['su','sh'].includes(item.group)?['Hull','Upper outline','Port features','Starboard features','Aft details','Lower outline','Forward details']:
  flight.includes(item.group)?['Main body','Upper details','Port side','Starboard side','Aft details','Lower fittings','Forward details']:
  ['Main body','Upper layer','Far side','Near side','Left end','Lower layer','Right end']);
 }
@@ -49,9 +50,13 @@ export function assembly(T,k,spec,expected){
  const change=new T.Matrix4().makeScale(unit,unit,unit).multiply(new T.Matrix4().makeRotationY(flip?Math.PI:0));
  if(upright)change.multiply(new T.Matrix4().makeRotationZ(-Math.PI/2));
  if(level||upright||['a-08','p-31','r-10'].includes(k))change.multiply(new T.Matrix4().makeRotationFromQuaternion(obj.getWorldQuaternion(new T.Quaternion()).invert()));
+ const rotors=k==='l-04'?obj.userData.pyl||[]:[];
+ const motionParts=new Set(rotors.flatMap(({head})=>head.userData.blades||[]));
+ if(k==='a-04')for(const o of obj.children)if(o.userData.slide)motionParts.add(o.userData.slide);
+ if(k==='l-06')for(const arm of obj.userData.arms||[])for(const b of arm.bl||[])motionParts.add(b);
  const skip=new Set(omit.map(walk)),list=[],box=new T.Box3(),v=new T.Vector3(),instance=new T.Matrix4(),full=new T.Box3();
  function visit(o,n){
-   if(skip.has(o)||(!o.visible&&o!==obj))return;
+   if(skip.has(o)||(!o.visible&&o!==obj&&!motionParts.has(o)))return;
    const m=Array.isArray(o.material)?o.material[0]:o.material;
    if(o.isMesh&&m&&o.geometry.attributes.position&&m.visible&&m.opacity>=.21&&!m.wireframe&&!m.isShaderMaterial&&!m.isShadowMaterial
      &&m.blending!==T.AdditiveBlending&&!(o.userData.noMeasure&&o.userData.noShadow)&&!o.userData.w44&&!(landing&&m.side===T.BackSide&&m.polygonOffset)){
@@ -65,15 +70,25 @@ export function assembly(T,k,spec,expected){
        full.union(box);
        const color=m.color?.clone()||new T.Color(0x798798);
        if(o.instanceColor){o.getColorAt(j,vColor);color.multiply(vColor)}
-       list.push({n,name:o.name,mt,g,m,color,box:box.clone()});
+       list.push({n,node:o,instance:j,name:o.name,mt,g,m,color,box:box.clone()});
      }
    }
    o.children.forEach((ch,i)=>visit(ch,o===obj?i:n));
  }
  const vColor=new T.Color();
  visit(obj,0);
+ // A three-bladed rotor changes the instantaneous span as it turns.
+ // Frame the full swept discs instead of whichever azimuth was sampled
+ // from the live page when the private scene happened to load.
+ for(const {head} of rotors){
+   const blade=head.userData.blades?.[0];if(!blade)continue;
+   const attr=blade.geometry.attributes.position;
+   let r=0;for(let i=0;i<attr.count;i++)r=Math.max(r,attr.getX(i));
+   const hub=v.setFromMatrixPosition(head.matrixWorld).applyMatrix4(change);
+   full.min.z=Math.min(full.min.z,hub.z-r*unit);full.max.z=Math.max(full.max.z,hub.z+r*unit)
+ }
  const center=full.getCenter(v),extent=full.getSize(new T.Vector3()).toArray(),size=Math.max(...extent);
- if(!list.length||!Number.isFinite(size)||size<=0||Math.abs(size/Math.max(...expected)-1)>.18)return null;
+ if(!list.length||!Number.isFinite(size)||size<=0||Math.abs(size/Math.max(...expected)-1)>(rotors.length ? .27 : .18))return null;
  // Avoid moving the active camera if an exhibit is being inspected mid-animation.
  const shift=new T.Matrix4().makeTranslation(-center.x,-center.y,-center.z);
  for(const d of list){
@@ -83,9 +98,12 @@ export function assembly(T,k,spec,expected){
    d.glass=(k==='a-01'?d.n===1:k==='a-02'?/pane/i.test(d.name):k==='a-10'?d.n===7:k==='p-17'?d.n===2:d.m.isMeshPhysicalMaterial)&&
         (d.m.transparent||/pane/i.test(d.name));
    d.tiles=k==='x-04'&&!!d.g.attributes.aT;
+   // Tractor and trailer tyres are white materials carrying a dark
+   // procedural tread texture, separate from the matching metal rims.
+   if(k==='l-03'&&d.m.map&&(d.n===4||d.n===20&&d.node.parent.children[1]===d.node))d.color.setHex(0x272926);
    d.mark=d.m.map?.isCanvasTexture&&d.m.alphaTest>0&&d.g.type==='PlaneGeometry';
  }
- return {list,size,extent};
+ return {list,size,extent,object:obj,transform:shift.multiply(change)};
 }
 // Partition the compact mesh by shared surfaces. Keep connected triangles
 // together, including on browsers where the original WebGL scene cannot run.

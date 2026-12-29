@@ -1,10 +1,11 @@
-import {lens} from './lens.js?v=7';
-import {routes,routePanel,places,records,archive} from './visit.js?v=7';
+import {lens} from './lens.js?v=8';
+import {routePanel,places,records,archive} from './visit.js?v=8';
 
-import {hall} from './hall.js?v=7';
-import {curator,evolution,scale} from './research.js?v=7';
-import {film} from './feature.js?v=7';
-import {report} from './guide.js?v=7';
+import {hall} from './hall.js?v=8';
+import {curator,evolution,scale} from './research.js?v=8';
+import {film} from './feature.js?v=8';
+import {report,features} from './guide.js?v=8';
+import {partNames,partNote} from './parts.js?v=8';
 const make=(tag,text,cls)=>{const e=document.createElement(tag);if(text)e.textContent=text;if(cls)e.className=cls;return e};
 const btn=(text,fn)=>{const b=make('button',text);b.type='button';b.onclick=fn;return b};
 const defaults={kind:'hangar',quality:'auto'};
@@ -18,41 +19,34 @@ const descriptions={
 };
 const generic=['This is the largest connected form in the display.','Look down from above to see the upper contours.','Inspect the far side independently from the main outline.','Compare this side with the opposite face.','Follow the silhouette at this end of the model.','Rotate the model to see details in the lower layer.','Inspect the protruding surfaces at the other end.'];
 export function museum(ctx,host,catalog,show){
- const {session,id,read,save}=ctx,dialog=host.closest('dialog'),qs=session.query;
- const section=make('section',null,'mx');
- section.innerHTML='<nav class="mx-pages" aria-label="Museum sections"></nav><div class="mx-page"></div>';
- host.append(section);const nav=section.firstChild,body=section.lastChild;
- let clear=()=>{},seq=0,closed=false;
- const labels={view:'Exhibit',feature:'Feature',hall:'Walk',scale:'Scale',evolution:'Evolution',curator:'Curator',tours:'Tours',map:'Origins',sources:'Evidence',shelf:'My collection'};
- const goto=(k,tab='view')=>k===id?open(tab):ctx.goDirect('/atlas/'+k+'/?study=museum&room='+tab);
- const keys=Object.keys(catalog);
- function open(tab){
-   if(!Object.hasOwn(labels,tab))tab='view';
-   const my=++seq;clear();clear=()=>{};body.replaceChildren();body.scrollTop=0;
-   session.room=tab;body.dataset.room=tab;
-   for(const b of nav.children)b.ariaPressed=String(b.dataset.room===tab);
-   if(tab==='feature')clear=film(ctx,body,catalog,open);
-   if(tab==='hall')clear=hall(ctx,body,catalog,open);
-   if(tab==='scale')clear=scale(ctx,body,catalog,open);
-   if(tab==='curator')clear=curator(ctx,body,catalog,open);
-   if(tab==='evolution')clear=evolution(ctx,body,catalog,open);
-   const selected=nav.querySelector('[aria-pressed=true]');
-   if(selected?.offsetLeft+selected?.offsetWidth>nav.scrollLeft+nav.clientWidth||selected?.offsetLeft<nav.scrollLeft)nav.scrollLeft=selected.offsetLeft-32;
-   if(tab==='view')clear=exhibit(ctx,body,catalog,show,open);
-   if(tab==='map')clear=places(ctx,body,catalog,goto);
-   if(tab==='sources')clear=records(ctx,body,catalog,show);
-   if(tab==='shelf')clear=archive(ctx,body,catalog,goto);
-   if(tab==='tours')clear=routePanel(ctx,body,catalog,goto);
-   clear=clear||(()=>{});
+ const tab=ctx.session.room,section=make('section',null,'mx v7-room'),body=make('div',null,'mx-page');
+ body.dataset.room=tab;section.append(body);host.append(section);
+ const open=room=>show('museum',room);
+ const goto=(k,room='view')=>k===ctx.id?open(room):ctx.goDirect('/atlas/'+k+'/?study=museum&room='+room);
+ let clear;
+ switch(tab){
+   case 'feature':clear=film(ctx,body,catalog,open);break;
+   case 'hall':clear=hall(ctx,body,catalog,open);break;
+   case 'scale':clear=scale(ctx,body,catalog,show);break;
+   case 'curator':clear=curator(ctx,body,catalog,open);break;
+   case 'evolution':clear=evolution(ctx,body,catalog,open);break;
+   case 'map':clear=places(ctx,body,catalog,goto);break;
+   case 'sources':clear=records(ctx,body,catalog,show);break;
+   case 'shelf':clear=archive(ctx,body,catalog,goto);break;
+   case 'tours':clear=routePanel(ctx,body,catalog,goto);break;
+   default:clear=exhibit(ctx,body,catalog,show,open)
  }
- for(const [k,name] of Object.entries(labels)){const b=btn(name,()=>open(k));b.dataset.room=k;nav.append(b)}
- open(session.room||qs.get('room')||(qs.has('route')?'tours':'view'));
- return ()=>{closed=true;seq++;clear();section.remove()};
+ return ()=>{clear?.();section.remove()}
 }
 function exhibit(ctx,host,catalog,show,open){
  const {id,read,save,session}=ctx,item=catalog[id],master=host.closest('dialog');
  const mode=session.query.get('mode'),env=session.query.get('light');
- const options={...defaults,quality:read('museum-quality','auto'),kind:['hangar','day','night','orbit','runway','sea'].includes(env)?env:id==='x-04'?'orbit':read('light','hangar')};
+ const environments=['hangar','day','night','orbit','runway','sea','underwater','sky','ground'];
+ const clip=session.v7From==='feature'&&session.v7Frame?.id===id?session.v7Frame:null;
+ const saved=clip||session.v7Inspection;
+ const defaultScene=id==='x-04'?'orbit':read('light','hangar');
+ const options={...defaults,quality:read('museum-quality','auto'),kind:[saved?.kind,env,defaultScene].find(x=>environments.includes(x))||'hangar'};
+ if(Number.isFinite(saved?.t))options.frame=saved.t;
  const art=make('div',null,'mx-art');
  art.innerHTML='<canvas tabindex="0" aria-label="Rotate with arrow keys or drag. Press plus or minus to zoom. Select a surface to inspect."></canvas>'+
  '<div class="mx-cap"><b></b><small role="status">Preparing model…</small></div><div class="mx-move"><button data-v="minus" aria-label="Zoom out">−</button><button data-v="reset">Fit</button><button data-v="plus" aria-label="Zoom in">+</button><button data-v="spin">Orbit</button></div>'+
@@ -61,11 +55,13 @@ function exhibit(ctx,host,catalog,show,open){
  side.innerHTML='<div class="mx-caption">VIEW</div><div class="mx-modes"></div><label class="mx-spread">Separation<input type="range" min="0" max="100" value="0" aria-label="Separation"></label>'+
  '<div class="mx-section"><label>Inspect a layer<select class="mx-layers"></select></label><p class="mx-about"></p>'+
  '<div class="mx-row"><button data-v="zoom">Magnify</button><button data-v="drawing">Drawing</button></div></div>'+
- '<div class="mx-section mx-pair"><label>Lighting<select class="mx-light"><option value="hangar">Hangar</option><option value="day">Daylight</option><option value="night">Night</option><option value="orbit">Orbit</option><option value="runway">Runway</option><option value="sea">Sea</option></select></label>'+
+ '<div class="mx-section mx-pair"><label>Lighting<select class="mx-light"><option value="hangar">Hangar</option><option value="day">Daylight</option><option value="night">Night</option><option value="orbit">Orbit</option><option value="runway">Runway</option><option value="sea">Sea</option><option value="sky">Clouds</option><option value="ground">Terrain</option><option value="underwater">Underwater</option></select></label>'+
  '<label>Detail<select class="mx-quality"><option value="auto">Auto</option><option value="fine">High</option><option value="light">Light</option></select></label></div>'+
  '<div class="mx-row"><button data-v="photo">4K photo</button><button data-v="kiosk">Kiosk</button></div>'+
  '<div class="mx-row"><button data-v="star"></button><button data-v="library">Save to list</button></div><div class="mx-note" role="status"></div>';
- const feature=btn('▶   Signature feature',()=>open('feature'));feature.className='fx-go';side.prepend(feature);
+ const feature=btn(session.v7Frame?.id===id?'▶   Return to animation':'▶   Signature feature',()=>open('feature'));feature.className='fx-go';side.prepend(feature);
+ const cutaway=btn('Explore cutaway',()=>{session.v7Cut=.45;open('feature')});
+ cutaway.className='v7-open-cut';side.querySelector('.mx-section').append(cutaway);
  const explore=make('div',null,'mx-row');explore.append(btn('Walk around',()=>{session.station=id;session.life=true;open('hall')}),btn('Ask curator',()=>open('curator')));
  const ar=btn('View in AR',()=>{session.first=id;session.second='';session.ar=true;show('compare')});
  ar.style.width='100%';ar.style.marginTop='7px';side.querySelector('.mx-note').before(explore,ar);
@@ -85,33 +81,41 @@ function exhibit(ctx,host,catalog,show,open){
    action('spin').disabled=reduced.matches||active==='blue';
    action('reset').disabled=!engine;
  }
- function render({parts,full,web,pending,tri,pose,extent,requestedMode}){
+ let entries,latest;
+ features().then(items=>{if(closed)return;entries=items;if(latest)render(latest)}).catch(()=>{});
+ function render(frame){
    if(closed)return;
+   latest=frame;
+   const {parts,full,web,pending,tri,pose,requestedMode}=frame,entry=entries?.[shown];
    if(active!==requestedMode&&!kiosk){active=requestedMode;sync()}
    const sheet=catalog[shown],metric=ctx.read('metric',false);
    q('.mx-cap b').textContent=shown.toUpperCase()+'   /   '+(sheet.subject||sheet.name);
    q('.mx-cap small').textContent=(pending?'Loading detail':full?'Detailed':web?'Compact':'Software')+'   ·   '+tri.toLocaleString('en-US')+' triangles'+(sheet.estimate?'   ·   Estimated':'');
-   const key=JSON.stringify(parts);
-   if(last!==key){last=key;layers.replaceChildren(new Option('All layers','-1'));for(const [k,label] of parts)layers.add(new Option(label,k))}
+   const key=shown+JSON.stringify(parts);
+   if(last!==key){last=key;layers.replaceChildren(new Option('All layers','-1'));for(const [k,label] of parts)layers.add(new Option(partNames(shown)?.[k]||label,k))}
    layers.value=String(pose.part);range.value=String(Math.round(100*pose.spread));
    action('zoom').disabled=pose.part<0;action('zoom').textContent=pose.inspect?'Zoom out':'Magnify';
    action('spin').ariaPressed=String(pose.spin);
    action('zoom').ariaPressed=String(pose.inspect);
-   const note=pose.part>=0?((full&&descriptions[id]||generic)[pose.part]||generic[0]):pose.eye?
+   const note=pose.part>=0?(partNote(shown,pose.part,entry)||(full&&descriptions[shown]||generic)[pose.part]||generic[0]):pose.eye?
     (web?'Perspective from 5 ft 5 in (1.65 m) above the model base.':'Low-angle projection. Perspective needs WebGL.'):
     active==='blue'?'Measured model plan. Choose Drawing to open the original sheet.':active==='explode'?'Illustrative separation of model layers. Positions are for viewing only.':
     active==='xray'?'Translucent surfaces reveal modeled details. Interior shapes are illustrative.':
-    (full&&descriptions[id]?.[0]||'Drag to turn. Select a surface or choose a layer to inspect it.');
+    (full&&descriptions[shown]?.[0]||entry?.lines[0]||'Drag to turn. Select a surface or choose a layer to inspect it.');
    q('.mx-about').textContent=note;
  }
  async function mount(k,first){
    const ticket=++turn;
-   engine?.destroy();engine=null;shown=k;
+   engine?.destroy();engine=null;latest=null;shown=k;
    const subject={...catalog[k]};if(k!==id)subject.extract={profile:'compact'};
    try{
      const e=await lens({...ctx,id:k},subject,canvas,options,d=>{if(ticket===turn)render(d)});
      if(closed||ticket!==turn){e.destroy();return}
-     engine=e;active=first&&Object.hasOwn(tabs,mode)?mode:'model';if(active!=='model')e.mode(active);sync();
+     engine=e;
+     active=first&&saved?.mode?saved.mode:first&&Object.hasOwn(tabs,mode)&&!clip?mode:'model';
+     if(active!=='model')e.mode(active);
+     if(first&&saved?.pose)e.set({...saved.pose,spin:false});
+     sync();
      if(kiosk){e.set({spin:playing&&!reduced.matches});schedule()}
      else if(first&&session.query.get('kiosk')==='1'&&!session.kiosk){session.kiosk=true;present(false)}
    }catch(e){if(!closed&&ticket===turn){q('.mx-cap small').textContent='Model unavailable. Reconnect or choose a saved sheet.';console.warn('Museum',e);if(kiosk)schedule()}}
@@ -178,5 +182,6 @@ function exhibit(ctx,host,catalog,show,open){
  const fs=()=>{if(owns&&!document.fullscreenElement)leave()};
  addEventListener('keydown',key,true);document.addEventListener('visibilitychange',schedule);document.addEventListener('fullscreenchange',fs);
  sync();mount(id,true);
- return ()=>{closed=true;turn++;leave();engine?.destroy();removeEventListener('keydown',key,true);document.removeEventListener('visibilitychange',schedule);document.removeEventListener('fullscreenchange',fs)};
+ return ()=>{if(engine&&!kiosk)session.v7Inspection={pose:{...engine.pose,spin:false},mode:active,kind:options.kind,t:options.frame};
+   closed=true;turn++;leave();engine?.destroy();removeEventListener('keydown',key,true);document.removeEventListener('visibilitychange',schedule);document.removeEventListener('fullscreenchange',fs)};
 }

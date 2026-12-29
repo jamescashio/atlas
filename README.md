@@ -43,6 +43,15 @@ In **Drawings**, select an original drawing or the dimensioned model views. Use 
 
 See [Phase III comparisons, measurements and verification](docs/phase-iii.md).
 
+## Watch and Inspect · Phase VII
+
+Open [the F-35B lift fan](https://cashio.us/atlas/a-10/?study=museum&room=feature&at=6.7) and choose **Play**. The other four flagship films show the [B-21 wing](https://cashio.us/atlas/a-02/?study=museum&room=feature), [MV-75 conversion](https://cashio.us/atlas/l-04/?study=museum&room=feature), [X-37B return](https://cashio.us/atlas/x-04/?study=museum&room=feature) and [Ford flight deck](https://cashio.us/atlas/s-05/?study=museum&room=feature).
+
+- **Watch** highlights a distinctive feature of each of the 114 subjects. Choose a shot, turn the model, play at half or quarter speed or advance by 1/30 second. Open **Inspect** to examine a pose and use **Back** to return. The detailed WebGL models have moving assemblies where the source geometry allows them. Other highlights use a moving camera, captions and illustrative overlays. Motion, cockpit perspectives, flow, heat and energy views are explanatory illustrations.
+- Open **Settings** in the lobby or **Volume** in Watch to set music, effects and narration levels. Start **Music** and **Effects** separately. The score is [The Midnight Watch, take 2](https://suno.com/song/44179def-29d1-49d1-9c29-f30e7f79bce7), an original Suno instrumental. The browser loads it on demand and lowers the mix for narration. Settings are local to this browser.
+- **Graphics** offers adaptive **Auto**, **High** for extra detail and **Light** for compact geometry. The lobby, Watch and Inspect share this setting. Without WebGL the viewer uses software projections.
+- **Scale** offers six suggested pairs and room for up to four subjects. **Discover** lets you build a personal tour and resume it later. On small screens, **All tools** opens the full list of views.
+
 ## Signature features · Phase VI
 
 On any of the 114 original 3D sheets, select **Feature**. Each 16-second sequence introduces a particular design choice, then explains why it matters. The camera, moving gold highlight, annotations and captions share a timeline. Try the [F-35B in transition](https://cashio.us/atlas/a-10/?study=museum&room=feature), [B-21 flying wing](https://cashio.us/atlas/a-02/?study=museum&room=feature) or [X-37B return](https://cashio.us/atlas/x-04/?study=museum&room=feature). The highlights reflect editorial choices. Concept shapes and visual effects are illustrative.
@@ -98,6 +107,10 @@ Switching tabs and reopening Study preserves the comparison on that page. Copy s
 Example links include [paired models](/atlas/p-17/?study=compare&with=a-01), [drawings](/atlas/a-01/?study=draw), [model views](/atlas/p-17/?study=plate) and [chapters](/atlas/x-04/?study=tour).
 
 ## Model and navigation checks
+
+- Run `node tools/check_cinema.cjs` for playback, sound levels, camera controls, graphics quality and responsive layout in muted Chrome.
+- Run `node tools/check_motion.cjs --all` to check the motion of the detailed assemblies and verify that the original models stay intact.
+- Run `node tools/check_personal_tours.cjs` for tour building, resume, the Back button and same-scale comparisons.
 
 The Pages build runs `tools/version_study.py --write` in its temporary checkout before testing. All 115 entry pages receive the same content-based Study script URL. Run `python -B tools/version_study.py` without arguments to check every script tag without changing the source pages.
 

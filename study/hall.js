@@ -1,6 +1,7 @@
-import {el,button,features,report} from './guide.js?v=7';
-import {surface,graphics,getModel} from './view.js?v=7';
-import {roomtone} from './roomtone.js?v=7';
+import {el,button,features,report} from './guide.js?v=8';
+import {surface,graphics,getModel} from './view.js?v=8';
+import {ambientMusic} from './soundstage.js?v=8';
+import {roomtone} from './roomtone.js?v=8';
 const clip=(x,a,b)=>Math.max(a,Math.min(b,x));
 const reduced=matchMedia('(prefers-reduced-motion:reduce)');
 const order=['ac','dr','de','sh','su','la','el','so','ms'];
@@ -118,17 +119,17 @@ export function hall(ctx,host,catalog,open){
  let life=ctx.session.life||ctx.session.query.get('walk')==='1',closed=false,canvas,room,soft,frame,last,drag,journey,info,voice;
  const model=new Map(),pending=new Set(),held=new Set(),missing=new Set();
  const view={x:i*12,z:10.6,yaw:0,pitch:.092,angle:.58,distance:1};
- const sound=button('Sound off'),quiet=roomtone(sound);
+ const sound=button('Sound off'),quiet=roomtone(sound,()=>mix?.effectsLevel??.4);
  const next=button('Next ›',()=>move(1)),back=button('‹ Previous',()=>move(-1)),full=button('Walk around',toggle),focus=button('Open exhibit',()=>visit('view'),'fx-go'),play=button('Feature',()=>visit('feature')),listen=button('Listen',speak);
  const reset=button('Center',()=>go(i,true));
- const cleanVoice=()=>{if(voice){voice.onend=voice.onerror=null;voice=null;speechSynthesis.cancel()}listen.textContent='Listen'};
+ const cleanVoice=()=>{if(voice){voice.onend=voice.onerror=null;voice=null;speechSynthesis.cancel()}mix?.duck(false);listen.textContent='Listen'};
  function speak(){
    if(voice){cleanVoice();return}
    if(!info||!window.speechSynthesis)return;
    const k=keys[i],u=voice=new SpeechSynthesisUtterance(title.textContent+'. '+info[k].lines.join(' '));
    const local=speechSynthesis.getVoices().filter(x=>x.lang.startsWith('en')&&x.localService);if(local.length)u.voice=local.find(x=>x.lang==='en-GB')||local[0];
-   u.lang='en-GB';u.rate=.95;u.onend=()=>{voice=null;listen.textContent='Listen'};u.onerror=()=>{voice=null;listen.textContent='Listen';status.textContent='Voice unavailable. Open Feature for captions.'};
-   listen.textContent='Stop voice';speechSynthesis.speak(u)
+   u.lang='en-GB';u.rate=.95;u.volume=mix?.volume??1;u.onend=()=>{voice=null;mix?.duck(false);listen.textContent='Listen'};u.onerror=()=>{voice=null;mix?.duck(false);listen.textContent='Listen';status.textContent='Voice unavailable. Open Feature for captions.'};
+   mix?.duck(true);listen.textContent='Stop voice';speechSynthesis.speak(u)
  }
  listen.disabled=true;features().then(res=>{info=res;listen.disabled=!window.speechSynthesis}).catch(()=>{});
  function visit(tab){if(keys[i]===ctx.id)open(tab);else ctx.goDirect('/atlas/'+keys[i]+'/?study=museum&room='+tab)}
@@ -136,7 +137,7 @@ export function hall(ctx,host,catalog,open){
  keys.forEach((k,n)=>pick.add(new Option(k.toUpperCase()+'   '+(catalog[k].subject||catalog[k].name),n)));
  pick.onchange=()=>go(+pick.value,true);
  const card=el('div',null,'walk-label');card.append(title,note);
- const modes=el('div',null,'walk-tools');modes.append(full,reset,listen,sound);
+ const modes=el('div',null,'walk-tools');modes.append(full,reset,listen,sound);const mix=ambientMusic(modes);
  bar.append(back,pick,next);line.append(status,play,focus);stage.append(card,pad);root.append(bar,stage,modes,line);host.append(root);
  function wall(){
    const k=keys[i],data=catalog[k];
@@ -226,5 +227,5 @@ export function hall(ctx,host,catalog,open){
    canvas.onlostpointercapture=()=>drag=null;canvas.ondblclick=()=>visit('view');
    canvas.onwheel=e=>{e.preventDefault();walk(0,clip(-e.deltaY/125,-2,2))};wall();redraw()
  }).catch(()=>status.textContent='Gallery unavailable. Open the exhibit or choose a different model.');
- return ()=>{closed=true;quiet();cleanVoice();observer.disconnect();document.removeEventListener('visibilitychange',clear);window.removeEventListener('blur',clear);cancelAnimationFrame(frame);room?.close();model.clear()}
+ return ()=>{closed=true;mix?.destroy();quiet();cleanVoice();observer.disconnect();document.removeEventListener('visibilitychange',clear);window.removeEventListener('blur',clear);cancelAnimationFrame(frame);room?.close();model.clear()}
 }

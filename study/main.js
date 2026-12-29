@@ -1,13 +1,15 @@
 /* The study dialog is lazy. No WebGL context, comparison mesh or extra Three.js copy on page load. */
-import {viewer,trace} from './view.js?v=7';
-import {entries,choose,calls} from './exhibit.js?v=7';
+import {viewer,trace} from './view.js?v=8';
+import {entries,choose,calls} from './exhibit.js?v=8';
 let files;
-const root='/atlas/study/';
+const root=new URL('./',import.meta.url).href;
 function library(){
  if(files)return files;
- const css=document.createElement('link');css.rel='stylesheet';css.href=root+'study.css?v=7';
- const ready=new Promise((ok,no)=>{css.onload=ok;css.onerror=no});document.head.append(css);
- return files=Promise.all([fetch(root+'catalog.json?v=7').then(r=>r.json()),ready]).then(r=>r[0]).catch(e=>{files=null;css.remove();throw e});
+ const styles=['study.css','nav.css'].map(file=>{
+   const link=document.createElement('link');link.rel='stylesheet';link.href=root+file+'?v=8';return link
+ });
+ const ready=styles.map(link=>new Promise((ok,no)=>{link.onload=ok;link.onerror=no;document.head.append(link)}));
+ return files=Promise.all([fetch(root+'catalog.json?v=8').then(r=>r.json()),...ready]).then(r=>r[0]).catch(e=>{files=null;styles.forEach(link=>link.remove());throw e});
 }
 const node=(tag,cls,text)=>{
  const n=document.createElement(tag);if(cls)n.className=cls;if(text!=null)n.textContent=text;return n;
@@ -26,7 +28,7 @@ export async function open(ctx,page){
  const tour=chapters();
  if(tour?.on)tour.stop(false);
  const dialog=node('dialog');dialog.id='atlas-study';dialog.setAttribute('aria-labelledby','as-title');
- dialog.innerHTML='<div class="as-head"><div class="as-name"><b></b><strong id="as-title"></strong></div><nav aria-label="Study tools"></nav><button class="as-close" type="button" aria-label="Close study" title="Close study · Escape">×</button></div><div class="as-content"></div>';
+ dialog.innerHTML='<header class="mx-pages v7-nav"><div class="as-head"><div class="as-name"><b></b><strong id="as-title"></strong></div><nav aria-label="Study tools"></nav><button class="as-close" type="button" aria-label="Close study" title="Close study · Escape">×</button></div><div class="v7-ribbon"><nav aria-label="More study tools" id="v7-tools"></nav></div></header><div class="as-content"></div>';
  const q=s=>dialog.querySelector(s),head=q('nav'),content=q('.as-content');
  q('.as-name b').textContent=id.toUpperCase()+'  /  STUDY';
  q('#as-title').textContent=self.name;
@@ -44,7 +46,43 @@ export async function open(ctx,page){
  mark();q('.as-name').append(star);
  const refresh=e=>{if(e.key==='atlas.fav'){mark();if(session.tab==='library')show('library')}};
  addEventListener('storage',refresh);
- const labels={museum:'Museum',compare:'3D studio',draw:'Drawings',tour:'Chapters',timeline:'Timeline',library:'Explore'};
+ const labels={museum:'Museum',compare:'Compare',draw:'Drawings',tour:'Chapters',timeline:'Timeline',library:'Explore'};
+ const rooms={feature:'Watch',view:'Inspect',tours:'Discover',sources:'Evidence',hall:'Walk',curator:'Curator',evolution:'Evolution',shelf:'My collection',map:'Origins',scale:'Scale'};
+ const sections={feature:['tour','curator','draw'],view:['draw','sources','hall'],library:['curator','shelf','map'],compare:['scale','draw','evolution'],tours:['hall','map','shelf']};
+ const tools=q('#v7-tools'),ribbon=q('.v7-ribbon'),trail=[];
+ let here=null;
+ const previous=btn('‹ Back',()=>{
+   const target=trail.pop();if(target)show(target.name,target.room,true)
+ },'v7-back');
+ previous.ariaLabel='Back to previous view';ribbon.prepend(previous);
+ const more=btn('All tools',()=>expand(!ribbon.classList.contains('v7-open')),'v7-all');
+ more.setAttribute('aria-controls',tools.id);ribbon.append(more);
+ function expand(on){
+   ribbon.classList.toggle('v7-open',on);more.ariaExpanded=String(on);more.textContent=on?'Less':'All tools'
+ }
+ function control(key,parent){
+   const room=Object.hasOwn(rooms,key);
+   const b=btn(room?rooms[key]:labels[key],()=>room?show('museum',key):show(key));
+   if(room)b.dataset.room=key;else b.dataset.tab=key;
+   parent.append(b);return b
+ }
+ for(const key of Object.keys(sections))control(key,head);
+ const shortcuts=['draw','tour','timeline','scale','hall','curator','evolution','map','sources','shelf'];
+ const buttons=Object.fromEntries(shortcuts.map(k=>[k,control(k,tools)]));
+ function syncNav(mode,room){
+   const current=room||mode,focus=document.activeElement;
+   const restore=tools.contains(focus)||focus===previous;
+   const active=sections[current]?current:({draw:'view',tour:'feature',scale:'compare',sources:'view',evolution:'compare',curator:'library'})[current]||'tours';
+   for(const b of head.children)b.ariaPressed=String((b.dataset.tab||b.dataset.room)===active);
+   previous.hidden=!trail.length;
+   const order=[...new Set([current,...sections[active],...shortcuts])];
+   for(const key of order){
+     const b=buttons[key];if(!b)continue;
+     b.ariaPressed=String(key===current);tools.append(b)
+   }
+   expand(false);tools.scrollLeft=0;
+   if(restore)(focus.hidden?head.querySelector('[aria-pressed=true]'):focus)?.focus({preventScroll:true})
+ }
  let done=()=>{},turn=0;
  const close=()=>dialog.close();
  const goTo=el=>{close();requestAnimationFrame(()=>jump(el))};
@@ -269,7 +307,7 @@ export async function open(ctx,page){
      if(fromModel){
        overlay.hidden=true;surface.replaceChildren();note.textContent='Preparing model views…';
        try{
-         const {plate}=await import('./plate.js?v=7');
+         const {plate}=await import('./plate.js?v=8');
          if(ticket!==seq)return;
          const drawing=await plate(ctx,self,()=>seq===ticket);
          if(ticket!==seq)return;
@@ -334,21 +372,29 @@ export async function open(ctx,page){
    pick.onchange=change;change();
    return ()=>{ticket++;cleanup()};
  }
- function show(name){
+ function show(name,target,returning=false){
    const mode=name==='plate'?'draw':Object.hasOwn(labels,name)?name:self.mesh?'compare':'draw';
-   session.tab=mode;
+   const choice=target||session.room||session.query.get('room')||(session.query.has('route')?'tours':'view');
+   const room=mode==='museum'?(Object.hasOwn(rooms,choice)?choice:'view'):null;
+   if(here&&!returning&&(here.mode!==mode||here.room!==room)){
+     trail.push(here);if(trail.length>24)trail.shift()
+   }
    done();done=()=>{};content.removeAttribute('data-metric');content.replaceChildren();content.dataset.tab=mode;const seq=++turn;
-   for(const b of head.children)b.setAttribute('aria-pressed',String(b.dataset.tab===mode));
+   session.tab=mode;
+   session.v7From=here?.room;session.v7Returning=returning;
+   if(room)session.room=room;
+   here={name,mode,room};syncNav(mode,room);
+   content.scrollTop=0;
    if(mode==='draw')done=draw(name==='plate')||done;
    if(mode==='tour')transcript();
    if(mode==='library')explore();
    if(mode==='museum'){
-     import('./museum.js?v=7').then(m=>{
+     import('./museum.js?v=8').then(m=>{
        if(seq===turn&&dialog.open)done=m.museum(ctx,content,catalog,show);
      }).catch(e=>{if(seq===turn){console.warn('Museum',e);content.textContent='Museum unavailable. Open 3D studio to inspect the model.'}});
    }
    if(mode==='timeline'){
-     import('./history.js?v=7').then(m=>{
+     import('./history.js?v=8').then(m=>{
        if(seq===turn&&dialog.open)m.history(ctx,catalog,content);
      }).catch(()=>{if(seq===turn)content.textContent='Timeline unavailable. Open Explore to browse the collection.'});
    }
@@ -367,16 +413,14 @@ export async function open(ctx,page){
      });
    }
  }
- for(const [key,label] of Object.entries(labels)){
-   const b=btn(label,()=>show(key));b.dataset.tab=key;head.append(b);
- }
  q('.as-close').onclick=close;
  const key=e=>{
    if(!dialog.open)return;
    if(dialog.classList.contains('mx-kiosk')||dialog.classList.contains('as-gallery')||dialog.querySelector('.as-ar[open]')||(e.key!=='Escape'&&e.target.closest('.as-wipe,.as-call')))return;
    if(e.key==='Escape'){
      e.stopImmediatePropagation();e.preventDefault();
-     if(dialog.classList.contains('as-immersive'))q('[data-act=focus]')?.click();else close();
+     if(ribbon.classList.contains('v7-open')){expand(false);more.focus()}
+     else if(dialog.classList.contains('as-immersive'))q('[data-act=focus]')?.click();else close();
      return;
    }
    if(e.target.closest?.('.as-search,.as-scroll,.mx')||e.target.tagName==='CANVAS')return;

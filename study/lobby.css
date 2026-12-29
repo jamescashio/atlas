@@ -47,3 +47,15 @@ html body .atlas-lobby .as-visits .as-trigger:hover{color:#15293b;background:#ff
  .atlas-lobby{margin-top:18px}
 }
 @media(forced-colors:active){#hall.v6-front .hero-h1{color:CanvasText}}
+.atlas-lobby .lobby-settings button[aria-expanded=true]{background:#17364a;color:#ffd794;border-color:#d8b16e}
+.atlas-lobby .lobby-prefs:not([hidden]){display:grid;grid-template-columns:repeat(auto-fit,minmax(min(198px,100%),1fr));align-items:center;gap:8px 22px;background:#0c1d2d;border:1px solid #2e475c;border-radius:7px;margin:12px 0;padding:14px 18px}
+.lobby-prefs label{display:flex;align-items:center;gap:12px;color:#d5e6f5;font:500 14px/1.3 system-ui;min-height:38px}
+.lobby-prefs :is(input,select){min-width:0;width:100%;accent-color:#f1c87f;cursor:pointer}
+.lobby-prefs select{font:inherit;background:#122b40;color:#ffe5b0;min-height:36px;border:1px solid #47637a;border-radius:4px;padding-inline:8px}
+.lobby-prefs :is(small,.v7-sound-note){grid-column:1/-1;color:#aac2d7;font:13px/1.5 system-ui}
+.lobby-prefs .v7-sound-note:empty{display:none}
+.atlas-lobby .lobby-prefs small{letter-spacing:normal;text-transform:none;text-wrap:pretty}
+@media(max-width:590px){
+ .lobby-heading .lobby-settings{display:grid;width:100%;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+ .atlas-lobby .lobby-settings button{padding-inline:4px;min-height:44px}
+}

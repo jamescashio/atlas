@@ -537,3 +537,65 @@ html.as-show{overflow:hidden!important}
 #atlas-study .fx-program button[aria-pressed=true]{background:#e7bf80;color:#0b1d2e}
 #atlas-study .fx-program p{margin:13px 0 0;min-height:3.1em;font-size:14px;line-height:1.5;color:#c7d9e6}
 #atlas-study .fx-program strong{color:#f6d396}
+/* The timeline stays next to the picture. Playback and mix controls remain
+   separate from the model's optional section and layer tools. */
+#atlas-study .mx-page[data-room=feature]{grid-template-columns:minmax(0,1fr) clamp(344px,29vw,410px)}
+#atlas-study .fx-panel{padding:clamp(14px,1.35vw,23px);scrollbar-width:thin}
+#atlas-study .fx-panel h2{font-size:clamp(21px,1.8vw,32px);margin:6px 0}
+#atlas-study .fx-panel .fx-words{min-height:5.5em;margin:14px 0 8px;font-size:clamp(15px,1.05vw,18px);line-height:1.43}
+#atlas-study .fx-chip{font-size:11px;letter-spacing:1.1px;max-width:calc(100% - 26px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#atlas-study .v7-direct{position:absolute;bottom:13px;left:15px;right:15px;display:flex;align-items:center;justify-content:space-between;gap:6px;pointer-events:none}
+#atlas-study .v7-direct span,#atlas-study .v7-pick{padding:9px 12px;border-left:2px solid #e4bf80;background:#071625e6;font:600 12px/1.3 monospace;color:#ffdb99;border-radius:3px;max-width:60%}
+#atlas-study .v7-pick{position:absolute;left:18px;top:58px;pointer-events:none;color:#d4f0fc;border-color:#a6deee}
+#atlas-study .v7-direct select{pointer-events:auto;width:auto;max-width:47%;font-size:13px;background:#071523e6;color:#ebf4ff;margin:0;min-height:37px}
+#atlas-study .v7-strip{padding:0 0 3px;border-block:1px solid #28445b}
+#atlas-study .fx-panel .v7-strip input{height:28px}
+#atlas-study .v7-markers{display:flex;width:100%;gap:3px;flex-wrap:wrap}
+#atlas-study .v7-markers button{flex:1 0 auto;border:0;border-radius:2px;padding:6px 5px;line-height:1.3;font-size:12px;color:#b8d6ea;background:#203548;min-height:30px}
+#atlas-study .v7-markers button[aria-pressed=true]{color:#ffd188;box-shadow:inset 0 -2px #edbc73;background:#483b28}
+#atlas-study .v7-transport{margin:7px 0;display:flex;gap:4px;align-items:center}
+#atlas-study .v7-transport button{min-height:34px;font:600 14px monospace;padding:5px 9px}
+#atlas-study .v7-transport output{flex:1;text-align:center;font-size:12px}
+#atlas-study .v7-transport select{max-width:67px;padding:6px;margin:0;min-height:34px}
+#atlas-study .fx-panel .fx-controls{margin:10px 0;display:flex;flex-wrap:nowrap;gap:6px}
+#atlas-study .fx-panel .fx-controls button{white-space:nowrap;min-height:39px;padding:6px 5px}
+#atlas-study .v7-toggles{display:grid;grid-template-columns:auto 1fr;gap:6px;align-items:end}
+#atlas-study .v7-toggles label,#atlas-study .v7-palette label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:#aac4d9;letter-spacing:.3px}
+#atlas-study .v7-toggles select,#atlas-study .v7-palette select{font-size:13px;color:#deedfa;min-width:0;margin:0;padding:6px;min-height:36px}
+#atlas-study .v7-toggles select{width:84px}
+#atlas-study .v7-channels{display:flex;align-items:end;gap:4px}
+#atlas-study .v7-channels button{flex:1;white-space:nowrap;font-size:12px;min-height:36px;padding:7px 3px}
+#atlas-study .v7-channels button[aria-pressed=true],#atlas-study .fx-panel .fx-controls button[aria-pressed=true]{color:#a9f0e6;background:#0b403e;border-color:#447a77}
+#atlas-study .v7-mix{grid-column:1/-1}
+#atlas-study .v7-mix summary,#atlas-study .v7-details summary{cursor:pointer;color:#c9e0f1;padding:10px 1px;font:600 14px/1.3 system-ui}
+#atlas-study .v7-details{border-block:1px solid #294760;margin-bottom:8px}
+#atlas-study .v7-levels label,#atlas-study .v7-cut{display:flex;align-items:center;gap:12px;font-size:13px;color:#d5e6f5}
+#atlas-study .v7-levels label{display:grid;grid-template-columns:74px 1fr;min-height:35px}
+#atlas-study .v7-levels input,#atlas-study .v7-cut input{min-width:0}
+#atlas-study .v7-palette{display:grid;grid-template-columns:1fr 1.25fr;gap:7px;padding-bottom:12px}
+#atlas-study .v7-palette label{min-width:0}
+#atlas-study .v7-cut{grid-column:1/-1}
+#atlas-study .v7-cut label{flex:1;flex-direction:row;align-items:center;gap:10px}
+#atlas-study .v7-note,#atlas-study .fx-status,#atlas-study .v7-sound-note{font-size:13px;color:#bbd6eb;line-height:1.45}
+#atlas-study .fx-status:empty{display:none}
+#atlas-study .v7-pilot[hidden]{display:none!important}
+#atlas-study .v7-pilot{cursor:default;touch-action:pan-y}
+@media(max-width:760px){
+ #atlas-study .fx-screen{height:clamp(185px,34dvh,410px)}
+ #atlas-study .fx-panel{padding:14px}
+ #atlas-study .fx-panel .fx-words{min-height:0;font-size:15px;margin:8px 0 14px}
+ #atlas-study .v7-direct{bottom:6px;left:6px;right:6px}
+ #atlas-study .v7-direct span{font-size:11px;padding:6px 7px}
+ #atlas-study .v7-direct select{font-size:12px;min-height:34px}
+ #atlas-study .v7-pick{top:34px;left:6px;font-size:11px;padding:4px}
+ #atlas-study .v7-transport button{min-width:36px}
+ #atlas-study .fx-panel .fx-controls button{font-size:13px}
+ #atlas-study .v7-channels button{font-size:11px}
+ #atlas-study .v7-toggles select{width:74px}
+ #atlas-study .v7-markers button{font-size:11px}
+}
+@media(max-height:510px) and (orientation:landscape){
+ #atlas-study .mx-page[data-room=feature]{display:grid;grid-template-columns:minmax(0,1fr) minmax(280px,40%);height:100%}
+ #atlas-study .fx-screen{height:100%;position:relative}
+ #atlas-study .fx-panel{overflow:auto}
+}

@@ -29,7 +29,7 @@ const {routes}=require('./inspect.cjs'),features=require('../study/features.json
    await p.evaluate(()=>{window.voices=[];speechSynthesis.speak=u=>window.voices.push(u)});
    await click('.fx-panel .fx-controls button:nth-child(3)');
    await p.waitForFunction(()=>window.voices.length===1);
-   await p.waitForFunction(()=>Number(document.querySelector('.fx-panel input').value)>480);
+   await p.waitForFunction(()=>Number(document.querySelector('.fx-panel input[aria-label="Feature timeline"]').value)>480);
    await p.waitForTimeout(550);
    assert.equal(await p.evaluate(()=>voices.length),1);
    assert.equal(await first('.fx-words').innerText(),features['a-10'].lines[0]);

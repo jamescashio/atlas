@@ -1,8 +1,8 @@
-import {features,el,button,chapter} from './guide.js?v=7';
-import {getModel} from './view.js?v=7';
+import {features,el,button,chapter} from './guide.js?v=8';
+import {getModel} from './view.js?v=8';
 import {project} from './project.js?v=4';
 let cache;
-const history=()=>cache??=fetch('/atlas/study/milestones.json?v=7').then(r=>{if(!r.ok)throw Error();return r.json()}).catch(e=>{cache=null;throw e});
+const history=()=>cache??=fetch('/atlas/study/milestones.json?v=8').then(r=>{if(!r.ok)throw Error();return r.json()}).catch(e=>{cache=null;throw e});
 const name=(catalog,k)=>catalog[k].subject||catalog[k].name;
 const link=(text,key,tab='feature')=>{const a=el('a',text);a.href='/atlas/'+key+'/?study=museum&room='+tab;return a};
 const label=(a,text)=>{a.setAttribute('aria-label',text);return a};
@@ -59,7 +59,7 @@ export function curator(ctx,host,catalog,open){
  };
  form.onsubmit=e=>{e.preventDefault();ask(q.value.trim())};
  for(const [name,query] of [['Signature feature','What makes it distinctive?'],['Dimensions','Length and span'],['History','First design test flight launch'],['Sources','Sources']])hot.append(button(name,()=>name==='Sources'?open('sources'):ask(query)));
- list.append(el('p','Phase VI   ·   Signature animation, walkaround and comparison'),el('p','Phase V   ·   Detailed model, lighting and inspectable layers'),el('p','Phase IV   ·   Drawing tools and chapter cameras'));
+ list.append(el('p','Phase VII   ·   Moving assemblies, camera controls, sound mixing and personal tours'),el('p','Phase VI   ·   Signature animation, walkaround and comparison'),el('p','Phase V   ·   Detailed model, lighting and inspectable layers'),el('p','Phase IV   ·   Drawing tools and chapter cameras'));
  if(['s-15','p-29','p-30'].includes(k))list.prepend(el('p','Drawing update   ·   Restored ship annotations in the software renderer.'));
  list.append(button('Explore design history',()=>open('evolution')),button('Check original sources',()=>open('sources')));
  ask('What makes it distinctive?');return ()=>{seq++}
@@ -122,9 +122,12 @@ export function evolution(ctx,host,catalog,open){
  return ()=>{active=false}
 }
 
-export function scale(ctx,host,catalog,open){
- const k=ctx.id,other=ctx.session.query.get('with');
- const ids=[k,(catalog[other]&&other!==k)?other:({'a-01':'p-17','a-10':'a-01','s-01':'s-03','p-17':'a-01','x-04':'a-23'}[k]||Object.keys(catalog).find(x=>x!==k&&catalog[x].group===catalog[k].group)||'a-01')];
+export function scale(ctx,host,catalog,show){
+ const k=Object.hasOwn(catalog,ctx.session.first)?ctx.session.first:ctx.id,other=ctx.session.second||ctx.session.query.get('with');
+ const ids=[k,(Object.hasOwn(catalog,other)&&other!==k)?other:({'a-01':'p-17','a-10':'a-01','s-01':'s-03','p-17':'a-01','x-04':'a-23'}[k]||Object.keys(catalog).find(x=>x!==k&&catalog[x].group===catalog[k].group)||'a-01')];
+ const remembered=ctx.session.scaleSelection;
+ if(remembered?.ids.length)ids.splice(0,ids.length,...remembered.ids);
+ const sizes=el('table',null,'v7-scale-table');sizes.ariaLabel='Model dimensions at a shared scale';
  const stage=el('section',null,'fx-scale'),tools=el('div',null,'fx-controls'),rows=el('div',null,'fx-pick'),canvas=el('canvas'),describe=el('div',null,'fx-notes'),stats=el('p');
  canvas.setAttribute('role','img');canvas.ariaLabel='Same-scale model comparison with ground references';
  const plane=label(el('select'),'Projection'),ref=label(el('select'),'Scale reference');
@@ -132,19 +135,43 @@ export function scale(ctx,host,catalog,open){
  const refs=[['Person · 6 ft',1.8288],['Passenger car · 15 ft',4.572],['Football field · 120 yd',109.728],['100 m track',100]];
  refs.forEach(([text],n)=>ref.add(new Option(text,n)));
  const plus=button('Add exhibit',()=>{const j=Object.keys(catalog).find(x=>!ids.includes(x)&&catalog[x].group===catalog[ids[0]].group)||Object.keys(catalog).find(x=>!ids.includes(x));ids.push(j);populate();draw()});
- const go=button('3D comparison  ↗',()=>ctx.goDirect('/atlas/'+ids[0]+'/?study=compare&with='+ids[1]+'&view='+plane.value+'&wipe=50&ref='+(['person','car','field',''][+ref.value])),'fx-go');
- let n=0,closed=false,metric=ctx.read('metric',false);
+ const go=button('Compare in 3D',()=>{
+   const {session}=ctx;
+   [session.first,session.second]=ids;
+   session.pose={view:plane.value,wipe:50,guide:['person','car','field',''][+ref.value],print:false,cut:100,zoom:1,panX:0,panY:0,stack:false,focused:false};
+   show('compare')
+ },'fx-go');
+ if(remembered){plane.value=remembered.plane;ref.value=remembered.ref}
+ let n=0,closed=false,metric=remembered?.metric??ctx.read('metric',false);
  const units=button(metric?'Metres':'Feet',()=>{metric=!metric;units.textContent=metric?'Metres':'Feet';draw()});
- tools.append(plus,plane,ref,units,go);
- stage.append(el('small','SCALE EXPLORER'),el('h2','Compare at the same scale'),rows,tools,canvas,stats,describe);host.append(stage);
+ const pairs=[
+   ['a-10','a-01','plan','F-35B and F-22A','Look behind the canopies for the space occupied by the F-35B lift fan. Compare the outlines of the two tails.'],
+   ['a-02','a-01','front','B-21 and F-22A','Follow the upper edges of the aircraft. The B-21 has no vertical fins, while the F-22A has two.'],
+   ['l-04','a-14','plan','MV-75 and X-76','Compare the rotor positions at the wingtips. Play the highlights to see how each design changes in flight.'],
+   ['x-04','a-23','side','X-37B and X-59','Trace the nose profiles. Compare the compact spaceplane with the long, slender X-59.'],
+   ['s-05','s-06','plan','Ford and Zumwalt','Follow the edge of the flight deck and the hull beneath it. Compare that outline with the narrower destroyer.'],
+   ['s-08','s-07','plan','Manta Ray and Orca','Compare the wide gliding surfaces of Manta Ray with the long, narrow hull of Orca.']
+ ];
+ const pair=label(el('select'),'Suggested comparisons'),prompt=el('p');
+ pair.add(new Option('Suggested comparisons',''));
+ pairs.forEach(([a,b,view,name],i)=>pair.add(new Option(name,i)));
+ pair.onchange=()=>{
+   if(!pair.value){prompt.hidden=true;return}
+   const [a,b,view]=pairs[+pair.value];ids.splice(0,ids.length,a,b);plane.value=view;populate();draw()
+ };
+ tools.append(plus,plane,ref,units,go,pair);
+ stage.append(el('small','SCALE EXPLORER'),el('h2','Compare at the same scale'),rows,tools,prompt,canvas,stats,sizes,describe);host.append(stage);
  function populate(){
+   const i=ids.length===2?pairs.findIndex(([a,b])=>ids[0]===a&&ids[1]===b):-1;
+   pair.value=i<0?'':String(i);prompt.hidden=i<0;prompt.textContent=pairs[i]?.[4]||'';
    rows.replaceChildren();
    ids.forEach((id,i)=>{
      const sel=picker(catalog,id,'Exhibit '+(i+1)),box=el('div');
      Array.from(sel.options).forEach(o=>o.disabled=o.value!==id&&ids.includes(o.value));
      sel.onchange=()=>{ids[i]=sel.value;populate();draw()};box.append(sel);
      if(i>=2)box.append(button('Remove',()=>{ids.splice(i,1);populate();draw()}));rows.append(box)
-   });plus.disabled=ids.length>=4
+   });plus.disabled=ids.length>=4;
+   go.textContent=ids.length>2?'Compare first two in 3D':'Compare in 3D'
  }
  const len=v=>Number((metric?v:v/.3048).toFixed(2))+(metric?' m':' ft');
  async function draw(){
@@ -163,8 +190,17 @@ export function scale(ctx,host,catalog,open){
      g.fillStyle='#071624';g.fillRect(0,0,w,h);g.strokeStyle='#23374a';g.lineWidth=1;
      for(let x=space;x<=w-space+1;x+=Math.max(15,(w-2*space)/20)){g.beginPath();g.moveTo(x,0);g.lineTo(x,h);g.stroke()}
      describe.replaceChildren();
+     const heading=sizes.createTHead();heading.replaceChildren();
+     const labels=heading.insertRow();
+     for(const title of ['Model','Length','Width','Height']){
+       const column=el('th',title);column.scope='col';labels.append(column)
+     }
+     const body=sizes.tBodies[0]||sizes.createTBody();body.replaceChildren();
      group.forEach((model,j)=>{
        const id=ids[j],item=catalog[id],ext=model.extent;
+       const summary=body.insertRow(),row=el('th',(item.estimate?'≈ ':'')+id.toUpperCase());
+       row.scope='row';summary.append(row);
+       for(const val of [ext[0],ext[2],ext[1]])summary.append(el('td',len(val)));
        const width=ext[axis]*scale,y=j*size;
        g.fillStyle='#dae7ee';g.font='600 14px system-ui';g.textAlign='left';g.fillText(name(catalog,id),space,y+23,w-2*space-92);
        g.fillStyle='#ffd48e';g.font='13px monospace';g.textAlign='right';g.fillText((item.estimate?'≈ ':'')+len(ext[axis]),w-space,y+23,90);
@@ -193,10 +229,13 @@ export function scale(ctx,host,catalog,open){
      if(i===1){g.fillRect(x,base-19,span,10);g.fillRect(x+.23*span,base-28,span*.51,10);for(const a of [.18,.82]){g.beginPath();g.arc(x+a*span,base-8,Math.min(8,.075*span),0,Math.PI*2);g.fill()}}
      if(i>1)for(let t=0;t<=(i===2?12:10);t++)g.fillRect(x+t*span/(i===2?12:10),base-23,1,22);
      const [a,b]=group.map(x=>x.extent[axis]);
-     stats.textContent=ids[0].toUpperCase()+' is '+(a/b).toFixed(2)+'× the model '+(front?'width':'length')+' of '+ids[1].toUpperCase()+'. Difference in '+(front?'width':'length')+' is '+len(Math.abs(a-b))+'. Reference line uses the same scale.';
+     const ratio=a/b,dimension=front?'width':'length',factor=ratio>=.01?ratio.toFixed(2):ratio.toPrecision(2);
+     const plans=group.map((v,j)=>({id:ids[j].toUpperCase(),value:v.extent[axis]})).sort((a,b)=>b.value-a.value);
+     const spread=plans.length>2?' Across the group, '+plans[0].id+' and '+plans.at(-1).id+' differ most in '+dimension+'.':'';
+     stats.textContent=ids[0].toUpperCase()+' is '+factor+'× the model '+dimension+' of '+ids[1].toUpperCase()+'. Difference in '+dimension+' is '+len(Math.abs(a-b))+'.'+spread+' Dimensions reflect the model envelopes. The ≈ symbol marks estimates.';
    }catch{if(!closed&&turn===n)stats.textContent='This comparison needs each model saved or an internet connection.'}
  }
  plane.onchange=ref.onchange=draw;populate();draw();
  let lastWidth=0;const ro=new ResizeObserver(()=>{if(lastWidth!==stage.clientWidth){lastWidth=stage.clientWidth;draw()}});ro.observe(stage);
- return ()=>{closed=true;n++;ro.disconnect()}
+ return ()=>{closed=true;n++;ro.disconnect();ctx.session.scaleSelection={ids,plane:plane.value,ref:ref.value,metric}}
 }
