@@ -9,6 +9,8 @@ const cpu=!!process.env.CPU,all=process.argv.includes('--all');
    p.setDefaultTimeout(50000);await routes(p);
    p.on('pageerror',e=>errors.push(e.message.slice(0,140)));
    p.on('request',r=>{if(r.url().includes('/sfx/'))requests.push(r.url())});
+   const scenes=new Set();
+   p.on('response',r=>{if(r.ok()&&r.url().includes('/atlas/scenes/'))scenes.add(new URL(r.url()).pathname)});
    await p.addInitScript(()=>{
      window.spoken=[];window.tracks=[];window.positions=[];window.overlap=false;
      const music=AudioContext.prototype.createMediaElementSource,pan=AudioContext.prototype.createStereoPanner;
@@ -80,7 +82,10 @@ const cpu=!!process.env.CPU,all=process.argv.includes('--all');
      if(all)console.log('PASS',k)
    }
    await one('.mx-pages [data-room=view]').click();await p.waitForSelector('.mx-modes');
-   assert.ok(await p.evaluate(()=>tracks.every(a=>a.paused)&&!document.querySelector('iframe[title="Atlas model source"]')));
+   assert.ok(await p.evaluate(()=>tracks.every(a=>a.paused)&&!document.querySelector('.dc-screen canvas')));
+   if(cpu)assert.equal(scenes.size,0);
+   else for(const k of ['a-02','l-04','x-04','s-05',...selected].filter(k=>k!=='a-10'))
+     assert.ok(scenes.has('/atlas/scenes/'+k+'.scene'),'missing scene '+k);
    await open('s-08');assert.equal(await first.inputValue(),'all');assert.equal(await chapters.inputValue(),'s-08');
    assert.deepEqual(errors,[]);console.log('PASS remote chapter geometry, media cleanup and non-flagship entry')
  }finally{await browser.close()}

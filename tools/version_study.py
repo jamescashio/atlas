@@ -2,6 +2,7 @@
 import hashlib
 import json
 import re
+import subprocess
 from pathlib import Path
 
 
@@ -28,4 +29,9 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--write', action='store_true', help='Rewrite only the disposable Pages build')
     args = parser.parse_args()
-    version_study(Path(__file__).resolve().parents[1], write=args.write)
+    root = Path(__file__).resolve().parents[1]
+    version_study(root, write=args.write)
+    if args.write:
+        # The Pages job packs this disposable working directory. Build the
+        # data for the linked viewers here so no cross-page embedding is needed.
+        subprocess.run(["node", "tools/build_scenes.cjs"], cwd=root, check=True)

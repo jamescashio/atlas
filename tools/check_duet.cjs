@@ -5,7 +5,8 @@ const cpu=!!process.env.CPU,all=process.argv.includes('--all');
 (async()=>{
  const b=await chromium.launch({channel:'chrome',args:['--mute-audio','--disable-background-timer-throttling',...(cpu?['--disable-webgl']:[])]});
  try{
-   const p=await b.newPage({viewport:{width:1440,height:900},reducedMotion:'reduce'}),errs=[];
+   const p=await b.newPage({viewport:{width:1440,height:900},reducedMotion:'reduce'}),errs=[],scenes=new Set();
+   p.on('response',r=>{if(r.ok()&&r.url().includes('/atlas/scenes/'))scenes.add(new URL(r.url()).pathname)});
    p.setDefaultTimeout(60000);await routes(p);p.on('pageerror',e=>errs.push(e.message));
    const sides=p.locator('.dy-heading select'),first=sides.first(),second=sides.last();
    const timeline=p.locator('.dy-line input'),stage=p.locator('.dy-stage'),go=p.locator('.dy-play');
@@ -66,9 +67,10 @@ const cpu=!!process.env.CPU,all=process.argv.includes('--all');
      if(all)console.log('PASS',k)
    }
    await first.selectOption('a-02');await linked('a-02',keys.at(-1));
-   assert.equal(await p.locator('iframe[title="Atlas model source"]').count(),cpu?0:2);
+   if(cpu)assert.equal(scenes.size,0);
+   else for(const k of ['a-02',...keys])assert.ok(scenes.has('/atlas/scenes/'+k+'.scene'),'missing scene '+k);
    await p.locator('.mx-pages [data-room=view]').first().click();await p.waitForSelector('.mx-modes');
-   assert.equal(await p.locator('iframe[title="Atlas model source"]').count(),0);assert.deepEqual(errs,[]);
-   console.log('PASS',keys.length+2,'exhibits including all five flagships, two remote models and scene cleanup')
+   assert.equal(await p.locator('.dy-stage canvas').count(),0);assert.deepEqual(errs,[]);
+   console.log('PASS',keys.length+2,'exhibits including all five flagships, two secondary models and scene cleanup')
  }finally{await b.close()}
 })().catch(e=>{console.error(e);process.exitCode=1})

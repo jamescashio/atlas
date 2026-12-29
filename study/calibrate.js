@@ -1,6 +1,6 @@
 // A short sample of the actual exhibit, including compositing. The renderer
 // reports paint duration and the animation clock measures delivered frames.
-import {el,button} from './guide.js?v=9';
+import {el,button} from './guide.js?v=10';
 const names={auto:'Auto',fine:'High',ultra:'Ultra',light:'Light'};
 const storage='graphics-check-v8',count=16;
 function profile(){

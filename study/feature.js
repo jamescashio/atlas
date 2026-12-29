@@ -1,9 +1,9 @@
-import {calibrate} from './calibrate.js?v=9';
-import {controls} from './director.js?v=9';
-import {soundstage} from './soundstage.js?v=9';
-import {direction,environment,hasCockpit,demonstration,closePose} from './cinema.js?v=9';
-import {lens} from './lens.js?v=9';
-import {button,el,chapter,features,featureUrl,report} from './guide.js?v=9';
+import {calibrate} from './calibrate.js?v=10';
+import {controls} from './director.js?v=10';
+import {soundstage} from './soundstage.js?v=10';
+import {direction,environment,hasCockpit,demonstration,closePose} from './cinema.js?v=10';
+import {lens} from './lens.js?v=10';
+import {button,el,chapter,features,featureUrl,report} from './guide.js?v=10';
 // Each area is a fraction of the displayed model envelope, symmetric across z.
 // Camera, lighting and highlight share the same clock and projection.
 const zones={
@@ -133,7 +133,7 @@ export function film(ctx,host,catalog,open){
    if(key==='pilot'){
      layers.disabled=cut.disabled=pick.disabled=true;
      try{
-       const {cockpit}=await import('./cockpit.js?v=9');if(closed||view!=='pilot')return;
+       const {cockpit}=await import('./cockpit.js?v=10');if(closed||view!=='pilot')return;
        pilot.hidden=false;inside=cockpit(pilot,id);inside.draw(t);canvas.style.visibility='hidden'
      }catch{clearInside();camera.value=view='director';stat.textContent='Cockpit unavailable. Showing the exterior.'}
    }

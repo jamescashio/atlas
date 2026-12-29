@@ -1,9 +1,9 @@
-import {lens} from './lens.js?v=9';
-import {assessOutline,compareDrawing,rankOutlines} from './reference.js?v=9';
-import {features} from './guide.js?v=9';
-import {ambientMusic} from './soundstage.js?v=9';
-import {events} from './history.js?v=9';
-import {install,offline,installed,available,unpin} from './access.js?v=9';
+import {lens} from './lens.js?v=10';
+import {assessOutline,compareDrawing,rankOutlines} from './reference.js?v=10';
+import {features} from './guide.js?v=10';
+import {ambientMusic} from './soundstage.js?v=10';
+import {events} from './history.js?v=10';
+import {install,offline,installed,available,unpin} from './access.js?v=10';
 
 const el=(tag,text,cls)=>{const v=document.createElement(tag);if(cls)v.className=cls;if(text)v.textContent=text;return v};
 const button=(name,fn,cls)=>{const b=el('button',name,cls);b.type='button';b.onclick=fn;return b};

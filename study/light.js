@@ -1,4 +1,4 @@
-export {sky} from './environment.js?v=9';
+export {sky} from './environment.js?v=10';
 // Mirror the same illustrative regions in the software renderer. Cache a
 // separate color buffer to avoid both mesh mutation and per-frame allocation.
 const previews=new WeakMap();

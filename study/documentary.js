@@ -1,9 +1,9 @@
-import {button,el,features,featureUrl} from './guide.js?v=9';
-import {direction,environment,demonstration} from './cinema.js?v=9';
-import {zoneFor} from './feature.js?v=9';
-import {lens} from './lens.js?v=9';
-import {soundstage} from './soundstage.js?v=9';
-import {loadScene} from './scenes.js?v=9';
+import {button,el,features,featureUrl} from './guide.js?v=10';
+import {direction,environment,demonstration} from './cinema.js?v=10';
+import {zoneFor} from './feature.js?v=10';
+import {lens} from './lens.js?v=10';
+import {soundstage} from './soundstage.js?v=10';
+import {loadScene} from './scenes.js?v=10';
 
 const flagships=['a-10','a-02','l-04','x-04','s-05'];
 const pad=n=>String(n).padStart(2,'0');

@@ -1,6 +1,6 @@
 // Compare an actual projected mesh with the filled exterior of an independently
 // drawn SVG, at its original scale and origin. Never optimize for a closer fit.
-import {getModel} from './view.js?v=9';
+import {getModel} from './view.js?v=10';
 
 // The review threshold is an editorial triage rule, not a tolerance on
 // physical dimensions. The separate 3-point drop is the existing build gate.

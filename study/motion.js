@@ -430,7 +430,7 @@ function truckWheels(T,d,pos,active,link){
 
 // Compile the small moving subtrees once. Every sampled pose comes from the
 // bind frame, so reverse motion, pause, and repeated seeks cannot drift.
-export function tracks(T,id,src,geo){
+export function tracks(T,id,src,geo,sampling=false){
  const {list,object,transform}=src,entries=new Map(),labels=new Set();
  function track(node,label,apply,grounded=false){
    if(!node?.isObject3D||!node.parent)return;
@@ -439,6 +439,7 @@ export function tracks(T,id,src,geo){
    const p=node.position.clone(),r=node.rotation.clone(),s=node.scale.clone(),q=new T.Quaternion();
    const rest=[p.clone(),r.clone(),s.clone()],matrix=new T.Matrix4(),normal=new T.Matrix3();
    entries.set(node,{matrix,normal,label,grounded,ranges:[],parent:null,
+     local:sampling?{base,inverse,p,q,s}:null,
      update(t){
        p.copy(rest[0]);r.copy(rest[1]);s.copy(rest[2]);apply(t,p,r,s);
        matrix.compose(p,q.setFromEuler(r),s).premultiply(base).multiply(inverse);
@@ -454,7 +455,7 @@ export function tracks(T,id,src,geo){
  for(const belt of runningGear(id,object)?.tracks||[]){
    const m=belt.m||belt;
    const points=[],base=transform.clone().multiply(m.matrixWorld);
-   const local=new T.Matrix4(),q=new T.Quaternion(),v=new T.Vector3();
+   const local=new T.Matrix4();
    for(let i=0;i<m.count;i++){
      m.getMatrixAt(i,local);
      points.push({p:new T.Vector3().setFromMatrixPosition(local),q:new T.Quaternion().setFromRotationMatrix(local),inverse:base.clone().multiply(local).invert()})
@@ -462,8 +463,8 @@ export function tracks(T,id,src,geo){
    const n=points.length,perimeter=points.reduce((sum,a,i)=>sum+a.p.distanceTo(points[(i+1)%n].p),0);
    if(perimeter<.01)continue;
    belts.set(m,points.map(({inverse},i)=>{
-     const matrix=new T.Matrix4(),normal=new T.Matrix3();
-     return {matrix,normal,ranges:[],label:'Track links',update(t){
+     const matrix=new T.Matrix4(),normal=new T.Matrix3(),q=new T.Quaternion(),v=new T.Vector3();
+     return {matrix,normal,ranges:[],label:'Track links',local:sampling?{base,inverse,p:v,q}:null,update(t){
        const s=i+n*travel(t)/perimeter,j=Math.floor(s),f=s-j,a=points[j%n],b=points[(j+1)%n];
        v.copy(a.p).lerp(b.p,f);q.copy(a.q).slerp(b.q,f);
        matrix.makeRotationFromQuaternion(q).setPosition(v).premultiply(base).multiply(inverse);
@@ -477,7 +478,7 @@ export function tracks(T,id,src,geo){
  for(const [node,d] of entries)if(!d.grounded)d.parent=nearest(node.parent);
  function link(anim,start,count){
    const end=start+3*count;
-   anim.ranges.push({start,end,p:pos.array.slice(start,end),n:norm.array.slice(start,end)});
+   anim.ranges.push(sampling?{start,end}:{start,end,p:pos.array.slice(start,end),n:norm.array.slice(start,end)});
    labels.add(anim.label)
  }
  for(const d of list){
@@ -496,15 +497,16 @@ export function tracks(T,id,src,geo){
  for(const d of entries.values())if(d.ranges.length)add(d);
  for(const links of belts.values())for(const d of links)if(d.ranges.length)add(d);
  if(!active.length&&!height)return null;
- if(active.length){pos.setUsage(T.DynamicDrawUsage);norm.setUsage(T.DynamicDrawUsage)}
+ if(!sampling&&active.length){pos.setUsage(T.DynamicDrawUsage);norm.setUsage(T.DynamicDrawUsage)}
  // Track hub pivots, not a point on a spinning blade. Their projected
  // centers are shared with the annotation layer and the spotlight shader.
  const result={height:0,labels:[...labels],regions:[]},v=new T.Vector3(),pins=[];
  // An assembly can span several static display sections. Give each vertex
  // its own motion label so isolating one shaft or door keeps the rest hidden.
- const ids=new Uint8Array(pos.count);
- const attr=new T.BufferAttribute(ids,1);
- geo.setAttribute('movingID',attr);
+ const ids=sampling?null:new Uint8Array(pos.count);
+ const attr=ids&&new T.BufferAttribute(ids,1);
+ if(attr)geo.setAttribute('movingID',attr);
+ if(sampling)result.bodies=active;
  // Preserve child assemblies when their parent is isolated. For instance,
  // a tilting nacelle carries both the hub and the independently spinning blades.
  let selectedLabel,selectedLinks=[];
@@ -573,19 +575,23 @@ export function tracks(T,id,src,geo){
      result.framing=[x*c+y*s,x*s+y*c,z]
    }
    if(!active.length)return result;
-   pos.clearUpdateRanges?.();norm.clearUpdateRanges?.();
-   for(const d of active){
-     d.update(t);
-     for(const {start,end,p,n} of d.ranges){
-       for(let i=start;i<end;i+=3){
-         v.fromArray(p,i-start).applyMatrix4(d.matrix).toArray(pos.array,i);
-         v.fromArray(n,i-start).applyNormalMatrix(d.normal).toArray(norm.array,i)
-       }
-       pos.addUpdateRange?.(start,end-start);norm.addUpdateRange?.(start,end-start)
-     }
-   }
+   for(const d of active)d.update(t);
+   if(!sampling)applyPoses(geo,active,v);
    for(const update of pins)update();
-   pos.needsUpdate=norm.needsUpdate=true;
    return result
  }
+}
+
+// Both native tracks and recorded scenes start from untouched bind ranges.
+export function applyPoses(geo,active,v){
+ const {position:pos,normal:norm}=geo.attributes;
+ pos.clearUpdateRanges?.();norm.clearUpdateRanges?.();
+ for(const d of active)for(const {start,end,p,n} of d.ranges){
+   for(let i=start;i<end;i+=3){
+     v.fromArray(p,i-start).applyMatrix4(d.matrix).toArray(pos.array,i);
+     v.fromArray(n,i-start).applyNormalMatrix(d.normal).toArray(norm.array,i)
+   }
+   pos.addUpdateRange?.(start,end-start);norm.addUpdateRange?.(start,end-start)
+ }
+ pos.needsUpdate=norm.needsUpdate=true
 }

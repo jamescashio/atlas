@@ -120,6 +120,12 @@ Switching tabs and reopening Study preserves the comparison on that page. Copy s
 
 Example links include [paired models](/atlas/p-17/?study=compare&with=a-01), [drawings](/atlas/a-01/?study=draw), [model views](/atlas/p-17/?study=plate) and [chapters](/atlas/x-04/?study=tour).
 
+## Building the secondary models
+
+Run `node tools/build_scenes.cjs` before detailed Documentary or Side by side tests. Chrome and Node are required. Windows also uses Playwright. For a quick preview, pass the desired exhibit IDs as arguments. The Pages build runs this automatically as part of `python -B tools/version_study.py --write` in its disposable checkout.
+
+The exporter reads the local exhibit geometry and motion, runs a decode check, and writes compressed data files under `scenes/`. Those generated files are published by the build and excluded from version control. A linked view loads only the model data that it needs, keeping the site's restriction on embedding pages intact. A compact view is available while a model loads or when a secondary asset is unavailable.
+
 ## Model and navigation checks
 
 - Run `node tools/check_director.cjs --all` to exercise engineering, component selection, isolation, X-ray, camera modes and phone layouts.

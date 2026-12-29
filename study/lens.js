@@ -1,8 +1,8 @@
-import {getModel} from './view.js?v=9';
+import {getModel} from './view.js?v=10';
 import {project} from './project.js?v=4';
-import {assembly,compact,displacement,family} from './collection.js?v=9';
-import {tracks} from './motion.js?v=9';
-import {coat,sky,applyLayer} from './light.js?v=9';
+import {assembly,compact,displacement,family} from './collection.js?v=10';
+import {tracks} from './motion.js?v=10';
+import {coat,sky,applyLayer} from './light.js?v=10';
 
 const clamp=(x,l,h)=>Math.max(l,Math.min(h,x)),PI=Math.PI;
 const deg=a=>a*PI/180;
@@ -479,7 +479,14 @@ export async function lens(ctx,item,canvas,options,changed){
    pending=true;status();
    try{
      const source=typeof options.source==='function'?await options.source():options.source||window;
-     if(!source)return;
+     if(!source||disposed)return;
+     if(source.bytes){
+       const {decode}=await import('./bundle.js?v=10');
+       if(disposed)return;
+       const loaded=await decode(T,source.bytes);
+       if(disposed||!gl||loaded.bins.size<2){loaded.geo.dispose();return}
+       detail=loaded;return
+     }
      for(let i=0;i<180&&!disposed&&(!source.W104?.view||source.W103?.held);i++)await new Promise(r=>setTimeout(r,100));
      if(disposed||!gl)return;
      const src=assembly(T,id,item.extract,model.extent,source);

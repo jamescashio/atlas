@@ -9,7 +9,7 @@ export function prepare(){
  if(navigator.serviceWorker.controller||installed())connect()
 }
 function connect(){
- if('serviceWorker' in navigator&&!reg)reg=navigator.serviceWorker.register(base+'atlas-worker.js?v=9',{scope:base,updateViaCache:'none'}).catch(()=>null);
+ if('serviceWorker' in navigator&&!reg)reg=navigator.serviceWorker.register(base+'atlas-worker.js?v=10',{scope:base,updateViaCache:'none'}).catch(()=>null);
  return reg
 }
 export async function install(){
