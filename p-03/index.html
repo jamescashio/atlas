@@ -4960,7 +4960,7 @@ function drawCmp(){const W=1320,H=520,id='cmp',g=sheetSvg('cmp',id,W,H,0);if(!g)
   E('text',{x:30,y:30,class:'g-th'},g,'Power · three lasers compared');E('text',{x:30,y:50,class:'g-t'},g,'Reported power in kilowatts · DragonFire is P-04 in this volume');
   [['LITE BEAM (WIKIPEDIA)','10 KW',[10,10]],['DRAGONFIRE (WIKIPEDIA)','50 KW CLASS',[50,50]],['IRON BEAM (WIKIPEDIA)','ABOUT 100 KW',[100,100]],['IRON BEAM (THE DEFENSE POST)','100 TO 150 KW',[100,150]]].forEach(([a,b,[lo,hi]],i)=>{const y=110+i*90;
    E('text',{x:60,y:y+24,class:'g-tb'},g,a);E('rect',{x:x0,y,width:hi*sc,height:36,class:'gal fill'},g);if(lo<hi)E('rect',{x:x0,y,width:lo*sc,height:36,class:'gal fill2'},g);E('text',{x:x0+hi*sc+14,y:y+24,class:'g-tb'},g,b);});
-  for(const v of [0,50,100,150]){E('line',{x1:x0+v*sc,x2:x0+v*sc,y1:96,y2:460,class:'gal thin dash'},g);E('text',{x:x0+v*sc,y:480,class:'g-t','text-anchor':'middle'},g,v+' KW');}
+  for(const v of [0,50,100,150]){E('line',{x1:x0+v*sc,x2:x0+v*sc,y1:96,y2:460,class:'gal thin dash'},g);E('text',{x:x0+v*sc,y:454,class:'g-t','text-anchor':'middle'},g,v+' KW');}
   tbD(g,W,H,[['SUBJECT','LASER POWER'],['BASIS','REPORTED']]);}
 function drawTl(){const W=1320,H=560,id='tl',g=sheetSvg('tl',id,W,H,0);if(!g)return;const x0=90,x1=1230,T=y=>x0+(y-2013.4)/(2027.4-2013.4)*(x1-x0),Y0=280;
   E('text',{x:30,y:30,class:'g-th'},g,'From air show to delivery');E('text',{x:30,y:50,class:'g-t'},g,'Dates as reported (Wikipedia; The Defense Post) · amber is this sheet');

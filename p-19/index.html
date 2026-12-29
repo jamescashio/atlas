@@ -6451,7 +6451,7 @@ function drawElev(){const W=1320,H=720,id='ga',g=sheetSvg('ga',id,W,H,0);if(!g)r
  interiorDraw(g,X,Y,L,'side',true);
  const xs=secX();wSecMark(g,X,xs,Y(bs.y1)-6,Y(bs.y0)+6,id);
  const dw=detWin();E('circle',{cx:X(dw.x),cy:Y(dw.y),r:dw.r*k,class:'gal',style:'stroke:var(--est);fill:none;stroke-dasharray:9 4'},g);E('text',{x:X(dw.x)+dw.r*k*.72,y:Y(dw.y)-dw.r*k*.72,class:'g-tb',style:'fill:var(--est)'},g,'B');
- const d=F.draw.dims;dimH(g,id,X(bs.x0),X(bs.x1),Y(bs.y0)+40,DL(F.L,d.L),{y1:Y(bs.y0)+4,y2:Y(bs.y0)+4,est:!d.L});dimV(g,id,X(bs.x0)-40,Y(bs.y1),Y(bs.y0),DL(bs.y1-bs.y0,d.H),{x1:X(bs.x0)-6,x2:X(bs.x0)-6,est:!d.H});
+ const d=F.draw.dims;dimH(g,id,X(bs.x0),X(bs.x1),Y(bs.y0)+62,DL(F.L,d.L),{y1:Y(bs.y0)+4,y2:Y(bs.y0)+4,est:!d.L});dimV(g,id,X(bs.x0)-40,Y(bs.y1),Y(bs.y0),DL(bs.y1-bs.y0,d.H),{x1:X(bs.x0)-6,x2:X(bs.x0)-6,est:!d.H});
  for(const it of AS.items){if(it.ref||it.two||it.nodraw||(it.view||'side')!=='side')continue;const [x,y]=it.p,tx=X(x),ty=Y(y),bx=tx+(it.bo?it.bo[0]:28),by=ty+(it.bo?it.bo[1]:-38);bl(g,it.n,bx,by,[[tx,ty]]);}
  wLegend(g,30,H-70,L);E('text',{x:30,y:H-50,class:'g-t isest'},g,'DASHED BLOCKS: NOTIONAL SYSTEMS LAYOUT FOR ORIENTATION, NOT THE REAL ARRANGEMENT');
  sbar(g,60,H-24,k,'Elevation',[0,Math.max(1,F.L/4)]);tbD(g,W,H,[['SUBJECT',F.draw.title],['VIEW','STARBOARD ELEVATION'],['STATUS',F.draw.status,F.draw.statusEst]]);}
@@ -6591,7 +6591,7 @@ boot3d();boot2d();
 function __ftbar(g,x,y,k,mt,label,sty){const B=sty==='b',a=E('g',{class:B?'sb':'sbar'},g),tf=mt*3.28084;let u='ft',pu=k*.3048,tot=tf;if(tf<4){u='in';pu=k*.0254;tot=tf*12;}
   const nice=[.5,1,2,2.5,5,10,20,25,50,100,200,250,500,1000,2000];let st=nice.find(s=>tot/s<=6)||nice[nice.length-1];const n=Math.max(1,Math.floor(tot/st+1e-6)),c0=B?'sbf':'sb0',c1=B?'sbe':'sb1';
   if(B)E('text',{x,y:y-9,class:'g-t'},a,'SCALE');for(let i=0;i<n;i++)E('rect',{x:x+i*st*pu,y,width:st*pu,height:6,class:i%2?c1:c0},a);if(B)E('rect',{x,y,width:n*st*pu,height:6,class:'sbo'},a);
-  const lab=[0];if(n>=4&&n%2===0)lab.push(n/2);lab.push(n);const ly=B?y+19:y-5;for(const i of lab){const v=+(i*st).toFixed(2);E('text',{x:x+i*st*pu,y:ly,class:'g-t','text-anchor':'middle'},a,v+(i===n?' '+u:''));}
+  const lab=[0];if(n>=4&&n%2===0&&n*st*pu>=100)lab.push(n/2);lab.push(n);const ly=B?y+19:y-5;for(const i of lab){const v=+(i*st).toFixed(2);E('text',{x:x+i*st*pu,y:ly,class:'g-t','text-anchor':'middle'},a,v+(i===n?' '+u:''));}
   if(label)E('text',{x,y:B?y+36:y+26,class:'g-t'},a,label);return a;}
 function scaleBar(g,x,y,k,label,mx=100){return __ftbar(g,x,y,k,mx,label,'a');}
 function sbar(g,x,y,k,label,st=[0,5,10,15,20],ft){return __ftbar(g,x,y,k,st[st.length-1],label,'a');}

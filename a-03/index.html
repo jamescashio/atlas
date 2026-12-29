@@ -4803,7 +4803,7 @@ function drawMission(){const svg=$('mission');clear(svg);const W=1100,H=420,G=36
     wp('M110 232C160 120,240 92,330 92L860 98Q900 104,905 360','var(--glide)',10.6,15.4,{tg:1}),wp('M160 330C200 240,250 160,330 160L640 160Q690 162,700 360','var(--scram)',10.9,15,{tg:0})];
   // the SR-72 class aircraft
   MS.beam=E('path',{d:'',fill:'rgba(255,138,92,.18)',stroke:'rgba(255,138,92,.5)','stroke-dasharray':'3 3'},svg);
-  MS.sr=E('g',{},svg);E('path',{d:'M22 0L-14 -5L-8 0L-14 5Z',fill:'var(--hyp)'},MS.sr);E('path',{d:'M-2 0L-10 -8L-13 -8L-8 0Z',fill:'var(--hyp)'},MS.sr);E('text',{x:0,y:-14,class:'g-tb','text-anchor':'middle',style:'fill:var(--hyp)'},MS.sr,'SR-72 class · Mach 6');
+  MS.sr=E('g',{},svg);E('path',{d:'M22 0L-14 -5L-8 0L-14 5Z',fill:'var(--hyp)'},MS.sr);E('path',{d:'M-2 0L-10 -8L-13 -8L-8 0Z',fill:'var(--hyp)'},MS.sr);E('text',{x:0,y:-14,class:'g-tb','text-anchor':'start',style:'fill:var(--hyp)'},MS.sr,'SR-72 class · Mach 6');
   E('text',{x:24,y:H-12,class:'g-t'},svg,M.note);
   const ch=$('mChips');ch.innerHTML='';M.steps.forEach((st,i)=>{const b=document.createElement('button');b.type='button';b.innerHTML=`<i>${i+1}</i>${st.name}`;b.style.setProperty('--c',st.col);b.onclick=()=>{MS.t=st.t+.01;MS.step=-1;missionDraw();if(!MS.on)$('mPlay').click();};ch.appendChild(b);});
   missionDraw();}
@@ -4836,7 +4836,7 @@ function wireMission(){const scw=$('mission').parentElement;for(const ev of ['po
 
 /* ===== missiles to scale ===== */
 function drawLineup(){const svg=$('lineup');clear(svg);const ms=SR.missiles.filter(m=>m.len);const W=640,H=520,base=440,top=40,maxL=Math.max(...ms.map(m=>m.len));const k=(base-top)/maxL;CADX.mpu(svg,k);svg.setAttribute('viewBox',`0 0 ${W} ${H}`);
-  for(let mm=0;mm<=maxL+.01;mm+=1){const yy=base-mm*k;E('line',{x1:40,x2:W-16,y1:yy,y2:yy,class:'g-grid'},svg);E('text',{x:34,y:yy+4,class:'g-t','text-anchor':'end'},svg,mm+' m');}
+  for(let mm=0;mm<=maxL+.01;mm+=1){const yy=base-mm*k;E('line',{x1:87,x2:W-16,y1:yy,y2:yy,class:'g-grid'},svg);E('text',{x:82,y:yy+4,class:'g-t','text-anchor':'end'},svg,mm+' m');}
   const slot=(W-90)/(ms.length+1);
   ms.forEach((m,i)=>{const cx=70+slot*(i+.5),g=E('g',{class:'mis'+(m.lenEst?' isest':''),'data-k':m.key,style:`--c:${m.col}`},svg);let yb=base;
     for(const st of m.shape){const w=st.d*k,h=st.l*k;if(st.t==='cone')E('path',{d:`M${cx-w/2} ${yb}L${cx-w*.12} ${yb-h}Q${cx} ${yb-h-3} ${cx+w*.12} ${yb-h}L${cx+w/2} ${yb}Z`,class:'mis-body'},g);else if(st.t==='wedge')E('path',{d:`M${cx-w/2} ${yb}L${cx-w*.2} ${yb-h}L${cx+w*.2} ${yb-h}L${cx+w/2} ${yb}Z`,class:'mis-body'},g);else{E('rect',{x:cx-w/2,y:yb-h,width:w,height:h,class:'mis-body'},g);if(yb<base)E('line',{x1:cx-w/2,x2:cx+w/2,y1:yb,y2:yb,class:'mis-band'},g);}

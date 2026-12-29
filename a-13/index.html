@@ -4955,7 +4955,7 @@ function drawGA(){const W=1320,H=760,id='ga',k=7,g=sheetSvg('ga',id,W,H,0);if(!g
   ms(760,470,-78,1,0);tag(5,800,440,'WINGS, TAIL, ENGINE','unfolds, lights, rolls wings level');ms(850,560,-45,1,1);
   E('path',{d:`M${bx+6} ${by+150}Q${bx+30} 600 900 610L1240 596`,class:'gal thin',style:'fill:none;stroke-dasharray:6 5'},g);ms(1010,606,2,1,1);ms(1160,598,2,1,1);tag(6,1000,560,'ON ITS WAY','flies its planned route; not drawn');
   E('line',{x1:40,x2:W-336,y1:668,y2:668,class:'wl'},g);E('text',{x:W-340,y:662,class:'g-t','text-anchor':'end'},g,'SEA · NOT TO SCALE');
-  E('text',{x:30,y:706,class:'g-t isest'},g,'Heights, speeds, timing and the parachutes are illustrative. No real target, route or place is drawn; the Range test uses a simulated bullseye.');
+  E('text',{x:30,y:706,class:'g-t isest',textLength:930,lengthAdjust:'spacingAndGlyphs'},g,'Heights, speeds, timing and the parachutes are illustrative. No real target, route or place is drawn; the Range test uses a simulated bullseye.');
   tb(g,W,H,[['SYSTEM','RAPID DRAGON'],['VIEW','AIRDROP SEQUENCE'],['SCALE','OBJECTS 1 ft = 2.13 units'],['STATUS','SEQUENCE PUBLISHED',0]]);}
 /* ===== 2. the aircraft ===== */
 function drawAC(){const W=1320,H=860,k=17,id='ac',g=sheetSvg('ac',id,W,H,1/k);if(!g)return;const X=x=>330+x*k,CY=440,m=(x,z)=>[X(x),CY+z*k];

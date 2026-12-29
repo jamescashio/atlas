@@ -1092,7 +1092,7 @@ function profileSVG(detail){
   s+=`<g data-n="2">${c}</g>`;
   if(!detail){s+=`<text class="t tc" x="${X(118)}" y="9">FWD COMPARTMENT</text><text class="t tc" x="${X(255+d)}" y="-4">ENGINE ROOM</text>`;
     if(G.b.vpm)s+=`<text class="t tc" x="${X(192)}" y="2">VPM</text>`;}
-  s+=grp(9,'structure',`<rect class="ln ds" x="${X(198+d)}" y="-11" width="36" height="22" rx="2"/><text class="t tc" x="${X(180+d)}" y="1.3" style="fill:var(--line)">RX</text>`);
+  if(!detail)s+=grp(9,'structure',`<rect class="ln ds" x="${X(198+d)}" y="-11" width="36" height="22" rx="2"/><text class="t tc" x="${X(180+d)}" y="1.3" style="fill:var(--line)">RX</text>`);
   s+=grp(10,'structure',`<rect class="ln ds thin" x="${X(300+d)}" y="-12" width="95" height="24" rx="1" style="opacity:.55"/>`);
   // bow array
   s+=grp(1,'structure',G.b.bow==='vls'?`<circle class="ln ds" cx="${X(11)}" cy="1" r="7.5"/>`:`<path class="ln ds" d="M${X(4)},-9 Q${X(16)},-12 ${X(18)},0 Q${X(16)},12 ${X(4)},9"/><path class="ln ds thin" d="M${X(7)},-6 Q${X(14)},-8 ${X(15)},0 Q${X(14)},8 ${X(7)},6"/>`);

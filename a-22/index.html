@@ -6204,8 +6204,8 @@ function drawElev(){const W=1320,H=720,id='ga',g=sheetSvg('ga',id,W,H,0);if(!g)r
  interiorDraw(g,X,Y,L,'side',true);
  const xs=secX();wSecMark(g,X,xs,Y(bs.y1)-6,Y(bs.y0)+6,id);
  const dw=detWin();E('circle',{cx:X(dw.x),cy:Y(dw.y),r:dw.r*k,class:'gal',style:'stroke:var(--est);fill:none;stroke-dasharray:9 4'},g);E('text',{x:X(dw.x)+dw.r*k*.72,y:Y(dw.y)-dw.r*k*.72,class:'g-tb',style:'fill:var(--est)'},g,'B');
- const d=F.draw.dims;dimH(g,id,X(bs.x0),X(bs.x1),Y(bs.y0)+40,DL(F.L,d.L),{y1:Y(bs.y0)+4,y2:Y(bs.y0)+4,est:!d.L});dimV(g,id,X(bs.x0)-40,Y(bs.y1),Y(bs.y0),DL(bs.y1-bs.y0,d.H),{x1:X(bs.x0)-6,x2:X(bs.x0)-6,est:!d.H});
- for(const it of AS.items){if(it.ref||it.two||it.nodraw||(it.view||'side')!=='side')continue;const [x,y]=it.p,tx=X(x),ty=Y(y),bx=tx+(it.bo?it.bo[0]:28),by=ty+(it.bo?it.bo[1]:-38);bl(g,it.n,bx,by,[[tx,ty]]);}
+ const d=F.draw.dims;dimH(g,id,X(bs.x0),X(bs.x1),Y(bs.y0)+62,DL(F.L,d.L),{y1:Y(bs.y0)+4,y2:Y(bs.y0)+4,est:!d.L});dimV(g,id,X(bs.x0)-40,Y(bs.y1),Y(bs.y0),DL(bs.y1-bs.y0,d.H),{x1:X(bs.x0)-6,x2:X(bs.x0)-6,est:!d.H});
+ for(const it of AS.items){if(it.ref||it.two||it.nodraw||it.n===5||(it.view||'side')!=='side')continue;const [x,y]=it.p,tx=X(x),ty=Y(y),bx=tx+(it.bo?it.bo[0]:28),by=ty+(it.bo?it.bo[1]:-38);bl(g,it.n,bx,by,[[tx,ty]]);}
  wLegend(g,30,H-70,L);E('text',{x:30,y:H-50,class:'g-t isest'},g,'DASHED BLOCKS: NOTIONAL SYSTEMS LAYOUT FOR ORIENTATION, NOT THE REAL ARRANGEMENT');
  sbar(g,60,H-24,k,'Elevation',[0,Math.max(1,F.L/4)]);tbD(g,W,H,[['SUBJECT',F.draw.title],['VIEW','STARBOARD ELEVATION'],['STATUS',F.draw.status,F.draw.statusEst]]);}
 function drawPlan(){const W=1320,H=640,id='plan',g=sheetSvg('plan',id,W,H,0);if(!g)return;const O=outlines(),bp=bboxPts(O.plan),L=ilay();

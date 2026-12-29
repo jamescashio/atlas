@@ -4995,7 +4995,7 @@ function drawRws(){const W=1320,H=900,k=170,id='rws',g=sheetSvg('rws',id,W,H,1/k
   E('text',{x:cx,y:Y(-.42),'text-anchor':'middle',class:'g-tb'+(est?' isest':'')},g,lab);if(est)E('text',{x:cx,y:Y(-.42)+18,'text-anchor':'middle',class:'g-t isest'},g,'≈ 7 FT 5 IN ABOVE THE DECK · ILLUSTRATIVE');}
  dimH(g,id,330-.85*k,330+.85*k,Y(-.2),'≈ 5 FT 7 IN',{y1:Y(.02),y2:Y(.02),below:1});
  bl(g,6,330-.55*k,Y(2.05),[[330-.13*k,Y(1.55)]]);bl(g,7,330+.55*k,Y(2.05),[[330+.11*k,Y(1.45)]]);bl(g,8,960+.95*k,Y(3.3),[[960+.42*k,Y(3.22)]]);bl(g,9,330-1.05*k,Y(1.75),[[330-.6*k,Y(1.45)]]);
- E('text',{x:30,y:H-60,class:'g-t'},g,'The station takes 5.56 mm or 7.62 mm machine guns, including the K3 and K16 (Army Recognition). Day and night cameras, GPS and LiDAR are listed.');
+ E('text',{x:30,y:H-60,class:'g-t',textLength:925,lengthAdjust:'spacingAndGlyphs'},g,'The station takes 5.56 mm or 7.62 mm machine guns, including the K3 and K16 (Army Recognition). Day and night cameras, GPS and LiDAR are listed.');
  tbD(g,W,H,[['SUBJECT','WEAPON STATION AND MAST'],['VIEW','FRONT'],['STATUS','MAST HEIGHT ILLUSTRATIVE',1]]);}
 function drawLoad(){const W=1320,H=760,k=210,id='load',g=sheetSvg('load',id,W,H,1/k);if(!g)return;const X=x=>430+x*k,Z=z=>360+z*k;
  E('text',{x:30,y:30,class:'g-th'},g,'The load · plan, schematic');E('text',{x:30,y:50,class:'g-t'},g,'Payload published (Army Recognition) · the rucks and crate are illustrative, not a loading plan · front to the right');

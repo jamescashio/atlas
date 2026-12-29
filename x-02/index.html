@@ -4074,7 +4074,7 @@ function cadLineup(svg,ms,W,H,k,base,slot){const hatch=CAD.hatch(svg,'luHatch','
   CAD.sheet(svg,{sheet:'X-02',title:'INTERCEPTORS TO SCALE · ELEVATION',dwg:'X-02-LU1',status:'PAC-3 MSE EST',est:1});}
 /* ===== interceptors to scale ===== */
 function drawLineup(){const svg=$('lineup');clear(svg);const ms=GD.interceptors.filter(m=>m.len);const W=640,H=520,base=440,top=40,maxL=Math.max(...ms.map(m=>m.len));const k=(base-top)/maxL;svg.setAttribute('viewBox',`0 0 ${W} ${H}`);svg.setAttribute('data-mpu',(1/k).toPrecision(5));
-  for(let mm=0;mm<=maxL+.01;mm+=2){const yy=base-mm*k;E('line',{x1:40,x2:W-16,y1:yy,y2:yy,class:'g-grid'},svg);E('text',{x:34,y:yy+4,class:'g-t','text-anchor':'end'},svg,mm+' m');}
+  for(let mm=0;mm<=maxL+.01;mm+=2){const yy=base-mm*k;E('line',{x1:87,x2:W-16,y1:yy,y2:yy,class:'g-grid'},svg);E('text',{x:82,y:yy+4,class:'g-t','text-anchor':'end'},svg,mm+' m');}
   E('line',{x1:40,x2:W-16,y1:base,y2:base,class:'g-axis'},svg);
   const slot=(W-80)/(ms.length+1);
   ms.forEach((m,i)=>{const cxm=70+slot*(i+.5),g=E('g',{class:'mis L-'+m.layer,'data-k':m.key,style:`--c:var(--${m.layer})`},svg);let yb=base;

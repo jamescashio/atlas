@@ -4704,7 +4704,7 @@ function wSide(g,X,Y,k,cls,st,o={}){const d=RW,by=d.bodyY;rect(g,X,Y,k,-.36,by-.
 function wFront(g,Zx,Y,k,cls,st){const d=RW,by=d.bodyY;rect(g,Zx,Y,k,-.15,by-.1,.15,by+.1,cls+' fill',st);for(const z of [-.06,.06])circ(g,Zx,Y,k,z,by+.03,.028,cls+' thin',st);circ(g,Zx,Y,k,0,by-.035,.028,cls+' thin',st);
  for(const s of [1,-1]){poly(g,Zx,Y,[[s*.185,by-.05],[s*.185,by-.05-d.L1],[s*.185,.035]],cls,st,false);circ(g,Zx,Y,k,s*.185,.035,.035,cls+' fill2',st);}}
 function wPlan(g,X,Z,k,cls,st){const d=RW;rect(g,X,Z,k,-.36,-.15,.36,.15,cls+' fill',st);rect(g,X,Z,k,.35,-.13,.49,.13,cls+' fill',st);for(const sx of [1,-1])for(const sz of [1,-1])circ(g,X,Z,k,sx*d.hip[0],sz*.185,.04,cls+' fill2',st);}
-function drawGA(){const W=1320,H=900,k=420,id='ga',g=sheetSvg('ga',id,W,H,1/k);if(!g)return;const X=x=>360+x*k,Y=y=>420-y*k,Zx=z=>1000-z*k,Z=z=>700+z*k;
+function drawGA(){const W=1320,H=900,k=420,id='ga',g=sheetSvg('ga',id,W,H,1/k);if(!g)return;const X=x=>360+x*k,Y=y=>482-y*k,Zx=z=>1000-z*k,Z=z=>700+z*k;
  E('text',{x:30,y:30,class:'g-th'},g,'Side, front and plan · one scale · size estimated');E('text',{x:30,y:50,class:'g-t'},g,'No dimension is published: everything here is an ESTIMATE from a Global Times photograph with a person beside two of them · gait illustrative');
  E('line',{x1:X(-.8),x2:Zx(-.6),y1:Y(0),y2:Y(0),class:'cl'},g);wSide(g,X,Y,k,'gal dash','stroke:var(--est)',{rifle:1});wFront(g,Zx,Y,k,'gal dash','stroke:var(--est)');wPlan(g,X,Z,k,'gal dash','stroke:var(--est)');
  dimH(g,id,X(-.43),X(.49),Y(-.12),'≈ 3 FT · ESTIMATE',{est:1,y1:Y(.02),y2:Y(.02),below:1});dimV(g,id,X(-.62),Y(0),Y(.6),'≈ 23 IN · BODY TOP, ESTIMATE',{est:1,x1:X(-.43),x2:X(-.36)});

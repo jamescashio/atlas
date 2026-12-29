@@ -5049,7 +5049,7 @@ function sichPlan(g,X,Y,k,cls,st){poly(g,X,Y,DECK,cls+' fill',st);poly(g,X,Y,[..
  for(const x of WIRES)poly(g,X,Y,[[x,-19],[x,11]],cls,st,false);rect(g,X,Y,k,-38,-41,-22,-27,cls+' thin',st);rect(g,X,Y,k,.5,4,15.5,20,cls+' dash',st);
  poly(g,X,Y,[[-125,-3],[125,-3]],cls+' thin',(st||'')+';stroke-dasharray:6 6',false);}
 function drawGa(){const W=1320,H=1000,k=4.4,id='ga',g=sheetSvg('ga',id,W,H,1/k);if(!g)return;const X=x=>650+x*k,Y=y=>330-y*k,Yp=z=>740+z*k;
-  E('text',{x:30,y:30,class:'g-th'},g,'Profile and plan');E('text',{x:30,y:50,class:'g-t'},g,'More than 40,000 tons (official) · about 853 ft by 164 ft across the deck (Naval News estimates) · shape read by eye from a PLA photograph, a Vantor satellite image and the maiden voyage photograph · heights and underwater lines estimated');
+  E('text',{x:30,y:30,class:'g-th'},g,'Profile and plan');E('text',{x:30,y:50,class:'g-t'},g,'More than 40,000 tons (official) · about 853 ft by 164 ft across the deck (Naval News estimates)');E('text',{x:30,y:67,class:'g-t'},g,'shape read by eye from a PLA photograph, a Vantor satellite image and the maiden voyage photograph · heights and underwater lines estimated');
   E('line',{x1:X(-140),x2:X(140),y1:Y(0),y2:Y(0),class:'cl'},g);E('text',{x:X(-140),y:Y(0)-6,class:'g-t'},g,'WATERLINE');
   sichProfile(g,X,Y,k,'gal',null);sichPlan(g,X,Yp,k,'gal',null);E('line',{x1:X(-140),x2:X(140),y1:Yp(0),y2:Yp(0),class:'cl'},g);
   dimH(g,id,X(-129),X(129),Yp(-36),'≈ 853 FT · ESTIMATE',{est:1,y1:Yp(-27),y2:Yp(-27)});

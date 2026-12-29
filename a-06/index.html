@@ -5781,7 +5781,7 @@ function drawGA(){const svg=$('ga');if(!svg)return;clear(svg);const W=1160,k=30,
   const noseX=640,cy=280,X=x=>noseX-x*k,Zp=z=>cy-z*k;
   const g=E('g',{},svg);E('text',{x:40,y:44,class:'g-th'},g,'Plan · nose right');
   jetPlan(g,(x,z)=>X(x),(x,z)=>Zp(z));cline(g,X(-.6),cy,X(18.9),cy);
-  for(const st of J.stations){if(st.kind==='q99')continue;const K=J.store[st.kind],xx=st.kind==='tip'?J.tipPod.x0+J.tipPod.len+.25:(K.x0+K.len+.25);E('text',{x:X(xx)-4,y:Zp(st.z)+4,class:'g-t sta','text-anchor':'end'},g,st.n);}
+  for(const st of J.stations){if(st.kind==='q99')continue;const K=J.store[st.kind],xx=st.kind==='tip'?J.tipPod.x0+J.tipPod.len+.25:(K.x0+K.len+.25);E('text',{x:X(xx)-4,y:Zp(st.z)+(st.n==10?24:4),class:'g-t sta','text-anchor':'end'},g,st.n);}
   const sp=J.tipPod.z+J.tipPod.r;gaExt(g,X(J.tipPod.x0+1)-6,Zp(sp),X(J.L)-36,Zp(sp));gaExt(g,X(J.tipPod.x0+1)-6,Zp(-sp),X(J.L)-36,Zp(-sp));gaDim(g,X(J.L)-30,Zp(sp),X(J.L)-30,Zp(-sp),'44.9 ft',-10,true);
   {const K=J.store.ngj,z=-3.85,yb=Zp(z-K.w)+10;gaExt(g,X(K.x0),Zp(z-K.w)+2,X(K.x0),yb+5);gaExt(g,X(K.x0+K.len),Zp(z-K.w)+2,X(K.x0+K.len),yb+5);gaDim(g,X(K.x0+K.len),yb,X(K.x0),yb,'',11);E('text',{x:X(K.x0)+8,y:yb+4,class:'g-t','text-anchor':'start',style:'fill:var(--ink)'},g,'14 ft NGJ pod');}
   balloon(g,1,X(4.0),cy-110,X(4.0),Zp(.58));balloon(g,4,X(9.2),Zp(6.69)-6,X(10.4),Zp(6.69));balloon(g,5,X(14.4),Zp(-3.85)+34,X(12.2),Zp(-3.85)+6);balloon(g,9,X(15.6),Zp(5.15)-26,X(13.4),Zp(5.15));balloon(g,11,X(5.6),Zp(2.55)-30,X(8.3),Zp(2.55));

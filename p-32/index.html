@@ -6192,11 +6192,11 @@ function stepFt(Lft){for(const s of [1,2,5,10,20,25,50,100,200])if(Lft/s<=14)ret
 /* section station and detail window for each family */
 function secX(){if(F.fam==='jet'){const J=F.jet;return J.bay?J.bay.x:(J.ink.x-1.5);}if(F.fam==='wing')return F.wingf.bay?F.wingf.bay.at[0][0]:0;
  if(F.fam==='sub'){const h=F.sub.hat;return h?h.x0-(Math.ceil(h.n/(h.rows||1))-1)*h.dx/2:F.sub.sail.x;}if(F.fam==='ship')return -F.ship.L*.12;const B=F.msl,n=B.stages.length-1;return mslX0(n)+B.stages[n].l*.5;}
-function detWin(){if(F.fam==='jet'){const J=F.jet,st=fusSt();return {x:J.can[0]+.9,y:J.cy+.5,r:Math.max(2.2,J.can[1]*1.9),lab:'COCKPIT AND NOSE'};}
+function detWin(){if(F.fam==='jet'){const nose=bboxPts(outlines().side).x1;return {x:nose-1.06,y:F.jet.cy,r:1.12,lab:'FORWARD FUSELAGE'};}
  if(F.fam==='wing'){const W=F.wingf;return {x:W.cock.x+1,y:W.cy+.6,r:4.2,lab:'COCKPIT'};}if(F.fam==='sub'){const s=F.sub.sail;return {x:s.x,y:s.y+s.h*.55,r:Math.max(s.l*.8,s.h*1.25),lab:'SAIL AND MASTS'};}
  if(F.fam==='ship'){const I=F.ship.isl[0],B=F.ship;return {x:I.x,y:B.dh+I.h*1.1,r:Math.max(I.l*.9,I.h*1.8),lab:'ISLAND'};}const B=F.msl,n=B.stages.length-1,xn=mslX0(n+1);return {x:xn-B.stages[n].l*.15,y:0,r:Math.max(B.nose.l*1.3,B.stages[n].r*3),lab:'NOSE AND GUIDANCE'};}
 function interiorDraw(g,X,Y,L,view,lab){const seen=new Set();for(const it of L){const sh=itShape(it,view);poly(g,X,Y,sh,'gal',istyle(it.c));
-  if(lab&&!it.nolab&&!seen.has(it.n)){seen.add(it.n);const c=sh.reduce((a,p)=>[a[0]+p[0]/sh.length,a[1]+p[1]/sh.length],[0,0]);E('text',{x:X(c[0]),y:Y(c[1])+3,class:'g-t','text-anchor':'middle',style:`fill:${ICOLS[it.c]};font-size:9.5px`},g,it.n.toUpperCase());}}}
+  if(lab&&!it.nolab&&!seen.has(it.n)){seen.add(it.n);const c=sh.reduce((a,p)=>[a[0]+p[0]/sh.length,a[1]+p[1]/sh.length],[0,0]);E('text',{x:X(c[0]),y:Y(c[1])+3+(view==='side'&&it.n.toLowerCase()==='wing tank'?-15:0),class:'g-t','text-anchor':'middle',style:`fill:${ICOLS[it.c]};font-size:9.5px`},g,it.n.toUpperCase());}}}
 function wLegend(g,x,y,L){const cs=[...new Set(L.map(i=>i.c))];cs.forEach((c,i)=>{E('rect',{x:x+i*118,y:y-9,width:14,height:10,style:istyle(c)},g);E('text',{x:x+i*118+20,y,class:'g-t',style:`fill:${ICOLS[c]}`},g,ICATS[c].toUpperCase());});}
 function wStations(g,X,y,x0,x1,top){const Lft=(x1-x0)*3.28084,s=stepFt(Lft),n=Math.floor(Lft/s);E('line',{x1:X(x1),x2:X(x0),y1:y,y2:y,class:'gal thin'},g);
  for(let i=0;i<=n;i++){const x=x1-i*s/3.28084;E('line',{x1:X(x),x2:X(x),y1:y-(i%2?4:7),y2:y+(i%2?4:7),class:'gal thin'},g);if(i%2===0)E('text',{x:X(x),y:top?y-11:y+19,class:'g-t','text-anchor':'middle',style:'font-size:9.5px'},g,'STA '+i*s);}}
@@ -6211,9 +6211,9 @@ function drawElev(){const W=1320,H=720,id='ga',g=sheetSvg('ga',id,W,H,0);if(!g)r
  for(const p of O.side)poly(g,X,Y,p,'gal'+(p.length===2?'':' fill'),null,p.length>2);if(O.can)E('ellipse',{cx:X(O.can[0]),cy:Y(O.can[1]),rx:O.can[2]*k,ry:O.can[3]*k,class:'gal fill2'},g);
  interiorDraw(g,X,Y,L,'side',true);
  const xs=secX();wSecMark(g,X,xs,Y(bs.y1)-6,Y(bs.y0)+6,id);
- const dw=detWin();E('circle',{cx:X(dw.x),cy:Y(dw.y),r:dw.r*k,class:'gal',style:'stroke:var(--est);fill:none;stroke-dasharray:9 4'},g);E('text',{x:X(dw.x)+dw.r*k*.72,y:Y(dw.y)-dw.r*k*.72,class:'g-tb',style:'fill:var(--est)'},g,'B');
+ const dw=detWin();E('circle',{cx:X(dw.x),cy:Y(dw.y),r:dw.r*k,class:'gal',style:'stroke:var(--est);fill:none;stroke-dasharray:9 4'},g);E('text',{x:X(dw.x)-dw.r*k*.75-8,y:Y(dw.y)-dw.r*k*.66,class:'g-tb',style:'fill:var(--est)'},g,'B');
  const d=F.draw.dims;dimH(g,id,X(bs.x0),X(bs.x1),Y(bs.y0)+40,DL(F.L,d.L),{y1:Y(bs.y0)+4,y2:Y(bs.y0)+4,est:!d.L});dimV(g,id,X(bs.x0)-40,Y(bs.y1),Y(bs.y0),DL(bs.y1-bs.y0,d.H),{x1:X(bs.x0)-6,x2:X(bs.x0)-6,est:!d.H});
- for(const it of AS.items){if(it.ref||it.two||it.nodraw||(it.view||'side')!=='side')continue;const [x,y]=it.p,tx=X(x),ty=Y(y),bx=tx+(it.bo?it.bo[0]:28),by=ty+(it.bo?it.bo[1]:-38);bl(g,it.n,bx,by,[[tx,ty]]);}
+ for(const it of AS.items){if(it.ref||it.two||it.nodraw||it.n===11||(it.view||'side')!=='side')continue;const [x,y]=it.p,tx=X(x),ty=Y(y),bx=tx+(it.bo?it.bo[0]:28),by=ty+(it.bo?it.bo[1]:-38);bl(g,it.n,bx,by,[[tx,ty]]);}
  wLegend(g,30,H-70,L);E('text',{x:30,y:H-50,class:'g-t isest'},g,'DASHED BLOCKS: NOTIONAL SYSTEMS LAYOUT FOR ORIENTATION, NOT THE REAL ARRANGEMENT');
  sbar(g,60,H-24,k,'Elevation',[0,Math.max(1,F.L/4)]);tbD(g,W,H,[['SUBJECT',F.draw.title],['VIEW','STARBOARD ELEVATION'],['STATUS',F.draw.status,F.draw.statusEst]]);}
 function drawPlan(){const W=1320,H=640,id='plan',g=sheetSvg('plan',id,W,H,0);if(!g)return;const O=outlines(),bp=bboxPts(O.plan),L=ilay();
@@ -6242,7 +6242,7 @@ function secOutline(xs){const o=[];if(F.fam==='jet'){const J=F.jet,[w,t,b]=secAt
   let zmin=1e9,zmax=-1e9;const D=B.deck;for(let i=0;i<D.length;i++){const a=D[i],b=D[(i+1)%D.length];if((xs-a[0])*(xs-b[0])<=0&&a[0]!==b[0]){const z=a[1]+(b[1]-a[1])*(xs-a[0])/(b[0]-a[0]);zmin=Math.min(zmin,z);zmax=Math.max(zmax,z);}}
   const ext=[[[zmin,B.dh],[zmax,B.dh],[zmax,B.dh+1.2],[zmin,B.dh+1.2]],[[-w*1.02,dk*.55],[w*1.02,dk*.55]],[[-w,dk*.2],[w,dk*.2]],[[-w*.97,-kl*.35],[w*.97,-kl*.35]]];return {o:o2,ext,inner:null};}
  const B=F.msl;let r=B.stages[0].r;for(let i=0;i<B.stages.length;i++){const x0=mslX0(i);if(xs>=x0&&xs<=x0+B.stages[i].l)r=B.stages[i].r;}const c=(R)=>{const q=[];for(let j=0;j<=48;j++){const a=j/48*PI*2;q.push([Math.cos(a)*R,Math.sin(a)*R]);}return q;};return {o:c(r),ext:[],inner:c(r*.9)};}
-function drawSec(){const W=1320,H=600,id='sec',g=sheetSvg('sec',id,W,H,0);if(!g)return;const xs=secX(),S0=secOutline(xs),L=ilay();const all=S0.o.concat(...S0.ext.filter(e=>e.length>2&&F.fam!=='jet'&&F.fam!=='wing'));const b=bboxPts([all]);
+function drawSec(){const W=1320,H=600,id='sec',g=sheetSvg('sec',id,W,H,0);if(!g)return;const xs=secX(),S0=secOutline(xs),L=ilay();const all=S0.o.concat(...S0.ext,...L.map(it=>itSec(it,xs)).filter(Boolean));const b=bboxPts([all]);
  const k=Math.min(1000/(b.x1-b.x0+.01),400/(b.y1-b.y0+.01)),X=z=>660+(z-(b.x0+b.x1)/2)*k,Y=y=>300-(y-(b.y0+b.y1)/2)*k;g.parentNode.setAttribute('data-mpu',(1/k).toFixed(5));
  E('text',{x:20,y:28,class:'g-th'},g,'Section A · looking forward');E('text',{x:20,y:46,class:'g-t'},g,'At station '+Math.round((Math.max(...outlines().side.flat().map(p=>p[0]))-xs)*3.28084)+' ft from the bow · hatched: structure, notional');
  if(S0.inner){const d=PL(S0.o.map(([z,y])=>[X(z),Y(y)]),true)+PL(S0.inner.slice().reverse().map(([z,y])=>[X(z),Y(y)]),true);E('path',{d,class:'gal','fill-rule':'evenodd',style:`fill:url(#${id}-cut)`},g);poly(g,X,Y,S0.inner,'gal thin',null);}

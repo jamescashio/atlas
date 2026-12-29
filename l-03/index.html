@@ -5168,7 +5168,7 @@ function drawCells(){const svg=$('cells');if(!svg)return;clear(svg);const W=1100
   // ship module versus the Typhon box, one scale
   {const n2=g.childNodes.length,k=70,x0=800,y0=150;E('text',{x:770,y:46,class:'g-th'},g,'Ship module and Typhon box');E('text',{x:770,y:66,class:'g-t'},g,'Plan, one scale');
     const mw=3.43,ml=2.62;E('path',{d:rp(x0,y0,x0+mw*k,y0+ml*k),class:'gal f'},g);for(let i=0;i<4;i++)for(let j=0;j<2;j++){const cx=x0+(i+.5)*mw/4*k,cy=y0+(j===0?.62:ml-.62)*k;E('path',{d:rp(cx-CEX.can/2*k,cy-CEX.can/2*k,cx+CEX.can/2*k,cy+CEX.can/2*k),class:'gal can'},g);}
-    E('path',{d:rp(x0+.2*k,y0+(ml/2-.12)*k,x0+(mw-.2)*k,y0+(ml/2+.12)*k),class:'gal hot'},g);E('text',{x:x0,y:y0+ml*k+22,class:'g-tb'},g,'Mk 41, 8 cells');E('text',{x:x0,y:y0+ml*k+40,class:'g-t'},g,'11 ft 3 in × 8 ft 7 in · 25 ft 3 in tall, strike');
+    E('path',{d:rp(x0+.2*k,y0+(ml/2-.12)*k,x0+(mw-.2)*k,y0+(ml/2+.12)*k),class:'gal hot'},g);E('text',{x:x0,y:y0+ml*k+22,class:'g-tb'},g,'Mk 41, 8 cells');E('text',{x:x0,y:y0+ml*k+40,class:'g-t',textLength:285,lengthAdjust:'spacingAndGlyphs'},g,'11 ft 3 in × 8 ft 7 in · 25 ft 3 in tall, strike');
     const ty=y0+ml*k+80;E('path',{d:rp(x0,ty,x0+B.H*k,ty+B.W*k),class:'gal box e'},g);CEL.forEach(([v,z])=>{const cx=x0+(B.H-v)*k,cy=ty+(z+B.W/2)*k;E('path',{d:rp(cx-CEX.can/2*k,cy-CEX.can/2*k,cx+CEX.can/2*k,cy+CEX.can/2*k),class:'gal can'},g);});
     E('text',{x:x0,y:ty+B.W*k+22,class:'g-tb'},g,'Typhon, 4 cells');E('text',{x:x0,y:ty+B.W*k+40,class:'g-t isest'},g,'≈ 7 ft 3 in × 7 ft 1 in · est · raised to fire');
     const ny=ty+B.W*k+84;['A ship module is a deck hole: it fires','straight up where it sits. Typhon packs','four strike length cells in a box that','has to stand up first, which the Army','says is one reason it wants a smaller','launcher (CRS, TWZ).'].forEach((s,i)=>E('text',{x:770,y:ny+i*18,class:'g-t'},g,s));wrapMpu(g,n2,1/k);}}
@@ -5178,7 +5178,7 @@ function drawLineup(){const svg=$('lineup');if(!svg)return;clear(svg);const W=11
   for(const m of rows){const half=Math.max(m.d/2,m.k==='sm6'?.54:m.k==='tlam'?.42:m.k==='prsm'?.32:m.d/2);H0.push([m,y+half*k+34]);y+=half*2*k+86;}const Hh=y+40;svg.setAttribute('viewBox',`0 0 ${W} ${Hh}`);cadDefs(svg);const g=E('g',{},svg);
   // meter grid and the Mk 41 limits
   for(let m=0;m<=10;m++){const x=X0+m*k;E('line',{x1:x,x2:x,y1:70,y2:Hh-50,class:'g-grid'},g);E('text',{x,y:62,class:'g-t','text-anchor':'middle'},g,m+(m===10?' m':''));}
-  for(const [v,t] of [[6.7,'22 ft canister max'],[7.7,'25 ft 3 in strike module']]){const x=X0+v*k;E('line',{x1:x,x2:x,y1:74,y2:Hh-50,class:'refl'},g);lbl(g,x,Hh-30,t,'middle','g-t isest');}
+  for(const [v,t] of [[6.7,'22 ft canister max'],[7.7,'25 ft 3 in strike module']]){const x=X0+v*k;E('line',{x1:x,x2:x,y1:74,y2:Hh-50,class:'refl'},g);lbl(g,x,Hh-30,t,v<7?'end':'start','g-t isest');}
   E('text',{x:40,y:34,class:'g-th'},g,'Side views · tail left · one scale');
   for(const [m,yc] of H0){let G=E('g',{style:`--c:${m.col}`},g);const X=a=>X0+a*k,Yr=r=>yc-r*k,cls='gal msl'+(m.est?' e':'');
     if(m.link){const u=l01();if(u){const a=E('a',{href:u,target:'_blank',rel:'noopener','aria-label':'Open sheet L-01, Dark Eagle'},g);a.appendChild(G);}}

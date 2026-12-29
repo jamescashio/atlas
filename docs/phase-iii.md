@@ -30,6 +30,12 @@ The first two values in each cell below are length and span. The third is height
 
 The drawing inventory includes 606 SVGs. Of those, 398 carry an explicit metres-per-unit attribute. Diagrams and charts can lack a physical scale. The audit did not independently verify every callout, label or dimension. Use the cited source when exact measurements matter.
 
+## Drawing follow-up
+
+After the initial [Phase III deployment](https://github.com/jamescashio/atlas/actions/runs/52379565355), a second pass measured horizontal label bounds in feet and metres. It identified text outside drawing frames, section indicators over dimension labels, overlapping timeline captions and callouts for objects outside the illustrated view. Changes to 45 sheets address these issues. Selected examples include [A-01 callout 18](https://cashio.us/atlas/a-01/?study=draw&drawing=detail), [A-10 program timeline](https://cashio.us/atlas/a-10/?study=draw&drawing=upg), [P-02 framing](https://cashio.us/atlas/p-02/?study=draw&drawing=ga), [P-17 dimension spacing](https://cashio.us/atlas/p-17/?study=draw&drawing=ga) and [X-04 mission labels](https://cashio.us/atlas/x-04/?study=draw&drawing=missions).
+
+The drawing checker compares bounding boxes in SVG coordinates. It skips hidden variants and permits intentionally masked detail crops. It flags substantial text overlaps and edge clipping. Small tangencies, leader lines, rotated text, transitions and alternative configurations still need a visual check. Run it after changing a font, scale, translation or callout.
+
 ## Browser measurements
 
 One paired local Chrome run at 1440 × 900 measured animation frame intervals over 1.6 seconds per mode after initial loading. The last column counts attempted renders of the covered scene while Study was open. A frame interval includes browser scheduling. It cannot isolate GPU time. Repeat measurements on the same hardware before drawing conclusions about small differences.
@@ -55,6 +61,7 @@ python -B tools/safety_check.py
 node --test tools/check_narration.cjs
 node tools/check_navigation.cjs
 node tools/check_study.cjs
+STRICT=1 node tools/check_drawings.cjs
 node tools/bench.cjs ../atlas-baseline
 SHOTS=../angles-after node tools/inspect.cjs
 SHOTS=../tours-after node tools/audit.cjs

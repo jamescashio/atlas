@@ -5608,11 +5608,11 @@ function drawBays(){const svg=$('bays');if(!svg)return;clr(svg);const d=JD.b,k=3
   E('text',{x:40,y:H-58,class:'g-t'},svg,'Outboard stations carry up to 1,500 lb on the B, 2,500 lb on the A and C (Wikipedia). Standard load: Lockheed.');E('text',{x:40,y:H-40,class:'g-t isest'},svg,'Bay length, width, depth and door hinge lines are estimates; the F-35B bays start aft of the lift fan.');}
 
 /* ===== TR-3 and Block 4 timeline ===== */
-function drawUpg(){const svg=$('upg');if(!svg)return;clr(svg);const U=AS.upg,W=1100,x0=210,x1=W-40,lane=46,top=80,id='uA';const n=U.lanes.length,mk=U.marks.length,H=top+n*lane+40+mk*20+60;svg.setAttribute('viewBox',`0 0 ${W} ${H}`);defs2(svg,id);
+function drawUpg(){const svg=$('upg');if(!svg)return;clr(svg);const U=AS.upg,W=1100,x0=210,x1=W-40,lane=62,top=107,id='uA';const n=U.lanes.length,mk=U.marks.length,H=top+n*lane+40+mk*20+60;svg.setAttribute('viewBox',`0 0 ${W} ${H}`);defs2(svg,id);
   const X=y=>x0+(y-U.x0)/(U.x1-U.x0)*(x1-x0),g=E('g',{},svg);
   for(let yr=U.x0;yr<=U.x1;yr++){E('line',{x1:X(yr),x2:X(yr),y1:top-14,y2:top+n*lane,class:'g-grid'},g);E('text',{x:X(yr)+4,y:top-20,class:'g-t'},g,String(yr));}
   U.lanes.forEach((L,i)=>{const yy=top+i*lane;E('text',{x:x0-14,y:yy+lane/2+5,class:'g-tb','text-anchor':'end'},g,L.k);E('line',{x1:x0,x2:x1,y1:yy+lane,y2:yy+lane,class:'g-grid'},g);
-    L.bars.forEach(b=>{const xa=X(b.a),xb=X(b.b);E('rect',{x:xa,y:yy+10,width:Math.max(4,xb-xa),height:lane-20,rx:3,class:'ubar u'+b.c},g);const tw=b.t.length*6.6;const inside=tw<xb-xa-10;E('text',{x:inside?xa+8:xb+6,y:yy+lane/2+4,class:'g-t utx'+(b.c==='p'?' isest':'')},g,b.t);});});
+    L.bars.forEach((b,j)=>{const xa=X(b.a),xb=X(b.b);E('rect',{x:xa,y:yy+10,width:Math.max(4,xb-xa),height:lane-20,rx:3,class:'ubar u'+b.c},g);const short=b.t.length*7.6>xb-xa-10;const px=Math.min(x1-b.t.length*7.6,short?xb+6:xa+8);E('text',{x:px,y:yy+lane/2+4+(L.bars.length>1?(j%2?10:-10):0),class:'g-t utx'+(b.c==='p'?' isest':'')},g,b.t);});});
   const nx=X(U.now);E('line',{x1:nx,x2:nx,y1:top-30,y2:top+n*lane+8,class:'nowl'},g);E('text',{x:nx+6,y:top-34,class:'g-tb nowt'},g,(window.__NOWL?__NOWL():'Mon Nov 16, 2026'));
   const by=top+n*lane+30;U.marks.forEach((m,i)=>{const mx=X(m.x),ty=by+i*20;E('line',{x1:mx,x2:mx,y1:top+n*lane,y2:ty-4,class:'lead'},g);E('circle',{cx:mx,cy:top+n*lane,r:3,class:'bdot'},g);E('text',{x:mx+6,y:ty,class:'g-t'},g,m.t);});
   const ly=H-26;[['r','Hold'],['y','Partial, limited use'],['g','Done'],['p','Planned, dates as reported']].forEach(([c,t],i)=>{E('rect',{x:30+i*200,y:ly-10,width:22,height:12,rx:2,class:'ubar u'+c},g);E('text',{x:58+i*200,y:ly,class:'g-t'+(c==='p'?' isest':'')},g,t);});
@@ -5629,7 +5629,7 @@ function drawDeliv(){const svg=$('deliv');if(!svg)return;clr(svg);const W=1100,H
   // US program of record
   const rx0=640,rx1=1060,ry=110,tot=AS.buy.reduce((a,b)=>a+b.v,0);E('text',{x:rx0,y:40,class:'g-th'},g,'US program of record');E('text',{x:rx0,y:58,class:'g-t'},g,`${fmt(tot)} jets · Lockheed Martin fast facts, Sep 2026`);
   let acc=0;AS.buy.forEach((b,i)=>{const xa=rx0+(rx1-rx0)*acc/tot,w=(rx1-rx0)*b.v/tot;E('rect',{class:'gbar',x:xa,y:ry,width:w,height:30,fill:b.col,opacity:i===3?.18:.32,stroke:b.col},g);acc+=b.v;
-    const lx=i===0?xa+8:rx0+(rx1-rx0)*(acc-b.v/2)/tot;E('text',{x:lx,y:i===0?ry+20:ry+52+(i-1)*16,class:'g-t','text-anchor':i===0?'start':'middle'},g,`${b.k} ${b.svc} ${fmt(b.v)}`);});
+    const lx=i===0?xa+8:rx0+(rx1-rx0)*(acc-b.v/2)/tot;E('text',{x:Math.min(lx,975),y:i===0?ry+20:ry+52+(i-1)*18,class:'g-t','text-anchor':i===0?'start':'middle'},g,`${b.k} ${b.svc} ${fmt(b.v)}`);});
   // Lot 19 split
   const L19=AS.lot19,lmax=64,ly0=250,lh=34;E('text',{x:rx0,y:ly0-30,class:'g-th'},g,'Lot 19 · 148 jets');E('text',{x:rx0,y:ly0-12,class:'g-t'},g,'JPO via Air & Space Forces, Sep 29, 2025');
   L19.forEach((r,i)=>{const yy=ly0+i*lh,lx=rx0+150;E('text',{x:lx-10,y:yy+17,class:'g-t','text-anchor':'end'},g,r.k);let a=0;for(const [key,col] of [['a','#a9d8f2'],['b','#ffb04a'],['c','#6fe3c0']]){const v=r[key];if(!v)continue;const w=(rx1-lx)*v/lmax;E('rect',{class:'gbar',x:lx+(rx1-lx)*a/lmax,y:yy+4,width:w,height:20,fill:col,opacity:.35,stroke:col},g);if(w>22)E('text',{x:lx+(rx1-lx)*a/lmax+w/2,y:yy+18,class:'g-t','text-anchor':'middle'},g,String(v));a+=v;}E('text',{x:lx+(rx1-lx)*a/lmax+6,y:yy+18,class:'g-tb'},g,String(r.a+r.b+r.c));});

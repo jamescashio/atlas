@@ -5023,7 +5023,7 @@ window.PLAY=(()=>{const o={};const W=1100,H=440,X0=80,X1=760,Y0=360,Y1=70,TA=25;
   const along=(s)=>{const g=P();return Math.hypot(s.p.x,s.p.z-g.ZR)*(s.p.x>0?-1:1);};
   const IX=830,IY=96,IW=230,IH=250,ir=3.6;// inset: plan relative to the F-47, 1 px = 1/3.6 m
   o.build=()=>{const svg=$('play'),g0=P();if(!svg||!g0)return;clear(svg);{let mxd=0,mxa=0;for(let t=0;t<=TA;t+=.5)for(const k of ['f47','f44','f42']){const s=g0.stateAt(k,t);mxd=Math.max(mxd,along(s));mxa=Math.max(mxa,s.p.y-g0.gy[k]);}dmax=Math.ceil(mxd/250)*250+120;amax=Math.ceil(mxa/50)*50+40;}svg.setAttribute('viewBox',`0 0 ${W} ${H}`);defs(svg,'plA');const g=E('g',{},svg);
-    for(let d=0;d<=dmax;d+=250){E('line',{x1:mx(d),x2:mx(d),y1:Y1-6,y2:Y0,class:'g-grid'},g);E('text',{x:mx(d),y:Y0+18,class:'g-t','text-anchor':'middle'},g,d?fmt(d)+' m':'brakes off');}
+    for(let d=0;d<=dmax;d+=250){E('line',{x1:mx(d),x2:mx(d),y1:Y1-6,y2:Y0,class:'g-grid'},g);E('text',{x:mx(d)+(d?0:22),y:Y0+18,class:'g-t','text-anchor':'middle'},g,d?fmt(d)+' m':'brakes off');}
     for(let f=0;f<=(amax-20)*3.281;f+=200){const a=f/3.281;E('line',{x1:X0,x2:X1,y1:my(a),y2:my(a),class:'g-grid'},g);E('text',{x:X0-8,y:my(a)+4,class:'g-t','text-anchor':'end'},g,fmt(f)+' ft');}
     E('rect',{x:mx(-60),y:Y0-3,width:mx(dmax)-mx(-60),height:6,class:'rwy'},g);E('text',{x:mx(-60),y:Y0+34,class:'g-t'},g,'runway, generic · climb out · the sequence then cuts to altitude and a low pass');
     E('text',{x:X0,y:40,class:'g-th'},g,'Side profile');E('text',{x:X0+150,y:40,class:'g-t'},g,`distance from brakes off · vertical scale × ${((Y0-Y1)/amax/((X1-X0)/(dmax-dmin))).toFixed(1)} · notional`);

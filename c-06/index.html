@@ -5380,7 +5380,7 @@ function drawGa(){const W=1320,H=860,k=3.6,id='ga',g=sheetSvg('ga',id,W,H,1/k);i
   bl(g,8,X(96),Y(40),[[X(34),Y(34)]]);bl(g,12,X(54),Y(-19),[[X(26),Y(-7.2)]]);bl(g,13,X(-66),Y(13),[[X(-59),Y(27)]]);
   sbar(g,60,H-40,k,'Plan',[0,50,100,150]);tbD(g,W,H,[['SUBJECT','FUJIAN, TYPE 003, HULL 18'],['VIEW','PROFILE AND DECK PLAN'],['STATUS','SIZE ESTIMATED',1]]);}
 function drawDk(){const W=1320,H=800,k=3.6,id='dk',g=sheetSvg('dk',id,W,H,1/k);if(!g)return;const X=x=>650+x*k,Y=z=>250+z*k;
-  E('text',{x:30,y:30,class:'g-th'},g,'The deck · launch and recovery');E('text',{x:30,y:50,class:'g-t'},g,'Three electromagnetic catapults, arresting gear on an angled deck and two starboard lifts are reported · places follow a contributor made deck plan graphic (Wikimedia Commons), not an official drawing');
+  E('text',{x:30,y:30,class:'g-th'},g,'The deck · launch and recovery');E('text',{x:30,y:50,class:'g-t'},g,'Three electromagnetic catapults, arresting gear on an angled deck and two starboard lifts are reported');E('text',{x:30,y:67,class:'g-t'},g,'places follow a contributor made deck plan graphic (Wikimedia Commons), not an official drawing');
   fPlan(g,X,Y,k,'gal',null,{kj:1});
   const lab=(x,z,t,est)=>E('text',{x:X(x),y:Y(z),class:'g-t'+(est?' isest':'')},g,t);lab(96,5,'CATAPULT 1');lab(84,-10,'CATAPULT 2');lab(-30,-41.5,'CATAPULT 3, WAIST');lab(-150,12,'LANDING AREA');lab(-124,-24,'FOUR WIRES');lab(20,42,'LIFT');lab(-88,42,'LIFT');lab(-34,42,'ISLAND');lab(36,2.6,'BLAST DEFLECTORS');
   for(const i of [0,2]){const c=CATS[i],u=catU(c);const gg=E('g',{transform:`translate(${X(c.a[0]-u.ux*4.4)},${Y(c.a[1]-u.uz*4.4)}) rotate(${(-u.yaw*180/Math.PI).toFixed(1)})`},g);acPlan(gg,a=>a*k,b=>b*k,k,'gal',';stroke:var(--est)');}

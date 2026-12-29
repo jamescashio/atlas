@@ -5367,7 +5367,7 @@ function drawAnvil(){const svg=$('anvil');if(!svg)return;clear(svg);const A=DM.a
 
 /* ===== Pulsar form factors at one scale ===== */
 function drawPulsar(){const svg=$('pulsar');if(!svg)return;clear(svg);const W=1100,H=640,k=95,G=520;svg.setAttribute('viewBox',`0 0 ${W} ${H}`);defs(svg);CADX.mpu(svg,k);const g=E('g',{},svg);
-  E('text',{x:30,y:44,class:'g-th'},svg,'PULSAR · FAMILY');E('text',{x:30,y:62,class:'g-t'},svg,'Pulsar-L is about the size of a shoebox and under 25 lb (Defense News) · Pulsar-V, Pulsar-A and the fixed site unit are not published and drawn as estimates');
+  E('text',{x:30,y:44,class:'g-th'},svg,'PULSAR · FAMILY');E('text',{x:30,y:62,textLength:1015,lengthAdjust:'spacingAndGlyphs',class:'g-t'},svg,'Pulsar-L is about the size of a shoebox and under 25 lb (Defense News) · Pulsar-V, Pulsar-A and the fixed site unit are not published and drawn as estimates');
   E('line',{x1:40,x2:W-40,y1:G,y2:G,class:'gnd'},g);const ht=CADX.hatch(svg,'hatchP',45,6);E('rect',{x:40,y:G,width:W-80,height:8,fill:ht,class:'gndh'},g);
   const Y=y=>G-y*k;
   // Pulsar-L on a tripod
@@ -5431,7 +5431,7 @@ function drawContracts(){const svg=$('contracts');if(!svg)return;clear(svg);cons
     if(c.v){const w=BX(c.v)-bx0;E('rect',{class:'gbar',x:bx0,y:cy-11,width:Math.max(2,w),height:22,fill:c.ceil?'none':c.col,'fill-opacity':c.ceil?null:.35,stroke:c.col,'stroke-dasharray':c.ceil?'5 4':null},row);
       const bn=c.v/1000,lab=c.v>=1000?'$'+(Number.isInteger(bn)?String(bn):bn.toFixed(2).replace(/0+$/,'').replace(/\.$/,''))+'B':'$'+(c.v%1?c.v.toFixed(1):c.v)+'M';const inside=w>300;E('text',{x:inside?bx0+w-8:bx0+w+8,y:cy+4,class:'g-tb','text-anchor':inside?'end':'start'},row,lab+(c.ceil?' ceiling':''));}
     else E('text',{x:bx0+6,y:cy+4,class:'g-t isest'},row,'value not published');});
-  E('text',{x:30,y:H-50,class:'g-t'},svg,'Sources: Breaking Defense, DefenseScoop, Defense Daily, Task & Purpose, Microwave Journal, Anduril, army.mil · the Jul 2020 CBP figure is from Wikipedia (T3)');
+  E('text',{x:30,y:H-50,class:'g-t',textLength:1010,lengthAdjust:'spacingAndGlyphs'},svg,'Sources: Breaking Defense, DefenseScoop, Defense Daily, Task & Purpose, Microwave Journal, Anduril, army.mil · the Jul 2020 CBP figure is from Wikipedia (T3)');
   E('text',{x:30,y:H-34,class:'g-t'},svg,'Filled bars: awards · dashed bars: ceilings · dot: date on the 2019 to 2027 axis');}
 
 /* ===== layered defense: notional rings with the live demonstration tracks ===== */

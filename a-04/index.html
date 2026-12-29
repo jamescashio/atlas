@@ -4890,7 +4890,7 @@ function cadGA(){const svg=$('ga');if(!svg)return;const v=GA.view,W=1100,vb=svg.
 
 /* ===== weapons to scale ===== */
 function drawLineup(){const svg=$('lineup');clear(svg);const ms=BJ.lineup,W=640,H=520,base=430,top=40,maxL=Math.max(...ms.map(m=>m.len));const k=(base-top)/maxL;CADX.mpu(svg,k);svg.setAttribute('viewBox',`0 0 ${W} ${H}`);
-  for(let mm=0;mm<=maxL+.01;mm+=1){const yy=base-mm*k;E('line',{x1:40,x2:W-16,y1:yy,y2:yy,class:'g-grid'},svg);E('text',{x:34,y:yy+4,class:'g-t','text-anchor':'end'},svg,mm+' m');}
+  for(let mm=0;mm<=maxL+.01;mm+=1){const yy=base-mm*k;E('line',{x1:87,x2:W-16,y1:yy,y2:yy,class:'g-grid'},svg);E('text',{x:82,y:yy+4,class:'g-t','text-anchor':'end'},svg,mm+' m');}
   const slot=(W-150)/ms.length;ms.forEach((m,i)=>{const cx=70+slot*(i+.5),w=m.d*k,h=m.len*k,g=E('g',{style:`--c:${m.col}`},svg);
     E('path',{d:`M${cx-w/2} ${base}L${cx-w/2} ${base-h*.86}Q${cx-w/2} ${base-h} ${cx} ${base-h}Q${cx+w/2} ${base-h} ${cx+w/2} ${base-h*.86}L${cx+w/2} ${base}Z`,class:'mis-body'},g);
     const fw=Math.max(8,w*.5);E('path',{d:`M${cx-w/2} ${base}l${-fw} 0l${fw} ${-fw*1.4}Z M${cx+w/2} ${base}l${fw} 0l${-fw} ${-fw*1.4}Z`,class:'mis-fin'},g);

@@ -5087,7 +5087,7 @@ function drawLineup(){const svg=$('lineup');if(!svg)return;clear(svg);const W=11
   CAD.sheet(svg,{title:'SPACEPLANES TO SCALE · PLAN',status:'OUTLINES SCHEMATIC',est:1});}
 
 /* ===== every mission: calendar bars and days in orbit ===== */
-function drawMissions(){const svg=$('missions');if(!svg)return;clear(svg);const W=1100,O=AS.otv,l=170,r=W-60,y0=74,rh=36,yr=v=>l+(v-2010)/(2027-2010)*(r-l);const H0=y0+O.length*rh+380;svg.setAttribute('viewBox',`0 0 ${W} ${H0}`);
+function drawMissions(){const svg=$('missions');if(!svg)return;clear(svg);const W=1100,O=AS.otv,l=170,r=W-60,y0=74,rh=36,yr=v=>l+(v-2010)/(2027-2010)*(r-l);const H0=y0+O.length*rh+410;svg.setAttribute('viewBox',`0 0 ${W} ${H0}`);
   const col={'Atlas V 501':'var(--line)','Falcon 9':'var(--prop)','Falcon Heavy':'var(--weap)'};const hat=CAD.hatch(svg,'otvHatch','#6fe3c0',5);
   E('text',{x:40,y:40,class:'g-th'},svg,'In orbit, launch to landing');
   for(let yv=2010;yv<=2027;yv++){E('line',{x1:yr(yv),x2:yr(yv),y1:y0-8,y2:y0+O.length*rh,class:'g-grid'},svg);if(yv%2===0||yv===2027)E('text',{x:yr(yv),y:y0-14,class:'g-t','text-anchor':'middle'},svg,yv);}

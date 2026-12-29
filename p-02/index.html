@@ -4951,16 +4951,18 @@ function truckSide(g,X,Y,k,cls,st,ang){const f=LT/2;poly(g,X,Y,[[-f+.3,1.0],[f-2
  for(const x of [f-1.6,f-3.12,f-6.93,f-8.45])E('circle',{cx:X(x),cy:Y(.67),r:.67*k,class:cls+' fill2',style:st},g);
  const c=Math.cos(ang),s=Math.sin(ang),px=CAN.piv[0],py=CAN.piv[1],r=CAN.r+.05;const P=(u,v)=>[px+u*c-v*s,py+u*s+v*c];
  poly(g,X,Y,[P(0,r-CAN.r),P(CAN.L,r-CAN.r),P(CAN.L,r+CAN.r),P(0,r+CAN.r)],cls+' fill2',st);for(const u of [.8,3.6,6.8,9.6])poly(g,X,Y,[P(u,r-CAN.r),P(u,r+CAN.r)],cls+' thin',st,false);
- if(ang>.1){poly(g,X,Y,[[px+.4,1.6],P(4.2,0)],cls,st,false);for(const x of [-5.6,.9])poly(g,X,Y,[[x,1.0],[x,0]],cls,st,false);}}
-function drawGa(){const W=1320,H=900,k=40,id='ga',g=sheetSvg('ga',id,W,H,1/k);if(!g)return;const X=x=>340+x*k,Y=y=>330-y*k,X2=x=>960+x*k,Yp=z=>700+z*k;
+ // Outline the illustrated mounting area in both side views.
+ poly(g,X,Y,[[px-.13,1.62],P(0,.05),[px+.38,1.62]],cls+' fill',st);
+ if(ang>.1){poly(g,X,Y,[[px+.4,1.62],P(4.2,.05)],cls,st,false);for(const x of [-5.6,.9])poly(g,X,Y,[[x,1.0],[x,0]],cls,st,false);}}
+function drawGa(){const W=1320,H=900,k=40,id='ga',g=sheetSvg('ga',id,W,H,1/k);if(!g)return;const X=x=>340+x*k,Y=y=>330-y*k,X2=x=>960+x*k,Yr=y=>650-y*k,Yp=z=>700+z*k;
   E('text',{x:30,y:30,class:'g-th'},g,'Launcher · side, plan and raised');E('text',{x:30,y:50,class:'g-t'},g,'Two missiles per launcher (USNI News) · truck, erector and canisters read from ATLA photographs · every size this sheet’s estimate · balloons match the Key');
   E('text',{x:X(-6),y:Y(5.4),class:'g-tb'},g,'SIDE, TRAVEL');E('line',{x1:X(-7),x2:X(7),y1:Y(0),y2:Y(0),class:'cl'},g);truckSide(g,X,Y,k,'gal',null,0);
   dimH(g,id,X(-LT/2),X(LT/2),Y(-1.4),'≈ 39 FT · ESTIMATE',{est:1,y1:Y(-.2),y2:Y(-.2)});
-  E('text',{x:X2(-6),y:Y(13.4),class:'g-tb'},g,'SIDE, RAISED');E('line',{x1:X2(-7),x2:X2(7),y1:Y(0),y2:Y(0),class:'cl'},g);truckSide(g,X2,Y,k,'gal',null,1.22);
-  dimV(g,id,X2(-7.2),Y(0),Y(11.9),'≈ 39 FT · ESTIMATE',{est:1,x1:X2(-2),x2:X2(-2)});
+  E('text',{x:X2(-6),y:Yr(13.4),class:'g-tb'},g,'SIDE, RAISED');E('line',{x1:X2(-7),x2:X2(7),y1:Yr(0),y2:Yr(0),class:'cl'},g);truckSide(g,X2,Yr,k,'gal',null,1.22);
+  dimV(g,id,X2(-7.2),Yr(0),Yr(11.9),'≈ 39 FT · ESTIMATE',{est:1,x1:X2(-2),x2:X2(-2)});
   E('text',{x:X(-6),y:Yp(-3),class:'g-tb'},g,'PLAN');rect(g,X,Yp,k,-LT/2,-1.25,LT/2,1.25,'gal fill');rect(g,X,Yp,k,LT/2-2.15,-1.21,LT/2,1.21,'gal fill2');for(const s of [1,-1])rect(g,X,Yp,k,CAN.piv[0],s*CAN.gap-CAN.r,CAN.piv[0]+CAN.L,s*CAN.gap+CAN.r,'gal fill2');
   dimV(g,id,X(6.8),Yp(-1.25),Yp(1.25),'≈ 8 FT 2 IN',{est:1,x1:X(5.8),x2:X(5.8)});
-  bl(g,1,X(4.2),Y(4.6),[[X(4.2),Y(3.1)]]);bl(g,2,X(0),Y(4.6),[[X(0),Y(2.6)]]);bl(g,3,X(-6.6),Y(4.4),[[X(-5.35),Y(2.2)]]);bl(g,4,X2(-6.6),Y(-1),[[X2(-5.6),Y(.3)]]);bl(g,9,X(1.6),Yp(-2.2),[[X(1.6),Yp(-.5)]]);
+  bl(g,1,X(4.2),Y(4.6),[[X(4.2),Y(3.1)]]);bl(g,2,X(0),Y(4.6),[[X(0),Y(2.6)]]);bl(g,3,X(-6.6),Y(4.4),[[X(-5.35),Y(2.2)]]);bl(g,4,X2(-6.6),Yr(-1),[[X2(-5.6),Yr(.3)]]);bl(g,9,X(1.6),Yp(-2.2),[[X(1.6),Yp(-.5)]]);
   sbar(g,60,H-40,k,'Launcher',[0,4,8,12]);tbD(g,W,H,[['SUBJECT','HVGP LAUNCHER, TWO CANISTERS'],['VIEW','SIDE, PLAN, RAISED'],['STATUS','ALL SIZES ESTIMATED',1]]);}
 function drawFlt(){const W=1320,H=620,id='flt',g=sheetSvg('flt',id,W,H,0);if(!g)return;
   E('text',{x:30,y:30,class:'g-th'},g,'The flight · boost, glide, strike');E('text',{x:30,y:50,class:'g-t'},g,'A solid booster, separation at high altitude and a hypersonic glide to the target (Wikipedia) · heights and distances schematic, not to scale');

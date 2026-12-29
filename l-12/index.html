@@ -4951,7 +4951,7 @@ function wFront(g,Zx,Y,k,cls,st){const d=HW,dk=d.deck;for(const s of [1,-1])E('r
 function drawGA(){const W=1320,H=980,k=230,id='ga',g=sheetSvg('ga',id,W,H,1/k);if(!g)return;const X0=600,X=x=>X0+x*k,Y=y=>420-y*k,Z=z=>720+z*k;
  E('text',{x:30,y:30,class:'g-th'},g,'Side and plan · one scale');E('text',{x:30,y:50,class:'g-t'},g,'100 × 55 × 41 in (Army Recognition) · shapes read by eye from the HDT photo · wheel size estimated · front to the right');
  E('line',{x1:X(-1.9),x2:X(1.9),y1:Y(0),y2:Y(0),class:'cl'},g);wSide(g,X,Y,k,'gal',null,{load:0});
- dimH(g,id,X(-1.27),X(1.27),Y(-.28),'100 IN · ARMY RECOGNITION',{y1:Y(.02),y2:Y(.02),below:1});dimV(g,id,X(-1.62),Y(0),Y(1.041),'41 IN',{x1:X(-1.27),x2:X(-1.22)});
+ dimH(g,id,X(-1.27),X(1.27),Y(-.17),'100 IN · ARMY RECOGNITION',{y1:Y(.02),y2:Y(.02),below:1});dimV(g,id,X(-1.62),Y(0),Y(1.041),'41 IN',{x1:X(-1.27),x2:X(-1.22)});
  wPlan(g,X,Z,k,'gal');dimV(g,id,X(-1.62),Z(.7),Z(-.7),'55 IN',{x1:X(-1.3),x2:X(-1.3)});dimH(g,id,X(-1.248),X(.708),Z(-.95),'BED 77 IN',{y1:Z(-.66),y2:Z(-.66)});
  const b=(n,[x,y],[tx,ty])=>bl(g,n,x,y,[[tx,ty]]),S=(x,y)=>[X(x),Y(y)],P=(x,z)=>[X(x),Z(z)];
  b(1,S(-.4,-.62),S(-.4,.55));b(2,S(1.65,.8),S(1.22,.5));b(3,S(.82,-.62),S(.82,.33));b(4,S(-.9,1.35),S(-.9,.84));b(5,S(1.3,1.3),S(.92,1.02));b(7,S(-1.75,.85),S(-1.25,.7));

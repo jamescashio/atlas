@@ -4747,7 +4747,7 @@ function drawGa(){const W=1320,H=920,k=104,id='ga',g=sheetSvg('ga',id,W,H,1/k);i
   dimH(g,id,X(-LN.L/2),X(LN.L/2),Y(-.45),'≈ 23 FT 7 IN PLATFORM · ESTIMATE',{est:1,y1:Y(.02),y2:Y(.02),below:1});
   dimH(g,id,X(LN.tx+MG.hx-MG.L),X(LN.tx+MG.hx),Y(LN.ttY+MG.hy+MG.H)-14,'≈ 11 FT 10 IN MAGAZINE · ESTIMATE',{est:1,y1:Y(LN.ttY+MG.hy+MG.H),y2:Y(LN.ttY+MG.hy+MG.H)});
   {const P=magP(MG.ang),q=P(-MG.L,MG.H);E('text',{x:X(q[0])-60,y:Y(q[1])-12,class:'g-t isest'},g,'RAISED · 50 DEGREES ILLUSTRATIVE');}
-  E('text',{x:X(-1.45),y:Y(3.35),class:'g-t'},g,'AIM-9X IN TWO OF THE 18 CELLS, DASHED');E('text',{x:60,y:H-118,class:'g-t'},g,'The truck that carries the launcher is not drawn.');
+  E('text',{x:X(-1.45),y:Y(3.35)-29,class:'g-t'},g,'AIM-9X IN TWO OF THE 18 CELLS, DASHED');E('text',{x:60,y:H-118,class:'g-t'},g,'The truck that carries the launcher is not drawn.');
   const b=(n,[x,y],[tx,ty])=>bl(g,n,X(x),Y(y),[[X(tx),Y(ty)]]);b(1,[-.6,-1.0],[-.6,.5]);b(2,[4.1,.9],[3.25,.3]);b(3,[-3.9,2.9],[-2.8,2.0]);b(4,[2.6,-.9],[2.2,.72]);b(5,[-.9,3.4],[.2,1.3]);b(6,[4.2,3.2],[3.0,2.6]);b(7,[1.2,-1.3],[1.3,1.38]);
   sbar(g,60,H-60,k,'Side view',[0,1,2,3]);tbD(g,W,H,[['SUBJECT','IFPC INC 2 LAUNCHER'],['VIEW','SIDE'],['SCALE','1 ft = 31.7 units'],['STATUS','SIZES ESTIMATED',1]]);}
 function aimSide(g,X,Y,k,cls,st){const h=A9.L/2,r=A9.r;poly(g,X,Y,[[-h,-r*.7],[-h+.03,-r],[h-.2,-r],[h-.11,-.058],[h-.05,-.04],[h,0],[h-.05,.04],[h-.11,.058],[h-.2,r],[-h+.03,r],[-h,r*.7]],cls+' fill',st);
