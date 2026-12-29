@@ -45,7 +45,10 @@ async function page(){
    const models=await visual();
    await send({models});
    const keys=Object.keys(models);
-   const summary={count:0,labels:0,flagged:[]};
+   const summary={count:0,labels:0,compared:0,overlays:0,sheets:0,flagged:[]};
+   const {trace}=await import('/atlas/study/view.js?v=6');
+   const {compareDrawing}=await import('/atlas/study/reference.js?v=6');
+   const catalog=await (await fetch('/atlas/study/catalog.json')).json();
    const f=document.createElement('iframe');f.width=1280;f.height=840;
    document.body.append(f);
    for(const [i,k] of keys.entries()){
@@ -57,6 +60,27 @@ async function page(){
      if(!win.__setUnits)throw Error(k+' did not load');
      win.__setUnits('imp',true);
      const r=await win.checkLabels();
+     const entry=catalog[k];
+     if(entry.reg){
+       const ids=entry.reg==='ft'?['plan','side']:entry.reg==='elev'?['ga','plan']:[entry.drawing||'ga'];
+       const output=document.createElement('div');
+       for(const name of ids){
+         const svg=win.document.getElementById(name);
+         if(!svg?.dataset.mpu)throw Error(k+' lacks drawing scale for '+name);
+         try{
+           const clear=await trace({id:k,registration:entry},svg,output,()=>true);
+           if(!output.querySelector('.as-trace image[href^="data:image/png"]'))throw Error('empty outline');
+           clear();
+           summary.overlays++;
+         }catch(e){throw Error(k+' / '+name+' could not draw the model outline. '+e.message)}
+       }
+       summary.sheets++
+     }
+     if(catalog[k].referenceOverlap){
+       const fit=await compareDrawing(win.document,k,catalog[k]);
+       if(!fit||fit.score<catalog[k].referenceOverlap-.03)throw Error(k+' silhouette overlap fell to '+fit?.score);
+       summary.compared++
+     }
      if(!r.total||!r.n||r.mode!=='met')throw Error(k+' missing labels');
      summary.count+=r.total;summary.labels+=r.n;
      for(const mode of ['imp','met'])for(const m of r[mode]){
@@ -107,6 +131,10 @@ const server=http.createServer(async(req,res)=>{
      if(data.progress!=null){console.log('Inspecting drawing set',data.progress+1);return}
      if(data.models){compare(data.models);seen=true;return}
      const s=data.summary;
+     if(s.overlays!==128||s.sheets!==97)throw Error('Expected 128 overlays on 97 sheets, got '+s.overlays+' on '+s.sheets);
+     console.log(s.overlays+' drawing overlays on '+s.sheets+' sheets');
+     if(s.compared!==32)throw Error('Expected 32 model and plan comparisons, got '+s.compared);
+     console.log(s.compared+' silhouettes compared to the Atlas drawings');
      if(!seen||s.count!==606||s.flagged.length){
        for(const item of s.flagged.slice(0,100))console.error('Drawing label',JSON.stringify(item));
        throw Error('Drawing review counted '+s.count+' drawings and '+s.flagged.length+' label problems');

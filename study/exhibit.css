@@ -136,3 +136,11 @@
   #v3dStage #selCard:has(.ax-match){width:calc(100% - 24px)}
  }
 }
+
+#v3dPanel.ax-exhibit .ax-links{display:flex;gap:6px;grid-column:3;grid-row:1/3;align-items:center}
+#v3dPanel.ax-exhibit .ax-museum{border:1px solid #80bbd7;background:#16354b;color:#d0f1ff;cursor:pointer;padding:0 13px;height:40px;font:650 14px/1 system-ui;border-radius:4px}
+#v3dPanel.ax-exhibit .ax-museum:hover{background:#25536b}
+@media(max-width:1150px) and (min-width:901px){#v3dPanel.ax-exhibit .ax-links{display:grid;grid-template-columns:1fr;gap:4px}#v3dPanel.ax-exhibit .w96-t .ax-links button{grid-row:auto;grid-column:auto;min-height:32px;height:32px}}
+@media(max-width:900px){#v3dPanel.ax-exhibit .ax-links{grid-column:2;grid-row:1/3}}
+@media(max-width:600px){#v3dPanel.ax-exhibit .ax-links{grid-row:1;gap:4px}#v3dPanel.ax-exhibit .ax-museum{font-size:12px;height:34px;padding:0 8px}#v3dPanel.ax-exhibit .ax-links .ax-studio svg{display:none!important}}
+@media(max-width:390px){#v3dPanel.ax-exhibit .w96-k .fl{display:none!important}#v3dPanel.ax-exhibit .w96-k{font-size:11px;gap:4px}}

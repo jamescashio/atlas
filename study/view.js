@@ -31,7 +31,8 @@ export async function getModel(key){
 export async function trace({id,registration},svg,paper,active){
  const {pos,indices,extent}=await getModel(id);
  if(!active())return;
- const k=1/Number(svg.dataset.mpu),box=svg.viewBox.baseVal;
+ // Some multi-view sheets specify a local scale for the plan only.
+ const k=(registration?.viewScale||1)/Number(svg.dataset.mpu),box=svg.viewBox.baseVal;
  const ns='http://www.w3.org/2000/svg';
  const layer=document.createElementNS(ns,'svg');layer.classList.add('as-trace');
  layer.setAttribute('viewBox',[box.x,box.y,box.width,box.height].join(' '));

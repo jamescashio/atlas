@@ -5,7 +5,13 @@
   "ft": 62.08,
   "estimate": false,
   "mesh": true,
-  "reg": "ft"
+  "reg": "ft",
+  "origin": "us",
+  "extract": [
+   8,
+   0.3048
+  ],
+  "referenceOverlap": 0.974
  },
  "a-02": {
   "name": "B-21 Raider",
@@ -13,7 +19,13 @@
   "ft": 61,
   "estimate": true,
   "mesh": true,
-  "reg": "ft"
+  "reg": "ft",
+  "origin": "us",
+  "extract": [
+   8,
+   0.3048
+  ],
+  "referenceOverlap": 0.983
  },
  "a-03": {
   "name": "SR-72 Hypersonic",
@@ -27,6 +39,12 @@
     308.5,
     238
    ]
+  ],
+  "origin": "us",
+  "extract": [
+   6,
+   1,
+   true
   ]
  },
  "a-04": {
@@ -52,7 +70,13 @@
     "front"
    ]
   ],
-  "drawingScale": 9.2
+  "drawingScale": 9.2,
+  "origin": "us",
+  "extract": [
+   6,
+   1,
+   true
+  ]
  },
  "a-05": {
   "name": "CCA Vengeance and Fury",
@@ -60,7 +84,22 @@
   "ft": 20,
   "estimate": false,
   "mesh": true,
-  "subject": "CCA · first prototype"
+  "subject": "CCA · first prototype",
+  "origin": "us",
+  "extract": [
+   5,
+   1,
+   true
+  ],
+  "reg": "views",
+  "drawing": "ga",
+  "views": [
+   [
+    223.5,
+    193.6
+   ]
+  ],
+  "referenceOverlap": 0.885
  },
  "a-06": {
   "name": "EA-18G Growler",
@@ -73,6 +112,15 @@
    [
     364,
     280
+   ]
+  ],
+  "origin": "us",
+  "extract": [
+   6,
+   1,
+   true,
+   [
+    "6.0.85"
    ]
   ]
  },
@@ -89,6 +137,12 @@
     360,
     "left"
    ]
+  ],
+  "origin": "us",
+  "extract": [
+   7,
+   1,
+   true
   ]
  },
  "a-08": {
@@ -104,6 +158,15 @@
     322,
     "left"
    ]
+  ],
+  "origin": "us",
+  "extract": [
+   5,
+   1,
+   true,
+   [
+    "5.13"
+   ]
   ]
  },
  "a-09": {
@@ -112,7 +175,20 @@
   "ft": 9.25,
   "estimate": false,
   "mesh": true,
-  "subject": "Barracuda-500"
+  "subject": "Barracuda-500",
+  "origin": "us",
+  "extract": [
+   "4.6"
+  ],
+  "reg": "views",
+  "drawing": "fold",
+  "views": [
+   [
+    965,
+    300,
+    "up"
+   ]
+  ]
  },
  "a-10": {
   "name": "F-35B Lightning II",
@@ -136,7 +212,14 @@
     691,
     "front"
    ]
-  ]
+  ],
+  "origin": "us",
+  "extract": [
+   5,
+   1,
+   true
+  ],
+  "referenceOverlap": 0.972
  },
  "a-11": {
   "name": "F-47 Sixth Generation Fighter",
@@ -156,6 +239,12 @@
     158,
     "side-left"
    ]
+  ],
+  "origin": "us",
+  "extract": [
+   6,
+   1,
+   true
   ]
  },
  "a-12": {
@@ -170,7 +259,12 @@
     420,
     445
    ]
-  ]
+  ],
+  "origin": "us",
+  "extract": {
+   "path": 6,
+   "level": true
+  }
  },
  "a-13": {
   "name": "Rapid Dragon",
@@ -186,7 +280,11 @@
     440
    ]
   ],
-  "drawing": "ac"
+  "drawing": "ac",
+  "origin": "us",
+  "extract": [
+   5
+  ]
  },
  "a-14": {
   "name": "Bell X-76 SPRINT",
@@ -200,6 +298,10 @@
     300,
     390
    ]
+  ],
+  "origin": "us",
+  "extract": [
+   5
   ]
  },
  "a-15": {
@@ -214,6 +316,10 @@
     430,
     345
    ]
+  ],
+  "origin": "us",
+  "extract": [
+   5
   ]
  },
  "a-16": {
@@ -222,7 +328,11 @@
   "ft": 16.5,
   "estimate": false,
   "mesh": true,
-  "subject": "AIM-174B"
+  "subject": "AIM-174B",
+  "origin": "us",
+  "extract": [
+   6
+  ]
  },
  "a-17": {
   "name": "YFQ-48A Talon Blue",
@@ -236,6 +346,10 @@
     519.5,
     560
    ]
+  ],
+  "origin": "us",
+  "extract": [
+   5
   ]
  },
  "a-18": {
@@ -250,6 +364,10 @@
     480,
     620
    ]
+  ],
+  "origin": "us",
+  "extract": [
+   5
   ]
  },
  "a-19": {
@@ -264,6 +382,10 @@
     491.5,
     585
    ]
+  ],
+  "origin": "us",
+  "extract": [
+   5
   ]
  },
  "a-20": {
@@ -279,6 +401,10 @@
     355,
     "up"
    ]
+  ],
+  "origin": "us",
+  "extract": [
+   5
   ]
  },
  "s-01": {
@@ -294,7 +420,12 @@
     0
    ]
   ],
-  "drawing": "plan"
+  "drawing": "plan",
+  "origin": "us",
+  "extract": [
+   31,
+   0.3048
+  ]
  },
  "s-02": {
   "name": "Columbia Ballistic Missile Sub",
@@ -309,6 +440,12 @@
     446,
     "left"
    ]
+  ],
+  "origin": "us",
+  "extract": [
+   4,
+   1,
+   true
   ]
  },
  "s-03": {
@@ -325,7 +462,13 @@
     "side"
    ]
   ],
-  "drawing": "prof"
+  "drawing": "prof",
+  "origin": "us",
+  "extract": [
+   4,
+   1,
+   true
+  ]
  },
  "s-04": {
   "name": "USS Defiant BBGN-1",
@@ -339,6 +482,12 @@
     626.5,
     705
    ]
+  ],
+  "origin": "us",
+  "extract": [
+   6,
+   1,
+   true
   ]
  },
  "s-05": {
@@ -353,6 +502,12 @@
     602.5,
     560
    ]
+  ],
+  "origin": "us",
+  "extract": [
+   5,
+   1,
+   true
   ]
  },
  "s-06": {
@@ -368,7 +523,14 @@
     602,
     680
    ]
-  ]
+  ],
+  "origin": "us",
+  "extract": {
+   "scene": 1,
+   "path": 7,
+   "level": true,
+   "flip": true
+  }
  },
  "s-07": {
   "name": "Orca XLUUV",
@@ -384,7 +546,11 @@
     "left"
    ]
   ],
-  "drawing": "gaO"
+  "drawing": "gaO",
+  "origin": "us",
+  "extract": [
+   5
+  ]
  },
  "s-08": {
   "name": "Manta Ray Glider",
@@ -399,6 +565,12 @@
     279,
     "up"
    ]
+  ],
+  "origin": "us",
+  "extract": [
+   6,
+   1,
+   true
   ]
  },
  "s-09": {
@@ -413,6 +585,12 @@
     671,
     720
    ]
+  ],
+  "origin": "us",
+  "extract": [
+   6,
+   1,
+   true
   ]
  },
  "s-10": {
@@ -428,14 +606,32 @@
     660,
     650
    ]
-  ]
+  ],
+  "origin": "us",
+  "extract": {
+   "path": 5,
+   "level": true
+  }
  },
  "s-11": {
   "name": "SSN(X) Attack Submarine",
   "group": "su",
   "ft": 390,
   "estimate": true,
-  "mesh": true
+  "mesh": true,
+  "origin": "us",
+  "extract": [
+   5
+  ],
+  "reg": "views",
+  "drawing": "ga",
+  "views": [
+   [
+    475,
+    534,
+    "side"
+   ]
+  ]
  },
  "s-12": {
   "name": "Landing Ship Medium, McClung Class",
@@ -449,6 +645,10 @@
     650,
     700
    ]
+  ],
+  "origin": "us",
+  "extract": [
+   5
   ]
  },
  "s-13": {
@@ -457,7 +657,26 @@
   "ft": 8,
   "estimate": false,
   "mesh": true,
-  "subject": "Seabed Sentry · sensor only"
+  "subject": "Seabed Sentry · sensor only",
+  "origin": "us",
+  "extract": {
+   "path": "5.0",
+   "level": true
+  },
+  "reg": "views",
+  "drawing": "nd",
+  "views": [
+   [
+    494,
+    320,
+    "side"
+   ],
+   [
+    1040,
+    320,
+    "front"
+   ]
+  ]
  },
  "x-01": {
   "name": "ASM-135 ASAT",
@@ -472,6 +691,12 @@
     282,
     240
    ]
+  ],
+  "origin": "us",
+  "extract": [
+   5,
+   1,
+   true
   ]
  },
  "x-02": {
@@ -481,7 +706,11 @@
   "estimate": true,
   "mesh": true,
   "subject": "Golden Dome · GBI drawing profile",
-  "profile": true
+  "profile": true,
+  "origin": "us",
+  "extract": {
+   "profile": "gbi"
+  }
  },
  "x-03": {
   "name": "Aegis BMD and SM-3",
@@ -489,7 +718,14 @@
   "ft": 509.5,
   "estimate": false,
   "mesh": true,
-  "subject": "USS Jack H. Lucas"
+  "subject": "USS Jack H. Lucas",
+  "origin": "us",
+  "extract": {
+   "scene": 2,
+   "path": 6,
+   "level": true,
+   "flip": true
+  }
  },
  "x-04": {
   "name": "X-37B Space Plane",
@@ -498,14 +734,26 @@
   "estimate": false,
   "mesh": true,
   "subject": "X-37B · landing configuration",
-  "reg": "custom"
+  "reg": "custom",
+  "origin": "us",
+  "extract": {
+   "path": 11,
+   "flip": true,
+   "landing": true
+  },
+  "referenceOverlap": 0.958
  },
  "n-01": {
   "name": "LGM-35A Sentinel ICBM",
   "group": "ms",
   "ft": 59.9,
   "estimate": true,
-  "mesh": true
+  "mesh": true,
+  "origin": "us",
+  "extract": {
+   "path": 7,
+   "upright": true
+  }
  },
  "n-02": {
   "name": "Trident II D5",
@@ -520,6 +768,10 @@
     222,
     "side"
    ]
+  ],
+  "origin": "us",
+  "extract": [
+   "8.0"
   ]
  },
  "l-01": {
@@ -528,7 +780,12 @@
   "ft": 31.5,
   "estimate": true,
   "mesh": true,
-  "subject": "Dark Eagle · round"
+  "subject": "Dark Eagle · round",
+  "origin": "us",
+  "extract": {
+   "path": 7,
+   "upright": true
+  }
  },
  "l-02": {
   "name": "M1E3 Abrams",
@@ -552,6 +809,10 @@
     491,
     "front"
    ]
+  ],
+  "origin": "us",
+  "extract": [
+   18
   ]
  },
  "l-03": {
@@ -560,14 +821,37 @@
   "ft": 28.2,
   "estimate": true,
   "mesh": true,
-  "subject": "Typhon · tractor and trailer"
+  "subject": "Typhon · tractor and trailer",
+  "origin": "us",
+  "extract": {
+   "path": "3.12",
+   "omit": [
+    "3.12.21"
+   ],
+   "level": true
+  }
  },
  "l-04": {
   "name": "MV-75 Cheyenne II",
   "group": "ac",
   "ft": 50.5,
   "estimate": false,
-  "mesh": true
+  "mesh": true,
+  "origin": "us",
+  "extract": [
+   10,
+   1,
+   true
+  ],
+  "reg": "views",
+  "drawing": "ga",
+  "views": [
+   [
+    329.4,
+    390.23,
+    "left"
+   ]
+  ]
  },
  "l-05": {
   "name": "PrSM Precision Strike Missile",
@@ -575,7 +859,15 @@
   "ft": 22.77,
   "estimate": true,
   "mesh": true,
-  "subject": "PrSM · HIMARS carrier"
+  "subject": "PrSM · HIMARS carrier",
+  "origin": "us",
+  "extract": {
+   "path": "3.8",
+   "level": true,
+   "omit": [
+    "3.8.28"
+   ]
+  }
  },
  "l-06": {
   "name": "Altius and Bolt-M",
@@ -583,7 +875,11 @@
   "ft": 3.28,
   "estimate": false,
   "mesh": true,
-  "subject": "Altius · small drone"
+  "subject": "Altius · small drone",
+  "origin": "us",
+  "extract": [
+   18
+  ]
  },
  "l-07": {
   "name": "Patriot PAC-3 MSE",
@@ -591,7 +887,12 @@
   "ft": 17.1,
   "estimate": true,
   "mesh": true,
-  "subject": "PAC-3 MSE · interceptor"
+  "subject": "PAC-3 MSE · interceptor",
+  "origin": "us",
+  "extract": {
+   "path": "14.0",
+   "level": true
+  }
  },
  "l-08": {
   "name": "THAAD",
@@ -599,7 +900,12 @@
   "ft": 20.2,
   "estimate": false,
   "mesh": true,
-  "subject": "THAAD · interceptor"
+  "subject": "THAAD · interceptor",
+  "origin": "us",
+  "extract": {
+   "path": "26.0",
+   "level": true
+  }
  },
  "l-09": {
   "name": "XM30 Lynx and Wolf",
@@ -607,14 +913,33 @@
   "ft": 25.7,
   "estimate": true,
   "mesh": true,
-  "subject": "XM30 · Lynx"
+  "subject": "XM30 · Lynx",
+  "origin": "us",
+  "extract": {
+   "path": "5.0",
+   "level": true
+  },
+  "reg": "views",
+  "drawing": "ga",
+  "views": [
+   [
+    502.8,
+    241.2,
+    "side"
+   ]
+  ]
  },
  "l-10": {
   "name": "NMESIS Launcher",
   "group": "ms",
   "ft": 21,
   "estimate": true,
-  "mesh": true
+  "mesh": true,
+  "origin": "us",
+  "extract": {
+   "path": 5,
+   "level": true
+  }
  },
  "l-11": {
   "name": "IFPC Inc 2 Enduring Shield",
@@ -622,7 +947,11 @@
   "ft": 23.6,
   "estimate": true,
   "mesh": true,
-  "subject": "Enduring Shield · launcher"
+  "subject": "Enduring Shield · launcher",
+  "origin": "us",
+  "extract": [
+   5
+  ]
  },
  "l-12": {
   "name": "Hunter WOLF Robot Mule",
@@ -636,6 +965,10 @@
     600,
     720
    ]
+  ],
+  "origin": "us",
+  "extract": [
+   "5.0"
   ]
  },
  "e-01": {
@@ -644,7 +977,12 @@
   "ft": 0,
   "estimate": false,
   "mesh": true,
-  "subject": "Directed Energy · CHAMP"
+  "subject": "Directed Energy · CHAMP",
+  "origin": "us",
+  "extract": {
+   "path": "5.12",
+   "level": true
+  }
  },
  "e-02": {
   "name": "Anduril Counter Drone",
@@ -652,14 +990,37 @@
   "ft": 32.8,
   "estimate": true,
   "mesh": true,
-  "subject": "Anduril · Sentry tower"
+  "subject": "Anduril · Sentry tower",
+  "origin": "us",
+  "extract": {
+   "path": 9,
+   "level": true
+  },
+  "reg": "views",
+  "drawing": "tower",
+  "views": [
+   [
+    215,
+    368.86,
+    "front"
+   ],
+   [
+    525,
+    368.86,
+    "side"
+   ]
+  ]
  },
  "e-03": {
   "name": "EagleEye Headset",
   "group": "so",
   "ft": 0,
   "estimate": false,
-  "mesh": true
+  "mesh": true,
+  "origin": "us",
+  "extract": [
+   6
+  ]
  },
  "e-04": {
   "name": "Epirus Leonidas HPM",
@@ -674,7 +1035,12 @@
     560,
     640
    ]
-  ]
+  ],
+  "origin": "us",
+  "extract": {
+   "path": 5,
+   "level": true
+  }
  },
  "i-01": {
   "name": "Squad Weapons M7 M8 M250",
@@ -682,14 +1048,22 @@
   "ft": 3.49,
   "estimate": false,
   "mesh": true,
-  "subject": "M250"
+  "subject": "M250",
+  "origin": "us",
+  "extract": [
+   7
+  ]
  },
  "i-02": {
   "name": "Precision Grenadier System",
   "group": "so",
   "ft": 0,
   "estimate": false,
-  "mesh": true
+  "mesh": true,
+  "origin": "us",
+  "extract": [
+   5
+  ]
  },
  "a-21": {
   "name": "AGM-188 Rusty Dagger (ERAM)",
@@ -697,7 +1071,12 @@
   "ft": 8.7,
   "estimate": false,
   "mesh": true,
-  "reg": "elev"
+  "reg": "elev",
+  "origin": "us",
+  "extract": [
+   5
+  ],
+  "referenceOverlap": 0.961
  },
  "a-22": {
   "name": "Stand in Attack Weapon (SiAW)",
@@ -705,7 +1084,12 @@
   "ft": 13.4,
   "estimate": true,
   "mesh": true,
-  "reg": "elev"
+  "reg": "elev",
+  "origin": "us",
+  "extract": [
+   5
+  ],
+  "referenceOverlap": 0.87
  },
  "s-15": {
   "name": "Constellation class and FF(X) frigates",
@@ -714,7 +1098,11 @@
   "estimate": false,
   "mesh": true,
   "reg": "elev",
-  "subject": "Constellation class"
+  "subject": "Constellation class",
+  "origin": "us",
+  "extract": [
+   5
+  ]
  },
  "a-23": {
   "name": "NASA X-59 Quesst",
@@ -722,14 +1110,33 @@
   "ft": 99.6,
   "estimate": false,
   "mesh": true,
-  "reg": "elev"
+  "reg": "elev",
+  "origin": "us",
+  "extract": [
+   5
+  ],
+  "referenceOverlap": 0.966
  },
  "r-01": {
   "name": "S-70 Okhotnik-B",
   "group": "dr",
   "ft": 65.6,
   "estimate": false,
-  "mesh": true
+  "mesh": true,
+  "origin": "ru",
+  "extract": [
+   5
+  ],
+  "reg": "views",
+  "drawing": "ga",
+  "views": [
+   [
+    379.8,
+    430
+   ]
+  ],
+  "viewScale": 0.9,
+  "referenceOverlap": 0.986
  },
  "r-05": {
   "name": "Su-57M Stealth Fighter",
@@ -743,6 +1150,10 @@
     360,
     365
    ]
+  ],
+  "origin": "ru",
+  "extract": [
+   5
   ]
  },
  "r-06": {
@@ -757,7 +1168,12 @@
     520,
     720
    ]
-  ]
+  ],
+  "origin": "ru",
+  "extract": {
+   "path": "5.0",
+   "level": true
+  }
  },
  "r-07": {
   "name": "Tupolev PAK DA",
@@ -765,7 +1181,12 @@
   "ft": 65.6,
   "estimate": true,
   "mesh": true,
-  "reg": "elev"
+  "reg": "elev",
+  "origin": "ru",
+  "extract": [
+   5
+  ],
+  "referenceOverlap": 0.989
  },
  "r-08": {
   "name": "9M730 Burevestnik",
@@ -773,7 +1194,13 @@
   "ft": 39.4,
   "estimate": true,
   "mesh": true,
-  "reg": "elev"
+  "reg": "elev",
+  "origin": "ru",
+  "extract": {
+   "path": 5,
+   "level": true
+  },
+  "referenceOverlap": 0.957
  },
  "r-09": {
   "name": "S8000 Banderol small cruise missile",
@@ -781,7 +1208,12 @@
   "ft": 16.4,
   "estimate": false,
   "mesh": true,
-  "reg": "elev"
+  "reg": "elev",
+  "origin": "ru",
+  "extract": [
+   5
+  ],
+  "referenceOverlap": 0.968
  },
  "r-10": {
   "name": "Geran-5 jet strike drone",
@@ -789,7 +1221,12 @@
   "ft": 21.3,
   "estimate": false,
   "mesh": true,
-  "reg": "elev"
+  "reg": "elev",
+  "origin": "ru",
+  "extract": [
+   5
+  ],
+  "referenceOverlap": 0.942
  },
  "c-01": {
   "name": "J-36 Tailless Combat Aircraft",
@@ -797,7 +1234,11 @@
   "ft": 75.5,
   "estimate": true,
   "mesh": true,
-  "reg": "custom"
+  "reg": "custom",
+  "origin": "cn",
+  "extract": [
+   5
+  ]
  },
  "c-02": {
   "name": "Sichuan Type 076 and GJ-21",
@@ -812,6 +1253,10 @@
     650,
     740
    ]
+  ],
+  "origin": "cn",
+  "extract": [
+   5
   ]
  },
  "c-03": {
@@ -827,6 +1272,10 @@
     213,
     "side"
    ]
+  ],
+  "origin": "cn",
+  "extract": [
+   5
   ]
  },
  "c-04": {
@@ -835,7 +1284,16 @@
   "ft": 36,
   "estimate": false,
   "mesh": true,
-  "subject": "DF-17"
+  "subject": "DF-17",
+  "origin": "cn",
+  "extract": [
+   6,
+   1,
+   false,
+   [
+    "6.1"
+   ]
+  ]
  },
  "c-05": {
   "name": "J-50 Tailless Fighter",
@@ -849,6 +1307,10 @@
     360,
     370
    ]
+  ],
+  "origin": "cn",
+  "extract": [
+   5
   ]
  },
  "c-06": {
@@ -863,6 +1325,10 @@
     650,
     590
    ]
+  ],
+  "origin": "cn",
+  "extract": [
+   5
   ]
  },
  "c-07": {
@@ -878,6 +1344,10 @@
     440,
     560
    ]
+  ],
+  "origin": "cn",
+  "extract": [
+   5
   ]
  },
  "c-08": {
@@ -892,6 +1362,10 @@
     360,
     700
    ]
+  ],
+  "origin": "cn",
+  "extract": [
+   5
   ]
  },
  "c-09": {
@@ -907,6 +1381,10 @@
     420,
     "up"
    ]
+  ],
+  "origin": "cn",
+  "extract": [
+   5
   ]
  },
  "c-10": {
@@ -921,6 +1399,10 @@
     600,
     470
    ]
+  ],
+  "origin": "cn",
+  "extract": [
+   5
   ]
  },
  "c-11": {
@@ -929,7 +1411,12 @@
   "ft": 62.3,
   "estimate": true,
   "mesh": true,
-  "reg": "elev"
+  "reg": "elev",
+  "origin": "cn",
+  "extract": [
+   5
+  ],
+  "referenceOverlap": 0.988
  },
  "c-12": {
   "name": "Type 096 ballistic missile submarine",
@@ -937,7 +1424,12 @@
   "ft": 492,
   "estimate": true,
   "mesh": true,
-  "reg": "elev"
+  "reg": "elev",
+  "origin": "cn",
+  "extract": [
+   5
+  ],
+  "referenceOverlap": 0.967
  },
  "p-01": {
   "name": "Railgun on JS Asuka",
@@ -952,6 +1444,10 @@
     660,
     640
    ]
+  ],
+  "origin": "jp",
+  "extract": [
+   5
   ]
  },
  "p-02": {
@@ -967,7 +1463,12 @@
     340,
     700
    ]
-  ]
+  ],
+  "origin": "jp",
+  "extract": {
+   "path": 5,
+   "level": true
+  }
  },
  "p-03": {
   "name": "Iron Beam Laser",
@@ -982,7 +1483,14 @@
     390,
     690
    ]
-  ]
+  ],
+  "origin": "il",
+  "extract": {
+   "path": 5,
+   "omit": [
+    "5.8"
+   ]
+  }
  },
  "p-10": {
   "name": "REX MK II Robot Vehicle",
@@ -996,6 +1504,10 @@
     560,
     760
    ]
+  ],
+  "origin": "il",
+  "extract": [
+   "5.0"
   ]
  },
  "p-04": {
@@ -1010,6 +1522,10 @@
     330,
     690
    ]
+  ],
+  "origin": "gb",
+  "extract": [
+   5
   ]
  },
  "p-13": {
@@ -1024,6 +1540,10 @@
     520,
     540
    ]
+  ],
+  "origin": "gb",
+  "extract": [
+   5
   ]
  },
  "p-20": {
@@ -1032,7 +1552,12 @@
   "ft": 361,
   "estimate": true,
   "mesh": true,
-  "reg": "elev"
+  "reg": "elev",
+  "origin": "gb",
+  "extract": [
+   5
+  ],
+  "referenceOverlap": 0.933
  },
  "s-14": {
   "name": "Ghost Shark XL-AUV",
@@ -1046,6 +1571,10 @@
     540,
     540
    ]
+  ],
+  "origin": "au",
+  "extract": [
+   5
   ]
  },
  "p-05": {
@@ -1060,6 +1589,10 @@
     520,
     560
    ]
+  ],
+  "origin": "au",
+  "extract": [
+   5
   ]
  },
  "p-06": {
@@ -1074,6 +1607,10 @@
     492.5,
     560
    ]
+  ],
+  "origin": "tr",
+  "extract": [
+   5
   ]
  },
  "p-17": {
@@ -1082,7 +1619,12 @@
   "ft": 66.6,
   "estimate": false,
   "mesh": true,
-  "reg": "elev"
+  "reg": "elev",
+  "origin": "tr",
+  "extract": [
+   5
+  ],
+  "referenceOverlap": 0.893
  },
  "p-32": {
   "name": "Bayraktar TB3",
@@ -1090,7 +1632,12 @@
   "ft": 27.4,
   "estimate": false,
   "mesh": true,
-  "reg": "elev"
+  "reg": "elev",
+  "origin": "tr",
+  "extract": [
+   6
+  ],
+  "referenceOverlap": 0.935
  },
  "p-07": {
   "name": "LOWUS Unmanned Wingman",
@@ -1098,7 +1645,11 @@
   "ft": 34.1,
   "estimate": false,
   "mesh": true,
-  "reg": "custom"
+  "reg": "custom",
+  "origin": "kr",
+  "extract": [
+   5
+  ]
  },
  "p-09": {
   "name": "Arion-SMET Robot Vehicle",
@@ -1112,6 +1663,10 @@
     560,
     720
    ]
+  ],
+  "origin": "kr",
+  "extract": [
+   "5.0"
   ]
  },
  "p-11": {
@@ -1126,6 +1681,10 @@
     502,
     575
    ]
+  ],
+  "origin": "kr",
+  "extract": [
+   5
   ]
  },
  "p-21": {
@@ -1134,7 +1693,12 @@
   "ft": 315,
   "estimate": true,
   "mesh": true,
-  "reg": "elev"
+  "reg": "elev",
+  "origin": "kr",
+  "extract": [
+   5
+  ],
+  "referenceOverlap": 0.915
  },
  "p-08": {
   "name": "Helsing CA-1 Europa",
@@ -1148,6 +1712,10 @@
     460,
     510
    ]
+  ],
+  "origin": "de",
+  "extract": [
+   5
   ]
  },
  "p-12": {
@@ -1162,7 +1730,12 @@
     560,
     730
    ]
-  ]
+  ],
+  "origin": "ee",
+  "extract": {
+   "path": "5.0",
+   "level": true
+  }
  },
  "ir-01": {
   "name": "Aria Robot Vehicle",
@@ -1176,7 +1749,12 @@
     560,
     760
    ]
-  ]
+  ],
+  "origin": "ir",
+  "extract": {
+   "path": "5.0",
+   "level": true
+  }
  },
  "p-14": {
   "name": "GCAP (Tempest)",
@@ -1184,7 +1762,12 @@
   "ft": 68.9,
   "estimate": true,
   "mesh": true,
-  "reg": "elev"
+  "reg": "elev",
+  "origin": "gcap",
+  "extract": [
+   5
+  ],
+  "referenceOverlap": 0.932
  },
  "p-15": {
   "name": "Rafale F5 and its stealth UCAV",
@@ -1193,7 +1776,12 @@
   "estimate": false,
   "mesh": true,
   "reg": "elev",
-  "subject": "Rafale F5"
+  "subject": "Rafale F5",
+  "origin": "fr",
+  "extract": [
+   5
+  ],
+  "referenceOverlap": 0.912
  },
  "p-18": {
   "name": "PANG France Libre",
@@ -1201,7 +1789,12 @@
   "ft": 1017,
   "estimate": false,
   "mesh": true,
-  "reg": "elev"
+  "reg": "elev",
+  "origin": "fr",
+  "extract": [
+   5
+  ],
+  "referenceOverlap": 0.873
  },
  "p-19": {
   "name": "SNLE 3G L’Invincible class",
@@ -1209,7 +1802,12 @@
   "ft": 492,
   "estimate": true,
   "mesh": true,
-  "reg": "elev"
+  "reg": "elev",
+  "origin": "fr",
+  "extract": [
+   5
+  ],
+  "referenceOverlap": 0.959
  },
  "p-23": {
   "name": "ASN4G hypersonic cruise missile",
@@ -1217,7 +1815,12 @@
   "ft": 19.7,
   "estimate": true,
   "mesh": true,
-  "reg": "elev"
+  "reg": "elev",
+  "origin": "fr",
+  "extract": [
+   5
+  ],
+  "referenceOverlap": 0.916
  },
  "p-16": {
   "name": "ADA AMCA",
@@ -1225,7 +1828,12 @@
   "ft": 59.1,
   "estimate": true,
   "mesh": true,
-  "reg": "elev"
+  "reg": "elev",
+  "origin": "in",
+  "extract": [
+   5
+  ],
+  "referenceOverlap": 0.873
  },
  "p-22": {
   "name": "HYDIS Aquila interceptor",
@@ -1233,7 +1841,13 @@
   "ft": 22.3,
   "estimate": false,
   "mesh": true,
-  "reg": "elev"
+  "reg": "elev",
+  "origin": "eu",
+  "extract": {
+   "path": 5,
+   "level": true
+  },
+  "referenceOverlap": 0.929
  },
  "p-24": {
   "name": "A26 Blekinge class submarine",
@@ -1241,7 +1855,12 @@
   "ft": 216.9,
   "estimate": false,
   "mesh": true,
-  "reg": "elev"
+  "reg": "elev",
+  "origin": "se",
+  "extract": [
+   5
+  ],
+  "referenceOverlap": 0.946
  },
  "p-25": {
   "name": "Álvaro Alberto nuclear submarine (SN-BR)",
@@ -1249,7 +1868,12 @@
   "ft": 328.1,
   "estimate": false,
   "mesh": true,
-  "reg": "elev"
+  "reg": "elev",
+  "origin": "br",
+  "extract": [
+   5
+  ],
+  "referenceOverlap": 0.959
  },
  "p-26": {
   "name": "Hai Kun class submarine",
@@ -1257,7 +1881,12 @@
   "ft": 229.7,
   "estimate": false,
   "mesh": true,
-  "reg": "elev"
+  "reg": "elev",
+  "origin": "tw",
+  "extract": [
+   5
+  ],
+  "referenceOverlap": 0.939
  },
  "p-27": {
   "name": "Orka class submarine",
@@ -1265,7 +1894,12 @@
   "ft": 269,
   "estimate": false,
   "mesh": true,
-  "reg": "elev"
+  "reg": "elev",
+  "origin": "nl",
+  "extract": [
+   5
+  ],
+  "referenceOverlap": 0.94
  },
  "p-31": {
   "name": "Destinus Ruta cruise missile family",
@@ -1273,7 +1907,12 @@
   "ft": 14.4,
   "estimate": true,
   "mesh": true,
-  "reg": "elev"
+  "reg": "elev",
+  "origin": "nl",
+  "extract": [
+   5
+  ],
+  "referenceOverlap": 0.963
  },
  "p-28": {
   "name": "Super Sonic Strike Missile (3SM) Tyrfing",
@@ -1281,7 +1920,13 @@
   "ft": 20,
   "estimate": true,
   "mesh": true,
-  "reg": "elev"
+  "reg": "elev",
+  "origin": "nde",
+  "extract": {
+   "path": 5,
+   "level": true
+  },
+  "referenceOverlap": 0.951
  },
  "p-29": {
   "name": "River class destroyer",
@@ -1289,7 +1934,11 @@
   "ft": 496.7,
   "estimate": false,
   "mesh": true,
-  "reg": "elev"
+  "reg": "elev",
+  "origin": "ca",
+  "extract": [
+   5
+  ]
  },
  "p-30": {
   "name": "F-110 Bonifaz class frigate",
@@ -1297,6 +1946,10 @@
   "ft": 475.7,
   "estimate": false,
   "mesh": true,
-  "reg": "elev"
+  "reg": "elev",
+  "origin": "es",
+  "extract": [
+   5
+  ]
  }
 }

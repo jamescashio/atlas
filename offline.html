@@ -1,0 +1,12 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Saved exhibits · Cashio Arms Atlas</title>
+<style>body{background:#061420;color:#d2e7f7;font:17px/1.55 system-ui,sans-serif;max-width:900px;margin:8vh auto;padding:16px}h1{font-size:clamp(32px,4vw,64px);margin:0}small{color:#ffd696;font:600 14px monospace;letter-spacing:.15em}a{display:block;background:#122b40;color:#ebf6ff;padding:18px;border:1px solid #37516b;border-radius:6px;text-decoration:none;margin:10px 0}a:hover{background:#214362}a:first-letter{color:#ffd696}</style>
+<small>cAshIo • ARMS ATLAS</small><h1>Offline exhibits</h1><p id="note">No connection. Reconnect to browse the full register.</p><main></main><script>
+(async()=>{
+ const res=await caches.match('/atlas/study/catalog.json',{ignoreSearch:true});if(!res)return;
+ const items=await res.json(),keys=await caches.keys();
+ for(const [k,item] of Object.entries(items)){
+   if(!keys.includes('atlas-museum-v1-'+k))continue;
+   const a=document.createElement('a');a.textContent=k.toUpperCase()+'   /   '+item.name;a.href='/atlas/'+k+'/?study=museum';document.querySelector('main').append(a)
+ }
+})()
+</script></html>

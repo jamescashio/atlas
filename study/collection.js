@@ -1,0 +1,120 @@
+// Display geometry only. Work in metres in a separate scene and leave the
+// live exhibit's object hierarchy, motion, textures and materials untouched.
+const flight=['ac','dr'];
+const names={
+ 'a-01':['Airframe','Canopy and cockpit','Wing panels','Tail surfaces','Aft group','Lower fittings'],
+ 'a-02':['Center fittings','Upper panels','Port shell','Starboard shell','Trailing edge','Lower fittings'],
+ 'a-10':['Airframe','Flight deck','Wing group','Tail group','Lift fan area','Lower fittings'],
+ 'p-17':['Airframe','Cockpit','Wing group','Tail surfaces','Aft fairings','Lower fittings'],
+ 'x-04':['Orbiter body','Upper doors','Wing group','Tail group','Bay illustration','Landing gear']
+};
+const groupOf=(k,n,o,u,v,w,l,h,b)=>{
+ switch(k){
+ case 'a-01':return [1,2,3].includes(n)?1:n>=5&&n<=10||[46,47].includes(n)?2:n>=11&&n<=14?3:n>=15&&n<=17?4:n>=18&&n<=43?5:0;
+ case 'a-02':return n===0?3:n===1?2:n>=29&&n<=41?4:n===54||/pane|hatch|panel|aperture/i.test(o)||v>.07?1:v<-.015?5:0;
+ case 'a-10':return n===7||n>7&&n<=12?1:n>=15&&n<=19?2:n>=20&&n<=25?3:n>=40&&n<=53?4:v<-.062?5:0;
+ case 'p-17':return n>=1&&n<=3?1:n===9?2:n>=10&&n<=13?3:n===14||n===15?4:n>=16&&n<=26?5:0;
+ case 'x-04':return [18,19].includes(n)?1:n>=1&&n<=5?2:[6,7,8].includes(n)?3:n===17?4:n===23?5:0;
+ }
+ if(Math.max(l,h,b)>.63)return 0;
+ if(v>.115||v>.037&&Math.abs(w)<.08)return 1;
+ if(v<-.065)return 5;
+ if(Math.abs(w)>.1)return w>0?3:2;
+ return u<-.14?4:u>.14?6:0;
+};
+export function family(key,item){
+ return names[key]||(['su','sh'].includes(item.group)?['Hull','Upper outline','Port features','Starboard features','Aft details','Lower outline','Forward details']:
+ flight.includes(item.group)?['Main body','Upper details','Port side','Starboard side','Aft details','Lower fittings','Forward details']:
+ ['Main body','Upper layer','Far side','Near side','Left end','Lower layer','Right end']);
+}
+export function assembly(T,k,spec,expected){
+ const w=window.W104;
+ if(!w?.view||!spec||spec.profile==='compact')return null;
+ function illustration(){
+   const line=window.GD?.interceptors?.find(d=>d.key===spec.profile);if(!line?.shape)return null;
+   // In the overview exhibit the scene contains map symbols. Revolve the
+   // existing sheet profile for display instead of enlarging a map icon.
+   const group=new T.Group();let offset=0;
+   line.shape.forEach(({t,l,d},i)=>{
+     const g=new T.CylinderGeometry(t==='cone'?.16*d:d/2,d/2,l,96).rotateZ(-Math.PI/2);
+     const m=new T.MeshStandardMaterial({color:t==='cone'?0x555d65:i%2?0x82919e:0x98a6b2});
+     const part=new T.Mesh(g,m);part.position.x=offset+l/2;offset+=l;group.add(part)
+   });return group
+ }
+ const {path,unit=1,flip,omit=[],scene=0,level,upright,landing}=Array.isArray(spec)?{path:spec[0],unit:spec[1],flip:spec[2],omit:spec[3]}:spec;
+ const base=[w.scenes].flat().filter(Boolean)[scene];
+ const walk=p=>String(p).split('.').reduce((o,i)=>o?.children[Number(i)],base);
+ const obj=landing?w.landingView():spec.profile?illustration():walk(path);if(!obj)return null;
+ obj.updateWorldMatrix(true,true);
+ const change=new T.Matrix4().makeScale(unit,unit,unit).multiply(new T.Matrix4().makeRotationY(flip?Math.PI:0));
+ if(upright)change.multiply(new T.Matrix4().makeRotationZ(-Math.PI/2));
+ if(level||upright||['a-08','p-31','r-10'].includes(k))change.multiply(new T.Matrix4().makeRotationFromQuaternion(obj.getWorldQuaternion(new T.Quaternion()).invert()));
+ const skip=new Set(omit.map(walk)),list=[],box=new T.Box3(),v=new T.Vector3(),instance=new T.Matrix4(),full=new T.Box3();
+ function visit(o,n){
+   if(skip.has(o)||(!o.visible&&o!==obj))return;
+   const m=Array.isArray(o.material)?o.material[0]:o.material;
+   if(o.isMesh&&m&&o.geometry.attributes.position&&m.visible&&m.opacity>=.21&&!m.wireframe&&!m.isShaderMaterial&&!m.isShadowMaterial
+     &&m.blending!==T.AdditiveBlending&&!(o.userData.noMeasure&&o.userData.noShadow)&&!o.userData.w44&&!(landing&&m.side===T.BackSide&&m.polygonOffset)){
+     const g=o.geometry;
+     for(let j=0;j<(o.isInstancedMesh?o.count:1);j++){
+       const mt=change.clone().multiply(o.matrixWorld);
+       if(o.isInstancedMesh){o.getMatrixAt(j,instance);mt.multiply(instance)}
+       const p=g.attributes.position;box.makeEmpty();
+       for(let i=0;i<p.count;i++)box.expandByPoint(v.fromBufferAttribute(p,i).applyMatrix4(mt));
+       if(box.isEmpty()||!isFinite(box.min.x))continue;
+       full.union(box);
+       const color=m.color?.clone()||new T.Color(0x798798);
+       if(o.instanceColor){o.getColorAt(j,vColor);color.multiply(vColor)}
+       list.push({n,name:o.name,mt,g,m,color,box:box.clone()});
+     }
+   }
+   o.children.forEach((ch,i)=>visit(ch,o===obj?i:n));
+ }
+ const vColor=new T.Color();
+ visit(obj,0);
+ const center=full.getCenter(v),extent=full.getSize(new T.Vector3()).toArray(),size=Math.max(...extent);
+ if(!list.length||!Number.isFinite(size)||size<=0||Math.abs(size/Math.max(...expected)-1)>.18)return null;
+ // Avoid moving the active camera if an exhibit is being inspected mid-animation.
+ const shift=new T.Matrix4().makeTranslation(-center.x,-center.y,-center.z);
+ for(const d of list){
+   d.mt.premultiply(shift);d.box.translate(center.clone().negate());
+   const a=d.box.getCenter(new T.Vector3()).divideScalar(size),b=d.box.getSize(new T.Vector3()).divideScalar(size);
+   d.part=groupOf(k,d.n,d.name,...a.toArray(),...b.toArray());
+   d.glass=(k==='a-01'?d.n===1:k==='a-02'?/pane/i.test(d.name):k==='a-10'?d.n===7:k==='p-17'?d.n===2:d.m.isMeshPhysicalMaterial)&&
+        (d.m.transparent||/pane/i.test(d.name));
+   d.tiles=k==='x-04'&&!!d.g.attributes.aT;
+   d.mark=d.m.map?.isCanvasTexture&&d.m.alphaTest>0&&d.g.type==='PlaneGeometry';
+ }
+ return {list,size,extent};
+}
+// Partition the compact mesh by shared surfaces. Keep connected triangles
+// together, including on browsers where the original WebGL scene cannot run.
+export function compact(data){
+ const {indices:q,pos:p,color,extent}=data,size=Math.max(...extent),ids=new Int32Array(p.length/3);
+ for(let i=0;i<ids.length;i++)ids[i]=i;
+ const find=i=>{while(ids[i]!==i){ids[i]=ids[ids[i]];i=ids[i]}return i};
+ for(let i=0;i<q.length;i+=3){const a=find(q[i]);ids[find(q[i+1])]=a;ids[find(q[i+2])]=a}
+ const comps=new Map();
+ for(let i=0;i<ids.length;i++){
+   const r=find(i);if(!comps.has(r))comps.set(r,[Infinity,Infinity,Infinity,-Infinity,-Infinity,-Infinity]);
+   const box=comps.get(r);for(let j=0;j<3;j++){const v=p[i*3+j];box[j]=Math.min(box[j],v);box[j+3]=Math.max(box[j+3],v)}
+ }
+ const clusters=new Map();
+ for(const [r,b] of comps){
+   const a=[0,1,2].map(i=>(b[i]+b[i+3])/(2*size)),d=[0,1,2].map(i=>(b[i+3]-b[i])/size);
+   clusters.set(r,groupOf('',0,'',...a,...d));
+ }
+ const map=new Map();
+ for(let i=0;i<q.length;i+=3){
+   const key=clusters.get(find(q[i]));
+   if(!map.has(key))map.set(key,[]);map.get(key).push(q[i],q[i+1],q[i+2]);
+ }
+ return [...map].map(([part,ii])=>({part,indices:new Uint16Array(ii),pos:p,color,extent,size}));
+}
+export function displacement(k,i){
+ const a=[[0,0,0],[0,.20,0],[0,0,-.19],[0,0,.19],[-.21,.035,0],[0,-.17,0],[.2,0,0]];
+ if(names[k]&&k!=='a-02'){
+   a[2]=[0,-.035,.225];a[3]=[-.15,.145,0];a[4]=k==='a-10'||k==='x-04'?[.02,.095,-.12]:[-.21,-.03,-.03];
+ }else if(k==='a-02'){a[4]=[-.145,-.06,0]}
+ return a[i]||a[0];
+}

@@ -5294,7 +5294,7 @@ function ddInt(box,cyl){const B=F.ship,L=B.L,T=B.T,dk=B.fb[1];
  box('Gas turbine room','prop',[DDX(.47),-T*.2,0],[14,6,B.B*.5]);for(const f of [.4,.56])box('Diesel generators','power',[DDX(f),-T*.25,0],[8,4.5,B.B*.6],{nolab:f>.5});
  box('Electric motor room','prop',[DDX(.72),-T*.35,0],[10,4,B.B*.55]);
  for(const s of [1,-1])cyl('Shaft','prop',[DDX(.74),-T*.5,s*3.4],[DDX(.92),-T*.78,s*3.4],.4,{nolab:s<0});
- box('Fuel','fuel',[DDX(.6),-T*.7,0],[30,1.6,B.B*.6]);box('Hangar','struct',[DDX((B.hang.f0+B.hang.f1)/2),DDK.hang[2]+B.hang.h*.45,0],[(B.hang.f1-B.hang.f0)*L*.9,B.hang.h*.85,B.B*B.hang.w*.8]);
+ box('Fuel','fuel',[DDX(.6),-T*.7,0],[30,1.6,B.B*.6]);box('Hangar','struct',[DDX((B.hang.f0+B.hang.f1)/2),(DDK.hang?.[2]??(ddDeckY(DDX(B.hang.f1))-.1))+B.hang.h*.45,0],[(B.hang.f1-B.hang.f0)*L*.9,B.hang.h*.85,B.B*B.hang.w*.8]);
  box('Mission bay','struct',[DDX((B.bay.f0+B.bay.f1)/2),dk+2,0],[(B.bay.f1-B.bay.f0)*L*.9,4,B.B*.6]);
  cyl('Bow sonar','sens',[DDX(.02),-T*.85,0],[DDX(.1),-T*.85,0],1.2);box('Towed sonar handling','sens',[DDX(.96),ddDim(0).D*.3,0],[6,3,5]);}
 /* one shot actions and systems */

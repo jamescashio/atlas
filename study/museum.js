@@ -1,0 +1,166 @@
+import {lens} from './lens.js?v=6';
+import {routes,routePanel,places,records,archive} from './visit.js?v=6';
+
+const make=(tag,text,cls)=>{const e=document.createElement(tag);if(text)e.textContent=text;if(cls)e.className=cls;return e};
+const btn=(text,fn)=>{const b=make('button',text);b.type='button';b.onclick=fn;return b};
+const defaults={kind:'hangar',quality:'auto'};
+const reduced=matchMedia('(prefers-reduced-motion:reduce)');
+const descriptions={
+ 'a-01':['Trace the shoulder from the nose into the diamond wing.','The gold-tinted canopy lifts away with the illustrated crew area.','The wing panels and trailing surfaces are grouped together.','Compare the outward cant of the twin fins.','Follow the flat rear silhouette on either side of the centerline.','Look under the wing roots to see the gear and door shapes.'],
+ 'a-02':['The central details sit between the two continuous wing halves.','Cockpit windows and upper markings are grouped for display.','Follow the sweep from the center body to the left tip.','The wing blends into the body without a conventional tail.','Inspect the changes of direction in the trailing edge.','A separate view of the lower details and ground stance.'],
+ 'a-10':['The single-engine body broadens just behind the cockpit.','The canopy sits above the forward shoulders.','Trace the swept leading edge and the shorter outer panels.','Compare the angle of the two fins.','The lift-system area sits behind the cockpit. Internal shapes are illustrative.','Compare the wheel and lower fairing groups.'],
+ 'p-17':['Follow the wide shoulders that run aft from the nose.','A blue-gold reflection traces the canopy curve.','Look for the roundel on the swept wing.','The horizontal and canted tail surfaces move together in this view.','Compare the two circular rear fairings.','The landing gear and lower panels show the aircraft’s ground stance.'],
+ 'x-04':['The dark lower surface represents the thermal tiles.','Two long covers meet on the upper centerline.','The short wings contrast with the long body.','The canted tail and body flap frame the aft end.','This bay is a schematic volume. The actual contents vary by mission.','The wheels show the landing configuration. They retract from the orbital display.']
+};
+const generic=['This is the largest connected form in the display.','Look down from above to see the upper contours.','Inspect the far side independently from the main outline.','Compare this side with the opposite face.','Follow the silhouette at this end of the model.','Rotate the model to see details in the lower layer.','Inspect the protruding surfaces at the other end.'];
+export function museum(ctx,host,catalog,show){
+ const {session,id,read,save}=ctx,dialog=host.closest('dialog'),qs=session.query;
+ const section=make('section',null,'mx');
+ section.innerHTML='<nav class="mx-pages" aria-label="Museum sections"></nav><div class="mx-page"></div>';
+ host.append(section);const nav=section.firstChild,body=section.lastChild;
+ let clear=()=>{},seq=0,closed=false;
+ const labels={view:'Exhibit',tours:'Tours',map:'Origins',sources:'Evidence',shelf:'My collection'};
+ const goto=(k,tab='view')=>k===id?open(tab):ctx.goDirect('/atlas/'+k+'/?study=museum&room='+tab);
+ const keys=Object.keys(catalog);
+ function open(tab){
+   if(!Object.hasOwn(labels,tab))tab='view';
+   const my=++seq;clear();clear=()=>{};body.replaceChildren();body.scrollTop=0;
+   session.room=tab;body.dataset.room=tab;
+   for(const b of nav.children)b.ariaPressed=String(b.dataset.room===tab);
+   if(tab==='view')clear=exhibit(ctx,body,catalog,show,open);
+   if(tab==='map')clear=places(ctx,body,catalog,goto);
+   if(tab==='sources')clear=records(ctx,body,catalog,show);
+   if(tab==='shelf')clear=archive(ctx,body,catalog,goto);
+   if(tab==='tours')clear=routePanel(ctx,body,catalog,goto);
+   clear=clear||(()=>{});
+ }
+ for(const [k,name] of Object.entries(labels)){const b=btn(name,()=>open(k));b.dataset.room=k;nav.append(b)}
+ open(session.room||qs.get('room')||(qs.has('route')?'tours':'view'));
+ return ()=>{closed=true;seq++;clear();section.remove()};
+}
+function exhibit(ctx,host,catalog,show,open){
+ const {id,read,save,session}=ctx,item=catalog[id],master=host.closest('dialog');
+ const mode=session.query.get('mode'),env=session.query.get('light');
+ const options={...defaults,quality:read('museum-quality','auto'),kind:['hangar','day','night','orbit'].includes(env)?env:id==='x-04'?'orbit':read('light','hangar')};
+ const art=make('div',null,'mx-art');
+ art.innerHTML='<canvas tabindex="0" aria-label="Rotate with arrow keys or drag. Press plus or minus to zoom. Select a surface to inspect."></canvas>'+
+ '<div class="mx-cap"><b></b><small role="status">Preparing model…</small></div><div class="mx-move"><button data-v="minus" aria-label="Zoom out">−</button><button data-v="reset">Fit</button><button data-v="plus" aria-label="Zoom in">+</button><button data-v="spin">Orbit</button></div>'+
+ '<div class="mx-kioskbar"><button data-v="prev">‹ Previous</button><button data-v="hold">Pause</button><button data-v="next">Next ›</button><button data-v="exit">Exit</button></div>';
+ const side=make('aside',null,'mx-inspect');
+ side.innerHTML='<div class="mx-caption">VIEW</div><div class="mx-modes"></div><label class="mx-spread">Separation<input type="range" min="0" max="100" value="0" aria-label="Separation"></label>'+
+ '<div class="mx-section"><label>Inspect a layer<select class="mx-layers"></select></label><p class="mx-about"></p>'+
+ '<div class="mx-row"><button data-v="zoom">Magnify</button><button data-v="drawing">Drawing</button></div></div>'+
+ '<div class="mx-section mx-pair"><label>Lighting<select class="mx-light"><option value="hangar">Hangar</option><option value="day">Daylight</option><option value="night">Night</option><option value="orbit">Orbit</option></select></label>'+
+ '<label>Detail<select class="mx-quality"><option value="auto">Auto</option><option value="fine">High</option><option value="light">Light</option></select></label></div>'+
+ '<div class="mx-row"><button data-v="photo">4K photo</button><button data-v="kiosk">Kiosk</button></div>'+
+ '<div class="mx-row"><button data-v="star"></button><button data-v="library">Save to list</button></div><div class="mx-note" role="status"></div>';
+ host.append(art,side);
+ const q=s=>host.querySelector(s),action=k=>q('[data-v="'+k+'"]'),canvas=q('canvas'),status=q('.mx-note');
+ let engine,closed=false,last='',kiosk=false,timer,fade,owns=false,turn=0,playing=false,shown=id,active='model',prior=null;
+ const layers=q('.mx-layers'),range=q('input'),light=q('.mx-light'),quality=q('.mx-quality');
+ light.value=options.kind;quality.value=options.quality;
+ const tabs={model:'Exterior',explode:'Exploded',xray:'X-ray',eye:'Eye level',blue:'Blueprint'};
+ for(const [key,name] of Object.entries(tabs)){
+   const b=btn(name,()=>{active=key;engine?.mode(key);sync()});b.dataset.mode=key;q('.mx-modes').append(b)
+ }
+ function sync(){
+   for(const b of q('.mx-modes').children)b.ariaPressed=String(b.dataset.mode===active);
+   q('.mx-spread').hidden=!['explode','xray'].includes(active);
+   action('spin').disabled=reduced.matches||active==='blue';
+   action('reset').disabled=!engine;
+ }
+ function render({parts,full,web,pending,tri,pose,extent,requestedMode}){
+   if(closed)return;
+   if(active!==requestedMode&&!kiosk){active=requestedMode;sync()}
+   const sheet=catalog[shown],metric=ctx.read('metric',false);
+   q('.mx-cap b').textContent=shown.toUpperCase()+'   /   '+(sheet.subject||sheet.name);
+   q('.mx-cap small').textContent=(pending?'Loading detail':full?'Detailed':web?'Compact':'Software')+'   ·   '+tri.toLocaleString('en-US')+' triangles'+(sheet.estimate?'   ·   Estimated':'');
+   const key=JSON.stringify(parts);
+   if(last!==key){last=key;layers.replaceChildren(new Option('All layers','-1'));for(const [k,label] of parts)layers.add(new Option(label,k))}
+   layers.value=String(pose.part);range.value=String(Math.round(100*pose.spread));
+   action('zoom').disabled=pose.part<0;action('zoom').textContent=pose.inspect?'Zoom out':'Magnify';
+   action('spin').ariaPressed=String(pose.spin);
+   action('zoom').ariaPressed=String(pose.inspect);
+   const note=pose.part>=0?((full&&descriptions[id]||generic)[pose.part]||generic[0]):pose.eye?
+    (web?'Perspective from 5 ft 5 in (1.65 m) above the model base.':'Low-angle projection. Perspective needs WebGL.'):
+    active==='blue'?'Measured model plan. Choose Drawing to open the original sheet.':active==='explode'?'Illustrative separation of model layers. Positions are for viewing only.':
+    active==='xray'?'Translucent surfaces reveal modeled details. Interior shapes are illustrative.':
+    (full&&descriptions[id]?.[0]||'Drag to turn. Select a surface or choose a layer to inspect it.');
+   q('.mx-about').textContent=note;
+ }
+ async function mount(k,first){
+   const ticket=++turn;
+   engine?.destroy();engine=null;shown=k;
+   const subject={...catalog[k]};if(k!==id)subject.extract={profile:'compact'};
+   try{
+     const e=await lens({...ctx,id:k},subject,canvas,options,d=>{if(ticket===turn)render(d)});
+     if(closed||ticket!==turn){e.destroy();return}
+     engine=e;active=first&&Object.hasOwn(tabs,mode)?mode:'model';if(active!=='model')e.mode(active);sync();
+     if(kiosk){e.set({spin:playing&&!reduced.matches});schedule()}
+     else if(first&&session.query.get('kiosk')==='1'&&!session.kiosk){session.kiosk=true;present(false)}
+   }catch(e){if(!closed&&ticket===turn){q('.mx-cap small').textContent='Model unavailable. Reconnect or choose a saved sheet.';console.warn('Museum',e);if(kiosk)schedule()}}
+ }
+ range.oninput=()=>engine?.set({spread:+range.value/100,spin:false});
+ layers.onchange=()=>{if(active==='blue'||active==='eye'){active='model';engine?.mode('model');sync()}
+   engine?.set({part:+layers.value,inspect:false,spin:false})};
+ light.onchange=()=>{options.kind=light.value;save('light',options.kind);engine?.change()};
+ quality.onchange=()=>{options.quality=quality.value;save('museum-quality',options.quality);engine?.set({part:-1,inspect:false});engine?.change()};
+ action('zoom').onclick=()=>{if(!engine)return;engine.set({inspect:!engine.pose.inspect,spin:false,zoom:engine.pose.inspect?1:1.25,eye:false})};
+ action('reset').onclick=()=>{engine?.mode('model');active='model';sync()};
+ action('spin').onclick=()=>{if(engine)engine.set({spin:!engine.pose.spin})};
+ action('plus').onclick=()=>{if(engine)engine.zoom(engine.pose.zoom*1.27)};
+ action('minus').onclick=()=>{if(engine)engine.zoom(engine.pose.zoom/1.27)};
+ action('drawing').onclick=()=>{
+   const key=item.drawing||(item.reg==='ft'||item.reg==='elev'?'plan':'ga');
+   const pages=[...document.querySelectorAll('.panel .scroller svg')].filter(s=>s.id&&!s.closest('dialog'));
+   session.drawing=Math.max(0,pages.findIndex(s=>s.id===key));session.part='';session.trace=item.reg?key:'';
+   show('draw')
+ };
+ function favorite(){const on=ctx.favorites().includes(id);action('star').textContent=on?'★ Favorite':'☆ Favorite';action('star').ariaPressed=String(on)}
+ favorite();action('star').onclick=()=>{master.querySelector('.as-star')?.click();favorite()};
+ action('library').onclick=()=>open('shelf');
+ action('photo').onclick=async()=>{
+   if(!engine)return;action('photo').disabled=true;status.textContent='Preparing a 3840 × 2160 PNG…';
+   try{
+     const blob=await engine.photo();if(closed)return;
+     const a=make('a','Save another copy');a.download='Atlas-'+id.toUpperCase()+'-'+active+'.png';a.href=URL.createObjectURL(blob);
+     status.replaceChildren('4K image ready. ',a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},90000);
+   }catch{status.textContent='Image unavailable. Try Light detail.'}finally{action('photo').disabled=false}
+ };
+ const all=Object.keys(catalog);
+ function schedule(){
+   clearTimeout(timer);if(kiosk&&playing&&!document.hidden)timer=setTimeout(()=>step(1),16500)
+ }
+ function step(n){if(!kiosk)return;clearTimeout(timer);mount(all[(all.indexOf(shown)+all.length+n)%all.length])}
+ function reveal(){
+   if(!kiosk)return;
+   clearTimeout(fade);art.classList.remove('mx-quiet');
+   if(playing)fade=setTimeout(()=>art.classList.add('mx-quiet'),4200);
+ }
+ function play(){playing=!playing;action('hold').textContent=playing?'Pause':'Play';engine?.set({spin:playing&&!reduced.matches});reveal();schedule()}
+ function present(full){
+   if(kiosk||!engine)return;
+   prior={...engine.pose};kiosk=true;playing=false;master.classList.add('mx-kiosk');
+   engine.mode('model');play();canvas.focus({preventScroll:true});
+   if(full&&document.fullscreenEnabled&&!document.fullscreenElement)document.documentElement.requestFullscreen().then(()=>{owns=true;if(!kiosk)document.exitFullscreen().catch(()=>{})}).catch(()=>{});
+ }
+ function leave(){
+   if(!kiosk)return;kiosk=false;clearTimeout(timer);clearTimeout(fade);
+   master.classList.remove('mx-kiosk');art.classList.remove('mx-quiet');
+   if(owns&&document.fullscreenElement)document.exitFullscreen().catch(()=>{});owns=false;
+   if(!closed){const restore=prior;mount(id,false).then(()=>{if(restore&&engine&&!kiosk){active=restore.blue?'blue':restore.xray?'xray':restore.eye?'eye':restore.spread?'explode':'model';engine.mode(active);engine.set(restore);sync()}})}
+ }
+ action('kiosk').onclick=()=>present(true);action('exit').onclick=leave;
+ action('prev').onclick=()=>step(-1);action('next').onclick=()=>step(1);action('hold').onclick=play;
+ art.onpointermove=art.onfocusin=reveal;art.onpointerdown=e=>{reveal();if(kiosk&&playing&&e.target===canvas)play()};
+ const key=e=>{
+   if(!kiosk)return;
+   if(e.key==='Escape')leave();else if(e.key==='ArrowLeft'||e.key==='ArrowRight')step(e.key==='ArrowLeft'?-1:1);
+   else if(e.key===' '&&e.target.tagName!=='BUTTON')play();else{reveal();return}
+   e.preventDefault();e.stopImmediatePropagation()
+ };
+ const fs=()=>{if(owns&&!document.fullscreenElement)leave()};
+ addEventListener('keydown',key,true);document.addEventListener('visibilitychange',schedule);document.addEventListener('fullscreenchange',fs);
+ sync();mount(id,true);
+ return ()=>{closed=true;turn++;leave();engine?.destroy();removeEventListener('keydown',key,true);document.removeEventListener('visibilitychange',schedule);document.removeEventListener('fullscreenchange',fs)};
+}

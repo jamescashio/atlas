@@ -1,0 +1,315 @@
+import {lens} from './lens.js?v=6';
+import {events} from './history.js?v=6';
+import {install,offline,installed,available,unpin} from './access.js?v=6';
+
+const el=(tag,text,cls)=>{const v=document.createElement(tag);if(cls)v.className=cls;if(text)v.textContent=text;return v};
+const button=(name,fn,cls)=>{const b=el('button',name,cls);b.type='button';b.onclick=fn;return b};
+const img=k=>{const v=el('img');v.alt='';v.src='/atlas/og/'+k+'.jpg';v.loading='lazy';return v};
+const row=(k,item,sub)=>{
+ const a=el('a',null,'mx-entry');a.href='/atlas/'+k+'/?study=museum';
+ const desc=el('div',item.name);desc.append(el('span',k.toUpperCase()+'   ·   '+sub));a.append(img(k),desc);return a
+};
+export const routes={
+ stealth:['The evolution of stealth',[
+  ['a-01','The F-22 combines a diamond wing with two canted fins. Follow its outline as the nose turns away.',.23,.79],
+  ['a-10','The F-35B has a single rear opening and a broader body behind the cockpit. Look down on the shoulders of the wing.',-.6,1.0],
+  ['a-02','The B-21 takes a different approach. The wings and center body merge into one continuous shape. There is no vertical tail.',.03,1.45],
+  ['p-17','On KAAN the paired tail surfaces return. Compare the spacing of the two fins with the Raptor at the start of the tour.',-1.12,.43]]],
+ space:['From runway to orbit',[
+  ['a-23','Start with the X-59. Its exceptionally long nose dominates the side view. The flight deck sits near the center of the silhouette.',.1,.09],
+  ['a-19','Quarterhorse explores high-speed atmospheric flight. Notice how the swept wing occupies the rear half of the plan view.',-.42,1.21],
+  ['x-04','The X-37B returns from orbit to a runway. The contrast between the upper insulation and dark tiles is most visible from below.',.5,-.53]]],
+ fleet:['Changing ship silhouettes',[
+  ['s-03','On the Seawolf, follow the curve from the bow past the sail and back to the tapering stern.',.03,.11],
+  ['s-01','The Virginia sheet presents several hull variants. The comparison model shows the longer Block V outline.',.55,.42],
+  ['s-06','Above the waterline, Zumwalt’s superstructure slopes inward. Watch how the profile changes as the ship turns.',1.09,.23],
+  ['s-05','Look down on the Ford. The starboard island leaves a large open deck with an angled landing area.',-.15,1.1]]],
+ highlights:['Five signature exhibits',[
+  ['a-01','The Raptor’s gold-tinted canopy stands out against its gray skin. Rotate toward the nose to see how the two shoulders frame it.',.89,.28],
+  ['a-02','Compare that canopy with the low cockpit glazing on the Raider. The roof follows the sweep of the wing.',1.32,.26],
+  ['a-10','On the F-35B, the distinctive door behind the cockpit marks the lift fan area. The museum’s exploded view separates this visual group.',.6,1.02],
+  ['p-17','KAAN first flew in February 2024. The broad upper surfaces and twin tail are especially clear in plan view.',.17,1.23],
+  ['x-04','The X-37B is an uncrewed orbital vehicle. Its small wings and outward-leaning tail are a sharp contrast to the other aircraft in this tour.',-.6,.43]]]
+};
+// The gold wash identifies the area described by each caption. Coordinates
+// use the compact model's longest dimension. Mirrored features share a cue.
+const cues={
+ stealth:[[-.12,0,.24,.24,.09,.17],[.07,.03,.09,.15,.10,.14],[0,.02,.23,.23,.09,.29],[-.36,.075,.10,.15,.12,.095]],
+ space:[[.30,0,0,.21,.08,.08],[-.23,.01,.17,.23,.07,.15],[-.05,-.066,0,.45,.065,.24]],
+ fleet:[[.20,.066,0,.13,.10,.06],[.02,-.04,0,.32,.09,.07],[-.08,.055,0,.19,.11,.08],[-.15,.05,.08,.16,.13,.08]],
+ highlights:[[.245,.035,0,.12,.053,.046],[.115,.039,0,.060,.04,.06],[.065,.04,0,.096,.054,.071],[-.36,.07,.11,.18,.11,.10],[-.33,.095,.15,.17,.136,.11]]
+};
+export function routePanel(ctx,host,catalog){
+ const get=()=>ctx.read('routes',{});let stop=()=>{};
+ function list(){
+   stop();host.replaceChildren();const group=el('div',null,'mx-tours');
+   host.append(el('h2','Guided visits'),el('p','Explore a theme across multiple exhibits. Gold highlights the area discussed at each stop. Captions and camera moves follow the narration. Progress stays in this browser.'),group);
+   for(const [key,[title,stops]] of Object.entries(routes)){
+     const card=el('article'),info=el('div'),n=get()[key]||0;
+     const actions=el('div',null,'mx-flex');
+     actions.append(button(n>0&&n<stops.length?'Resume':'Start',()=>begin(key,n>=stops.length?0:n),'mx-primary'));
+     if(n>0&&n<stops.length)actions.append(button('Restart',()=>begin(key,0)));
+     info.append(el('h3',title),el('p',n===stops.length?'Completed   ·   '+n+' stops':n?'Stop '+(n+1)+' of '+stops.length:stops.length+' exhibits'),actions);
+     card.append(img(stops[0][0]),info);group.append(card)
+   }
+ }
+ function begin(key,i=0){
+   stop();const [title,steps]=routes[key];let index=i,rev=0,reader=null,engine=null,timer,playing=true,started=0,remain=0,done=false,pending=false;
+   let speak=ctx.read('museum-voice',true)&&!!window.speechSynthesis;
+   const s=el('div',null,'mx-tour'),art=el('div',null,'mx-art'),canvas=el('canvas'),caption=el('div',null,'mx-speech'),side=el('aside');
+   caption.setAttribute('aria-live','polite');canvas.tabIndex=0;canvas.ariaLabel='Guided visit model';
+   const cap=el('div',null,'mx-cap'),label=el('b'),progress=el('small');cap.append(label,progress);art.append(canvas,cap,caption);
+   const controls=el('div',null,'mx-flex'),nav=el('div',null,'mx-route'),message=el('p'),link=el('a','Open full exhibit');
+   const save=n=>ctx.save('routes',{...get(),[key]:n});
+   function cancel(){
+     rev++;clearTimeout(timer);if(reader){reader.onend=reader.onerror=null;reader=null;speechSynthesis.cancel()}
+   }
+   function reset(){cancel();engine?.destroy();engine=null}
+   function finish(){
+     if(index+1<steps.length){run(index+1);return}
+     save(steps.length);playing=false;done=true;pause.textContent='Replay';engine?.set({spin:false});message.textContent='Tour complete. Your progress has been saved.'
+   }
+   function countdown(ms){
+     remain=ms;started=performance.now();if(!playing)return;
+     const r=rev;timer=setTimeout(()=>{if(playing&&r===rev)finish()},ms)
+   }
+   function narrate(){
+     const r=rev,text=steps[index][1];remain=0;
+     if(!speak||!window.speechSynthesis||!window.SpeechSynthesisUtterance){countdown(Math.max(7200,text.length*65));return}
+     const utter=new SpeechSynthesisUtterance(text);
+     utter.lang='en-GB';utter.rate=.94;
+     const voices=speechSynthesis.getVoices().filter(v=>v.localService&&v.lang.startsWith('en'));
+     const voice=voices.find(v=>v.lang==='en-GB')||voices[0];
+     if(voice)utter.voice=voice;
+     reader=utter;
+     utter.onend=()=>{if(rev!==r||reader!==utter)return;reader=null;countdown(1200)};
+     utter.onerror=()=>{if(rev!==r||reader!==utter)return;reader=null;message.textContent='Voice unavailable. Continuing with timed captions.';countdown(Math.max(7400,text.length*65))};
+     speechSynthesis.speak(utter)
+   }
+   async function run(n){
+     reset();index=n;save(n);done=false;const r=rev;pending=true;
+     const [k,text,az,alt]=steps[n];
+     label.textContent=k.toUpperCase()+'    /    '+catalog[k].name;progress.textContent=(n+1)+' OF '+steps.length+'   ·   Gold marks the area in focus';caption.textContent=text;link.href='/atlas/'+k+'/?study=museum';
+     for(const [j,b] of [...nav.children].entries())b.ariaPressed=String(j===index);
+     message.textContent='';pause.textContent=playing?'Pause':'Continue';back.disabled=n===0;forward.textContent=n===steps.length-1?'Finish':'Next';
+     try{
+       const e=await lens({...ctx,id:k},{...catalog[k],extract:{profile:'compact'}},canvas,{kind:k==='x-04'?'orbit':n%2?'day':'hangar',quality:'light',region:cues[key][n]},()=>{});
+       if(r!==rev){e.destroy();return}engine=e;e.set({az,alt,spin:playing,zoom:.89,panY:-.055},true);
+       pending=false;if(playing)narrate()
+     }catch{if(r===rev){pending=false;message.textContent='Model unavailable. Continuing with the caption.';if(playing)narrate()}}
+   }
+   function toggle(){
+     if(done){playing=true;run(0);return}
+     playing=!playing;pause.textContent=playing?'Pause':'Continue';engine?.set({spin:playing});
+     if(pending)return;
+     if(!playing){
+       if(reader)cancel();else{clearTimeout(timer);remain=Math.max(300,remain-(performance.now()-started))}
+     }else if(remain)countdown(remain);else narrate()
+   }
+   const pause=button('Pause',toggle,'mx-primary'),back=button('Back',()=>run(index-1)),forward=button('Next',()=>{if(index===steps.length-1){cancel();finish()}else run(index+1)});
+   const audio=button(speak?'Voice on':'Voice off',()=>{
+     speak=!speak;ctx.save('museum-voice',speak);audio.textContent=speak?'Voice on':'Voice off';audio.ariaPressed=String(speak);
+     if(!pending&&playing){cancel();narrate()}
+   });
+   audio.ariaPressed=String(speak);audio.disabled=!window.speechSynthesis;
+   steps.forEach(([k],n)=>nav.append(button((n+1)+'   '+catalog[k].name,()=>run(n))));
+   controls.append(back,pause,forward,audio);side.append(el('h2',title),nav,controls,message,link,el('p'),button('All tours',list));
+   s.append(art,side);host.replaceChildren(s);
+   const visibility=()=>{if(document.hidden&&playing)toggle()};document.addEventListener('visibilitychange',visibility);
+   stop=()=>{reset();document.removeEventListener('visibilitychange',visibility)};
+   run(i)
+ }
+ const k=ctx.session.query.get('route');
+ if(Object.hasOwn(routes,k)&&!ctx.session.entered){ctx.session.entered=true;begin(k)}else list();
+ return ()=>stop()
+}
+
+const placesByCode={
+ us:['United States',-99,39],ru:['Russia',95,61],cn:['China',104,35],jp:['Japan',138,37],il:['Israel',35,31],gb:['United Kingdom',-3,54],
+ au:['Australia',134,-25],tr:['Türkiye',35,39],kr:['South Korea',128,36],de:['Germany',10,51],ee:['Estonia',25,59],ir:['Iran',53,32],
+ gcap:['GCAP partners',-3,54],fr:['France',2,47],in:['India',79,22],eu:['European consortium',7,49],se:['Sweden',16,62],br:['Brazil',-51,-12],tw:['Taiwan',121,23],
+ nl:['Netherlands',5,52],nde:['Norway and Germany',9,60],ca:['Canada',-106,57],es:['Spain',-4,40]
+};
+const regions={gcap:['gb','jp','it'],nde:['no','de'],eu:['eu']};
+export function places(ctx,host,catalog){
+ const ns='http://www.w3.org/2000/svg',svg=(tag,attrs)=>{const v=document.createElementNS(ns,tag);for(const [k,a] of Object.entries(attrs))v.setAttribute(k,a);return v};
+ let current=ctx.session.origin||catalog[ctx.id].origin;
+ const wrap=el('div',null,'mx-columns'),left=el('div'),right=el('div'),world=svg('svg',{viewBox:'0 0 1440 720',class:'mx-world','aria-label':'Program origins by country and partnership'}),select=el('select'),year=el('select'),bar=el('div',null,'mx-flex');
+ select.ariaLabel='Country or joint program';year.ariaLabel='Events through year';year.add(new Option('All exhibits','all'));
+ for(const n of [1999,2010,2020,2023,2024,2025,2026])year.add(new Option('Milestones through '+n,n));
+ for(const [k,[name]] of Object.entries(placesByCode).sort((a,b)=>a[1][0].localeCompare(b[1][0])))select.add(new Option(name,k));
+ function draw(){
+   const cutoff=year.value==='all'?Infinity:+year.value;
+   const list=events.filter(([n])=>n<=cutoff),codes=Object.keys(catalog).filter(k=>cutoff===Infinity||list.some(row=>row[1]===k));
+   const groups=Object.keys(placesByCode).filter(k=>codes.some(id=>catalog[id].origin===k));
+   if(!groups.includes(current))current=groups[0];
+   for(const o of select.options)o.disabled=!groups.includes(o.value);
+   select.value=current;ctx.session.origin=current;
+   world.replaceChildren(svg('image',{href:'/atlas/study/land.svg',width:1440,height:720}));
+   for(const k of groups.sort((a,b)=>Number(a===current)-Number(b===current))){
+     const [title,lon,lat]=placesByCode[k],g=svg('g',{role:'button',tabindex:0,'aria-label':title,'aria-pressed':String(current===k)});
+     const c=svg('title',{});c.textContent=title;g.append(c);
+     const targets=regions[k]||[k];
+     for(const key of targets){
+       const [,lng,lt]=placesByCode[key]||(key==='it'?['Italy',12,42]:['Norway',10,61]);
+       const x=720+4*lng,y=360-4*lt;
+       g.append(svg('circle',{cx:x,cy:y,r:k===current?21:12,fill:k===current?'#ffcf76':'#8ed5f4',opacity:.24}),svg('circle',{cx:x,cy:y,r:k===current?9:6,fill:k===current?'#ffcf76':'#c4edff',stroke:'#051423','stroke-width':2}));
+       if(current===k&&targets.length===1){const t=svg('text',{x:x+(x>1160?-17:17),y:y-14,'text-anchor':x>1160?'end':'start'});t.textContent=title;g.append(t)}
+     }
+     g.onclick=()=>{current=k;draw()};g.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();g.onclick();select.focus()}};
+     world.append(g)
+   }
+   const matched=codes.filter(k=>catalog[k].origin===current);
+   right.replaceChildren(el('h3',placesByCode[current][0]+' · '+matched.length));
+   for(const k of matched){const history=list.filter(e=>e[1]===k).at(-1);right.append(row(k,catalog[k],history?history[0]+'  '+history[2]:'Open exhibit'))}
+ }
+ year.onchange=draw;select.onchange=()=>{current=select.value;draw()};bar.append(select,year);
+ left.append(world,bar,el('p','Markers show countries and joint programs. Year filters use the 32 selected timeline events. A missing event does not date an exhibit.'),
+   el('small','Land outlines from Natural Earth. Locations are approximate and refer to programs, never deployment sites.'));
+ wrap.append(left,right);host.append(el('h2','Design origins'),el('p','Choose an origin and a year to explore the collection.'),wrap);draw()
+}
+
+// Keep exact citations. A basis that cannot be tied to a single source
+// stays attached to the original row and bibliography.
+export function records(ctx,host,catalog,show){
+ const clean=s=>(s||'').replace(/\s+/g,' ').trim();
+ const norm=s=>clean(s).toLowerCase().replace(/[^a-z0-9]/g,'');
+ const table=document.querySelector('#accTab'),spec=document.querySelector('#specs');
+ const sources=[...document.querySelectorAll('#notes a[href],#chr-drawing-notes a[href]')].filter(a=>/^https?:/.test(a.href));
+ const title=el('h2','Sources and model accuracy'),summary=el('p','Select a reference to see the source or the original sheet entry. Measured values describe the model. Surface finishes, display layers and interior positions are illustrative.');
+ const tools=el('div',null,'mx-flex'),items=el('div'),list=el('div',null,'mx-stack'),count=el('p'),search=el('input');
+ const view=el('select');view.ariaLabel='Evidence type';search.type='search';search.placeholder='Search this sheet';search.ariaLabel='Filter references';
+ for(const [k,t] of [['checks','Model checks'],['spec','Specifications'],['sources','Bibliography']])view.add(new Option(t,k));
+ const jump=target=>{host.closest('dialog').close();requestAnimationFrame(()=>ctx.jump(target))};
+ const makeLink=(ref,label)=>{
+   const a=el('a',label||ref.textContent.trim());a.href=ref.href;a.target='_blank';a.rel='noopener noreferrer';return a
+ };
+ function direct(tr,key,basis){
+   const existing=tr.querySelector('a[href^="https://"],a[href^="http://"]');if(existing)return existing;
+   const dimension=/^(?:model check · |3d check · )?(?:length|(?:wing)?span|height)\b/i.test(key);
+   if(dimension){
+     const lookup={'a-01':/US?\.?S?\.? Air Force F-22 Raptor fact sheet/i,'a-02':/TWZ.*finally know/i,'a-10':/F-35 variants and specifications/i,'x-04':/^X-37B Orbital Test Vehicle/,'p-17':/^TAI Kaan \(Wi/i};
+     if(lookup[ctx.id])return sources.find(a=>lookup[ctx.id].test(a.textContent))
+   }
+   const n=norm(basis);
+   if(n.length>=7&&!/computed|estimated|assum|notpublished|photograph|schematic|illustrative/.test(n)){
+     const hits=sources.filter(a=>norm(a.textContent).includes(n));if(hits.length===1)return hits[0]
+   }
+ }
+ function redraw(){
+   const type=view.value,filter=clean(search.value).toLowerCase();items.replaceChildren();list.replaceChildren();let hits=0;
+   if(type==='sources'){
+     for(const a of sources)if(a.textContent.toLowerCase().includes(filter)){list.append(makeLink(a));hits++}
+   }else{
+     const parent=type==='checks'?table:spec;
+     for(const [i,tr] of [...parent?.rows||[]].entries()){
+       const cells=Array.from(tr.cells,c=>clean(c.innerText||c.textContent));
+       if(cells.length<2||tr.closest('thead')||!cells.join(' ').toLowerCase().includes(filter))continue;
+       const source=type==='checks'?cells.at(-1):tr.querySelector('a')?.textContent||'';
+       const text=cells.join(' '),legacy=type==='checks'&&cells.length>=6;
+       let state='record';
+       if(/illustrative|notional|schematic|concept only/i.test(text))state='illustrative';
+       else if(/estimated?|\best\b|not published|satellite meas|approx|\babout\b|≈/i.test(text)||ctx.id==='a-02'&&/length|span|height/i.test(cells[0]))state='estimated';
+       else if(type==='checks'&&/measured|computed|%|mesh|drawn|within|built/i.test(text))state='model';
+       else if(/\bpublished\b|confirmed/i.test(text))state='published';
+       const card=el('div',null,'mx-kv'),name=el('div'),value=el('div'),basis=el('div');
+       const tag=el('em',({estimated:'Estimate',illustrative:'Illustrative',model:'Model check',record:'Sheet record',published:'Published'})[state]);
+       tag.dataset.state=state;name.append(tag,el('strong',cells[0]));
+       value.textContent=legacy?'Reference '+cells[1]+'  /  Model '+cells[2]+'  ·  '+cells.slice(3,-1).join('  '):type==='checks'?cells.slice(1,-1).join('  ·  '):cells.slice(1).join('  ·  ');
+       const ref=direct(tr,cells[0],source);
+       if(ref)basis.append(makeLink(ref,source&&source.length<78&&!/computed/i.test(source)?source:clean(ref.textContent).slice(0,95)));
+       else{
+         if(source)basis.append(el('div',source));
+         const target='atlas-'+ctx.id+'-'+type+'-'+i;
+         if(!tr.id)tr.id=target;
+         const a=el('a','Original entry');a.href='#'+tr.id;a.onclick=e=>{e.preventDefault();jump(tr)};basis.append(a);
+       }
+       card.append(name,value,basis);items.append(card);hits++
+     }
+   }
+   count.textContent=hits?hits+' '+(hits===1?'entry':'entries'):'No matching entries. Try the bibliography.'
+ }
+ view.onchange=redraw;search.oninput=redraw;
+ tools.append(view,search,button('Open drawings',()=>show('draw')));
+ if(sources.length)tools.append(button('Sheet sources',()=>jump(sources[0].closest('section')||sources[0])));
+ host.append(title,summary,tools,count,items,list);redraw();
+ const subject=catalog[ctx.id];
+ if(subject?.referenceOverlap){
+   const box=el('details',null,'mx-overlap'),caption=el('summary','Compare the 3D silhouette with the plan');
+   box.append(caption);tools.before(box);
+   box.ontoggle=async()=>{
+     if(!box.open||box.childElementCount>1)return;
+     const note=el('p','Projecting the model…');box.append(note);
+     try{
+       const {compareDrawing}=await import('./reference.js?v=6'),fit=await compareDrawing(document,ctx.id,subject);
+       if(!fit)throw Error('Plan unavailable');
+       const pct=(100*fit.score).toFixed(1)+'% overlap';
+       fit.canvas.setAttribute('role','img');fit.canvas.ariaLabel=pct+' between the model and the Atlas plan';
+       const legend=el('div');
+       for(const [shade,label] of [['#91c1d0','Both'],['#ffba56','Model only'],['#4994ff','Drawing only']]){
+         const key=el('span',label);key.style.borderLeftColor=shade;legend.append(key)
+       }
+       note.textContent=pct+'. The two outlines share the same scale and origin. This measures agreement with the Atlas illustration. Real dimensions require independent sources.';
+       box.append(legend,fit.canvas)
+     }catch{note.textContent='The plan could not be compared. Reopen this exhibit to try again.'}
+   }
+ }
+ const mo=new MutationObserver(redraw);for(const t of [table,spec])if(t)mo.observe(t,{subtree:true,childList:true});
+ return ()=>mo.disconnect()
+}
+
+export function archive(ctx,host,catalog,goto){
+ const {id,read,save}=ctx;
+ const left=el('div',null,'mx-stack'),right=el('div',null,'mx-stack'),wrap=el('div',null,'mx-columns');
+ const title=el('h2','My collection'),tools=el('div',null,'mx-flex'),body=el('div'),msg=el('div',null,'mx-note');
+ msg.setAttribute('role','status');let tab='Favorites';
+ let lists=read('lists',[]);if(!Array.isArray(lists))lists=[];
+ const saved=()=>read('pinned',[]).filter(k=>catalog[k]);
+ const menu=el('select');menu.ariaLabel='Choose a collection';
+ const name=el('input');name.maxLength=42;name.placeholder='Name a new list';name.ariaLabel='Collection name';
+ function fill(){menu.replaceChildren();for(const k of ['Favorites','Recently viewed','Offline',...lists.map(a=>a.name)])menu.add(new Option(k,k));menu.value=tab}
+ function change(){
+   tab=menu.value;body.replaceChildren();
+   const chosen=lists.find(x=>x.name===tab);
+   const ids=chosen?chosen.ids:tab==='Offline'?saved():tab==='Recently viewed'?ctx.recent():ctx.favorites();
+   if(chosen||tab==='Favorites'){
+     const present=ids.includes(id);
+     const b=button((present?'Remove ':'Add ')+id.toUpperCase()+(present?' from list':' to list'),()=>{
+       if(chosen){chosen.ids=present?ids.filter(x=>x!==id):[id,...ids];save('lists',lists)}
+       else host.closest('dialog').querySelector('.as-star')?.click();
+       change()
+     });body.append(b)
+   }
+   if(!ids.length)body.append(el('p','No saved exhibits in this list yet.'));
+   for(const k of ids)if(catalog[k]){
+     const tile=row(k,catalog[k],saved().includes(k)?'Offline copy saved':'Open exhibit');
+     body.append(tile);
+     if(tab==='Offline')body.append(button('Remove offline copy',async()=>{await unpin(k);save('pinned',saved().filter(x=>x!==k));change()}))
+   }
+ }
+ menu.onchange=change;
+ function create(){
+   const value=name.value.trim();if(!value||[...menu.options].some(o=>o.value.toLowerCase()===value.toLowerCase())){msg.textContent='Choose a new list name.';return}
+   lists.push({name:value,ids:[id]});save('lists',lists);tab=value;name.value='';fill();change();msg.textContent=id.toUpperCase()+' added to '+value
+ }
+ name.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();create()}};
+ const add=button('Create with '+id.toUpperCase(),create);
+ tools.append(menu);left.append(tools,body);
+ const actions=el('div',null,'mx-flex'),pin=button('Save '+id.toUpperCase(),()=>store([id]),'mx-primary'),batch=button('Save favorites',()=>store(ctx.favorites())),app=button('Install Atlas',async()=>{msg.textContent=await install()});
+ async function store(keys){
+   if(!keys.length){msg.textContent='Star an exhibit to save favorites.';return}
+   pin.disabled=batch.disabled=true;
+   let ok=0;
+   try{for(const k of keys){
+     msg.textContent='Saving '+k.toUpperCase()+'   ·   '+(ok+1)+' of '+keys.length+'…';
+     await offline(k);save('pinned',[...new Set([k,...saved()])]);ok++
+   }tab='Offline';fill();msg.textContent='Saved '+ok+' for offline viewing.'}
+   catch(e){msg.textContent=ok+' saved. '+(e.message||'Reconnect and try again.')}
+   finally{pin.disabled=batch.disabled=false;change()}
+ }
+ actions.append(pin,batch);right.append(el('h3','New collection'),name,add,el('h3','This device'),actions,app,
+   el('p','Offline copies include the model, drawings, text and controls. External sources, streaming media and remote voices need a connection. Clearing browser data removes local collections.'),msg);
+ wrap.append(left,right);host.append(title,el('p','Your favorites, lists and tour progress are stored on this device.'),wrap);fill();change();
+ if(saved().length)available().then(keys=>{save('pinned',saved().filter(k=>keys.includes(k)));if(tab==='Offline')change()}).catch(()=>{});
+ const sync=()=>{if(tab==='Favorites')change()};const obs=new MutationObserver(sync);obs.observe(host.closest('dialog').querySelector('.as-star'),{attributes:true,attributeFilter:['aria-pressed']});return ()=>obs.disconnect()
+}

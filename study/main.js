@@ -1,13 +1,13 @@
 /* The study dialog is lazy. No WebGL context, comparison mesh or extra Three.js copy on page load. */
-import {viewer,trace} from './view.js?v=5';
-import {entries,choose,calls} from './exhibit.js?v=5';
+import {viewer,trace} from './view.js?v=6';
+import {entries,choose,calls} from './exhibit.js?v=6';
 let files;
 const root='/atlas/study/';
 function library(){
  if(files)return files;
- const css=document.createElement('link');css.rel='stylesheet';css.href=root+'study.css?v=5';
+ const css=document.createElement('link');css.rel='stylesheet';css.href=root+'study.css?v=6';
  const ready=new Promise((ok,no)=>{css.onload=ok;css.onerror=no});document.head.append(css);
- return files=Promise.all([fetch(root+'catalog.json?v=5').then(r=>r.json()),ready]).then(r=>r[0]).catch(e=>{files=null;css.remove();throw e});
+ return files=Promise.all([fetch(root+'catalog.json?v=6').then(r=>r.json()),ready]).then(r=>r[0]).catch(e=>{files=null;css.remove();throw e});
 }
 const node=(tag,cls,text)=>{
  const n=document.createElement(tag);if(cls)n.className=cls;if(text!=null)n.textContent=text;return n;
@@ -44,7 +44,7 @@ export async function open(ctx,page){
  mark();q('.as-name').append(star);
  const refresh=e=>{if(e.key==='atlas.fav'){mark();if(session.tab==='library')show('library')}};
  addEventListener('storage',refresh);
- const labels={compare:'3D studio',draw:'Drawings',tour:'Chapters',timeline:'Timeline',library:'Explore'};
+ const labels={museum:'Museum',compare:'3D studio',draw:'Drawings',tour:'Chapters',timeline:'Timeline',library:'Explore'};
  let done=()=>{},turn=0;
  const close=()=>dialog.close();
  const goTo=el=>{close();requestAnimationFrame(()=>jump(el))};
@@ -269,7 +269,7 @@ export async function open(ctx,page){
      if(fromModel){
        overlay.hidden=true;surface.replaceChildren();note.textContent='Preparing model views…';
        try{
-         const {plate}=await import('./plate.js?v=5');
+         const {plate}=await import('./plate.js?v=6');
          if(ticket!==seq)return;
          const drawing=await plate(ctx,self,()=>seq===ticket);
          if(ticket!==seq)return;
@@ -342,8 +342,13 @@ export async function open(ctx,page){
    if(mode==='draw')done=draw(name==='plate')||done;
    if(mode==='tour')transcript();
    if(mode==='library')explore();
+   if(mode==='museum'){
+     import('./museum.js?v=6').then(m=>{
+       if(seq===turn&&dialog.open)done=m.museum(ctx,content,catalog,show);
+     }).catch(e=>{if(seq===turn){console.warn('Museum',e);content.textContent='Museum unavailable. Open 3D studio to inspect the model.'}});
+   }
    if(mode==='timeline'){
-     import('./history.js?v=5').then(m=>{
+     import('./history.js?v=6').then(m=>{
        if(seq===turn&&dialog.open)m.history(ctx,catalog,content);
      }).catch(()=>{if(seq===turn)content.textContent='Timeline unavailable. Open Explore to browse the collection.'});
    }
@@ -368,13 +373,13 @@ export async function open(ctx,page){
  q('.as-close').onclick=close;
  const key=e=>{
    if(!dialog.open)return;
-   if(dialog.classList.contains('as-gallery')||dialog.querySelector('.as-ar[open]')||(e.key!=='Escape'&&e.target.closest('.as-wipe,.as-call')))return;
+   if(dialog.classList.contains('mx-kiosk')||dialog.classList.contains('as-gallery')||dialog.querySelector('.as-ar[open]')||(e.key!=='Escape'&&e.target.closest('.as-wipe,.as-call')))return;
    if(e.key==='Escape'){
      e.stopImmediatePropagation();e.preventDefault();
      if(dialog.classList.contains('as-immersive'))q('[data-act=focus]')?.click();else close();
      return;
    }
-   if(e.target.closest?.('.as-search,.as-scroll')||e.target.tagName==='CANVAS')return;
+   if(e.target.closest?.('.as-search,.as-scroll,.mx')||e.target.tagName==='CANVAS')return;
    if(e.target.tagName!=='CANVAS'&&!e.target.closest('.as-scroll')&&!e.ctrlKey&&!e.altKey&&!e.metaKey&&(e.key.length===1||/^Arrow/.test(e.key)))e.stopImmediatePropagation();
  };
  addEventListener('keydown',key,true);

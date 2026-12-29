@@ -1,6 +1,6 @@
 // Selected events transcribed from the linked Atlas exhibits. The event is
 // specific to each row. It need not be the debut of the variant in the viewer.
-const events=[
+export const events=[
  [1952,'a-04','The first B-52 flies. The Atlas model shows the later J configuration.','a-02'],
  [1961,'a-04','The H series joins the B-52 family.','a-02'],
  [1985,'x-01','An F-15A carries the ASM-135 on its September test flight.','a-06'],

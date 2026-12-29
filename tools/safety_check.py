@@ -15,7 +15,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-TEXT = {".html", ".js", ".cjs", ".json", ".md", ".txt", ".py", ".yml", ".xml", ".css", ".svg"}
+TEXT = {".html", ".js", ".cjs", ".json", ".md", ".txt", ".py", ".yml", ".xml", ".css", ".svg", ".webmanifest"}
 ALLOWED_EMAIL = {"cashio.us", "users.noreply.github.com"}
 RULES = {
     "private network address": r"\b(?:10(?:\.\d{1,3}){3}|192\.168(?:\.\d{1,3}){2}|172\.(?:1[6-9]|2\d|3[01])(?:\.\d{1,3}){2})\b",
@@ -36,7 +36,10 @@ def check_study(sheets, faults):
     """Check references, dimensions and triangle ranges before publishing."""
     for rel in ("study.js", "study/main.js", "study/view.js", "study/plate.js", "study/project.js",
                 "study/study.css", "study/exhibit.css", "study/display.js", "study/exhibit.js",
-                "study/ar.js", "study/history.js", "tools/check_visual.cjs", "tools/projections.json"):
+                "study/ar.js", "study/history.js", "study/museum.js", "study/visit.js",
+                "study/collection.js", "study/lens.js", "study/land.svg", "study/access.js",
+                "study/reference.js", "study/light.js", "atlas-worker.js", "atlas.webmanifest",
+                "atlas-192.png", "atlas-512.png", "offline.html", "tools/check_visual.cjs", "tools/projections.json"):
         if not (ROOT / rel).is_file():
             faults.append(f"Study needs {rel}")
     data = json.loads((ROOT / "study/catalog.json").read_text(encoding="utf-8"))
@@ -65,7 +68,15 @@ def check_study(sheets, faults):
             faults.append(f"{key} triangle references missing vertex")
         if key in REFERENCE and any(abs(a-b) > 0.05 for a, b in zip(ext, REFERENCE[key])):
             faults.append(f"{key} comparison differs from documented envelope by over 5 cm")
+    cache = json.loads((ROOT / "study/cache-files.json").read_text(encoding="utf-8"))
+    if set(cache["posters"]) != keys:
+        faults.append("Offline exhibit list differs from the register")
+    for asset in cache["vendor"] + list(cache["posters"].values()):
+        if asset and not (ROOT / asset).is_file():
+            faults.append(f"Missing offline resource {asset}")
     for key, item in data.items():
+        if item.get("extract") != targets.get(key) or not item.get("origin"):
+            faults.append(f"{key} missing origin or inconsistent subject selection")
         if item.get("reg") == "views" and not item.get("views"):
             faults.append(f"{key} needs a registered projection")
         for view in item.get("views", []):

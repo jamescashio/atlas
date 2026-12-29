@@ -43,11 +43,22 @@ In **Drawings**, select an original drawing or the dimensioned model views. Use 
 
 See [Phase III comparisons, measurements and verification](docs/phase-iii.md).
 
-## Museum controls
+## Museum · Phase V
+
+[Open the F-22A](https://cashio.us/atlas/a-01/?study=museum) or select **Museum** on any of the 114 sheets. The compact subject loads first. WebGL can then use a separate copy of the detailed exhibit geometry. The F-22A, B-21, F-35B, KAAN and X-37B have custom groupings, finishes and notes. Other exhibits group surfaces by their position and extent. The original animations and comparison plates remain available.
+
+- **Exhibit** lets you rotate, change lighting, select a layer and magnify it. Use Auto, High or Light detail. Choose [Exploded](https://cashio.us/atlas/p-17/?study=museum&mode=explode) or [X-ray](https://cashio.us/atlas/x-04/?study=museum&mode=xray) to inspect the display layers. Separation, finishes and internal shapes are illustrative. **Eye level** places the WebGL camera 1.65 m above the model base. Software mode uses a low-angle projection.
+- **Blueprint** moves to a dimensioned plan. **Drawing** opens the original illustration with the model outline where available. **4K photo** saves a branded 3840 × 2160 PNG. **Kiosk** cycles through compact models. Pause, step through subjects or exit to restore the original view.
+- [Tours](https://cashio.us/atlas/a-01/?study=museum&room=tours) include all five signature exhibits, the evolution of stealth, flight to orbit and ship silhouettes. Each stop pairs a camera angle and gold highlight with a caption. Browser speech finishes before the next stop. If voice playback fails, captions continue on a timer.
+- [Origins](https://cashio.us/atlas/a-01/?study=museum&room=map) groups exhibits by country or joint program. The year filter uses the 32 events in the timeline. The approximate markers describe program origins.
+- [Evidence](https://cashio.us/atlas/a-01/?study=museum&room=sources) separates estimates, illustrations, published figures, model checks and other sheet entries. When a direct citation is ambiguous, follow the original entry and use the bibliography. On 32 sheets, compare a projected mesh with the independently drawn plan. The score is the intersection of the two filled outlines divided by their union at the registered scale. It measures consistency within Atlas. External evidence is needed to establish real dimensions.
+- [My collection](https://cashio.us/atlas/a-01/?study=museum&room=shelf) stores lists, favorites and progress in this browser. Use **Save favorites** or save one exhibit to open its model, text and drawings offline. **Install Atlas** uses the browser’s installation prompt where available. External links, streaming media and network voices require a connection. Clearing browser data removes local saves.
+
+## Study controls
 
 - Select a numbered part on a sheet to focus it and read its description. Follow the link to its drawing when a match is available. Use the chapter camera for gentle moves during browser narration. Reduced motion is respected.
 - [Compare KAAN and the F-22A](https://cashio.us/atlas/p-17/?study=compare&with=a-01&view=plan&wipe=47&ref=car). Drag the divider or focus it and use the arrow keys. Add a 6 ft person, 15 ft car or 120 yd football field including both end zones at the model scale.
-- Use **Match drawing** to project the model over a registered view. There are 120 registered drawings across 89 sheets. The overlay uses the drawing scale, so differences in the schematic shapes remain visible. All 114 sheets have dimensioned model views.
+- Use **Match drawing** to project the model over a registered view. There are 128 registered drawings across 97 sheets. The overlay uses the drawing scale, so differences in the schematic shapes remain visible. All 114 sheets have dimensioned model views.
 - [Start the gallery](https://cashio.us/atlas/a-01/?study=compare&gallery=1) or [browse the timeline](https://cashio.us/atlas/a-01/?study=timeline). The timeline links 32 selected events to exhibits and comparisons. A family milestone can predate the illustrated variant.
 - In the studio, **View in AR** uses subject A. Select a 40 cm tabletop model, a 1 m floor model or actual model scale. Compatible devices can place it with WebXR or Apple Quick Look. The browser can also save the generated USDZ. Physical placement depends on the device and its tracking.
 
@@ -79,9 +90,11 @@ Example links include [paired models](/atlas/p-17/?study=compare&with=a-01), [dr
 
 - The existing publish check runs `python -B tools/safety_check.py`. It checks Study references, catalog coverage, file sizes, mesh dimensions and triangle indices.
 - Run `node --test tools/check_narration.cjs` for narration timing checks.
+- Run `node tools/check_collection.cjs` in Playwright with Chrome to exercise the detailed Museum, view controls, phone layout, origins and evidence for every exhibit. Set `CPU=1` to check the software fallback.
+- Run `node tools/check_visits.cjs` for lighting, photo dimensions, kiosk recovery, guided visits, map filters, evidence links and offline storage in a disposable browser context. The test simulates speech completion to verify sequencing.
 - Run `node tools/check_exhibits.cjs` to test every live sheet at desktop and phone widths, including quick controls and the position of the model, title and sidebar. Append sheet codes to limit the run.
 - Run `node tools/check_museum.cjs` with Playwright and Chrome to exercise the divider, guides, gallery, AR file, timeline, synchronized drawings and chapter transitions.
-- Run `python -B tools/safety_check.py --visual` with Node and Chrome to compare four projections of each model and check drawing labels in both units. Windows also uses Playwright. The publish workflow runs these checks automatically. After reviewing intentional geometry changes, update the reference projections locally with `node tools/check_visual.cjs --record` and inspect the diff.
+- Run `python -B tools/safety_check.py --visual` with Node and Chrome to check four projections per model, both unit systems, all registered overlays and 32 drawing comparisons. A drop of more than three percentage points in a silhouette score stops publication. Windows also uses Playwright. The publish workflow runs these checks automatically. After reviewing intentional geometry changes, update the reference projections locally with `node tools/check_visual.cjs --record` and inspect the diff.
 - Run `node tools/check_navigation.cjs` for touch controls, saved views, drawing navigation, unit persistence, the camera menu and direct comparison entry.
 - Run `node tools/check_study.cjs` with Playwright and Chrome for the WebGL and software paths. It tests every comparison subject, restoring a shared view, switching tabs, loading a printable plate and reopening Study.
 - With Playwright and Chrome available, run `node tools/inspect.cjs` for the mobile layout, drawing jumps, chapters, geometry and four camera angles per sheet. Append sheet codes for a targeted run. Set `SHOTS` to a directory outside this repository to save the four-view contact sheets for visual review. A nonblank render alone cannot verify accuracy.
@@ -90,5 +103,7 @@ Example links include [paired models](/atlas/p-17/?study=compare&with=a-01), [dr
 ## Credits
 
 Made by Doug Cashio, https://cashio.us
+
+The origins map uses simplified [Natural Earth land outlines at 1:110 million](https://github.com/nvkelso/natural-earth-vector/blob/master/geojson/ne_110m_land.geojson), [public domain](https://github.com/nvkelso/natural-earth-vector/blob/master/LICENSE.md).
 
 Three.js is copyright its authors and used under the MIT license in `vendor/three@0.185.1/LICENSE`.
