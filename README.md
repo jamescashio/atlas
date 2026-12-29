@@ -43,13 +43,27 @@ In **Drawings**, select an original drawing or the dimensioned model views. Use 
 
 See [Phase III comparisons, measurements and verification](docs/phase-iii.md).
 
+## Inside the Machine · Phase VIII
+
+[Open the F-35B lift system](https://cashio.us/atlas/a-10/?study=museum&room=feature&at=7.2&director=engineering). In **Watch**, choose a Director mode. The selected time stays on the same 16-second timeline.
+
+- **Cinematic** follows the feature with a directed camera. The five flagship sequences include the lift system, flying wing, proprotor conversion, spaceplane landing and flight deck. Flow and thermal effects are explanatory illustrations.
+- **Engineering** lets you adjust **Skin reveal** while the model moves. Select a pin or use the component list, choose **Isolate** and press **Play** to follow one assembly. **Restore** brings the surrounding structure back.
+- **X-ray** shows the surrounding surfaces as a translucent shell. **Free explore** hands over the camera. Drag to orbit, then resume playback to keep your angle.
+- **Comparison** opens [Side by side](https://cashio.us/atlas/a-10/?study=museum&room=duet&with=a-02). Two models share rotation, zoom, timeline, frame stepping and playback speed. Each is framed separately. Use **Scale** for a common scale. The paired view is silent.
+- **[Documentary](https://cashio.us/atlas/a-10/?study=museum&room=documentary)** plays the five flagships or all 114 chapters. Select **Listen** for browser narration. Each spoken caption can finish before the next begins. Optional music and stereo effects have separate controls.
+- **Graphics check** measures rendered frames, then recommends Light, Auto, High or Ultra. The recommendation stays in the browser for up to seven days. **Apply** changes the preference. No benchmark is uploaded.
+- **[Evidence → Drawing review](https://cashio.us/atlas/l-04/?study=museum&room=sources&review=1)** compares model silhouettes with registered Atlas drawings. An overlap below 90% is flagged for review. A drop exceeding three percentage points from its baseline fails the visual check. Unmatched exhibits have no score. The comparison measures agreement between illustrations.
+
+Detailed WebGL motion is available on 92 models. The other 22 keep their original rigid surfaces, with animated cameras and feature overlays. Software and compact modes use simplified sections. Surface detail, interiors, movement and timing are schematic. A network connection is needed for uncached exhibits and the soundtrack.
+
 ## Watch and Inspect · Phase VII
 
 Open [the F-35B lift fan](https://cashio.us/atlas/a-10/?study=museum&room=feature&at=6.7) and choose **Play**. The other four flagship films show the [B-21 wing](https://cashio.us/atlas/a-02/?study=museum&room=feature), [MV-75 conversion](https://cashio.us/atlas/l-04/?study=museum&room=feature), [X-37B return](https://cashio.us/atlas/x-04/?study=museum&room=feature) and [Ford flight deck](https://cashio.us/atlas/s-05/?study=museum&room=feature).
 
 - **Watch** highlights a distinctive feature of each of the 114 subjects. Choose a shot, turn the model, play at half or quarter speed or advance by 1/30 second. Open **Inspect** to examine a pose and use **Back** to return. The detailed WebGL models have moving assemblies where the source geometry allows them. Other highlights use a moving camera, captions and illustrative overlays. Motion, cockpit perspectives, flow, heat and energy views are explanatory illustrations.
 - Open **Settings** in the lobby or **Volume** in Watch to set music, effects and narration levels. Start **Music** and **Effects** separately. The score is [The Midnight Watch, take 2](https://suno.com/song/44179def-29d1-49d1-9c29-f30e7f79bce7), an original Suno instrumental. The browser loads it on demand and lowers the mix for narration. Settings are local to this browser.
-- **Graphics** offers adaptive **Auto**, **High** for extra detail and **Light** for compact geometry. The lobby, Watch and Inspect share this setting. Without WebGL the viewer uses software projections.
+- **Graphics** offers adaptive **Auto**, **High** for extra detail, **Ultra** for higher resolution on capable devices and **Light** for compact geometry. The lobby, Watch and Inspect share this setting. Without WebGL the viewer uses software projections.
 - **Scale** offers six suggested pairs and room for up to four subjects. **Discover** lets you build a personal tour and resume it later. On small screens, **All tools** opens the full list of views.
 
 ## Signature features · Phase VI
@@ -108,6 +122,9 @@ Example links include [paired models](/atlas/p-17/?study=compare&with=a-01), [dr
 
 ## Model and navigation checks
 
+- Run `node tools/check_director.cjs --all` to exercise engineering, component selection, isolation, X-ray, camera modes and phone layouts.
+- Run `node tools/check_documentary.cjs` and `node tools/check_duet.cjs` for the two players. Use `--all` for their complete collection runs. Set the environment variable `CPU=1` to exercise software rendering.
+- Run `node tools/check_calibration.cjs` and `node tools/check_audit.cjs --all` to check graphics recommendations and drawing review.
 - Run `node tools/check_cinema.cjs` for playback, sound levels, camera controls, graphics quality and responsive layout in muted Chrome.
 - Run `node tools/check_motion.cjs --all` to check the motion of the detailed assemblies and verify that the original models stay intact.
 - Run `node tools/check_personal_tours.cjs` for tour building, resume, the Back button and same-scale comparisons.

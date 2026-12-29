@@ -1,11 +1,12 @@
-import {features,el,button} from './guide.js?v=8';
-import {ambientMusic} from './soundstage.js?v=8';
-import {roomtone} from './roomtone.js?v=8';
+import {features,el,button} from './guide.js?v=9';
+import {ambientMusic} from './soundstage.js?v=9';
+import {roomtone} from './roomtone.js?v=9';
+import {lobbyCheck} from './calibrate.js?v=9';
 
 export async function lobby({read,save,recent}){
  const hall=document.querySelector('#hall'),bar=document.querySelector('.w6-bar'),buttons=document.querySelector('.as-visits');
  if(!hall||!bar||document.querySelector('.atlas-lobby'))return;
- const [catalog,library]=await Promise.all([fetch('/atlas/study/catalog.json?v=8').then(r=>r.json()),features()]);
+ const [catalog,library]=await Promise.all([fetch('/atlas/study/catalog.json?v=9').then(r=>r.json()),features()]);
  const keys=Object.keys(catalog),q=s=>hall.querySelector(s),motion=matchMedia('(prefers-reduced-motion:reduce)');
  const ago=recent().find(k=>catalog[k]);
  const today=keys[Math.floor(Date.now()/86400000)%keys.length];
@@ -25,9 +26,10 @@ export async function lobby({read,save,recent}){
  panel.id='atlas-preferences';panel.hidden=true;
  const settings=button('Settings',()=>{panel.hidden=!panel.hidden;settings.setAttribute('aria-expanded',String(!panel.hidden))});
  settings.setAttribute('aria-controls',panel.id);settings.setAttribute('aria-expanded','false');
- for(const [key,name] of [['auto','Auto'],['fine','High'],['light','Light']])select.add(new Option(name,key));
+ for(const [key,name] of [['auto','Auto'],['fine','High'],['ultra','Ultra'],['light','Light']])select.add(new Option(name,key));
  select.value=read('museum-quality','auto');select.onchange=()=>save('museum-quality',select.value);
  graphics.append(select);panel.append(graphics);mix?.sliders(panel);
+ panel.append(lobbyCheck({read},select));
  panel.addEventListener('input',silence.update);
  panel.append(el('small','Saved on this device for Watch and Inspect. Music plays only when you turn it on. The Midnight Watch · Take 2'));
  controls.append(settings);top.append(caption,controls);

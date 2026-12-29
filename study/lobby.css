@@ -55,6 +55,10 @@ html body .atlas-lobby .as-visits .as-trigger:hover{color:#15293b;background:#ff
 .lobby-prefs :is(small,.v7-sound-note){grid-column:1/-1;color:#aac2d7;font:13px/1.5 system-ui}
 .lobby-prefs .v7-sound-note:empty{display:none}
 .atlas-lobby .lobby-prefs small{letter-spacing:normal;text-transform:none;text-wrap:pretty}
+.lobby-prefs .lobby-bench{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;font:13px/1.5 system-ui;text-transform:none;letter-spacing:normal;color:#bcd2e6}
+.lobby-prefs .lobby-bench a{color:#ffda94;min-height:36px;align-content:center;text-underline-offset:4px}
+.lobby-prefs .lobby-bench button{background:#17364a;border:1px solid #4f747d;border-radius:5px;color:#a6f2e0;font:600 13px/1.3 system-ui;padding:8px 12px;min-height:38px;cursor:pointer}
+.lobby-prefs .lobby-bench [hidden]{display:none}
 @media(max-width:590px){
  .lobby-heading .lobby-settings{display:grid;width:100%;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
  .atlas-lobby .lobby-settings button{padding-inline:4px;min-height:44px}

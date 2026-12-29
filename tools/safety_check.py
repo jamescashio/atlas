@@ -41,6 +41,9 @@ def check_study(sheets, faults):
                 "study/feature.js", "study/guide.js", "study/features.json", "study/milestones.json",
                 "study/lobby.js", "study/lobby.css", "study/research.js", "study/hall.js", "study/roomtone.js",
                 "study/cinema.js", "study/cockpit.js", "study/environment.js", "study/motion.js",
+                "study/director.js", "study/director.css", "study/interiors.js", "study/scenes.js",
+                "study/calibrate.js", "study/calibrate.css", "study/documentary.js", "study/documentary.css",
+                "study/duet.js", "study/duet.css",
                 "study/parts.js", "study/nav.css", "study/soundstage.js", "sfx/atlas-midnight-watch.mp3",
                 "study/reference.js", "study/light.js", "atlas-worker.js", "atlas.webmanifest",
                 "atlas-192.png", "atlas-512.png", "offline.html", "tools/check_visual.cjs", "tools/projections.json"):

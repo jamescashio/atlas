@@ -1,6 +1,7 @@
 // Display geometry only. Work in metres in a separate scene and leave the
 // live exhibit's object hierarchy, motion, textures and materials untouched.
-import {partNames} from './parts.js?v=8';
+import {partNames} from './parts.js?v=9';
+import {liftSection,solarPanel} from './interiors.js?v=9';
 const flight=['ac','dr'];
 const names={
  'a-01':['Airframe','Canopy and cockpit','Wing panels','Tail surfaces','Aft group','Lower fittings'],
@@ -13,9 +14,9 @@ const groupOf=(k,n,o,u,v,w,l,h,b)=>{
  switch(k){
  case 'a-01':return [1,2,3].includes(n)?1:n>=5&&n<=10||[46,47].includes(n)?2:n>=11&&n<=14?3:n>=15&&n<=17?4:n>=18&&n<=43?5:0;
  case 'a-02':return n===0?3:n===1?2:n>=29&&n<=41?4:n===54||/pane|hatch|panel|aperture/i.test(o)||v>.07?1:v<-.015?5:0;
- case 'a-10':return n===7||n>7&&n<=12?1:n>=15&&n<=19?2:n>=20&&n<=25?3:n>=40&&n<=53?4:v<-.062?5:0;
+ case 'a-10':return n>=7&&n<=12?1:n>=15&&n<=19?2:n>=20&&n<=22?3:n===23||n>=40&&n<=69?4:v<-.062?5:0;
  case 'p-17':return n>=1&&n<=3?1:n===9?2:n>=10&&n<=13?3:n===14||n===15?4:n>=16&&n<=26?5:0;
- case 'x-04':return [18,19].includes(n)?1:n>=1&&n<=5?2:[6,7,8].includes(n)?3:n===17?4:n===23?5:0;
+ case 'x-04':return [18,19].includes(n)?1:n>=1&&n<=5?2:[6,7,8].includes(n)?3:[17,20,21].includes(n)?4:n===23?5:0;
  }
  if(Math.max(l,h,b)>.63)return 0;
  if(v>.115||v>.037&&Math.abs(w)<.08)return 1;
@@ -28,11 +29,11 @@ export function family(key,item){
  flight.includes(item.group)?['Main body','Upper details','Port side','Starboard side','Aft details','Lower fittings','Forward details']:
  ['Main body','Upper layer','Far side','Near side','Left end','Lower layer','Right end']);
 }
-export function assembly(T,k,spec,expected){
- const w=window.W104;
+export function assembly(T,k,spec,expected,source=window){
+ const w=source.W104;
  if(!w?.view||!spec||spec.profile==='compact')return null;
  function illustration(){
-   const line=window.GD?.interceptors?.find(d=>d.key===spec.profile);if(!line?.shape)return null;
+   const line=source.GD?.interceptors?.find(d=>d.key===spec.profile);if(!line?.shape)return null;
    // In the overview exhibit the scene contains map symbols. Revolve the
    // existing sheet profile for display instead of enlarging a map icon.
    const group=new T.Group();let offset=0;
@@ -52,6 +53,13 @@ export function assembly(T,k,spec,expected){
  if(level||upright||['a-08','p-31','r-10'].includes(k))change.multiply(new T.Matrix4().makeRotationFromQuaternion(obj.getWorldQuaternion(new T.Quaternion()).invert()));
  const rotors=k==='l-04'?obj.userData.pyl||[]:[];
  const motionParts=new Set(rotors.flatMap(({head})=>head.userData.blades||[]));
+ if(k==='x-04'&&obj.userData.arr){
+   // landingView supplies the folded array and mast but hides them.
+   // Copy these meshes without revealing them on the source sheet.
+   motionParts.add(obj.userData.arr.G0);motionParts.add(obj.userData.arr.mg)
+ }
+ if(k==='l-04')motionParts.add(obj.userData.shaft);
+ if(k==='s-05')for(const strut of obj.children[135]?.children[0]?.userData.st||[])motionParts.add(strut);
  if(k==='a-04')for(const o of obj.children)if(o.userData.slide)motionParts.add(o.userData.slide);
  if(k==='l-06')for(const arm of obj.userData.arms||[])for(const b of arm.bl||[])motionParts.add(b);
  const skip=new Set(omit.map(walk)),list=[],box=new T.Box3(),v=new T.Vector3(),instance=new T.Matrix4(),full=new T.Box3();
@@ -62,7 +70,15 @@ export function assembly(T,k,spec,expected){
      &&m.blending!==T.AdditiveBlending&&!(o.userData.noMeasure&&o.userData.noShadow)&&!o.userData.w44&&!(landing&&m.side===T.BackSide&&m.polygonOffset)){
      const g=o.geometry;
      for(let j=0;j<(o.isInstancedMesh?o.count:1);j++){
-       const mt=change.clone().multiply(o.matrixWorld);
+       const mt=change.clone();
+       // Parked aircraft have their local origin near the nose. Bring
+       // their wheels inboard of the tapered bow edge on both sides.
+       // The launch lane, elevator and live source transforms are untouched.
+       if(k==='s-05'&&n>=165&&n<=169&&obj.children[n]?.userData.nozzles){
+         const offset=n<168?[2.5,0,5.8]:[8.5,0,-7.5];
+         mt.multiply(obj.matrixWorld).multiply(new T.Matrix4().makeTranslation(...offset)).multiply(obj.matrixWorld.clone().invert())
+       }
+       mt.multiply(o.matrixWorld);
        if(o.isInstancedMesh){o.getMatrixAt(j,instance);mt.multiply(instance)}
        const p=g.attributes.position;box.makeEmpty();
        for(let i=0;i<p.count;i++)box.expandByPoint(v.fromBufferAttribute(p,i).applyMatrix4(mt));
@@ -77,6 +93,8 @@ export function assembly(T,k,spec,expected){
  }
  const vColor=new T.Color();
  visit(obj,0);
+ const interior=k==='a-10'?liftSection(T,obj):null;
+ if(interior)visit(interior,42);
  // A three-bladed rotor changes the instantaneous span as it turns.
  // Frame the full swept discs instead of whichever azimuth was sampled
  // from the live page when the private scene happened to load.
@@ -91,10 +109,17 @@ export function assembly(T,k,spec,expected){
  if(!list.length||!Number.isFinite(size)||size<=0||Math.abs(size/Math.max(...expected)-1)>(rotors.length ? .27 : .18))return null;
  // Avoid moving the active camera if an exhibit is being inspected mid-animation.
  const shift=new T.Matrix4().makeTranslation(-center.x,-center.y,-center.z);
+ let cells;
  for(const d of list){
    d.mt.premultiply(shift);d.box.translate(center.clone().negate());
    const a=d.box.getCenter(new T.Vector3()).divideScalar(size),b=d.box.getSize(new T.Vector3()).divideScalar(size);
    d.part=groupOf(k,d.n,d.name,...a.toArray(),...b.toArray());
+   d.inside=interiorPart(k,d.n,d.node,obj);
+   if(k==='x-04'&&d.n===21&&Array.isArray(d.node.material)&&d.node.material[2]?.map){
+     cells??=solarPanel(T,d.node);
+     if(cells){d.g=cells;d.m={...d.m,vertexColors:true}}
+     else d.color.setHex(0x263f70)
+   }
    d.glass=(k==='a-01'?d.n===1:k==='a-02'?/pane/i.test(d.name):k==='a-10'?d.n===7:k==='p-17'?d.n===2:d.m.isMeshPhysicalMaterial)&&
         (d.m.transparent||/pane/i.test(d.name));
    d.tiles=k==='x-04'&&!!d.g.attributes.aT;
@@ -103,7 +128,30 @@ export function assembly(T,k,spec,expected){
    if(k==='l-03'&&d.m.map&&(d.n===4||d.n===20&&d.node.parent.children[1]===d.node))d.color.setHex(0x272926);
    d.mark=d.m.map?.isCanvasTexture&&d.m.alphaTest>0&&d.g.type==='PlaneGeometry';
  }
- return {list,size,extent,object:obj,transform:shift.multiply(change)};
+ return {list,size,extent,object:obj,interior,transform:shift.multiply(change)};
+}
+// Preserve the illustrated mechanisms during an X-ray pass. Outer panels
+// stay translucent. IDs below are indices in the source scene hierarchy.
+function interiorPart(k,i,o,root){
+ switch(k){
+ case 'a-10':return i===23||i>=42&&i<=45||i>=54&&i<=59;
+ case 'a-02':return i>=29&&i<=41||[46,49,51,59].includes(i);
+ case 'l-04':return o===root.userData.shaft||i>=43&&i<=45||i===60||i===61;
+ case 'x-04':return i===17||i===20||i===21||i===23;
+ case 's-05':return i>=33&&i<=53||i===135||i===141||i===175||i===177;
+ case 's-08':return !!o.parent?.isGroup&&o.parent.position.x>7&&Math.abs(o.parent.position.z)>1;
+ case 'l-11':return i>=11&&i<=14;
+ case 'e-04':return i===31;
+ case 'p-04':return i===3;
+ case 'i-01':return !!o.parent?.userData.s;
+ case 'a-21':case 'r-09':return !!root.userData.wings?.some(w=>w.m===o);
+ case 's-04':case 's-09':case 'x-03':{
+   const hull=root.children[0]?.children;
+   const antenna=k==='s-04'?hull?.[61]?.children[9]:k==='s-09'?hull?.[23]:hull?.[5]?.children[0];
+   return o.parent===antenna
+ }
+ default:return false
+ }
 }
 // Partition the compact mesh by shared surfaces. Keep connected triangles
 // together, including on browsers where the original WebGL scene cannot run.

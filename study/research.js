@@ -1,8 +1,8 @@
-import {features,el,button,chapter} from './guide.js?v=8';
-import {getModel} from './view.js?v=8';
+import {features,el,button,chapter} from './guide.js?v=9';
+import {getModel} from './view.js?v=9';
 import {project} from './project.js?v=4';
 let cache;
-const history=()=>cache??=fetch('/atlas/study/milestones.json?v=8').then(r=>{if(!r.ok)throw Error();return r.json()}).catch(e=>{cache=null;throw e});
+const history=()=>cache??=fetch('/atlas/study/milestones.json?v=9').then(r=>{if(!r.ok)throw Error();return r.json()}).catch(e=>{cache=null;throw e});
 const name=(catalog,k)=>catalog[k].subject||catalog[k].name;
 const link=(text,key,tab='feature')=>{const a=el('a',text);a.href='/atlas/'+key+'/?study=museum&room='+tab;return a};
 const label=(a,text)=>{a.setAttribute('aria-label',text);return a};
@@ -59,7 +59,7 @@ export function curator(ctx,host,catalog,open){
  };
  form.onsubmit=e=>{e.preventDefault();ask(q.value.trim())};
  for(const [name,query] of [['Signature feature','What makes it distinctive?'],['Dimensions','Length and span'],['History','First design test flight launch'],['Sources','Sources']])hot.append(button(name,()=>name==='Sources'?open('sources'):ask(query)));
- list.append(el('p','Phase VII   ·   Moving assemblies, camera controls, sound mixing and personal tours'),el('p','Phase VI   ·   Signature animation, walkaround and comparison'),el('p','Phase V   ·   Detailed model, lighting and inspectable layers'),el('p','Phase IV   ·   Drawing tools and chapter cameras'));
+ list.append(el('p','Phase VIII   ·   Component motion, linked cameras, documentaries and drawing review'),el('p','Phase VII   ·   Moving assemblies, camera controls, sound mixing and personal tours'),el('p','Phase VI   ·   Signature animation, walkaround and comparison'),el('p','Phase V   ·   Detailed model, lighting and inspectable layers'),el('p','Phase IV   ·   Drawing tools and chapter cameras'));
  if(['s-15','p-29','p-30'].includes(k))list.prepend(el('p','Drawing update   ·   Restored ship annotations in the software renderer.'));
  list.append(button('Explore design history',()=>open('evolution')),button('Check original sources',()=>open('sources')));
  ask('What makes it distinctive?');return ()=>{seq++}

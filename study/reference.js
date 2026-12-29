@@ -1,6 +1,45 @@
 // Compare an actual projected mesh with the filled exterior of an independently
 // drawn SVG, at its original scale and origin. Never optimize for a closer fit.
-import {getModel} from './view.js?v=8';
+import {getModel} from './view.js?v=9';
+
+// The review threshold is an editorial triage rule, not a tolerance on
+// physical dimensions. The separate 3-point drop is the existing build gate.
+export function assessOutline(subject,score=subject?.referenceOverlap){
+ const baseline=subject?.referenceOverlap;
+ if(!Number.isFinite(baseline))return {status:'unavailable',score:null};
+ if(!(Number.isFinite(score)&&score>=0&&score<=1))return {status:'missing',score:null};
+ const drop=baseline-score;
+ return {status:score<baseline-.03?'regression':score<.90?'review':'compared',score,drop}
+}
+
+// Use recorded baselines in the public index. The pre-publish check passes
+// fresh measurements instead, keeping unsupported drawings out of the rank.
+export function rankOutlines(catalog,measured){
+ const rows=Object.keys(catalog).map(id=>{
+   const result=assessOutline(catalog[id],measured?measured[id]??null:catalog[id].referenceOverlap);
+   return {id,...result}
+ });
+ rows.sort((a,b)=>(a.score??2)-(b.score??2)||a.id.localeCompare(b.id));
+ return rows.map((row,i)=>({...row,rank:row.score===null?null:i+1}))
+}
+
+// Locate the greatest concentration of unmatched pixels in the displayed
+// projection. Divide the occupied rectangle, not the empty canvas margins.
+function differenceArea(data,bounds,res){
+ const [left,top,right,bottom]=bounds,counts=new Uint32Array(9);
+ const width=right-left+1,height=bottom-top+1;
+ for(let y=top;y<=bottom;y++){
+   const row=Math.floor((y-top)*3/height);
+   for(let x=left;x<=right;x++){
+     const i=(x+y*res)*4;
+     if(data[i+3]===1||data[i+3]===2)counts[row*3+Math.floor((x-left)*3/width)]++
+   }
+ }
+ const peak=Math.max(...counts);
+ if(!peak)return null;
+ const n=counts.indexOf(peak);
+ return ['upper left','top center','upper right','middle left','center','middle right','lower left','bottom center','lower right'][n]
+}
 export async function compareDrawing(doc,k,subject){
  const key=subject.reg==='ft'||subject.reg==='elev'?'plan':subject.drawing||'ga';
  const svg=doc.getElementById(key);if(!svg?.dataset.mpu)return null;
@@ -42,6 +81,7 @@ export async function compareDrawing(doc,k,subject){
  if(!used)return null;
  const a=mesh.getImageData(0,0,res,res).data,d=drawing.getImageData(0,0,res,res).data;
  let union=0,both=0,ink=0;
+ const bounds=[res,res,-1,-1];
  const canvas=document.createElement('canvas');canvas.width=canvas.height=res;
  const g=canvas.getContext('2d'),image=g.createImageData(res,res);
  for(let i=3;i<a.length;i+=4){
@@ -49,8 +89,14 @@ export async function compareDrawing(doc,k,subject){
    if(blue)ink++;
    if(!gold&&!blue)continue;
    union++;if(gold&&blue)both++;
-   image.data.set(gold&&blue?[145,193,208,255]:gold?[255,186,86,255]:[73,148,255,255],i-3)
+   const pixel=(i-3)/4,x=pixel%res,y=Math.floor(pixel/res);
+   bounds[0]=Math.min(bounds[0],x);bounds[1]=Math.min(bounds[1],y);
+   bounds[2]=Math.max(bounds[2],x);bounds[3]=Math.max(bounds[3],y);
+   image.data.set(gold&&blue?[145,193,208,255]:gold?[255,186,86,255]:[73,148,255,255],i-3);
+   a[i]=(gold?1:0)+(blue?2:0)
  }
  if(!ink||!union)return null;
- g.putImageData(image,0,0);return {score:both/union,canvas,key}
+ const area=differenceArea(a,bounds,res);
+ g.putImageData(image,0,0);
+ return {score:both/union,canvas,key,area,modelOnly:(union-ink)/union,drawingOnly:(ink-both)/union}
 }

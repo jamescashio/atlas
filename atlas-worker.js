@@ -2,7 +2,7 @@
 const root='/atlas/',shared='atlas-shared-v1',prefix='atlas-museum-v1-';
 const known=k=>/^[a-z]{1,2}-\d\d$/.test(k);
 const resources=['offline.html','atlas.webmanifest','atlas-192.png','atlas-512.png','study.js','sheet.js',
- ...['nav.css','parts.js','environment.js','cockpit.js','motion.js','soundstage.js','cinema.js','catalog.json','main.js','history.js','exhibit.js','exhibit.css','project.js','plate.js','display.js','ar.js','study.css','view.js','collection.js','museum.js','light.js','visit.js','access.js','lens.js','guide.js','hall.js','research.js','roomtone.js','milestones.json','feature.js','features.json','reference.js','land.svg'].map(f=>'study/'+f)];
+ ...['director.js','director.css','duet.js','duet.css','documentary.js','documentary.css','scenes.js','calibrate.js','calibrate.css','interiors.js','nav.css','parts.js','environment.js','cockpit.js','motion.js','soundstage.js','cinema.js','catalog.json','main.js','history.js','exhibit.js','exhibit.css','project.js','plate.js','display.js','ar.js','study.css','view.js','collection.js','museum.js','light.js','visit.js','access.js','lens.js','guide.js','hall.js','research.js','roomtone.js','milestones.json','feature.js','features.json','reference.js','land.svg'].map(f=>'study/'+f)];
 self.addEventListener('install',e=>e.waitUntil(self.skipWaiting()));
 self.addEventListener('activate',e=>e.waitUntil(self.clients.claim()));
 const allowed=p=>p.startsWith(root)&&!p.includes('..');

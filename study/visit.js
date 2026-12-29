@@ -1,8 +1,9 @@
-import {lens} from './lens.js?v=8';
-import {features} from './guide.js?v=8';
-import {ambientMusic} from './soundstage.js?v=8';
-import {events} from './history.js?v=8';
-import {install,offline,installed,available,unpin} from './access.js?v=8';
+import {lens} from './lens.js?v=9';
+import {assessOutline,compareDrawing,rankOutlines} from './reference.js?v=9';
+import {features} from './guide.js?v=9';
+import {ambientMusic} from './soundstage.js?v=9';
+import {events} from './history.js?v=9';
+import {install,offline,installed,available,unpin} from './access.js?v=9';
 
 const el=(tag,text,cls)=>{const v=document.createElement(tag);if(cls)v.className=cls;if(text)v.textContent=text;return v};
 const button=(name,fn,cls)=>{const b=el('button',name,cls);b.type='button';b.onclick=fn;return b};
@@ -296,26 +297,60 @@ export function records(ctx,host,catalog,show){
  tools.append(view,search,button('Open drawings',()=>show('draw')));
  if(sources.length)tools.append(button('Sheet sources',()=>jump(sources[0].closest('section')||sources[0])));
  host.append(title,summary,tools,count,items,list);redraw();
- const subject=catalog[ctx.id];
- if(subject?.referenceOverlap){
-   const box=el('details',null,'mx-overlap'),caption=el('summary','Compare the 3D silhouette with the drawing');
+ {
+   const subject=catalog[ctx.id],rows=rankOutlines(catalog),current=rows.find(r=>r.id===ctx.id);
+   const measured=rows.filter(r=>r.rank),flagged=measured.filter(r=>r.status==='review');
+   const percent=n=>(100*n).toFixed(1)+'%';
+   const label=current.rank?(current.status==='review'?'Check outline':'Compare outlines'):'No matched outline';
+   const box=el('details',null,'mx-overlap'),caption=el('summary','Drawing review · '+label);
    box.append(caption);tools.before(box);
+   const queue=el('section',null,'mx-audit'),choose=el('select'),open=el('a','Open selected evidence');
+   choose.ariaLabel='Outline review order';
+   const groups=[['review','Review suggested'],['compared','Other comparisons'],['unavailable','No matched outline']];
+   for(const [state,title] of groups){
+     const group=el('optgroup');group.label=title;
+     for(const r of rows.filter(a=>a.status===state)){
+       const item=catalog[r.id],prefix=r.rank?r.rank+' · '+percent(r.score)+' · ':'';
+       group.append(new Option(prefix+r.id.toUpperCase()+' · '+(item.subject||item.name),r.id))
+     }
+     if(group.childElementCount)choose.append(group)
+   }
+   choose.value=ctx.id;
+   choose.onchange=()=>{
+     open.href='/atlas/'+choose.value+'/?study=museum&room=sources&review=1';
+     open.hidden=choose.value===ctx.id;
+     open.textContent='Review '+choose.value.toUpperCase()+' ↗'
+   };
+   choose.onchange();
+   queue.style.marginTop='14px';
+   queue.append(el('h3','Collection review'),el('small',measured.length+' compared · '+flagged.length+' flagged · '+(rows.length-measured.length)+' unscored'),choose,open,
+     el('small','Saved comparisons rank the largest differences first. We flag overlap below 90% for review. A drop of more than 3 percentage points fails the visual check.'));
+   choose.style.cssText='margin:8px 0;width:100%';
+   open.style.marginRight='1em';
    box.ontoggle=async()=>{
      if(!box.open||box.childElementCount>1)return;
+     if(!current.rank){
+       box.append(el('p',subject.reg?'An overlay is available in Drawings. This view has no registered exterior silhouette for a scored comparison.':'This sheet has no registered silhouette pair. Review the drawings and dimensions directly.'),queue);
+       return
+     }
      const note=el('p','Projecting the model…');box.append(note);
      try{
-       const {compareDrawing}=await import('./reference.js?v=8'),fit=await compareDrawing(document,ctx.id,subject);
+       const fit=await compareDrawing(document,ctx.id,subject);
        if(!fit)throw Error('Drawing unavailable');
-       const pct=(100*fit.score).toFixed(1)+'% overlap';
+       const result=assessOutline(subject,fit.score),pct=percent(fit.score)+' overlap';
+       const flag=result.status==='regression'?'Review needed. Overlap has fallen more than 3 points. ':result.status==='review'?'Review suggested. ':'';
        fit.canvas.setAttribute('role','img');fit.canvas.ariaLabel=pct+' between the model and the Atlas drawing';
        const legend=el('div');
-       for(const [shade,label] of [['#91c1d0','Both'],['#ffba56','Model only'],['#4994ff','Drawing only']]){
+       for(const [shade,label] of [['#91c1d0','Both '+percent(fit.score)],['#ffba56','Model only '+percent(fit.modelOnly)],['#4994ff','Drawing only '+percent(fit.drawingOnly)]]){
          const key=el('span',label);key.style.borderLeftColor=shade;legend.append(key)
        }
-       note.textContent=pct+'. The two outlines share the same scale and origin. This measures agreement with the Atlas illustration. Real dimensions require independent sources.';
-       box.append(legend,fit.canvas)
+       note.textContent=pct+'. '+flag+(fit.area?'Largest difference in the '+fit.area+' region.':'The outlines coincide in this view.');
+       const how=el('small','The compact model and drawing share a scale and origin. Overlap divides shared area by combined area. We compare nine regions. '+(ctx.id==='l-04'?'The rotor blades account for much of the amber area here. ':'Pose and drawing style can affect the result. ')+'Use the cited sources for real dimensions.');
+       box.append(legend,fit.canvas,how)
      }catch{note.textContent='The drawing could not be compared. Reopen this exhibit to try again.'}
-   }
+     box.append(queue)
+   };
+   if(ctx.session.query.get('review')==='1')box.open=true
  }
  const mo=new MutationObserver(redraw);for(const t of [table,spec])if(t)mo.observe(t,{subtree:true,childList:true});
  return ()=>mo.disconnect()

@@ -3,11 +3,16 @@
 const {chromium}=require('playwright'),assert=require('node:assert/strict');
 const {routes}=require('./inspect.cjs'),catalog=require('../study/catalog.json');
 const required={
- 'a-10':['Lift fan door','Lift fan','Swiveling nozzle'],
+ 'a-10':['Lift fan door','Lift fan','Swiveling nozzle','Driveshaft'],
  'a-02':['Elevons','Split tip surfaces'],
  'l-04':['Tilting proprotors','Rotor blades'],
- 'x-04':['Landing gear','Body flap'],
- 's-05':['Deck aircraft'],
+ 'x-04':['Landing gear','Body flap','Rolling wheels','Solar array','Solar mast','Bay doors'],
+ 's-05':['Deck aircraft','Deck elevator','Deck panel'],
+ 's-04':['Mast antenna'],'s-09':['Mast antenna'],'x-03':['Mast antenna'],
+ 's-08':['Glide surfaces','Pod propellers'],
+ 'a-21':['Folding wings'],'r-09':['Folding wings'],
+ 'e-04':['Rotating base','Tilting head'],'p-04':['Rotating base','Tilting head'],
+ 'i-01':['Folding supports'],'l-11':['Support columns','Support pads'],
  'a-07':['Folding wings'],
  'a-12':['Vertical transition'],
  'a-14':['Blade hinges'],
@@ -23,10 +28,10 @@ const ids=args.includes('--all')?Object.keys(catalog):args.length?args:Object.ke
 
 async function sample({id,item}){
  const T=window.W104.view.THREE||await import('three');
- const {tracks}=await import('/atlas/study/motion.js?v=8');
- const {assembly}=await import('/atlas/study/collection.js?v=8');
- const {prepare}=await import('/atlas/study/lens.js?v=8');
- const {getModel}=await import('/atlas/study/view.js?v=8');
+ const {tracks}=await import('/atlas/study/motion.js?v=9');
+ const {assembly}=await import('/atlas/study/collection.js?v=9');
+ const {prepare}=await import('/atlas/study/lens.js?v=9');
+ const {getModel}=await import('/atlas/study/view.js?v=9');
  const src=assembly(T,id,item.extract,(await getModel(id)).extent);
  if(!src)throw Error('Missing full geometry');
  const {geo}=prepare(T,id,src.list);
@@ -39,6 +44,11 @@ async function sample({id,item}){
  for(const t of [0,.161,.353,.582,.764,.913,1,0]){
    const state=pose(t);
    labels=state.labels;
+   for(const {label,part,point} of state.regions){
+     if(!labels.includes(label)||!Number.isInteger(part)||point.length!==3||!point.every(Number.isFinite))
+       throw Error('Invalid component anchor '+label)
+   }
+   if(labels.some(name=>!state.regions.some(region=>region.label===name)))throw Error('Missing moving region '+id);
    if(!Number.isFinite(state.height))throw Error('Invalid elevation');
    let hash=0;
    for(let i=0;i<position.array.length;i++){

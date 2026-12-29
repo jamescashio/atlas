@@ -1,11 +1,14 @@
-import {lens} from './lens.js?v=8';
-import {routePanel,places,records,archive} from './visit.js?v=8';
+import {lens} from './lens.js?v=9';
+import {routePanel,places,records,archive} from './visit.js?v=9';
 
-import {hall} from './hall.js?v=8';
-import {curator,evolution,scale} from './research.js?v=8';
-import {film} from './feature.js?v=8';
-import {report,features} from './guide.js?v=8';
-import {partNames,partNote} from './parts.js?v=8';
+import {hall} from './hall.js?v=9';
+import {curator,evolution,scale} from './research.js?v=9';
+import {duet} from './duet.js?v=9';
+import {documentary} from './documentary.js?v=9';
+import {calibrate} from './calibrate.js?v=9';
+import {film} from './feature.js?v=9';
+import {report,features} from './guide.js?v=9';
+import {partNames,partNote} from './parts.js?v=9';
 const make=(tag,text,cls)=>{const e=document.createElement(tag);if(text)e.textContent=text;if(cls)e.className=cls;return e};
 const btn=(text,fn)=>{const b=make('button',text);b.type='button';b.onclick=fn;return b};
 const defaults={kind:'hangar',quality:'auto'};
@@ -25,6 +28,8 @@ export function museum(ctx,host,catalog,show){
  const goto=(k,room='view')=>k===ctx.id?open(room):ctx.goDirect('/atlas/'+k+'/?study=museum&room='+room);
  let clear;
  switch(tab){
+   case 'duet':clear=duet(ctx,body,catalog,open);break;
+   case 'documentary':clear=documentary(ctx,body,catalog,open);break;
    case 'feature':clear=film(ctx,body,catalog,open);break;
    case 'hall':clear=hall(ctx,body,catalog,open);break;
    case 'scale':clear=scale(ctx,body,catalog,show);break;
@@ -56,7 +61,7 @@ function exhibit(ctx,host,catalog,show,open){
  '<div class="mx-section"><label>Inspect a layer<select class="mx-layers"></select></label><p class="mx-about"></p>'+
  '<div class="mx-row"><button data-v="zoom">Magnify</button><button data-v="drawing">Drawing</button></div></div>'+
  '<div class="mx-section mx-pair"><label>Lighting<select class="mx-light"><option value="hangar">Hangar</option><option value="day">Daylight</option><option value="night">Night</option><option value="orbit">Orbit</option><option value="runway">Runway</option><option value="sea">Sea</option><option value="sky">Clouds</option><option value="ground">Terrain</option><option value="underwater">Underwater</option></select></label>'+
- '<label>Detail<select class="mx-quality"><option value="auto">Auto</option><option value="fine">High</option><option value="light">Light</option></select></label></div>'+
+ '<label>Detail<select class="mx-quality"><option value="auto">Auto</option><option value="fine">High</option><option value="ultra">Ultra</option><option value="light">Light</option></select></label></div>'+
  '<div class="mx-row"><button data-v="photo">4K photo</button><button data-v="kiosk">Kiosk</button></div>'+
  '<div class="mx-row"><button data-v="star"></button><button data-v="library">Save to list</button></div><div class="mx-note" role="status"></div>';
  const feature=btn(session.v7Frame?.id===id?'▶   Return to animation':'▶   Signature feature',()=>open('feature'));feature.className='fx-go';side.prepend(feature);
@@ -71,6 +76,8 @@ function exhibit(ctx,host,catalog,show,open){
  let engine,closed=false,last='',kiosk=false,timer,fade,owns=false,turn=0,playing=false,shown=id,active='model',prior=null;
  const layers=q('.mx-layers'),range=q('input'),light=q('.mx-light'),quality=q('.mx-quality');
  light.value=options.kind;quality.value=options.quality;
+ const bench=calibrate(ctx,quality);options.onFrame=bench.sample;
+ quality.closest('label').parentElement.after(bench.element);
  const tabs={model:'Exterior',explode:'Exploded',xray:'X-ray',eye:'Eye level',blue:'Blueprint'};
  for(const [key,name] of Object.entries(tabs)){
    const b=btn(name,()=>{active=key;engine?.mode(key);sync()});b.dataset.mode=key;q('.mx-modes').append(b)
@@ -182,6 +189,6 @@ function exhibit(ctx,host,catalog,show,open){
  const fs=()=>{if(owns&&!document.fullscreenElement)leave()};
  addEventListener('keydown',key,true);document.addEventListener('visibilitychange',schedule);document.addEventListener('fullscreenchange',fs);
  sync();mount(id,true);
- return ()=>{if(engine&&!kiosk)session.v7Inspection={pose:{...engine.pose,spin:false},mode:active,kind:options.kind,t:options.frame};
+ return ()=>{bench.destroy();if(engine&&!kiosk)session.v7Inspection={pose:{...engine.pose,spin:false},mode:active,kind:options.kind,t:options.frame};
    closed=true;turn++;leave();engine?.destroy();removeEventListener('keydown',key,true);document.removeEventListener('visibilitychange',schedule);document.removeEventListener('fullscreenchange',fs)};
 }

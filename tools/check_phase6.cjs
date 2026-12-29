@@ -8,10 +8,11 @@ const {routes}=require('./inspect.cjs'),features=require('../study/features.json
    p.on('pageerror',e=>errors.push(e.message));p.setDefaultTimeout(35000);await routes(p);
    const visit=s=>p.goto('http://localhost/atlas/'+s,{waitUntil:'domcontentloaded',timeout:70000});
    const first=s=>p.locator(s).first(),wait=s=>p.waitForSelector(s),click=s=>first(s).click();
-   const room=async r=>{await click('.mx-pages [data-room="'+r+'"]');await wait('.mx-page[data-room="'+r+'"]')};
+   const room=async r=>{const sel='.mx-pages [data-room="'+r+'"]';if(!await first(sel).isVisible())await click('.v7-all');await click(sel);await wait('.mx-page[data-room="'+r+'"]')};
    const fit=async()=>assert.ok(await p.evaluate(()=>{const a=document.querySelector('.mx-page');return a.scrollWidth-a.clientWidth<=2}));
    await p.emulateMedia({reducedMotion:'reduce'});
    await visit('');await wait('.atlas-lobby');assert.equal(await p.locator('.atlas-lobby > .lobby-cards > a').count(),4);
+   for(const label of ['Documentary','Side by side'])assert.equal(await p.locator('.as-visits button').filter({hasText:label}).count(),1);
    assert.match(await first('.lobby-play').getAttribute('href'),/room=feature/);
    await click('.lobby-categories [data-key="sh"]');assert.equal(await first('#w6t').inputValue(),'sh');
    // Simulate the delayed header on a cold visit. The guide may load first.
@@ -44,7 +45,7 @@ const {routes}=require('./inspect.cjs'),features=require('../study/features.json
    assert.ok(result.time>=.5&&result.pose);
    const moment=new URL(result.url);assert.equal(moment.searchParams.get('room'),'feature');
    assert.ok(Math.abs(+moment.searchParams.get('at')/16-result.time)<.0001);
-   await click('.fx-panel > button');await wait('#v3dStage .fx-badge:visible');
+   await click('.fx-panel > button:has-text("Play original scene")');await wait('#v3dStage .fx-badge:visible');
    assert.equal(await first('.fx-badge strong').innerText(),features['a-10'].title);
    assert.equal(await p.evaluate(()=>W71.on),true);
    await click('.fx-badge');await wait('.fx-screen canvas');
@@ -61,7 +62,7 @@ const {routes}=require('./inspect.cjs'),features=require('../study/features.json
    await wait('.fx-notes article:nth-child(4)');assert.equal(await p.locator('.fx-pick select').count(),4);
    await first('.fx-scale [aria-label="Projection"]').selectOption('front');
    await first('.fx-scale [aria-label="Scale reference"]').selectOption('2');
-   await p.waitForFunction(()=>document.querySelector('.fx-scale>p')?.textContent.includes('width'));
+   await p.waitForFunction(()=>document.querySelector('.fx-scale>canvas+p')?.textContent.includes('width'));
    await p.setViewportSize({width:375,height:812});await fit();
    await room('evolution');await wait('.fx-program button');
    for(const id of ['a-01','a-02','a-05','a-10','p-17','x-04','s-03','s-05','s-06','p-24','p-30']){

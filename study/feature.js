@@ -1,7 +1,9 @@
-import {soundstage} from './soundstage.js?v=8';
-import {direction,environment,hasCockpit,demonstration,closePose} from './cinema.js?v=8';
-import {lens} from './lens.js?v=8';
-import {button,el,chapter,features,featureUrl,report} from './guide.js?v=8';
+import {calibrate} from './calibrate.js?v=9';
+import {controls} from './director.js?v=9';
+import {soundstage} from './soundstage.js?v=9';
+import {direction,environment,hasCockpit,demonstration,closePose} from './cinema.js?v=9';
+import {lens} from './lens.js?v=9';
+import {button,el,chapter,features,featureUrl,report} from './guide.js?v=9';
 // Each area is a fraction of the displayed model envelope, symmetric across z.
 // Camera, lighting and highlight share the same clock and projection.
 const zones={
@@ -20,11 +22,41 @@ const zones={
 };
 export const regionKeys=Object.keys(zones);
 const clamp=n=>Math.max(0,Math.min(1,n));
+export function zoneFor(id,entry){
+   const zone=zones[entry.kind]?.slice();if(!zone)throw Error('Unknown focus');
+   const specific={
+     'a-02':[0,0,.27,.49,.57,.32,-1.51,1.26],
+     'a-04':[-.02,-.09,.3,.34,.47,.28,.47,-.41],
+     'a-20':[-.21,0,.25,.32,.46,.3,.37,1.04],
+     'a-23':[.025,.12,0,.12,.21,.12,-.07,.22],
+     's-05':[.15,.05,.18,.38,.21,.23,.38,1.19],
+     's-09':[.02,.2,0,.26,.24,.26,.41,.51],
+     's-15':[-.27,.05,0,.26,.36,.37,-.3,.75],
+     's-13':[0,.04,0,.43,.4,.46,.38,.34],
+     'c-02':[-.03,.21,.29,.36,.35,.27,.18,.79],
+     'l-01':[.12,0,0,.47,.51,.52,.1,.33],
+     'l-02':[-.14,-.19,.35,.33,.41,.51,.25,-.22],
+     'p-12':[-.05,-.28,.405,.51,.38,.31,.31,-.16],
+     'x-02':[.02,.08,.44,.34,.82,.8,.31,.18],
+     'n-02':[.01,.1,.45,.34,.72,.76,.33,.19],
+     'x-03':[.21,.035,.15,.21,.23,.38,.47,.28],
+     'e-02':[.015,.47,.05,.23,.11,.28,.31,.24],
+     'c-04':[.33,.09,.24,.22,.53,.66,.32,.37],
+     'p-01':[-.18,-.08,.1,.28,.22,.46,.47,.81],
+     'p-23':[.02,-.29,.09,.27,.34,.48,.37,-.56],
+     'p-32':[-.03,.08,.39,.21,.4,.18,.29,1],
+     'e-03':[.35,.09,0,.21,.32,.45,.88,.33],
+     'c-08':[0,-.25,.42,.49,.37,.28,.49,.08],
+     'p-11':[.39,0,0,.15,.25,.17,.52,.17]
+   }[id];if(specific)zone.splice(0,8,...specific);
+   return zone
+}
 export function film(ctx,host,catalog,open){
  const {id,session}=ctx,item=catalog[id],art=el('div',null,'mx-art fx-screen'),side=el('aside',null,'fx-panel');
  const canvas=el('canvas'),pilot=el('canvas',null,'v7-pilot');canvas.tabIndex=0;canvas.ariaLabel='Animated exhibit. Drag to rotate. Space plays or pauses. Comma and period step by one frame.';
  pilot.hidden=true;pilot.ariaLabel='Illustrated cockpit perspective';
  const reduced=matchMedia('(prefers-reduced-motion: reduce)'),tag=el('div',id.toUpperCase()+'   /   '+(item.subject||item.name),'fx-chip');
+ tag.dataset.code=id.toUpperCase();
  const title=el('h2','Loading exhibit…'),words=el('p','','fx-words'),timeline=el('input'),row=el('div',null,'fx-controls'),readout=el('output'),stat=el('p','','fx-status');
  timeline.type='range';timeline.min=0;timeline.max=1000;timeline.step='any';timeline.ariaLabel='Feature timeline';
  const opts={quality:ctx.read('museum-quality','auto'),kind:environment(id,item)};
@@ -33,14 +65,16 @@ export function film(ctx,host,catalog,open){
  let engine,entry,guide,director,frame=0,t=0,prev=0,playing=false,closed=false,reader,voice=false,phase=-1,shown=-1,speed=saved?.speed||1,view='director',status,inside,manual=false,unit='',announce=-1;
  const duration=16000;
  const main=button('Play',()=>playing?pause():play(),'fx-go');
- const reset=button('Replay',()=>{pause();view='director';camera.value=view;clearInside();manual=false;seek(0);play()});
+ const reset=button('Replay',()=>{pause();modes.reset();modes.cameraChanged('director');view='director';camera.value=view;clearInside();manual=false;seek(0);play()});
  const say=button('Listen',()=>{
    if(voice){mute();return}
    voice=true;say.textContent='Voice on';say.ariaPressed='true';if(playing)speak(phase);else play()
  });
  const detail=button('Inspect in 3D',()=>open('view')),source=button('Play original scene  ↗',()=>{pause();chapter(ctx,entry.beat,stat)}),evidence=button('Evidence',()=>open('sources'));
  const share=button('Copy moment',async()=>{
-   pause();const url=featureUrl(id,t);
+   pause();const momentUrl=new URL(featureUrl(id,t)),mode=modes.save().mode;
+   if(mode!=='cinematic')momentUrl.searchParams.set('director',mode);
+   const url=momentUrl.href;
    try{await navigator.clipboard.writeText(url);stat.textContent='Link copied. It opens paused at this moment.'}
    catch{const link=el('a','Link to this moment');link.href=url;stat.replaceChildren(link);link.focus()}
  });
@@ -50,10 +84,13 @@ export function film(ctx,host,catalog,open){
  }
  const speedMenu=select('Playback speed',[['.25','¼×'],['.5','½×'],['1','1×']],speed===1?'1':speed===.5?'.5':'.25');
  speedMenu.onchange=()=>{speed=+speedMenu.value;prev=0};
- const quality=select('Graphics quality',[['auto','Auto'],['fine','High'],['light','Light']],opts.quality);
+ const quality=select('Graphics quality',[['auto','Auto'],['fine','High'],['ultra','Ultra'],['light','Light']],opts.quality);
+ const bench=calibrate(ctx,quality);opts.onFrame=bench.sample;
+ const modes=controls({id,art,canvas,open,get:()=>({engine,guide,entry,status,layer:layers.value}),choose,pause,session});
+ opts.onPick=modes.picked;
  const layers=select('Illustrated overlay',[['surface','Feature'],['clean','None'],['flow',item.group==='su'||item.group==='sh'?'Water flow':'Airflow'],['heat','Heat'],['energy','Energy']],saved?.layer||'surface');
  const cut=el('input');cut.type='range';cut.min=0;cut.max=100;cut.step=1;cut.value=Math.round(100*(session.v7Cut??saved?.cut??0));delete session.v7Cut;cut.ariaLabel='Section depth';
- const camera=select('Camera angle',[['director','Director'],['chase','Chase'],['overhead','Overhead'],['close','Component'],['profile','Side'],['manual','Free orbit']],'director');
+ const camera=select('Camera angle',[['director','Auto camera'],['chase','Chase'],['overhead','Overhead'],['close','Component'],['profile','Side'],['manual','Free orbit']],'director');
  if(hasCockpit(id,item))camera.add(new Option('Cockpit','pilot'));
  const stage=el('div',null,'v7-direct'),moment=el('span'),still=el('span',null,'fx-grade');
  const back=button('−1',()=>step(-1)),forward=button('+1',()=>step(1));
@@ -63,7 +100,7 @@ export function film(ctx,host,catalog,open){
  const labels=(label,widget)=>{const box=el('label',label);box.append(widget);return box};
  const notice=el('p',null,'v7-note'),readPart=el('div',null,'v7-pick'),palette=el('div',null,'v7-palette'),links=el('div',null,'fx-controls fx-links');
  const pick=el('select');pick.ariaLabel='Model part';pick.add(new Option('Whole model','-1'));
- pick.onchange=()=>{pause();clearInside();view='manual';camera.value=view;manual=true;guide.closeUp=true;engine.set({part:+pick.value,inspect:+pick.value>=0,zoom:1,panX:0,panY:0,spin:false})};
+ pick.onchange=()=>{const n=+pick.value;pause();clearInside();modes.cameraChanged('manual');view='manual';camera.value=view;manual=true;guide.closeUp=true;modes.picked(n);engine.set({part:n,inspect:n>=0,zoom:1,panX:0,panY:0,spin:false})};
  function showNote(){
    const info=[];
    if(view==='pilot')info.push('Illustrative cockpit view.');
@@ -89,22 +126,23 @@ export function film(ctx,host,catalog,open){
  function clearInside(){
    inside?.destroy();inside=null;pilot.hidden=true;canvas.style.visibility='';layers.disabled=cut.disabled=pick.disabled=false;announce=-1
  }
- async function choose(key){
+ async function choose(key,keep=false){
    clearInside();view=key;camera.value=key;manual=key==='manual';guide.closeUp=key==='close';
-   engine.set({part:-1,inspect:false,spin:false});
+   modes.cameraChanged(key,keep);
+   if(!keep)engine.set({part:-1,inspect:false,solo:false,spin:false});
    if(key==='pilot'){
      layers.disabled=cut.disabled=pick.disabled=true;
      try{
-       const {cockpit}=await import('./cockpit.js?v=8');if(closed||view!=='pilot')return;
+       const {cockpit}=await import('./cockpit.js?v=9');if(closed||view!=='pilot')return;
        pilot.hidden=false;inside=cockpit(pilot,id);inside.draw(t);canvas.style.visibility='hidden'
      }catch{clearInside();camera.value=view='director';stat.textContent='Cockpit unavailable. Showing the exterior.'}
    }
    seek(t);showNote()
  }
  camera.onchange=()=>choose(camera.value);
- quality.onchange=()=>{opts.quality=quality.value;ctx.save('museum-quality',opts.quality);if(engine){engine.set({part:-1,inspect:false});engine.change();seek(t)}};
- layers.onchange=()=>{guide.layer=layers.value;engine.redraw();showNote()};
- cut.oninput=()=>{pause();guide.cut=+cut.value/100;engine.redraw();showNote()};
+ quality.onchange=()=>{opts.quality=quality.value;ctx.save('museum-quality',opts.quality);if(engine){modes.reset();engine.change();seek(t)}};
+ layers.onchange=()=>{guide.layer=layers.value;modes.apply(t);engine.redraw();showNote()};
+ cut.oninput=()=>{pause();guide.cut=+cut.value/100;modes.apply(t);engine.redraw();showNote()};
  const resetCut=button('Reset',()=>{cut.value=0;cut.oninput();layers.value='surface';layers.onchange()});resetCut.ariaLabel='Reset overlay and section';
  const cutting=el('div',null,'v7-cut');cutting.append(labels('Section',cut),resetCut);
  palette.append(labels('Overlay',layers),labels('Part',pick),cutting);
@@ -120,7 +158,7 @@ export function film(ctx,host,catalog,open){
  row.append(main,reset,say);nav.append(back,forward,readout,speedMenu);
  stage.append(moment,camera);art.append(canvas,pilot,tag,readPart,stage);readPart.hidden=true;
  strip.append(timeline,stops,nav);
- side.append(el('small','SIGNATURE FEATURE'),title,still,words,strip,row,options,settings,notice,source,detail,links,stat);host.append(art,side);
+ side.append(modes.panel,title,still,words,strip,row,options,bench.element,settings,notice,button('Play documentary',()=>open('documentary'),'dir-doc'),source,detail,links,stat);host.append(art,side);
  function cancelSentence(){
    if(reader){reader.onend=reader.onerror=null;reader=null;window.speechSynthesis?.cancel()}
    sound.duck(false)
@@ -149,7 +187,7 @@ export function film(ctx,host,catalog,open){
      announce=ix;moment.textContent=(view==='pilot'?'Illustration  ·  ':'')+director.shots[ix][1];
      Array.from(stops.children).forEach((b,i)=>b.ariaPressed=String(i===ix))
    }
-   guide.time=t;
+   guide.time=t;modes.apply(t);
    if(inside){inside.draw(t)}
    else if(manual)engine.redraw();
    else {
@@ -157,7 +195,7 @@ export function film(ctx,host,catalog,open){
        view==='overhead'?{az:0,alt:1.53,panX:0,panY:0,zoom:.96}:
        view==='profile'?{az:0,alt:.045,panX:0,panY:0,zoom:.96}:
        view==='close'&&status?closePose(guide.zone,status.extent,canvas):director.at(reduced.matches?.52:t);
-     engine.set({...pose,spin:false,part:-1,inspect:false})
+     engine.set({...pose,spin:false})
    }
    sound.sync(t,engine.pose.az,engine.pose.zoom,speed)
  }
@@ -179,7 +217,7 @@ export function film(ctx,host,catalog,open){
    if(!frame)frame=requestAnimationFrame(tick)
  }
  timeline.oninput=()=>{pause();seek(+timeline.value/1000);main.textContent=t>=1?'Replay':'Play'};
- const grab=()=>{if(!guide||!engine)return;pause();manual=true;camera.value=view='manual';guide.closeUp=true};
+ const grab=()=>{if(!guide||!engine)return;pause();manual=true;camera.value=view='manual';modes.cameraChanged('manual',true);guide.closeUp=true};
  for(const e of ['pointerdown','wheel'])canvas.addEventListener(e,grab,{passive:true});
  canvas.addEventListener('keydown',e=>{
    if(e.key===' '){e.preventDefault();playing?pause():play()}
@@ -191,35 +229,10 @@ export function film(ctx,host,catalog,open){
  for(const b of buttons)b.disabled=true;
  (async()=>{
    entry=(await features())[id];if(closed)return;
-   const zone=zones[entry.kind]?.slice();if(!zone)throw Error('Unknown focus');
-   const specific={
-     'a-02':[0,0,.27,.49,.57,.32,-1.51,1.26],
-     'a-04':[-.02,-.09,.3,.34,.47,.28,.47,-.41],
-     'a-20':[-.21,0,.25,.32,.46,.3,.37,1.04],
-     'a-23':[.025,.12,0,.12,.21,.12,-.07,.22],
-     's-05':[.15,.05,.18,.38,.21,.23,.38,1.19],
-     's-09':[.02,.2,0,.26,.24,.26,.41,.51],
-     's-15':[-.27,.05,0,.26,.36,.37,-.3,.75],
-     's-13':[0,.04,0,.43,.4,.46,.38,.34],
-     'c-02':[-.03,.21,.29,.36,.35,.27,.18,.79],
-     'l-01':[.12,0,0,.47,.51,.52,.1,.33],
-     'l-02':[-.14,-.19,.35,.33,.41,.51,.25,-.22],
-     'p-12':[-.05,-.28,.405,.51,.38,.31,.31,-.16],
-     'x-02':[.02,.08,.44,.34,.82,.8,.31,.18],
-     'n-02':[.01,.1,.45,.34,.72,.76,.33,.19],
-     'x-03':[.21,.035,.15,.21,.23,.38,.47,.28],
-     'e-02':[.015,.47,.05,.23,.11,.28,.31,.24],
-     'c-04':[.33,.09,.24,.22,.53,.66,.32,.37],
-     'p-01':[-.18,-.08,.1,.28,.22,.46,.47,.81],
-     'p-23':[.02,-.29,.09,.27,.34,.48,.37,-.56],
-     'p-32':[-.03,.08,.39,.21,.4,.18,.29,1],
-     'e-03':[.35,.09,0,.21,.32,.45,.88,.33],
-     'c-08':[0,-.25,.42,.49,.37,.28,.49,.08],
-     'p-11':[.39,0,0,.15,.25,.17,.52,.17]
-   }[id];if(specific)zone.splice(0,8,...specific);
+   const zone=zoneFor(id,entry);
    title.textContent=entry.title;
    director=direction(id,entry,opts.kind,zone);
-   guide=opts.guide={zone,kind:entry.kind,time:0,paint:demonstration,layer:layers.value,cut:cut.value/100};
+   guide=opts.guide={zone,kind:entry.kind,time:0,paint:(g,frame,info)=>{if(!engine?.pose.solo&&!info.movingLabel)demonstration(g,frame,info);modes.paint(g,frame,info)},layer:layers.value,cut:cut.value/100};
    const e=await lens(ctx,item,canvas,opts,changed);
    if(closed){e.destroy();return}
    engine=e;for(const b of buttons)b.disabled=false;say.disabled=!window.speechSynthesis;
@@ -229,20 +242,22 @@ export function film(ctx,host,catalog,open){
    }
    const at=session.query.get('at'),linked=at!==null&&Number.isFinite(+at)&&+at>=0&&+at<=16;
    const resume=saved&&!!(session.v7From||session.v7Returning);
+   modes.start(resume?saved.director:null,session.query.get('director'));
    if(resume){
      voice=saved.voice&&!!window.speechSynthesis;if(voice){say.textContent='Voice on';say.ariaPressed='true'}
      view=saved.view;camera.value=view;manual=view==='manual';guide.closeUp=manual||view==='close';
-     if(manual)engine.set(saved.pose);
+     modes.cameraChanged(view,true);
+     if(manual)engine.set({...saved.pose,solo:false,inspect:false,part:-1});
    }
    seek(resume?saved.t:linked?+at/16:0);
    if(view==='pilot')choose(view);
-   if(resume||linked||reduced.matches||document.hidden)pause();else play();
+   if(resume||linked||reduced.matches||document.hidden||manual)pause();else play();
    showNote();
    const issue=report(ctx,()=>({view:'feature',time:t,pose:engine.pose,light:opts.kind,detail:opts.quality,camera:view,cut:guide.cut,overlay:guide.layer}));
    issue.ontoggle=()=>{if(issue.open)pause()};side.append(issue)
  })().catch(err=>{if(!closed){console.warn('Feature player',err);stat.textContent='Reconnect to load this feature or open the saved model.';title.textContent=item.name}});
  return ()=>{
-   if(engine)session.v7Frame={id,t,kind:opts.kind,pose:{...engine.pose,spin:false},cut:guide.cut,layer:guide.layer,view,voice,speed,tools:settings.open};
-   closed=true;pause();clearInside();sound.destroy();engine?.destroy();document.removeEventListener('visibilitychange',visibility)
+   if(engine)session.v7Frame={id,t,kind:opts.kind,pose:{...engine.pose,spin:false},cut:guide.cut,layer:layers.value,view,voice,speed,tools:settings.open,director:modes.save()};
+   closed=true;pause();clearInside();bench.destroy();sound.destroy();engine?.destroy();document.removeEventListener('visibilitychange',visibility)
  }
 }

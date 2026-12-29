@@ -1,0 +1,10 @@
+#atlas-study .v8-check{margin:0 0 8px;min-width:0;border-bottom:1px solid #294760;color:#c9e0f1;font:13px/1.45 system-ui;text-transform:none;letter-spacing:normal}
+#atlas-study .v8-check summary{cursor:pointer;padding:10px 1px;min-height:38px;font-weight:600}
+#atlas-study .v8-check summary span{display:inline-block;margin-left:9px;color:#efcf96;font-weight:500}
+#atlas-study .v8-check[data-suggest] summary span{color:#93e5d4}
+#atlas-study .v8-check p{margin:0 0 9px;color:#b7cfe2;font:inherit}
+#atlas-study .v8-check>div{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:10px}
+#atlas-study .v8-check button{min-height:36px;padding:7px 11px;font:600 13px/1.2 system-ui}
+#atlas-study .v8-check button:first-child{color:#a9f0e6;background:#0b403e;border-color:#447a77}
+#atlas-study .v8-check button[hidden]{display:none}
+@media(pointer:coarse){#atlas-study .v8-check button,#atlas-study .v8-check summary,.lobby-prefs .lobby-bench button{min-height:44px}}

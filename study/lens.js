@@ -1,13 +1,13 @@
-import {getModel} from './view.js?v=8';
+import {getModel} from './view.js?v=9';
 import {project} from './project.js?v=4';
-import {assembly,compact,displacement,family} from './collection.js?v=8';
-import {tracks} from './motion.js?v=8';
-import {coat,sky,applyLayer} from './light.js?v=8';
+import {assembly,compact,displacement,family} from './collection.js?v=9';
+import {tracks} from './motion.js?v=9';
+import {coat,sky,applyLayer} from './light.js?v=9';
 
 const clamp=(x,l,h)=>Math.max(l,Math.min(h,x)),PI=Math.PI;
 const deg=a=>a*PI/180;
 export function prepare(T,id,list){
- const pos=[],pigment=[],props=[],shift=[],tag=[],normal=[],index=[],bins=new Map();
+ const pos=[],pigment=[],props=[],shift=[],tag=[],normal=[],index=[],inner=[],bins=new Map();
  const coord=new T.Vector3(),norm=new T.Vector3(),nm=new T.Matrix3(),tint=new T.Color();
  for(const node of list){
    node.start=pos.length/3;
@@ -38,7 +38,8 @@ export function prepare(T,id,list){
        pigment.push(tint.r,tint.g,tint.b);
      }else if((m.map||id==='p-17')&&Math.min(...albedo)>.96&&id!=='x-04')pigment.push(.49,.55,.60);
      else pigment.push(...albedo);
-     props.push(glass?1:0,shine,tiles?1:0);shift.push(...delta);tag.push(part)
+     props.push(glass?1:0,shine,tiles?1:0);shift.push(...delta);tag.push(part);
+     inner.push(node.inside?1:0)
    }
    const ix=g.index?.array;
    // The well is an inside-out box in the original model. The museum
@@ -55,7 +56,30 @@ export function prepare(T,id,list){
    }
  }
  const geo=new T.BufferGeometry();
+ // Preserve deck markings from each ship's own canvas. Flight decks are
+ // often a single broad triangle fan, so vertex color loses all the paint.
+ if(['s-05','s-06','p-18','c-02','c-06'].includes(id)){
+   const deck=list.filter(d=>d.g.attributes.uv&&d.m.map?.isCanvasTexture&&d.m.color?.getHex()===0xffffff&&d.m.map.image.width>=1024&&d.m.map.image.width>=3*d.m.map.image.height).sort((a,b)=>b.m.map.image.width-a.m.map.image.width)[0];
+   if(deck){
+     const tex=new T.CanvasTexture(deck.m.map.image),uv=new Float32Array(2*tag.length);
+     const {flipY,offset,repeat,rotation,center}=deck.m.map;
+     const matrix=new T.Matrix3().setUvTransform(offset.x,offset.y,repeat.x,repeat.y,rotation,center.x,center.y),v=new T.Vector2();
+     tex.flipY=flipY;tex.anisotropy=4;
+     for(const d of list)if(d.m.map===deck.m.map&&d.g.attributes.uv){
+       const a=d.g.attributes.uv;
+       for(let i=0;i<a.count;i++){
+         const k=i+d.start;
+         v.fromBufferAttribute(a,i).applyMatrix3(matrix).toArray(uv,k*2);props[k*3+2]=2
+       }
+     }
+     geo.userData.deck=tex;
+     geo.addEventListener('dispose',()=>tex.dispose());
+     geo.setAttribute('uv',new T.BufferAttribute(uv,2))
+   }
+ }
  for(const [k,v] of Object.entries({position:pos,normal,pigment,shift,props,groupID:tag}))geo.setAttribute(k,new T.Float32BufferAttribute(v,k==='groupID'?1:3));
+ geo.setAttribute('movingID',new T.BufferAttribute(new Uint8Array(inner.length),1));
+ geo.setAttribute('interior',new T.Uint8BufferAttribute(inner,1));
  geo.setIndex(index);
  return {geo,bins};
 }
@@ -69,6 +93,8 @@ function quick(T,chunks){
  }
  g.setAttribute('position',attr);g.setAttribute('pigment',new T.BufferAttribute(pigment,3));
  g.setAttribute('props',new T.BufferAttribute(props,3));g.setAttribute('shift',new T.BufferAttribute(shift,3));
+ g.setAttribute('movingID',new T.BufferAttribute(new Uint8Array(n),1));
+ g.setAttribute('interior',new T.BufferAttribute(new Uint8Array(n),1));
  g.setAttribute('groupID',new T.BufferAttribute(tag,1));g.setIndex(triangles);g.computeVertexNormals();return {geo:g,bins};
 }
 function compactBounds(chunk){
@@ -77,6 +103,62 @@ function compactBounds(chunk){
    const n=chunk.pos[i*3+a];lo[a]=Math.min(lo[a],n);hi[a]=Math.max(hi[a],n)
  }
  return {center:lo.map((x,a)=>(x+hi[a])/2),width:Math.max(...lo.map((x,a)=>hi[a]-x))};
+}
+// Tie the label to a surface vertex once, then reuse that vertex as its
+// assembly moves. Mirrored wing panels need an off-center target.
+function surfacePins(id,bounds,extent,bundle,model,chunks){
+ const target={};
+ for(const [i,b] of Object.entries(bounds)){
+   const point=[...b.center];
+   if(+i===2&&['a-01','a-10','p-17','x-04'].includes(id)&&bundle?.animate)point[2]+=.31*extent[2];
+   target[i]={point,best:Infinity,index:-1}
+ }
+ const coords=bundle?.geo.attributes.position.array||model.pos;
+ function visit(i,part){
+   const q=target[part];if(!q)return;
+   const dx=coords[i]-q.point[0],dy=coords[i+1]-q.point[1],dz=coords[i+2]-q.point[2];
+   const dist=dx*dx+dy*dy+dz*dz;
+   if(dist<q.best){q.best=dist;q.index=i}
+ }
+ if(bundle){
+   const tags=bundle.geo.attributes.groupID.array;
+   for(let i=0;i<tags.length;i++)visit(3*i,tags[i])
+ }else for(const c of chunks)for(const i of c.indices)visit(3*i,c.part);
+ return part=>{
+   const i=target[part].index;
+   return extent.map((n,k)=>(i<0?bounds[part].center[k]:coords[i+k])/n)
+ }
+}
+// The software renderer keeps only its color image. Project the small plate
+// again on a tap and compare depths at that single point, using the same
+// triangles as project() so empty space between parts remains selectable.
+function plateHit(model,chunks,frame,x,y){
+ if(!frame)return -1;
+ const {sa,ca,se,ce,f,shift,size,solo,part,spread,peel,cut}=frame;
+ const p=model.pos,v=new Float32Array(p.length);
+ for(let i=0;i<p.length;i+=3){
+   const z=sa*p[i]+ca*p[i+2];
+   v[i]=ca*p[i]-sa*p[i+2];v[i+1]=se*z-ce*p[i+1];v[i+2]=ce*z+se*p[i+1]
+ }
+ let hit=-1,best=-Infinity;
+ for(const c of chunks){
+   if(solo&&part!==c.part)continue;
+   const [u,w,z]=displacement('',c.part).map((n,i)=>n*size*spread-shift[i]);
+   const bx=(x-frame.x)/f-ca*u+sa*z,by=(y-frame.y)/f+ce*w-se*(sa*u+ca*z);
+   const dz=ce*(sa*u+ca*z)+se*w;
+   const limit=(Math.min(1-.94*cut,c.part===part?1:1-.87*peel)-.5)*model.extent[0];
+   const ix=c.indices;
+   for(let i=0;i<ix.length;i+=3){
+     const a=ix[i]*3,b=ix[i+1]*3,d=ix[i+2]*3;
+     const X=v[a],Y=v[a+1],U=v[b]-X,V=v[b+1]-Y,R=v[d]-X,S=v[d+1]-Y,det=U*S-R*V;
+     if(Math.abs(det)<1e-14)continue;
+     const B=((bx-X)*S-(by-Y)*R)/det,D=((by-Y)*U-(bx-X)*V)/det,A=1-B-D;
+     if(A<0||B<0||D<0||p[a]*A+p[b]*B+p[d]*D>limit+1e-6)continue;
+     const depth=v[a+2]*A+v[b+2]*B+v[d+2]*D+dz;
+     if(depth>best){hit=c.part;best=depth}
+   }
+ }
+ return hit
 }
 function footprint(data,width=420){
  const c=document.createElement('canvas');c.width=c.height=width;
@@ -130,8 +212,8 @@ export async function lens(ctx,item,canvas,options,changed){
  const guided=zone?accent(model,zone.slice(0,6).map((n,i)=>n*model.extent[i%3]/Math.max(...model.extent))):model;
  const pen=canvas.getContext('2d'),reduce=matchMedia('(prefers-reduced-motion:reduce)');
  let bg,skyId,bundle,quickMesh,detail,mesh,scene,camera,T,gl,shader,frame,disposed=false,resizing,angleAt,spinFrame,lastInput=0,tween,slow=0;
- let requestedMode='model';
- const pose={az:.57,alt:.35,zoom:1,part:-1,inspect:false,eye:false,blue:0,spread:0,xray:false,spin:false,panX:0,panY:0};
+ let requestedMode='model',pickFrame,anchor;
+ const pose={az:.57,alt:.35,zoom:1,part:-1,inspect:false,solo:false,peel:0,eye:false,blue:0,spread:0,xray:false,spin:false,panX:0,panY:0};
  const mobile=matchMedia('(pointer:coarse),(max-width:720px)').matches||navigator.deviceMemory<4;
  const styles={'a-01':1,'a-02':2,'a-10':3,'p-17':4,'x-04':5,
    'a-13':6,'x-01':6,'x-03':7,'l-03':9,'l-05':9,'l-10':9,'p-02':9,'l-11':9};
@@ -148,6 +230,7 @@ export async function lens(ctx,item,canvas,options,changed){
      center:box.getCenter(new T.Vector3()).toArray(),width:Math.max(...box.getSize(new T.Vector3()).toArray())
    }]));
    extent=full?detail.extent:model.extent;size=Math.max(...extent);
+   if(guide)anchor=bundle.pins??=surfacePins(id,partBounds,extent,bundle,model,chunks);
    activeNames=family(full?id:simpleName,item);
    if(guide)attach(bundle.geo.attributes.position.array,extent);
    if(!bundle.bins.has(pose.part))pose.part=-1;
@@ -176,6 +259,7 @@ export async function lens(ctx,item,canvas,options,changed){
  function paint(g,w,h,snapshot=false){
    const {kind,quality}=options;
    const {az,alt,zoom,spread,xray,part,inspect,blue,eye}=pose;
+   const solo=part>=0&&pose.solo,peel=solo?0:clamp(guide?.peel??pose.peel,0,1);
    if(skyId!==kind){bg=sky(kind);skyId=kind}
    let s=extent,ca=Math.cos(az),sa=Math.sin(az),ce=Math.cos(alt),se=Math.sin(alt);
    // The same pixels per metre drive the camera, shadow and drawing.
@@ -190,11 +274,13 @@ export async function lens(ctx,item,canvas,options,changed){
      const padX=Math.min(.46*w,viewW*f*.5),padY=Math.min(.43*h,(Math.abs(se)*depth+ce*height)*f*.5);
      x=clamp(x,.035*w+padX,.965*w-padX);y=clamp(y,.055*h+padY,.955*h-padY)
    }
-   const meas=inspect&&bundle?.bins.get(part);
+   const movingPick=part>=0&&guide?.movingLabel&&motion?motion.labels.indexOf(guide.movingLabel)+1:0;
+   if(movingPick)motion.select(guide.movingLabel);
+   const meas=inspect&&((movingPick&&motion.measure(guide.movingLabel))||bundle?.bins.get(part));
    let center=meas?meas.getCenter(new T.Vector3()):null;
    if(meas){
      const radius=Math.max(...meas.getSize(new T.Vector3()).toArray());
-     f=Math.min(f*5,.78*Math.min(w,h)/Math.max(.001,radius))*Math.min(zoom,1.4);
+     f=Math.min(f*(movingPick?80:5),.78*Math.min(w,h)/Math.max(.001,radius))*Math.min(zoom,1.4);
      center.addScaledVector(new T.Vector3(...displacement(bundle===detail?id:'',part)),size*spread);
    }
    const selected=!gl&&inspect&&chunks.find(c=>c.part===part);
@@ -218,7 +304,8 @@ export async function lens(ctx,item,canvas,options,changed){
      }
    }
    const floor=folding&&['ground','runway','hangar'].includes(kind)?cast(bundle,motion,guide?.time??options.frame??0,s,shadow):shadow;
-   const stage={finish,w,h,f,x,y,az,pitch,eye,distance,inspect,xray,spread,shadow:floor,size,extent:s,id,guide,model,groundOffset,still:snapshot||reduce.matches,light:mobile||slow>1||quality==='light'};
+   const ultra=quality==='ultra',fine=quality==='fine'||ultra;
+   const stage={finish,w,h,f,x,y,az,pitch,eye,distance,inspect:inspect||solo,xray,spread,shadow:floor,size,extent:s,id,guide,model,groundOffset,still:snapshot||reduce.matches,light:!fine&&(mobile||slow>1||quality==='light'),ultra,peel};
    if(blue<1)bg.draw(g,stage);
    if(gl&&blue<1){
      if(gl.domElement.width!==w||gl.domElement.height!==h)gl.setSize(w,h,false);
@@ -234,14 +321,20 @@ export async function lens(ctx,item,canvas,options,changed){
        camera.position.copy(focus).addScaledVector(dir,dist);
      }
      camera.up.set(-sa*Math.sin(pitch),Math.cos(pitch),-ca*Math.sin(pitch));camera.lookAt(focus);camera.updateProjectionMatrix();
-     shader.render(scene,camera,{id,kind,xray,occlude:quality==='fine'||quality==='auto'&&!mobile&&!slow,part,spread,size,style:bundle===detail||finish>=6?finish:0,inspect,guide,extent:s});
+     shader.render(scene,camera,{id,kind,xray,solo,peel,ultra,fine,movingPick,occlude:fine||quality==='auto'&&!mobile&&!slow,part,spread,size,style:bundle===detail||finish>=6?finish:0,inspect,guide,extent:s});
      g.drawImage(gl.domElement,0,0);
    }else if(blue<1){
      const ratio=1-.94*(guide?.cut||0);
-     if(!xray&&!spread&&part<0)project(g.canvas,guide?.layer==='clean'?model:applyLayer(model,guide)||guided,x,y,w,h,f,az,pitch,{axis:0,ratio});
+     if(!snapshot)pickFrame={x,y,sa,ca,se:Math.sin(pitch),ce:Math.cos(pitch),f,shift,size,solo,part,spread,peel:xray?0:peel,cut:guide?.cut||0};
+     if(!xray&&!spread&&part<0&&!peel)project(g.canvas,guide?.layer==='clean'?model:applyLayer(model,guide)||guided,x,y,w,h,f,az,pitch,{axis:0,ratio});
      else for(const chunk of chunks){
+       if(solo&&part!==chunk.part)continue;
        const [u,v,z]=displacement('',chunk.part).map((n,a)=>n*size*spread-shift[a]);
-       project(g.canvas,chunk,x,y,w,h,f,az,pitch,{blue:xray,ghost:xray&&chunk.part!==part,tint:chunk.part===part?0xf6ab4c:0,cx:sa*z-ca*u,cy:ce*v-se*(sa*u+ca*z)});
+       const offset={cx:sa*z-ca*u,cy:ce*v-se*(sa*u+ca*z)};
+       if(peel&&part!==chunk.part&&!xray){
+         g.save();g.globalAlpha=.14;project(g.canvas,chunk,x,y,w,h,f,az,pitch,{...offset,blue:true,ratio});g.restore();
+       }
+       project(g.canvas,chunk,x,y,w,h,f,az,pitch,{...offset,blue:xray,ghost:xray&&chunk.part!==part,tint:chunk.part===part?0xf6ab4c:0,ratio:Math.min(ratio,part===chunk.part||xray?1:1-.87*peel)});
      }
    }
    if(blue<1)bg.after?.(g,stage);
@@ -250,7 +343,20 @@ export async function lens(ctx,item,canvas,options,changed){
      else{const d=document.createElement('canvas');d.width=w;d.height=h;paper(d.getContext('2d'),w,h,drawScale,w/2,h/2);
        g.save();g.globalAlpha=blue;g.drawImage(d,0,0);g.restore()}
    }
-   if(guide)guide.paint(g,{x,y,sa,ca,se,ce,f,w,h,extent:s},guide);
+   if(guide){
+     // Project the same animated vertices and camera as the exhibit. Subtract
+     // the selection offset in software so zoomed labels stay on the model.
+     const screen=({label,part,point})=>{
+       const d=displacement(bundle===detail?id:'',part);
+       const [a,b,c]=point.map((n,i)=>n*s[i]+d[i]*size*spread-shift[i]);
+       const v=gl&&camera?new T.Vector3(a,b,c).project(camera):null;
+       return {part,label,point,x:v?(1+v.x)*w*.5:x+f*(ca*a-sa*c),y:v?(1-v.y)*h*.5:y+f*(se*(sa*a+ca*c)-ce*b)}
+     };
+     guide.regions=(motion?.regions||[]).map(screen);
+     anchor??=surfacePins(id,partBounds,s,bundle,model,chunks);
+     guide.hotspots=parts().map(([part,label])=>screen({part,label,point:anchor(part)}));
+     guide.paint(g,{x,y,sa,ca,se,ce,f,w,h,extent:s},guide)
+   }
    if(snapshot){
      const m=w/1920;g.save();g.scale(m,m);g.fillStyle='rgba(4,15,26,.83)';g.fillRect(0,1004,1920,76);
      g.fillStyle='#f5cf8d';g.font='bold 24px monospace';g.textAlign='left';g.fillText('cAshIo   /   ARMS ATLAS     '+id.toUpperCase(),38,1051);
@@ -266,15 +372,22 @@ export async function lens(ctx,item,canvas,options,changed){
      if(q>=1){tween=null;status()}
    }
    const r=canvas.getBoundingClientRect();if(!r.width||!r.height)return;
-   const scale=Math.min(qualityDpr(),(options.quality==='fine'?3840:2100)/Math.max(r.width,r.height));
+   const max=options.quality==='ultra'?4096:options.quality==='fine'?3840:2100;
+   const scale=Math.min(qualityDpr(),max/Math.max(r.width,r.height),Math.sqrt(8850000/(r.width*r.height)));
    const w=Math.round(r.width*scale),h=Math.round(r.height*scale);
    if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}
    paint(pen,w,h);
-   if(performance.now()-start>75&&options.quality==='auto'&&gl)slow=Math.min(3,slow+1);
+   const elapsed=performance.now()-start;
+   if(elapsed>75&&options.quality==='auto'&&gl)slow=Math.min(3,slow+1);
+   options.onFrame?.(elapsed,{now,id,redraw,pending,quality:options.quality,web:!!gl,full:!!detail&&detail===bundle,
+     paused:pose.blue>0||canvas.style.visibility==='hidden',reduced:slow>1&&options.quality==='auto'});
    if(tween||pose.spin&&!reduce.matches)redraw();
    else if(!guide&&!reduce.matches&&['runway','orbit','sea','underwater','sky','ground'].includes(options.kind)&&!pose.blue&&!disposed&&!slow){clearTimeout(resizing);resizing=setTimeout(redraw,125)}
  }
- function qualityDpr(){return options.quality==='light'?.85:options.quality==='fine'?Math.min(2.2,Math.max(1.45,devicePixelRatio)):slow>1?.82:Math.min(devicePixelRatio,mobile?1.1:1.55)}
+ function qualityDpr(){
+   if(options.quality==='ultra')return gl?clamp(devicePixelRatio*1.35,2,2.65):1.5;
+   return options.quality==='light'?.85:options.quality==='fine'?clamp(devicePixelRatio,1.45,2.2):slow>1?.82:Math.min(devicePixelRatio,mobile?1.1:1.55)
+ }
  function redraw(){if(!frame&&!disposed)frame=requestAnimationFrame(draw)}
  function set(d,animate=false){
    if(!animate&&d.blue===0&&requestedMode==='blue')requestedMode='model';
@@ -288,7 +401,7 @@ export async function lens(ctx,item,canvas,options,changed){
  }
  function mode(m){
    requestedMode=m;
-   const reset={blue:0,spin:false,xray:false,eye:false,inspect:false,spread:0,zoom:1,part:-1,panX:0,panY:0};
+   const reset={blue:0,spin:false,xray:false,eye:false,inspect:false,solo:false,peel:0,spread:0,zoom:1,part:-1,panX:0,panY:0};
    if(m==='blue')set({...reset,az:0,alt:PI/2,blue:1},true);
    else if(m==='eye')set({...reset,eye:true,az:.35,alt:0});
    else if(m==='explode'||m==='xray')set({...reset,az:.42,alt:.35,xray:m==='xray',spread:m==='explode'?.85:0},true);
@@ -318,8 +431,14 @@ export async function lens(ctx,item,canvas,options,changed){
  });
  listen(canvas,'pointerup',e=>{
    pointers.delete(e.pointerId);gap=0;
-   if(!tap||!gl||pose.blue)return;
-   if(!camera)return;const r=canvas.getBoundingClientRect(),ray=new T.Raycaster();
+   if(!tap||pose.blue)return;
+   const r=canvas.getBoundingClientRect();
+   if(!gl){
+     const hit=plateHit(model,chunks,pickFrame,(e.clientX-r.left)*canvas.width/r.width,(e.clientY-r.top)*canvas.height/r.height);
+     set({part:hit,inspect:false});tap=null;options.onPick?.(hit);return
+   }
+   if(!camera)return;
+   const ray=new T.Raycaster();
    ray.setFromCamera({x:2*(e.clientX-r.left)/r.width-1,y:1-2*(e.clientY-r.top)/r.height},camera);
    let hit=-1,near=Infinity;
    if(pose.spread){
@@ -328,9 +447,23 @@ export async function lens(ctx,item,canvas,options,changed){
        if(ray.ray.intersectBox(box,pt)&&pt.distanceTo(ray.ray.origin)<near){hit=i;near=pt.distanceTo(ray.ray.origin)}
      }
    }else{
-     const face=ray.intersectObject(mesh,false)[0]?.face;if(face)hit=mesh.geometry.attributes.groupID.getX(face.a)
+     if(bundle.animate)mesh.geometry.boundingSphere=null;
+     const {groupID,interior,movingID}=mesh.geometry.attributes;
+     const peel=guide?.peel??pose.peel,cut=guide?.cut||0;
+     const axis=camera.getWorldDirection(new T.Vector3()).negate();
+     axis.multiplyScalar(1/(Math.abs(axis.x)+Math.abs(axis.y)+Math.abs(axis.z)));
+     // A see-through shell should not intercept clicks on an exposed part.
+     // Prefer the opaque hit, falling back to the closest ghosted surface.
+     for(const {face,point} of ray.intersectObject(mesh,false)){
+       const index=groupID.getX(face.a);
+       if(pose.solo&&pose.part>=0&&(guide?.movingLabel?!movingID.getX(face.a):pose.part!==index))continue;
+       if(cut>0&&point.x/extent[0]>.5-.94*cut)continue;
+       const depth=point.x*axis.x/extent[0]+point.y*axis.y/extent[1]+point.z*axis.z/extent[2];
+       if(hit<0)hit=index;
+       if(index===pose.part||interior.getX(face.a)>.5||(!pose.xray&&(!peel||depth<=.5-.86*peel))){hit=index;break}
+     }
    }
-   set({part:hit,inspect:false});tap=null
+   set({part:hit,inspect:false});tap=null;options.onPick?.(hit)
  });
  listen(canvas,'lostpointercapture',e=>{pointers.delete(e.pointerId);gap=0});
  listen(canvas,'wheel',e=>{e.preventDefault();zoom(pose.zoom*Math.exp(-e.deltaY*.0013))});
@@ -345,9 +478,11 @@ export async function lens(ctx,item,canvas,options,changed){
    if(disposed||pending||options.quality==='light'||detail||!item.extract||item.extract.profile==='compact')return;
    pending=true;status();
    try{
-     for(let i=0;i<180&&!disposed&&(!window.W104?.view||window.W103?.held);i++)await new Promise(r=>setTimeout(r,100));
+     const source=typeof options.source==='function'?await options.source():options.source||window;
+     if(!source)return;
+     for(let i=0;i<180&&!disposed&&(!source.W104?.view||source.W103?.held);i++)await new Promise(r=>setTimeout(r,100));
      if(disposed||!gl)return;
-     const src=assembly(T,id,item.extract,model.extent);
+     const src=assembly(T,id,item.extract,model.extent,source);
      if(!src)return;
      const {list,extent}=src;
      detail={...prepare(T,id,list),extent};
@@ -357,11 +492,13 @@ export async function lens(ctx,item,canvas,options,changed){
    finally{if(!disposed){pending=false;chooseMesh();status();redraw()}}
  }
  async function boot(){
-   const target=document.createElement('canvas');const context=target.getContext('webgl2',{alpha:true,antialias:true,powerPreference:'low-power'});
+   const target=document.createElement('canvas');
+   const powerPreference=options.quality==='ultra'?'high-performance':'low-power';
+   const context=target.getContext('webgl2',{alpha:true,antialias:true,powerPreference});
    if(!context){status();return}
    try{
      T=window.W104?.view?.THREE||await import('three');if(disposed)return;
-     gl=new T.WebGLRenderer({canvas:target,context,alpha:true,antialias:true,powerPreference:'low-power'});
+     gl=new T.WebGLRenderer({canvas:target,context,alpha:true,antialias:true,powerPreference});
      gl.setClearColor(0,0);scene=new T.Scene();shader=coat(T,gl);
      quickMesh=quick(T,chunks);mesh=new T.Mesh(quickMesh.geo,shader.material);mesh.frustumCulled=false;scene.add(mesh);chooseMesh();
      status();redraw();upgrade()

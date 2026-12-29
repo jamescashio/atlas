@@ -1,4 +1,4 @@
-export {sky} from './environment.js?v=8';
+export {sky} from './environment.js?v=9';
 // Mirror the same illustrative regions in the software renderer. Cache a
 // separate color buffer to avoid both mesh mutation and per-frame allocation.
 const previews=new WeakMap();
@@ -23,8 +23,9 @@ export function applyLayer(model,guide){
 }
 export function coat(T,ctx){
  const uniforms={
-   split:{value:0},mode:{value:0},timeOfDay:{value:0},span:{value:1},picked:{value:-1},finish:{value:0},focus:{value:0},cue:{value:new T.Vector3()},reach:{value:new T.Vector3()},progress:{value:-1},motion:{value:0},
-   layer:{value:0},section:{value:0},envelope:{value:new T.Vector3()},floatLine:{value:-1}
+   split:{value:0},mode:{value:0},timeOfDay:{value:0},span:{value:1},movingPick:{value:0},picked:{value:-1},finish:{value:0},focus:{value:0},cue:{value:new T.Vector3()},reach:{value:new T.Vector3()},progress:{value:-1},motion:{value:0},
+   layer:{value:0},section:{value:0},envelope:{value:new T.Vector3()},floatLine:{value:-1},
+   peel:{value:0},axis:{value:new T.Vector3()},ghost:{value:0},solo:{value:0},detail:{value:0},deck:{value:null}
  };
  // A single program for all materials, including vertex-painted glass,
  // textured markings and the space plane's original thermal tile boundary.
@@ -32,36 +33,52 @@ export function coat(T,ctx){
  attribute vec3 pigment;
  attribute vec3 shift;
  attribute vec3 props;
- attribute float groupID;
+ attribute float groupID,interior,movingID;
+ uniform float movingPick;
+ varying vec2 deckUV;
  uniform float split,span;
  varying vec3 P,N,C,V,W;
- varying float tag;
+ varying float tag,core;
  void main(){
     vec3 a=position + shift*split*span;
-    P=position/span;C=pigment;W=props;tag=groupID;
+    P=position/span;C=pigment;W=props;tag=movingPick>0.?16.+movingID:groupID;core=interior;deckUV=uv;
     vec4 world=modelViewMatrix*vec4(a,1.);
     N=normalMatrix*normal;V=-world.xyz;
     gl_Position=projectionMatrix*world;
  }`,fragmentShader:`
  uniform float mode,timeOfDay,picked,finish,focus,split,progress,motion;
- uniform float layer,section,floatLine;
- uniform vec3 cue,reach,envelope;
+ uniform float layer,section,floatLine,peel,ghost,solo,detail;
+ uniform vec3 cue,reach,envelope,axis;
+ uniform sampler2D deck;
+ varying vec2 deckUV;
  varying vec3 P,N,C,V,W;
- varying float tag;
+ varying float tag,core;
  float grain(vec3 p){p=fract(p*.1031);p+=dot(p,p.yzx+33.33);return fract((p.x+p.y)*p.z);}
  float line(float k){float d=fwidth(k);return (1.-smoothstep(.0,max(.0001,d*1.2),abs(fract(k+.5)-.5)))*(1.-smoothstep(.04,.32,d));}
  void main(){
+    float pick=1.-step(.25,abs(tag-picked)),tile=W.z>1.5?0.:W.z;
+    if(solo>.5&&pick<.5)discard;
     if(floatLine>-.5 && P.y<envelope.y*floatLine)discard;
     if(finish==5.&&timeOfDay==3.&&tag==5.&&split==0.&&picked!=5.)discard;
+    // Progressively uncover the camera-facing skin. Interior components and
+    // the selected group stay in the normal depth pass as they articulate.
+    float depth=dot(P/max(envelope,vec3(.00001)),axis);
+    float reveal=depth-(.5-peel*.86),sealed=max(core,pick);
+    bool exposed=sealed<.5&&(mode==1.||(peel>0.&&reveal>0.));
+    if((ghost>.5)!=exposed)discard;
     vec3 n=normalize(N);vec3 e=normalize(V);if(dot(n,e)<0.)n=-n;
     vec3 r=reflect(-e,n);float rim=pow(1.-abs(dot(e,n)),3.);
-    float pick=1.-step(.25,abs(tag-picked)),tile=W.z;
     vec3 l=normalize(vec3(-.51,.86,.63));
     vec3 b=normalize(vec3(.66,.46,-.73));
     float key=max(.0,dot(n,l)),back=max(.0,dot(n,b));
     float glint=pow(max(.0,dot(l,r)),mix(22.,115.,W.y));
     float strip=smoothstep(.93,.99,cos(15.*r.y+1.2*r.x))*smoothstep(.1,.5,r.y);
     vec3 col=C;
+    if(W.z>1.5){
+      vec4 paint=texture2D(deck,deckUV);
+      if(paint.a<.36)discard;
+      col=paint.rgb*1.14;
+    }
     float light=.44+.17*n.y+.57*key+.36*back;
     vec3 spec=vec3(.78,.9,1.)*(.22*rim+.36*glint+strip*.085)*(.4+W.y);
     float hi=smoothstep(.18,.87,n.y);
@@ -72,10 +89,15 @@ export function coat(T,ctx){
     if(timeOfDay==4.){
       lightColor+=vec3(.025,.006,-.03)*hi;
       spec+=vec3(.21,.12,.05)*pow(max(.0,dot(r,normalize(vec3(-.83,.23,-.44)))),22.);
+      // A low, warm horizon under a cool sky, including on the canopy.
+      spec+=vec3(.18,.088,.025)*(1.-smoothstep(.006,.14,abs(r.y-.036)))*(.2+W.y);
     }
     if(timeOfDay==5.){
       lightColor=mix(vec3(.58,.81,1.),lightColor,.72+.24*n.y);
       spec+=vec3(.04,.14,.19)*max(0.,-r.y)*rim;
+      float late=smoothstep(.43,1.,progress);
+      lightColor*=mix(vec3(1.),vec3(1.10,.92,.78),late);
+      spec+=late*(.29*rim+.37*glint)*vec3(1.,.48,.23);
     }
     float chan=grain(floor(P*vec3(340.,1350.,1800.)));
     float joint=max(line(P.x*(tile>.25?64.:13.)+abs(P.z)*1.6),line(P.z*(tile>.25?58.:20.)+P.y*9.));
@@ -138,7 +160,33 @@ export function coat(T,ctx){
       float pin=1.-smoothstep(.017,.022+spacing,length(bolt*vec2(1.,.155)));
       float margin=abs(fract(seam.x+.5)-.5);
       float wear=(1.-smoothstep(.013,.042+spacing,margin))*(chan-.44);
-      col*=1.+enabled*(wear*.15-pin*.25);
+      // Large hulls have welded plate seams rather than rows of scale-
+      // defying fasteners. Keep recessed detail on machinery and aircraft.
+      float fastener=(finish==7.||finish==8.)?.045:finish==2.?.094:.20;
+      col*=1.+enabled*(wear*.15-pin*fastener);
+      if(finish==3.&&core<.5&&tag<3.){
+        // Broad sawtooth panel breaks on the illustrated airframe. Fade
+        // details before their pitch drops below the pixel footprint.
+        float side=abs(P.z);
+        float zig=abs(fract((side+P.y*.14)*20.)-.5);
+        float track=P.x+.48*side-.019*zig;
+        float join=max(line((track-.09)*4.4),line((track+.17)*6.4));
+        float stripe=1.-smoothstep(.001,.005+fwidth(track),abs(track+.138));
+        col*=1.+(.09*stripe-.12*join)*enabled;
+      }
+      if(detail>.5&&enabled>.02){
+        vec2 uv=vec2(P.x+.11*abs(P.z),P.z+.78*P.y);
+        // A paired bevel around each fastener adds a bright and a recessed
+        // edge. Use derivative-sized anti-aliasing when a plate is distant.
+        vec2 uvBolt=bolt*vec2(1.,.155);
+        float ring=1.-smoothstep(.001,.004+.75*spacing,abs(length(uvBolt)-.018));
+        float grainWidth=fwidth(uv.y)*380.;
+        float fibre=sin(uv.x*1024.+uv.y*2150.)*sin(uv.x*1205.-uv.y*1960.);
+        float weave=(1.-smoothstep(.08,.32,grainWidth))*(1.-W.y)*fibre;
+        col*=1.+enabled*(ring*clamp((uvBolt.y-uvBolt.x)*13.,-fastener,fastener)+weave*(.014+.009*detail));
+        float lip=line((seam.x-.024)*1.);
+        spec+=vec3(.038,.045,.048)*lip*enabled*max(key,back);
+      }
       if(finish==7.&&timeOfDay==5.){
         float wet=1.-smoothstep(-.34,-.28,P.y/max(.001,envelope.y));
         col*=1.-.19*wet;spec+=vec3(.08,.12,.14)*wet;
@@ -148,17 +196,25 @@ export function coat(T,ctx){
     if(W.x>.5){
       vec3 pane=mix(vec3(.04,.095,.15),vec3(.31,.59,.76),smoothstep(-.15,.8,r.y));
       if(finish==1.||finish==3.)pane=mix(pane,vec3(.96,.62,.2),.23);
+      float horizon=1.-smoothstep(.008,.062,abs(r.y-.04));
+      pane+=horizon*(timeOfDay==4.?vec3(.48,.26,.075):vec3(.13,.19,.24));
+      float sun=pow(max(0.,dot(r,normalize(vec3(-.59,.32,.71)))),131.);
+      pane+=vec3(1.,.83,.51)*sun*.68;
+      if(detail>.5)pane+=vec3(.052,.018,.046)*sin(6.*nv+vec3(.4,2.,4.));
       col=mix(pane,col,.14)+.46*rim+.27*strip+.66*glint;
     }
     float edge=smoothstep(.08,.48,length(fwidth(n)));
     float alpha=W.x>.5?clamp(.42+.45*rim+.16*strip+.19*glint,.42,.94):1.;
-    if(mode==1.){
+    if(mode==1.&&exposed){
       col=mix(vec3(.055,.32,.46),vec3(.45,.93,1.),.27*key+.61*rim+.15*edge);
       alpha=min(.82,.075+.43*rim+.18*edge+.12*step(.5,tag));
+    }else if(sealed>.5&&(mode==1.||peel>0.)){
+      col+=vec3(.1,.16,.17)*max(mode,peel)*(.6+.4*key);
+      alpha=1.;
     }
-    if(picked>=0.){
+    if(picked>=0.&&solo<.5){
       col=mix(col*mix(.73,.49,focus),col*vec3(1.14,.94,.57)+vec3(.27,.145,.03),pick);
-      if(mode==1.)alpha=mix(alpha*.42,.94,pick);
+      if(mode==1.)alpha=mix(alpha*.63,.94,pick);
     }
     float brushed=grain(floor(P*vec3(34.,1170.,1440.)));
     if(W.x<.4 && mode==0.)col*=1.+(brushed-.5)*.046*W.y-.026*edge;
@@ -180,8 +236,12 @@ export function coat(T,ctx){
        vec3 gold=vec3(1.,.63,.215);
        if(timeOfDay==3.&&finish==5.){
          float transit=smoothstep(.21,.41,progress)*(1.-smoothstep(.53,.68,progress));
-         float glow=.12+.48*rim+.37*smoothstep(.24,.48,q.x)+.3*(1.-smoothstep(-.09,.04,q.y));
-         col+=vec3(1.,.345,.115)*transit*glow;
+         float lower=1.-smoothstep(-.09,.04,q.y);
+         float glow=.06+.58*rim+.63*smoothstep(.24,.48,q.x)+.24*lower;
+         float plume=.5+.5*cos(47.*P.z+112.*P.y-53.*progress+3.*sin(47.*P.x+43.*progress));
+         col+=vec3(1.,.31,.075)*transit*glow*(.81+.19*plume);
+         col+=vec3(1.,.68,.31)*transit*pow(max(0.,rim),3.)*lower;
+         col*=1.-.13*joint*transit*lower;
        }
        float trace=(1.-smoothstep(.018,.075,abs(d-.87)));
        float intro=1.-smoothstep(.17,.42,progress);
@@ -215,6 +275,15 @@ export function coat(T,ctx){
          float boundary=1.-smoothstep(.0,.0009+2.*fwidth(dist),dist);
          col=mix(col,vec3(1.,.766,.353),boundary);
        }
+    }
+    if(mode==0.&&peel>0.&&sealed<.5){
+      float border=1.-smoothstep(.0,max(.002,1.6*fwidth(reveal)),abs(reveal));
+      if(exposed){
+        col=mix(vec3(.06,.27,.38),vec3(.53,.91,.96),.42*key+.46*rim+.11*edge);
+        alpha=(timeOfDay==7.||timeOfDay==1.?.143:.078)+.24*rim+.10*edge;
+      }
+      col=mix(col,vec3(1.,.74,.29),border*.86);
+      alpha=max(alpha,border*.87);
     }
     // Roll off the brightest metallic glints without losing panel contrast.
     vec3 high=max(col-.865,0.);
@@ -264,6 +333,13 @@ export function coat(T,ctx){
  pass.frustumCulled=false;screen.add(pass);
  function render(scene,camera,opts){
    const {kind,xray,occlude,part,spread,size,style,inspect}=opts;
+   uniforms.solo.value=opts.solo?1:0;
+   uniforms.deck.value=scene.children[0]?.geometry.userData.deck||null;
+   uniforms.peel.value=opts.peel||0;
+   uniforms.detail.value=opts.ultra?2:opts.fine?1:0;
+   const axis=uniforms.axis.value;
+   camera.getWorldDirection(axis).negate();
+   axis.multiplyScalar(1/(Math.abs(axis.x)+Math.abs(axis.y)+Math.abs(axis.z)));
    uniforms.split.value=spread;uniforms.span.value=size;uniforms.mode.value=xray?1:0;uniforms.timeOfDay.value=['hangar','day','night','orbit','runway','sea','underwater','sky','ground'].indexOf(kind);
    uniforms.progress.value=opts.guide?.time??-1;
    if(kind==='orbit'&&opts.id==='x-04'&&uniforms.progress.value>.685)uniforms.timeOfDay.value=4;
@@ -277,13 +353,25 @@ export function coat(T,ctx){
      uniforms.cue.value.set(...z.slice(0,3).map((n,i)=>n*s[i]/size));
      uniforms.reach.value.set(...z.slice(3,6).map((n,i)=>n*s[i]/size));
    }
-   uniforms.picked.value=part;uniforms.finish.value=style;uniforms.focus.value=inspect?1:0;
-   const blend=xray||glazing(scene.children[0]?.geometry);
-   if(material.transparent!==blend||material.depthWrite===xray){
-     material.transparent=blend;material.depthWrite=!xray;material.forceSinglePass=!xray;material.needsUpdate=true
+   uniforms.movingPick.value=opts.movingPick||0;
+   uniforms.picked.value=opts.movingPick?16+opts.movingPick:part;uniforms.finish.value=style;uniforms.focus.value=inspect?1:0;
+   const transparent=xray||uniforms.peel.value>0;
+   const blend=glazing(scene.children[0]?.geometry)||transparent;
+   uniforms.ghost.value=0;
+   if(material.transparent!==blend){
+     material.transparent=blend;material.forceSinglePass=true;material.needsUpdate=true
    }
    const w=ctx.domElement.width,h=ctx.domElement.height;
-   if(!occlude||xray||w*h>4200000){ctx.render(scene,camera);return}
+   if(transparent){
+     // Lay down moving internals first, then a ghost shell against the same
+     // depth buffer. This keeps the hull from occluding the mechanism below.
+     ctx.render(scene,camera);
+     const clear=ctx.autoClear;
+     try{ctx.autoClear=false;uniforms.ghost.value=1;material.uniformsNeedUpdate=true;ctx.render(scene,camera)}
+     finally{ctx.autoClear=clear;uniforms.ghost.value=0}
+     return
+   }
+   if(!occlude||w*h>(opts.ultra?6100000:4200000)){ctx.render(scene,camera);return}
    if(!target||target.width!==w||target.height!==h){
      target?.dispose();target=new T.WebGLRenderTarget(w,h,{depthTexture:new T.DepthTexture(w,h),samples:2});
      post.uniforms.pixel.value.set(1/w,1/h);

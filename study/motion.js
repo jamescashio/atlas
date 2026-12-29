@@ -9,7 +9,7 @@ const travel=t=>4.2*eased(t,.04,.94);
 const vehicle=id=>['l-02','l-09','r-06','p-12','l-12','p-09','p-10','ir-01'].includes(id);
 const runningGear=(id,object)=>!vehicle(id)?null:id==='l-02'?object.userData:object.parent?.userData;
 const transition=t=>Math.PI*.5*eased(t,.18,.75);
-function rig(id,object,track,extent){
+function rig(id,object,track,extent,interior){
  const U=object.userData,child=object.children;
  const turn=(node,label,axis,value)=>track(node,label,(t,p,r)=>{r[axis]=value(t)});
  if(id==='a-10'){
@@ -20,7 +20,9 @@ function rig(id,object,track,extent){
    for(const {g} of U.roll||[])turn(g,'Roll outlets','z',t=>1.2*door(t));
    for(const v of U.vanes||[])turn(v,'Lift louvers','z',t=>.45*down(t,.31,.64));
    for(const g of U.tsm||[])turn(g,'Swiveling nozzle','z',t=>-95*Math.PI/540*swivel(t));
-   for(const {m,sp} of U.fans||[])turn(m,'Lift fan','y',t=>sp*(.3+TAU*18*Math.max(0,t-.21)*eased(t,.21,.40)));
+   const spin=t=>TAU*18*Math.max(0,t-.21)*eased(t,.21,.40);
+   for(const {m,sp} of U.fans||[])turn(m,'Lift fan','y',t=>sp*(.3+spin(t)));
+   turn(interior?.userData.drive,'Driveshaft','x',spin);
    return t=>eased(t,.56,.86)*(2.65+.07*wave(t*2))
  }
  if(id==='a-02'){
@@ -33,9 +35,9 @@ function rig(id,object,track,extent){
    for(let i=37;i<=40;i++)turn(child[i],'Split tip surfaces','z',t=>(i%2?-.48:.48)*(eased(t,.53,.73)-eased(t,.74,.93)));
    turn(child[41],'Center trailing edge','z',t=>.2*wave(eased(t,.27,.88)));
    for(const i of [46,49,51])track(child[i],'Landing gear',(t,p,r,s)=>{
-     const u=eased(t,.04,.18);
+     const u=eased(t,.04,.20);
      p.y+=u*(i===46?1.6:1.4);r.z=u*Math.PI/2;
-     if(u>.999)s.setScalar(.0001)
+     s.multiplyScalar(Math.max(.0001,down(u,.84,1)))
    });
    for(const i of [47,48,50,52])turn(child[i],'Wheel covers','x',t=>down(t,.14,.23)*(i===52?1:-1)*(i<50?1.31:1.396));
    for(const i of [11,18])turn(child[i],'Intake covers','z',t=>.50*down(t,.04,.20));
@@ -51,12 +53,25 @@ function rig(id,object,track,extent){
      const axis=leg.userData.ax;
      track(leg,'Landing gear',(t,p,r,s)=>{
        const u=eased(t,.27,.44);r[axis==='z'?'z':'x']=(axis==='x-'?1:-1)*1.55*u;
-       if(u>.97)s.setScalar(.0001)
+       s.multiplyScalar(Math.max(.0001,down(u,.86,1)))
      })
    }
    return t=>.04+4.8*eased(t,.02,.39)
  }
  if(id==='x-04'){
+   // Stow the existing three-panel array before closing the bay for
+   // reentry. These poses use the illustrated bay and mast from X-04.
+   if(U.arr){
+     const {G0,mg,P}=U.arr;
+     const raise=t=>down(t,.105,.175),top=t=>.09+1.36*raise(t);
+     track(mg,'Solar mast',(t,p,r,s)=>{p.y=top(t);p.z=-.68*(1-raise(t));s.y=p.y+.08});
+     track(G0,'Solar array',(t,p)=>{p.y=top(t)+.03;p.z=-.68*(1-raise(t))});
+     for(const [i,panel] of P.entries())if(i)track(panel,'Solar array',(t,p,r)=>{
+       const fold=(i%2?1:-1)*eased(t,.015,.105);
+       r.x=fold*(Math.PI-.035);p.y=.026*fold
+     });
+     for(const {g,s} of U.doors)turn(g,'Bay doors','x',t=>s*2.35*down(t,.17,.24))
+   }
    for(const {leg,dr,side,main} of U.legs||[]){
      track(dr,'Wheel doors',(t,p,r)=>{
        const a=eased(t,.68,.75)*1.35;
@@ -64,22 +79,44 @@ function rig(id,object,track,extent){
      });
      track(leg,'Landing gear',(t,p,r,s)=>{
        r.z=(main?-1:1)*1.78*down(t,.72,.88);
-       if(t<.71)s.setScalar(.0001)
-     })
+       s.multiplyScalar(Math.max(.0001,eased(t,.715,.765)));
+       // A brief compression on touchdown settles back to the static pose.
+       const impact=main?.94:.95;
+       p.y+=.026*Math.sin(Math.PI*eased(t,impact,impact+.05))
+     });
+     for(const wheel of leg.children.filter(o=>o.geometry?.type==='CylinderGeometry'&&Math.abs(o.rotation.x)>1)){
+       turn(wheel,'Rolling wheels','y',t=>-TAU*2.1*eased(t,main?.94:.95,1))
+     }
    }
    turn(U.flap,'Body flap','z',t=>-.15*wave(eased(t,.51,.97)));
-   return t=>5*down(t,.56,.94)
+   return t=>5*down(t,.56,.94)+.026*Math.sin(Math.PI*eased(t,.94,.99))
  }
  if(id==='s-05'){
-   // The first full-size, unfolded deck aircraft is the one the original
-   // scene places on the bow lane. Do not move the parked aircraft.
+   // The moving aircraft and the aircraft riding the edge lift are
+   // separate in the source. Keep their motion independent during seeking.
    const jet=child.find(g=>g.userData.nozzles&&Math.abs(g.position.z+9)<.3);
    track(jet,'Deck aircraft',(t,p,r)=>{
-     const u=eased(t,.15,.41),a=Math.max(0,Math.min(1,(t-.42)/.44));
+     const u=eased(t,.15,.41),a=Math.max(0,(t-.42)/.44);
      p.x=93-3*u-139*a*a;
-     p.y+=13*eased(t,.77,.94);
+     p.y+=16*eased(t,.77,1);
      r.z=-.16*eased(t,.75,.90)
    });
+   const edge=child[33],plane=child.find(g=>g.userData.nozzles&&Math.abs(g.position.z+30.4)<.3);
+   if(edge?.children[0]?.geometry?.type==='ShapeGeometry'&&plane){
+     const lift=t=>11.4*down(t,.03,.32);
+     track(edge,'Deck elevator',(t,p)=>{p.y=-lift(t)});
+     track(plane,'Deck elevator',(t,p)=>{p.y=21.05-lift(t)})
+   }
+   const panel=child[135]?.children[0];
+   if(panel?.userData.st){
+     const angle=t=>.98*(eased(t,.15,.33)-eased(t,.66,.83));
+     turn(panel,'Deck panel','z',angle);
+     for(const strut of panel.userData.st)track(strut,'Deck panel',(t,p,r,s)=>{
+       const a=angle(t),x=1.7*Math.cos(a),y=1.7*Math.sin(a)+.02;
+       p.x=(3.4+x)*.5;p.y=y*.5;r.z=Math.atan2(y,x-3.4)-Math.PI*.5;
+       s.y=Math.hypot(x-3.4,y);if(a<.05)s.setScalar(.0001)
+     })
+   }
    return
  }
  // Group names here belong to the source models. Resolve only recognised
@@ -94,6 +131,56 @@ function rig(id,object,track,extent){
  const stow=t=>eased(t,.08,.29);
  const hide=(s,k)=>{if(k>.99)s.setScalar(.0001)};
  const soar=t=>4*eased(t,.01,.26);
+ // The mast top is a rotating three-piece assembly in the first two
+ // ship scenes. The third has a pedestal with a single rotating bar.
+ if(['s-04','s-09','x-03'].includes(id)){
+   const hull=child[0]?.children;
+   const antenna=id==='s-04'?hull?.[61]?.children[9]:id==='s-09'?hull?.[23]:hull?.[5]?.children[0];
+   if(antenna?.isGroup&&antenna.children.length===(id==='x-03'?2:3))
+     turn(antenna,'Mast antenna','y',t=>t*TAU*2.75)
+ }
+ if(id==='s-08'){
+   // Recover the hinge line from the two ends of each existing glider
+   // panel. The inboard edge has already been moved to the local origin.
+   const modules=child[0]?.children||[];
+   for(const mod of modules.slice(1,7)){
+     for(const g of mod.children){
+       if(!g.isGroup)continue;
+       const side=Math.sign(g.position.z);
+       if(g.children.length===1&&Math.abs(g.position.z)>6){
+         turn(g,'Pod propellers','x',t=>side*TAU*8*(eased(t,.02,.24)+eased(t,.73,.98)));
+         continue
+       }
+       if(g.children.length!==2||!g.children[0].geometry)continue;
+       const p=g.children[0].geometry.attributes.position;
+       let end=0;
+       for(let i=0;i<p.count;i++)end=Math.max(end,Math.abs(p.getZ(i)));
+       let x=Infinity;
+       for(let i=0;i<p.count;i++)if(Math.abs(p.getZ(i))>end-.004)x=Math.min(x,p.getX(i));
+       if(end<.3||!Number.isFinite(x))continue;
+       const axis=g.position.clone().set(x,0,side*end).normalize();
+       swing(g,'Glide surfaces',axis,t=>side*.14*wave(t)+.045*wave(t*2))
+     }
+   }
+ }
+ if(id==='a-21'||id==='r-09'){
+   for(const {m,z} of U.wings||[])turn(m,'Folding wings','y',t=>-z*1.25*down(t,.19,.67))
+ }
+ if(id==='e-04'||id==='p-04'){
+   const unit=id==='e-04'?U:child.find(g=>g.userData.az)?.userData;
+   if(unit?.az&&unit.el){
+     track(unit.az,'Rotating base',(t,p,r)=>{r.y+=.48*cycle(t)});
+     track(unit.el,'Tilting head',(t,p,r)=>{r.z+=.14*wave(eased(t,.12,.81))})
+   }
+ }
+ if(id==='l-11')for(const jack of U.jack||[]){
+   const y=t=>.42-.40*eased(t,.10,.40);
+   track(jack.userData.pad,'Support pads',(t,p)=>{p.y=y(t)});
+   track(jack.userData.col,'Support columns',(t,p,r,s)=>{p.y=(.31+y(t))*.5;s.y=Math.max(.02,.31-y(t))})
+ }
+ if(id==='i-01')for(const g of U.bip||[]){
+   track(g,'Folding supports',(t,p,r)=>{const u=eased(t,.14,.61);r.x=g.userData.s*.28*u;r.z=(1-u)*Math.PI*.485})
+ }
  if(id==='a-01'){
    for(const i of [33,36,39])track(child[i],'Landing gear',(t,p,r,s)=>{
      const k=stow(t);
@@ -333,7 +420,7 @@ function truckWheels(T,d,pos,active,link){
    const {x,y}=box.getCenter(v),radius=(box.max.y-box.min.y)*.5/(rim ? .6464 : 1);
    if(radius<.2||radius>1)continue;
    const matrix=new T.Matrix4(),normal=new T.Matrix3(),inverse=new T.Matrix4().makeTranslation(-x,-y,0);
-   const anim={matrix,normal,ranges:[],label:tractor?'Tractor wheels':'Trailer wheels',update(t){
+   const anim={matrix,normal,part:d.part,box:box.clone(),ranges:[],label:tractor?'Tractor wheels':'Trailer wheels',update(t){
      matrix.makeRotationZ(-travel(t)/radius).setPosition(x,y,0).multiply(inverse);
      normal.getNormalMatrix(matrix)
    }};
@@ -360,7 +447,7 @@ export function tracks(T,id,src,geo){
      }
    })
  }
- const height=rig(id,object,track,src.extent);
+ const height=rig(id,object,track,src.extent,src.interior);
  // The track links are instanced in the source model. Sample their existing
  // closed path and carry each link to its next pose independently.
  const belts=new Map();
@@ -395,7 +482,10 @@ export function tracks(T,id,src,geo){
  }
  for(const d of list){
    const anim=belts.get(d.node)?.[d.instance]||nearest(d.node);
-   if(anim)link(anim,d.start*3,d.g.attributes.position.count);
+   if(anim){
+     link(anim,d.start*3,d.g.attributes.position.count);
+     anim.box??=new T.Box3();anim.box.union(d.box);anim.part=d.part;
+   }
    if(id==='l-03')truckWheels(T,d,pos,active,link)
  }
  function add(d){
@@ -409,7 +499,56 @@ export function tracks(T,id,src,geo){
  if(active.length){pos.setUsage(T.DynamicDrawUsage);norm.setUsage(T.DynamicDrawUsage)}
  // Track hub pivots, not a point on a spinning blade. Their projected
  // centers are shared with the annotation layer and the spotlight shader.
- const result={height:0,labels:[...labels]},v=new T.Vector3(),pins=[];
+ const result={height:0,labels:[...labels],regions:[]},v=new T.Vector3(),pins=[];
+ // An assembly can span several static display sections. Give each vertex
+ // its own motion label so isolating one shaft or door keeps the rest hidden.
+ const ids=new Uint8Array(pos.count);
+ const attr=new T.BufferAttribute(ids,1);
+ geo.setAttribute('movingID',attr);
+ // Preserve child assemblies when their parent is isolated. For instance,
+ // a tilting nacelle carries both the hub and the independently spinning blades.
+ let selectedLabel,selectedLinks=[];
+ result.select=label=>{
+   if(selectedLabel===label)return;
+   selectedLabel=label;ids.fill(0);selectedLinks=[];
+   const index=result.labels.indexOf(label)+1;
+   for(const a of active){
+     let parent=a;
+     while(parent&&parent.label!==label)parent=parent.parent;
+     if(!parent)continue;
+     selectedLinks.push(a);
+     for(const {start,end} of a.ranges)ids.fill(index,start/3,end/3)
+   }
+   attr.needsUpdate=true
+ };
+ const bounds=new T.Box3(),corner=new T.Vector3();
+ result.measure=label=>{
+   bounds.makeEmpty();
+   result.select(label);
+   for(const a of selectedLinks){
+     for(const {start,end} of a.ranges){
+       for(let i=start;i<end;i+=3)bounds.expandByPoint(corner.fromArray(pos.array,i))
+     }
+   }
+   return bounds.isEmpty()?null:bounds
+ };
+ // Keep each label attached to one real moving subtree. Unioning both
+ // wingtips or multiple wheels would put the pointer in empty space.
+ for(const label of labels){
+   let selected,largest=-1;
+   for(const candidate of active){
+     if(candidate.label!==label||!candidate.box)continue;
+     const size=candidate.box.getSize(v).lengthSq();
+     if(size>largest){largest=size;selected=candidate}
+   }
+   if(!selected)continue;
+   const origin=selected.box.getCenter(new T.Vector3()),point=[];
+   result.regions.push({label,part:selected.part,point});
+   pins.push(()=>{
+     v.copy(origin).applyMatrix4(selected.matrix);
+     point[0]=v.x/src.extent[0];point[1]=v.y/src.extent[1];point[2]=v.z/src.extent[2]
+   })
+ }
  function pin(node){
    const pose=nearest(node);if(!pose||!active.includes(pose))return;
    const origin=new T.Vector3().setFromMatrixPosition(node.matrixWorld).applyMatrix4(transform);

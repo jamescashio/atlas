@@ -46,8 +46,9 @@ async function page(){
    await send({models});
    const keys=Object.keys(models);
    const summary={count:0,labels:0,compared:0,overlays:0,sheets:0,flagged:[]};
-   const {trace}=await import('/atlas/study/view.js?v=8');
-   const {compareDrawing}=await import('/atlas/study/reference.js?v=8');
+   const {trace}=await import('/atlas/study/view.js?v=9');
+   const {compareDrawing,rankOutlines}=await import('/atlas/study/reference.js?v=9');
+   const scores={};
    const catalog=await (await fetch('/atlas/study/catalog.json')).json();
    const f=document.createElement('iframe');f.width=1280;f.height=840;
    document.body.append(f);
@@ -80,7 +81,9 @@ async function page(){
      }
      if(catalog[k].referenceOverlap){
        const fit=await compareDrawing(win.document,k,catalog[k]);
-       if(!fit||fit.score<catalog[k].referenceOverlap-.03)throw Error(k+' silhouette overlap fell to '+fit?.score);
+       if(!fit||!Number.isFinite(fit.score+fit.modelOnly+fit.drawingOnly)||Math.abs(fit.score+fit.modelOnly+fit.drawingOnly-1)>1e-6)
+         throw Error(k+' missing or inconsistent silhouette areas');
+       scores[k]=fit.score;
        summary.compared++
      }
      if(!r.total||!r.n||r.mode!=='met')throw Error(k+' missing labels');
@@ -95,6 +98,7 @@ async function page(){
        for(const a of m.clip)summary.flagged.push([k,m.id,mode,'edge',a.t]);
      }
    }
+   summary.audit=rankOutlines(catalog,scores);
    await send({summary});
  }catch(e){await send({error:String(e).slice(0,400)})}
 }
@@ -137,6 +141,13 @@ const server=http.createServer(async(req,res)=>{
      console.log(s.overlays+' drawing overlays on '+s.sheets+' sheets');
      if(s.compared!==71)throw Error('Expected 71 model and drawing comparisons, got '+s.compared);
      console.log(s.compared+' silhouettes compared to the Atlas drawings');
+     const rows=s.audit||[],flags=rows.filter(r=>r.status==='review'||r.status==='regression');
+     const unsupported=rows.filter(r=>r.status==='unavailable').length;
+     if(rows.length!==Object.keys(catalog).length||unsupported+s.compared!==rows.length||rows.some(r=>r.status==='missing'))
+       throw Error('Incomplete silhouette audit');
+     console.log(unsupported+' sheets without a matched outline. '+flags.length+' suggested for review, largest discrepancy first.');
+     for(const {id,score,drop,status} of flags)console.log(id,status,(100*score).toFixed(1)+'% overlap, change '+(-100*drop).toFixed(1)+' pp');
+     if(rows.some(r=>r.status==='regression'))throw Error('Silhouette overlap below baseline by more than 3 percentage points');
      if(!seen||s.count!==606||s.flagged.length){
        for(const item of s.flagged.slice(0,100))console.error('Drawing label',JSON.stringify(item));
        throw Error('Drawing review counted '+s.count+' drawings and '+s.flagged.length+' label problems');

@@ -1,0 +1,43 @@
+/* Keep the projection layer aligned with the actual viewport, including touch screens. */
+#atlas-study .dir-panel{margin:0 0 12px;min-width:0}
+#atlas-study .dir-panel [hidden],#atlas-study .dir-pins[hidden],#atlas-study .dir-pin[hidden],#atlas-study .dir-badge[hidden]{display:none!important}
+#atlas-study .dir-bar,#atlas-study .dir-focus{display:flex;align-items:center;gap:6px;min-width:0}
+#atlas-study .dir-bar label{display:flex;align-items:center;gap:10px;min-width:0;flex:1;font:600 11px ui-monospace,monospace;letter-spacing:1.5px;text-transform:uppercase;color:#ffda94}
+#atlas-study .dir-panel select,#atlas-study .dir-panel button{margin:0;min-width:0;border-radius:5px;padding:6px 8px;min-height:36px;font:600 13px/1.25 system-ui;letter-spacing:0;text-transform:none}
+#atlas-study .dir-panel select{color:#e0f2ff;background-color:#102537;flex:1;width:0;border-color:#37586e}
+#atlas-study .dir-bar select{background:#172d3d;border-color:#856e4a;color:#ffe2ad}
+#atlas-study .dir-panel button{flex:none;color:#b9d5e9;padding-inline:10px}
+#atlas-study .dir-panel button[aria-pressed=true],#atlas-study .dir-panel button:hover{background:#133d40;color:#a8f2ea;border-color:#508583}
+#atlas-study .dir-settings{margin-top:8px;background:#071928;border:1px solid #294659;border-radius:6px;padding:8px}
+#atlas-study .dir-panel label.dir-peel:not([hidden]){display:grid;grid-template-columns:auto minmax(0,1fr) 36px;align-items:center;gap:8px;white-space:nowrap;font-size:13px;color:#daedf8;min-height:28px}
+#atlas-study .dir-peel input[type=range]{min-width:0;width:100%;max-width:100%;flex:1}
+#atlas-study .dir-peel output{min-width:40px;text-align:right}
+#atlas-study .dir-peel:not([hidden])+.dir-card{margin-top:5px}
+#atlas-study .dir-card p{font-size:13px;line-height:1.4;color:#b9d3e4;margin:6px 2px 1px}
+#atlas-study .dir-pins{position:absolute;z-index:2;inset:0;overflow:hidden;pointer-events:none}
+#atlas-study .dir-pins .dir-pin{position:absolute;top:0;left:0;margin:0;display:grid;place-items:center;pointer-events:auto;touch-action:manipulation;background:#081d2eef;border:1px solid #caeaff;color:#eaf7ff;box-shadow:0 0 0 3px #081c2b45,0 3px 8px #00112455;font:600 12px/1 monospace;width:32px;height:32px;min-height:32px;padding:0;min-width:0;border-radius:50%}
+#atlas-study .dir-pins .dir-pin:is([aria-pressed=true],:focus-visible){color:#151f29;background:#ffdc95;border-color:#ffe2ad;box-shadow:0 0 0 4px #d0904e5c}
+#atlas-study .dir-badge{position:absolute;z-index:2;top:19px;right:18px;padding:7px 9px;background:#061322cf;pointer-events:none;border-radius:4px;color:#aee8e3;font:600 11px/1.3 monospace;letter-spacing:.6px}
+#atlas-study .fx-screen:has(.dir-badge:not([hidden])) .fx-chip{max-width:calc(100% - 255px)}
+#atlas-study .fx-screen:has(.dir-pins:not([hidden])) .v7-pick{display:none}
+#atlas-study .fx-panel .dir-doc{border-color:#446379;color:#cff0ff;background:#112e44}
+#atlas-study .fx-panel:has(.dir-settings:not([hidden])) .fx-words{min-height:0;margin:8px 0;font-size:14px}
+#atlas-study .dir-pins .dir-pin:hover{border-color:#ffc566;box-shadow:0 0 0 4px #d0904e55}
+@media(max-width:900px){
+ #atlas-study .dir-panel{margin-bottom:8px}
+ #atlas-study .dir-panel button,#atlas-study .dir-panel select{min-height:38px}
+ #atlas-study .dir-pins .dir-pin{width:33px;height:33px}
+ #atlas-study .dir-badge{top:6px;right:6px;font-size:10px;letter-spacing:0;padding:6px}
+ #atlas-study .fx-screen:has(.dir-badge:not([hidden])) .fx-chip{max-width:calc(100% - 180px)}
+ #atlas-study .dir-bar label{gap:6px;font-size:10px;letter-spacing:1px}
+}
+#atlas-study .fx-screen:has(.dir-badge:not([hidden])) .fx-chip:before{font:600 10px/1.4 monospace}
+@media(max-width:410px),(max-height:500px) and (orientation:landscape){
+ #atlas-study .fx-screen:has(.dir-badge:not([hidden])) .fx-chip:before{content:attr(data-code)}
+}
+@media(max-width:410px){
+ #atlas-study .fx-screen:has(.dir-badge:not([hidden])) .fx-chip{max-width:none;font-size:0;line-height:1}
+}
+@media(max-height:500px) and (orientation:landscape){
+ #atlas-study .fx-screen:has(.dir-badge:not([hidden])) .fx-chip{max-width:none;font-size:0;line-height:1}
+}
