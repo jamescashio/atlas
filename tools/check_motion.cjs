@@ -22,6 +22,7 @@ const required={
  'a-14':['Blade hinges'],
  'l-02':['Suspension','Track links','Road wheels'],
  'l-03':['Tractor wheels','Trailer wheels'],
+ 'l-05':['Wheels'],
  'p-09':['Road wheels','Suspension'],
  'p-32':['Folding wings'],
  's-11':['Rotor','Bow planes'],
@@ -33,12 +34,14 @@ const ids=args.includes('--all')?Object.keys(catalog):args.length?args:Object.ke
 
 async function sample({id,item}){
  const T=window.W104.view.THREE||await import('three');
- const {tracks}=await import('/atlas/study/motion.js?v=16');
- const {assembly}=await import('/atlas/study/collection.js?v=16');
- const {prepare}=await import('/atlas/study/lens.js?v=16');
- const {getModel}=await import('/atlas/study/view.js?v=16');
+ const {tracks}=await import('/atlas/study/motion.js?v=17');
+ const {assembly}=await import('/atlas/study/collection.js?v=17');
+ const {prepare}=await import('/atlas/study/lens.js?v=17');
+ const {getModel}=await import('/atlas/study/view.js?v=17');
  const src=assembly(T,id,item.extract,(await getModel(id)).extent);
  if(!src)throw Error('Missing full geometry');
+ if(id==='l-05'&&src.extent.some((n,i)=>Math.abs(n-[6.94,3.28,2.44][i])>.01))
+   throw Error('Expected the stowed carrier without the shadow plane');
  const {geo}=prepare(T,id,src.list);
  const span=Math.max(...src.extent),pin=new T.Vector3(),home=new Map();
  // A coarse geometric regression check, not a claim of physical contact.

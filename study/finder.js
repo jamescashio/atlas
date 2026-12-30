@@ -1,5 +1,5 @@
-import {tours} from './galleries.js?v=16';
-import {el,button,features} from './guide.js?v=16';
+import {tours} from './galleries.js?v=17';
+import {el,button,features} from './guide.js?v=17';
 let shared;
 const clean=t=>String(t).toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g,' ').trim();
 const flat=t=>clean(t).replaceAll(' ','');
@@ -48,7 +48,7 @@ export function finder(catalog,initial='',home=false){
  }
  async function load(){
    if(ready)return;
-   const [library,index]=await Promise.all([features().catch(()=>({})),shared??=fetch('/atlas/scenes/search.json?v=16').then(r=>{if(!r.ok)throw Error();return r.json()}).catch(()=>{shared=null;return null})]);
+   const [library,index]=await Promise.all([features().catch(()=>({})),shared??=fetch('/atlas/scenes/search.json?v=17').then(r=>{if(!r.ok)throw Error();return r.json()}).catch(()=>{shared=null;return null})]);
    if(ready)return;
    failed=!index;
    data=Object.entries(catalog).map(([id,item])=>{

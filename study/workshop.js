@@ -1,4 +1,4 @@
-import {el,button} from './guide.js?v=16';
+import {el,button} from './guide.js?v=17';
 
 const flagship={
  'a-10':['From flight to hover','Forward flight','Hover','Lift fan door','Watch the upper door uncover the fan as the rear nozzle turns down.'],

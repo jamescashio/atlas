@@ -46,8 +46,8 @@ async function page(){
    await send({models});
    const keys=Object.keys(models);
    const summary={count:0,labels:0,compared:0,overlays:0,sheets:0,flagged:[]};
-   const {trace,drawingScale}=await import('/atlas/study/view.js?v=16');
-   const {compareDrawing,rankOutlines,assessOutline,dimensionCheck}=await import('/atlas/study/reference.js?v=16');
+   const {trace,drawingScale}=await import('/atlas/study/view.js?v=17');
+   const {compareDrawing,rankOutlines,assessOutline,dimensionCheck}=await import('/atlas/study/reference.js?v=17');
    const scores={};
    const catalog=await (await fetch('/atlas/study/catalog.json')).json();
    const f=document.createElement('iframe');f.width=1280;f.height=840;
@@ -82,7 +82,7 @@ async function page(){
      if(!entry.referenceOverlap){
        const guide=entry.outlineGuide;
        const check=await dimensionCheck(k);
-       if(['x-03','e-02','l-05'].includes(k)&&!(check?.model>0&&check.reference>0&&check.source))
+       if(['x-03','e-02'].includes(k)&&!(check?.model>0&&check.reference>0&&check.source))
          throw Error(k+' missing published dimension check');
        if(!guide?.note||!guide.title||!win.document.getElementById(guide.drawing)?.matches('.panel .scroller svg'))
          throw Error(k+' missing comparison guidance or alternative drawing')
@@ -96,6 +96,8 @@ async function page(){
          throw Error(k+' missing projected dimension comparison');
        if(['a-16','c-04','l-11'].includes(k)&&!(fit.photoGuide?.href.startsWith('https://')&&fit.photoGuide.label&&fit.photoGuide.note))
          throw Error(k+' missing photo guidance');
+       if(k==='l-05'&&(!fit.dimension?.source||Math.abs(fit.dimension.model-fit.dimension.reference)>.02))
+         throw Error('Carrier length does not match the published check. Verify the selected truck.');
        if(entry.referenceOverlap<.90){
          for(const layer of ['model','drawing','both']){
            fit.paint(layer,layer==='both');
@@ -163,13 +165,13 @@ const server=http.createServer(async(req,res)=>{
      if(data.progress!=null){console.log('Inspecting drawing set',data.progress+1);return}
      if(data.models){compare(data.models);seen=true;return}
      const s=data.summary;
-     if(s.overlays!==141||s.sheets!==110)throw Error('Expected 141 overlays on 110 sheets, got '+s.overlays+' on '+s.sheets);
+     if(s.overlays!==142||s.sheets!==111)throw Error('Expected 142 overlays on 111 sheets, got '+s.overlays+' on '+s.sheets);
      console.log(s.overlays+' drawing overlays on '+s.sheets+' sheets');
-     if(s.compared!==108)throw Error('Expected 108 model and drawing comparisons, got '+s.compared);
+     if(s.compared!==109)throw Error('Expected 109 model and drawing comparisons, got '+s.compared);
      const projected=Object.values(catalog).filter(a=>a.referenceSource==='cad').length;
      const profiles=Object.values(catalog).filter(a=>a.referenceSource==='profile').length;
      if(projected!==11||profiles!==1)throw Error('Check same-source comparison labels');
-     if(!catalog['a-14']?.sideOverlap)throw Error('Missing Bell X-76 side comparison');
+     for(const k of ['a-14','l-05'])if(!catalog[k]?.sideOverlap)throw Error('Missing side comparison for '+k);
      console.log((s.compared-projected-profiles)+' drawing comparisons, '+projected+' CAD projections and '+profiles+' shared profile check');
      const rows=s.audit||[],flags=rows.filter(r=>r.status==='review'||r.status==='regression');
      const unsupported=rows.filter(r=>r.status==='unavailable').length;

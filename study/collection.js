@@ -1,7 +1,7 @@
 // Display geometry only. Work in metres in a separate scene and leave the
 // live exhibit's object hierarchy, motion, textures and materials untouched.
-import {partNames} from './parts.js?v=16';
-import {liftSection,solarPanel,galleryDetails} from './interiors.js?v=16';
+import {partNames} from './parts.js?v=17';
+import {liftSection,solarPanel,galleryDetails} from './interiors.js?v=17';
 const flight=['ac','dr'];
 const names={
  'a-01':['Airframe','Canopy and cockpit','Wing panels','Tail surfaces','Aft group','Lower fittings'],
@@ -46,7 +46,8 @@ export function assembly(T,k,spec,expected,source=window){
  const {path,unit=1,flip,omit=[],scene=0,level,upright,landing}=Array.isArray(spec)?{path:spec[0],unit:spec[1],flip:spec[2],omit:spec[3]}:spec;
  const base=[w.scenes].flat().filter(Boolean)[scene];
  const walk=p=>String(p).split('.').reduce((o,i)=>o?.children[Number(i)],base);
- const obj=landing?w.landingView():spec.profile?illustration():walk(path);if(!obj)return null;
+ // Select the L-05 carrier even after the silhouette pass reorders its siblings.
+ const obj=spec.carrier?walk(path)?.children.find(o=>o.userData.cage&&o.userData.turn):landing?w.landingView():spec.profile?illustration():walk(path);if(!obj)return null;
  obj.updateWorldMatrix(true,true);
  const change=new T.Matrix4().makeScale(unit,unit,unit).multiply(new T.Matrix4().makeRotationY(flip?Math.PI:0));
  if(upright)change.multiply(new T.Matrix4().makeRotationZ(-Math.PI/2));
@@ -64,6 +65,7 @@ export function assembly(T,k,spec,expected,source=window){
  if(k==='l-06')for(const arm of obj.userData.arms||[])for(const b of arm.bl||[])motionParts.add(b);
  const skip=new Set(omit.map(walk)),list=[],box=new T.Box3(),v=new T.Vector3(),instance=new T.Matrix4(),full=new T.Box3();
  function visit(o,n){
+   if(spec.carrier&&(o.userData.noBox||o.userData.decal))return;
    if(skip.has(o)||(!o.visible&&o!==obj&&!motionParts.has(o)))return;
    const m=Array.isArray(o.material)?o.material[0]:o.material;
    if(o.isMesh&&m&&o.geometry.attributes.position&&m.visible&&m.opacity>=.21&&!m.wireframe&&!m.isShaderMaterial&&!m.isShadowMaterial

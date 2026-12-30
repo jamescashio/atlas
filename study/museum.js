@@ -1,15 +1,15 @@
-import {enter as search} from './finder.js?v=16';
-import {lens} from './lens.js?v=16';
-import {routePanel,places,records,archive} from './visit.js?v=16';
+import {enter as search} from './finder.js?v=17';
+import {lens} from './lens.js?v=17';
+import {routePanel,places,records,archive} from './visit.js?v=17';
 
-import {hall} from './hall.js?v=16';
-import {curator,evolution,scale} from './research.js?v=16';
-import {duet} from './duet.js?v=16';
-import {documentary} from './documentary.js?v=16';
-import {calibrate} from './calibrate.js?v=16';
-import {film} from './feature.js?v=16';
-import {report,features} from './guide.js?v=16';
-import {partNames,partNote} from './parts.js?v=16';
+import {hall} from './hall.js?v=17';
+import {curator,evolution,scale} from './research.js?v=17';
+import {duet} from './duet.js?v=17';
+import {documentary} from './documentary.js?v=17';
+import {calibrate} from './calibrate.js?v=17';
+import {film} from './feature.js?v=17';
+import {report,features} from './guide.js?v=17';
+import {partNames,partNote} from './parts.js?v=17';
 const make=(tag,text,cls)=>{const e=document.createElement(tag);if(text)e.textContent=text;if(cls)e.className=cls;return e};
 const btn=(text,fn)=>{const b=make('button',text);b.type='button';b.onclick=fn;return b};
 const defaults={kind:'hangar',quality:'auto'};
@@ -50,15 +50,15 @@ export function museum(ctx,host,catalog,show){
        setTimeout(()=>image.remove(),3200)
      }
      if(tab==='quiz'&&!document.querySelector('link[data-atlas-quiz]')){
-       const sheet=document.createElement('link');sheet.rel='stylesheet';sheet.dataset.atlasQuiz='';sheet.href='/atlas/study/quiz.css?v=16';document.head.append(sheet)
+       const sheet=document.createElement('link');sheet.rel='stylesheet';sheet.dataset.atlasQuiz='';sheet.href='/atlas/study/quiz.css?v=17';document.head.append(sheet)
      }
      if(tab==='passport'&&!document.querySelector('link[data-atlas-passport]')){
-       const sheet=document.createElement('link');sheet.rel='stylesheet';sheet.dataset.atlasPassport='';sheet.href='/atlas/study/passport.css?v=16';document.head.append(sheet)
+       const sheet=document.createElement('link');sheet.rel='stylesheet';sheet.dataset.atlasPassport='';sheet.href='/atlas/study/passport.css?v=17';document.head.append(sheet)
      }
      if(tab==='floor'&&!document.querySelector('link[data-atlas-floor]')){
-       const sheet=document.createElement('link');sheet.rel='stylesheet';sheet.dataset.atlasFloor='';sheet.href='/atlas/study/floor.css?v=16';document.head.append(sheet)
+       const sheet=document.createElement('link');sheet.rel='stylesheet';sheet.dataset.atlasFloor='';sheet.href='/atlas/study/floor.css?v=17';document.head.append(sheet)
      }
-     const load=tab==='quiz'?import('./quiz.js?v=16'):tab==='passport'?import('./passport.js?v=16'):tab==='generations'?import('./generations.js?v=16'):tab==='inside'?import('./inside.js?v=16'):import('./floor.js?v=16');
+     const load=tab==='quiz'?import('./quiz.js?v=17'):tab==='passport'?import('./passport.js?v=17'):tab==='generations'?import('./generations.js?v=17'):tab==='inside'?import('./inside.js?v=17'):import('./floor.js?v=17');
      load.then(m=>{if(!disposed)leave=m.enter(ctx,body,catalog,open,goto)}).catch(e=>{console.warn('Gallery',e);if(!disposed)body.textContent='Reconnect to load this gallery.'});
      clear=()=>{disposed=true;if(tab==='inside')delete ctx.session.insideEntry;leave?.()};break
    }

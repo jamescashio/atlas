@@ -1,9 +1,9 @@
 // Local, on-demand interior illustrations. Coordinates are composition units,
 // not engineering dimensions. All views use the same world-space geometry.
-import {graphics} from './view.js?v=16';
-import {fixtures,panelTexture} from './fixtures.js?v=16';
-import {cabins,windshield} from './cabins.js?v=16';
-import {annex} from './annex.js?v=16';
+import {graphics} from './view.js?v=17';
+import {fixtures,panelTexture} from './fixtures.js?v=17';
+import {cabins,windshield} from './cabins.js?v=17';
+import {annex} from './annex.js?v=17';
 
 const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
 const slate=0x415564,pale=0x9eafbb,ink=0x122130,panel=0x223744,steel=0x758999,gold=0xebb557,teal=0x54deee;

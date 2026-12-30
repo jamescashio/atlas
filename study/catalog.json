@@ -328,8 +328,8 @@
    5
   ],
   "referenceSource": "cad",
-  "referenceOverlap": 0.765,
-  "sideOverlap": 0.9341
+  "referenceOverlap": 0.9429,
+  "sideOverlap": 0.9365
  },
  "a-15": {
   "name": "X-68A LongShot",
@@ -372,7 +372,7 @@
    ]
   ],
   "referenceSource": "drawing",
-  "referenceOverlap": 0.8486
+  "referenceOverlap": 0.974
  },
  "a-17": {
   "name": "YFQ-48A Talon Blue",
@@ -980,17 +980,25 @@
   "subject": "PrSM · HIMARS carrier",
   "origin": "us",
   "extract": {
-   "path": "3.8",
-   "level": true,
-   "omit": [
-    "3.8.28"
-   ]
+   "path": 3,
+   "carrier": true,
+   "level": true
   },
-  "outlineGuide": {
-   "drawing": "ga",
-   "title": "Carrier drawing",
-   "note": "The HIMARS model extends beyond the vehicle at both ends. Compare the cab, axles and stowed launcher in the side view. The dashed raised position is a separate pose."
-  }
+  "reg": "views",
+  "views": [
+   [
+    419.84,
+    850
+   ],
+   [
+    419.84,
+    481.92,
+    "side"
+   ]
+  ],
+  "referenceSource": "drawing",
+  "referenceOverlap": 0.966,
+  "sideOverlap": 0.9432
  },
  "l-06": {
   "name": "Altius and Bolt-M",
@@ -1118,13 +1126,13 @@
   "reg": "views",
   "views": [
    [
-    711.0464,
-    410.764,
+    710.12216,
+    410.76461,
     "side"
    ]
   ],
   "referenceSource": "drawing",
-  "referenceOverlap": 0.8254
+  "referenceOverlap": 0.9143
  },
  "l-12": {
   "name": "Hunter WOLF Robot Mule",

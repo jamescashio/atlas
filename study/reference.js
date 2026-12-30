@@ -1,6 +1,6 @@
 // Compare a projected mesh with an SVG at its native scale and origin.
 // A same-source CAD or profile check only measures consistency between views.
-import {getModel,planCenter,drawingScale} from './view.js?v=16';
+import {getModel,planCenter,drawingScale} from './view.js?v=17';
 
 // The review threshold is an editorial triage rule, not a tolerance on
 // physical dimensions. The separate 3-point drop is the existing build gate.
@@ -138,6 +138,8 @@ const plateLayers={
  // Typhon's plan shows two poses. The .ph path is the stowed box
  // carried in the mesh. The solid .box path is the raised alternative.
  'l-03':'path.gal.f,path.gal.tire,path.gal.cab,path.gal.ph,path.gal.thin[d$="Z"]',
+ // L-05 uses the solid stowed pose. The dashed outline shows an alternative.
+ 'l-05':'path.gal.f,path.gal.tire,path.gal.cab,path.gal.box,path.gal.thin[d$="Z"]',
  'e-01':'path.gal.f',
  'l-11':'rect.gal.fill,rect.gal.fill2,path.gal.dash.fill,path.gal.dash.fill2,rect.gal.fill2 + path.gal.fill',
  'c-02':'path.gal.fill,path.gal.fill2,rect.gal.fill2,ellipse.gal.fill,rect.gal.fill',
@@ -247,6 +249,6 @@ export async function compareDrawing(doc,k,subject,view=0){
    g.putImageData(out,6,6)
  }
  g.putImageData(image,0,0);
- const dimension=measure&&aligned&&bottom>top?{label:measure,model:side?H:W,reference:(bottom-top)/scale}:null;
+ const dimension=measure&&aligned&&bottom>top?{label:measure,model:side?H:W,reference:(bottom-top)/scale}:await dimensionCheck(k);
  return {score:both/union,canvas,key,dimension,photoGuide:photoGuides[k],area:region?.name,share:region?.share,region:region?.id,areas,paint,modelOnly:(union-ink)/union,drawingOnly:(ink-both)/union}
 }

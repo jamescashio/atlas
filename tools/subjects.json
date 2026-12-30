@@ -97,7 +97,7 @@
  "n-01": {"path": 7, "upright": true},
  "l-01": {"path": 7, "upright": true},
  "l-03": {"path": "3.12", "omit": ["3.12.21"], "level": true},
- "l-05": {"path": "3.8", "level": true, "omit": ["3.8.28"]},
+ "l-05": {"path": 3, "carrier": true, "level": true},
  "l-07": {"path": "14.0", "level": true},
  "l-08": {"path": "26.0", "level": true},
  "l-09": {"path": "5.0", "level": true},

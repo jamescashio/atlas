@@ -1,10 +1,10 @@
 /* Compact, dimensioned meshes for orthographic studies. Metres throughout. */
-import {plateMarker} from './linked.js?v=16';
+import {plateMarker} from './linked.js?v=17';
 import {reference,divider,gallery} from './display.js?v=5';
 const models=new Map();
 export async function getModel(key){
  if(models.has(key))return models.get(key);
- const res=await fetch('/atlas/plates/'+key+'.bin?v='+(key==='x-04'?5:['p-16','p-17','p-32'].includes(key)?4:3));
+ const res=await fetch('/atlas/plates/'+key+'.bin?v='+(key==='x-04'?5:['p-16','p-17','p-32','a-14','l-05','l-11'].includes(key)?4:3));
  if(!res.ok)throw Error('Mesh unavailable');
  const raw=await res.arrayBuffer(),[magic,n,m]=new Uint32Array(raw,0,3);
  if(magic!==0x314c5441||32+n*8+m*2!==raw.byteLength||m%3)throw Error('Bad plate');
@@ -209,7 +209,7 @@ export async function graphics(){
      return {canvas,renderer,T};
    }
  }catch{gl?.getExtension('WEBGL_lose_context')?.loseContext()}
- const {project}=await import('./project.js?v=16');
+ const {project}=await import('./project.js?v=17');
  return {canvas:document.createElement('canvas'),project};
 }
 // Project the actual silhouette instead of the corners of an empty bounding box.
@@ -609,7 +609,7 @@ export async function viewer(ctx,host,catalog,alive,openPlate,openDrawing){
  act('ar').onclick=async()=>{
    const model=group[0]?.data,k=a.value;if(!model)return;
    try{
-     const {openAR}=await import('./ar.js?v=16');
+     const {openAR}=await import('./ar.js?v=17');
      if(!disposed&&model===group[0]?.data) dismissAR=openAR(host,model,catalog[k],len,surface,act('ar'));
    }catch{q('.as-saved').textContent='Unable to load the AR preview.'}
  };

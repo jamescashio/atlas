@@ -5075,11 +5075,14 @@ const tbD=(g,W,H,rows)=>titleBlock(g,W-322,H-rows.length*19-18,304,[['SHEET',AS.
 const NAME={gun:'AIM-174B GUNSLINGER',mal:'AIM-424 MALICE',amr:'AIM-120 AMRAAM',jatm:'AIM-260 JATM · ESTIMATED'},LEN={gun:'16.5 FT · U.S. NAVY',mal:'13.5 FT · U.S. NAVY',amr:'143.9 IN · U.S. AIR FORCE',jatm:'≈ 12 FT · ESTIMATE, AMRAAM SIZE'};
 /* side view of a missile, nose +x, with the X fins seen at 45 degrees */
 function mslSide(g,X,Y,k,key,cls,st){const S=MS[key],h=S.L/2,r=S.r,n=S.nose,fh=(S.span/2-r)*Math.SQRT1_2,ogv=[];for(let i=0;i<=10;i++){const u=i/10;ogv.push([h-n+n*u,r*Math.sqrt(Math.max(0,1-u*u))*(1-.04*u)]);}
- poly(g,X,Y,[[-h,-r*.82],[-h+.04,-r],...ogv.map(([x,y])=>[x,-y]),...ogv.slice().reverse(),[-h+.04,r],[-h,r*.82]],cls+' fill',st);E('line',{x1:X(h-n),x2:X(h-n),y1:Y(r),y2:Y(-r),class:cls+' thin',style:st},g);
- const fin=(x0,root,tip,hh,sw)=>{for(const s of [1,-1])poly(g,X,Y,[[x0,s*r],[x0+root,s*r],[x0+root-(root-tip)*(1-sw),s*(r+hh)],[x0+(root-tip)*sw,s*(r+hh)]],cls+' fill2',st);};
+ // Project the root and tip from the same axis, then cover the hidden roots.
+ const base=r*Math.SQRT1_2;
+ const fin=(x0,root,tip,hh,sw)=>{for(const s of [1,-1])poly(g,X,Y,[[x0,s*base],[x0+root,s*base],[x0+root-(root-tip)*(1-sw),s*(base+hh)],[x0+(root-tip)*sw,s*(base+hh)]],cls+' fill2',st);};
  if(key==='gun'){fin(-h+.02,.62,.22,fh,.55);fin(-1.9,2.9,2.5,.11*Math.SQRT1_2,.08);}
- else if(key==='mal'){fin(-h+.03,.46,.2,fh,.5);rect(g,X,Y,k,-.675,-r,.075,r,cls+' thin',st);}
- else{fin(-h+.02,.32,.14,fh,.5);fin(.05,.36,.16,fh*.92,.6);}}
+ else if(key==='mal'){fin(-h+.03,.46,.2,fh,.5);}
+ else{fin(-h+.02,.32,.14,fh,.5);fin(.05,.36,.16,fh*.92,.6);}
+ poly(g,X,Y,[[-h,-r*.82],[-h+.04,-r],...ogv.map(([x,y])=>[x,-y]),...ogv.slice().reverse(),[-h+.04,r],[-h,r*.82]],cls+' fill',st);E('line',{x1:X(h-n),x2:X(h-n),y1:Y(r),y2:Y(-r),class:cls+' thin',style:st},g);
+ if(key==='mal')rect(g,X,Y,k,-.675,-r,.075,r,cls+' thin',st);}
 function drawLn(){const W=1320,H=1010,k=200,id='ln',g=sheetSvg('ln',id,W,H,1/k);if(!g)return;const X=x=>660+x*k;
   E('text',{x:30,y:30,class:'g-th'},g,'The lineup · four missiles to one scale');E('text',{x:30,y:50,class:'g-t'},g,'AIM-174B and AIM-424 sizes published by the U.S. Navy · AIM-120 by the U.S. Air Force · AIM-260 drawn at AMRAAM size, an estimate, dashed amber · fins seen at 45 degrees');
   [['gun',210],['mal',410],['amr',600],['jatm',790]].forEach(([key,y0],i)=>{const Y=y=>y0-y*k,S=MS[key],est=key==='jatm';E('line',{x1:X(-2.75),x2:X(2.75),y1:Y(0),y2:Y(0),class:'cl'},g);

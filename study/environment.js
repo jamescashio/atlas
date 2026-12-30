@@ -1,7 +1,7 @@
 // Atlas environments. Camera and contact cues share one model-space origin.
 // Generated textures stay local and are reused as the visitor rotates.
-import {presentation} from './exhibit-motion.js?v=16';
-import {project} from './project.js?v=16';
+import {presentation} from './exhibit-motion.js?v=17';
+import {project} from './project.js?v=17';
 const TAU=2*Math.PI, sat=n=>Math.max(0,Math.min(1,n));
 const smooth=n=>sat(n)**2*(3-2*sat(n));
 function random(seed){return ()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)>>>8)/16777216}

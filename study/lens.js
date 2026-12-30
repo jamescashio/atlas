@@ -1,11 +1,11 @@
-import {presentation} from './exhibit-motion.js?v=16';
-import {getModel} from './view.js?v=16';
-import {project} from './project.js?v=16';
-import {assembly,compact,displacement,family} from './collection.js?v=16';
-import {refine} from './refine.js?v=16';
-import {drawStudy,wipe} from './dynamics.js?v=16';
-import {tracks,cinematicMotion} from './motion.js?v=16';
-import {coat,sky,applyLayer} from './light.js?v=16';
+import {presentation} from './exhibit-motion.js?v=17';
+import {getModel} from './view.js?v=17';
+import {project} from './project.js?v=17';
+import {assembly,compact,displacement,family} from './collection.js?v=17';
+import {refine} from './refine.js?v=17';
+import {drawStudy,wipe} from './dynamics.js?v=17';
+import {tracks,cinematicMotion} from './motion.js?v=17';
+import {coat,sky,applyLayer} from './light.js?v=17';
 
 const clamp=(x,l,h)=>Math.max(l,Math.min(h,x)),PI=Math.PI;
 const deg=a=>a*PI/180;
@@ -619,7 +619,7 @@ export async function lens(ctx,item,canvas,options,changed){
      const source=typeof options.source==='function'?await options.source():options.source||window;
      if(!source||disposed)return;
      if(source.bytes){
-       const {decode}=await import('./bundle.js?v=16');
+       const {decode}=await import('./bundle.js?v=17');
        if(disposed)return;
        const loaded=await decode(T,source.bytes);
        if(disposed||!gl||loaded.bins.size<2){loaded.geo.dispose();return}

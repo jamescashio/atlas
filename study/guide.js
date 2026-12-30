@@ -1,5 +1,5 @@
 let data;
-export const features=()=>data??=fetch('/atlas/study/features.json?v=16').then(r=>{if(!r.ok)throw Error('Guide unavailable');return r.json()}).catch(e=>{data=null;throw e});
+export const features=()=>data??=fetch('/atlas/study/features.json?v=17').then(r=>{if(!r.ok)throw Error('Guide unavailable');return r.json()}).catch(e=>{data=null;throw e});
 export function el(tag,text,cls){
  const x=document.createElement(tag);if(text!=null)x.textContent=text;if(cls)x.className=cls;return x
 }

@@ -1,9 +1,9 @@
-import {lens} from './lens.js?v=16';
-import {assessOutline,compareDrawing,dimensionCheck,rankOutlines,photoGuides} from './reference.js?v=16';
-import {features} from './guide.js?v=16';
-import {ambientMusic} from './soundstage.js?v=16';
-import {events} from './history.js?v=16';
-import {install,offline,installed,available,unpin} from './access.js?v=16';
+import {lens} from './lens.js?v=17';
+import {assessOutline,compareDrawing,dimensionCheck,rankOutlines,photoGuides} from './reference.js?v=17';
+import {features} from './guide.js?v=17';
+import {ambientMusic} from './soundstage.js?v=17';
+import {events} from './history.js?v=17';
+import {install,offline,installed,available,unpin} from './access.js?v=17';
 
 const el=(tag,text,cls)=>{const v=document.createElement(tag);if(cls)v.className=cls;if(text)v.textContent=text;return v};
 const button=(name,fn,cls)=>{const b=el('button',name,cls);b.type='button';b.onclick=fn;return b};
@@ -272,7 +272,7 @@ export function places(ctx,host,catalog){
  sheet.append(world);switcher.append(globeButton,mapButton,total);
  left.append(switcher,sky,sheet,bar,el('small','Markers show approximate design origins. Partnership links identify members. A year filter uses the '+events.length+' selected events and hides undated exhibits. Land outlines from Natural Earth.','mx-place-source'));
  wrap.append(left,right);host.append(el('h2','Design origins'),wrap);draw();
- import('./globe.js?v=16').then(({globe})=>{
+ import('./globe.js?v=17').then(({globe})=>{
    if(disposed)return;
    earth=globe(sky,choose,fallback);mode(flat)
  }).catch(()=>{if(!disposed)fallback()});
@@ -350,11 +350,12 @@ export function records(ctx,host,catalog,show){
    const provenance={cad:'CAD projection',profile:'Shared profile'};
    const sameSource=measured.filter(r=>provenance[catalog[r.id].referenceSource]).length;
    const differences={
-     'a-14':'The blades stop at different angles in the model and the CAD drawing. Switch to the side view to compare the fuselage and landing gear. The plan view determines the review flag.',
-     'a-16':'The body aligns. In the side drawing the fins extend farther above and below it. The model rotates each fin around the centerline, while the drawing projects just the part beyond the body.',
+     'a-14':'The model and the earlier CAD drawing show the same rotor angle. The blue tips extend beyond the model because the earlier drawing uses longer blades. Both spans are illustrative.',
+     'a-16':'The side drawing and model both show the fins at 45°. Compare the projected height here with the full span on the front drawing.',
      'c-04':'The booster aligns. The drawing simplifies the shape of the glide vehicle and fins. Switch between the layers to see where the profiles separate.',
      'l-04':'The rotor blades account for much of the amber area here.',
-     'l-11':'The drawing shows the raised magazine directly from the side. The model turns it slightly, and the support struts have thickness where the drawing uses lines.',
+     'l-05':'Both views show the carrier with the launcher stowed. The dashed outline marks a different pose and is excluded from the comparison.',
+     'l-11':'Both views show the raised magazine from the side. The drawing represents the support struts as lines, while the model gives them thickness.',
      'l-03':'The dashed box in the plan shows the stowed position of the model. The solid box shows a different pose.',
      'e-01':'The comparison uses the deployed wings in the CHAMP drawing. It uses the original plan scale of 88 drawing units per metre.'
    };
@@ -453,6 +454,8 @@ export function records(ctx,host,catalog,show){
        const result=assessOutline(subject,fit.score);
        const flag=result.status==='regression'?'Review needed. Overlap has fallen more than 3 points. ':result.status==='review'?'Review suggested. ':'';
        const overview=percent(fit.score)+' overlap'+(side?' in plan view':'')+'. '+flag+(differences[ctx.id]||'');
+       const elevation=ctx.id==='a-14'?'Compare the fuselage and landing gear. The plan view shows the difference at the blade tips.':
+         ctx.id==='l-05'?'Compare the cab and wheel positions with the stowed carrier. The separate length check uses the published figure.':'';
        const choices=[['both','Overlay'],['differences','Differences'],['split','Split'],['model','Model'],['drawing','Drawing']];
        // Comparison links contain display settings only. The masks and
        // percentages are always recalculated from this exhibit on arrival.
@@ -504,7 +507,7 @@ export function records(ctx,host,catalog,show){
        frame.onpointermove=dragWipe;
        frame.onpointerup=frame.onpointercancel=frame.onlostpointercapture=e=>{if(e.pointerId===drag)drag=null};
        function display(){
-         note.textContent=active===fit?overview:percent(active.score)+' overlap in side view. Compare the fuselage and landing gear here. The '+percent(fit.score)+' plan overlap still determines the review flag because the blades stop at different angles.';
+         note.textContent=active===fit?overview:percent(active.score)+' overlap in side view. '+elevation;
          for(const [i,b] of buttons.entries())b.ariaPressed=String(choices[i][0]===layer);
          focus.hidden=!active.area;focus.textContent=zoom?'Whole outline':'Inspect region';
          focus.ariaPressed=String(zoom);detail.hidden=!zoom;

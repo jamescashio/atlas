@@ -15,7 +15,7 @@ async function routes(page){
     return r.fulfill({path:f});
   });
 }
-function pack({key,path,unit=1,omit,flip,scene:index=0,level,upright,profile,landing}){
+function pack({key,path,unit=1,omit,flip,scene:index=0,level,upright,profile,landing,carrier}){
  const {THREE:T}=W104.view,scene=[W104.scenes].flat().filter(Boolean)[index];
  if(window.__as?.stop)window.__as.stop();
  scene.updateMatrixWorld(true);
@@ -36,7 +36,29 @@ function pack({key,path,unit=1,omit,flip,scene:index=0,level,upright,profile,lan
    if(Math.abs(x-item.len)>.001)throw Error('inconsistent illustration '+key);
    group.updateMatrixWorld(true);return group;
  }
- const root=landing?W104.landingView():profile?drawing():pick(path);if(!root)throw Error('missing '+key);
+ // L-05 temporarily reparents the carrier for its silhouette check. The
+ // carrier and resupply truck can swap indices while the sheet loads.
+ const root=carrier?pick(path)?.children.find(o=>o.userData.cage&&o.userData.turn):
+   landing?W104.landingView():profile?drawing():pick(path);
+ if(!root)throw Error('missing '+key);
+ if(carrier){
+   // Follow the same exclusions as the sheet's own silhouettes().
+   root.traverse(o=>{if(o.userData.noBox||o.userData.decal)o.visible=false});
+ }
+ // Only pose the disposable comparison copy. Keep all dimensions and
+ // the live animations intact. The X-76 CAD blade axes are about 73,
+ // 193 and 313 degrees, mirrored on the opposite wing.
+ if(key==='a-14'){
+   for(const pod of root.userData.pods){
+     const {hub,s}=pod.userData;
+     hub.rotation.x=s*73*Math.PI/180
+   }
+   root.updateMatrixWorld(true)
+ }
+ if(key==='l-11'){
+   root.userData.tt.rotation.y=0;
+   root.updateMatrixWorld(true)
+ }
  // Level the launch pose so the comparison shows the same axes for each subject.
  if(['a-08','p-31','r-10'].includes(key)){root.rotation.z=0;root.updateMatrixWorld(true)}
  for(const p of omit||[]){const o=pick(p);if(o)o.visible=false}

@@ -64,7 +64,7 @@ function exercise(box){
      await p.waitForSelector('.mx-overlap[open] .mx-audit select');
      if(!checked){
        const scores=await p.evaluate(async()=>{
-         const {assessOutline,rankOutlines}=await import('/atlas/study/reference.js?v=16');
+         const {assessOutline,rankOutlines}=await import('/atlas/study/reference.js?v=17');
          const test={referenceOverlap:.935},data={c:{},b:test,a:{referenceOverlap:.8}};
          return [assessOutline(test,.9).status,assessOutline(test,.905).status,
            assessOutline(test,null).status,assessOutline({},0).status,
@@ -115,8 +115,8 @@ function exercise(box){
      const other=id==='a-10'?'l-04':'a-10';
      await select.selectOption(other);
      assert.equal(await box.locator('.mx-audit a').getAttribute('href'),'/atlas/'+other+'/?study=museum&room=sources&review=1');
-     if(id==='a-14'||id==='a-10'){
-       if(id==='a-14'){
+     if(id==='a-14'||id==='a-10'||id==='l-05'){
+       if(id==='a-14'||id==='l-05'){
          await box.getByRole('button',{name:'Side view',exact:true}).click();
          await box.getByRole('button',{name:'Split',exact:true}).click()
        }
@@ -130,7 +130,10 @@ function exercise(box){
        await p.waitForSelector('.mx-overlap[open] .ev-detail button');
        assert.equal(await box.locator('.ev-detail button[aria-pressed=true]').getAttribute('aria-label'),region);
        assert.equal(await box.locator('.ev-scrub input').inputValue(),'39');
-       if(id==='a-14')assert.match(await box.locator('.ev-analysis').first().innerText(),/Side view/)
+       if(id==='a-14'||id==='l-05'){
+         assert.match(await box.locator('.ev-analysis').first().innerText(),/Side view/);
+         assert.match(await box.locator('p').first().innerText(),id==='l-05'?/stowed carrier/:/landing gear/)
+       }
      }
      checked++;
      if(checked<=5||!(checked%20))console.log('PASS',checked,id,text.slice(0,45))
