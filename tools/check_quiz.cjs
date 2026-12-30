@@ -16,7 +16,7 @@ if(shots)require('node:fs').mkdirSync(shots,{recursive:true});
    const flags=['a-10','a-02','l-04','x-04','s-05'];
    await open();await p.waitForSelector('.mq-topics');await fit();await capture('menu');
    const checks=await p.evaluate(async c=>{
-     const {questions}=await import('/atlas/study/quiz.js?v=15');
+     const {questions}=await import('/atlas/study/quiz.js?v=16');
      for(const topic of ['flagship','origin','model','history']){
        for(let i=0;i<30;i++){
          const q=questions(topic,c);

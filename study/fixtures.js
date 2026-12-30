@@ -71,7 +71,21 @@ export function panelTexture(T,mode){
    const t=time*.00043,tilt=.19*Math.sin(t),rise=16*Math.sin(t*1.45);
    g.fillStyle='#031820';g.fillRect(0,0,768,372);
    g.lineWidth=1;g.font='bold 19px monospace';
-   if(mode==='vision'||mode==='visor'){
+   if(mode==='sea'){
+     const sky=g.createLinearGradient(0,0,0,370);
+     for(const [p,c] of [[0,'#356188'],[.51,'#c4ddd9'],[.565,'#f8d297'],[.57,'#77999e'],[1,'#214864']])sky.addColorStop(p,c);
+     g.fillStyle=sky;g.fillRect(0,0,768,372);
+     for(let j=0;j<39;j++){
+       const y=214+Math.pow(j/38,1.8)*159;
+       g.strokeStyle=j%6?'#ceedfa66':'#14385088';g.lineWidth=.54+j*.036;
+       g.beginPath();
+       for(let i=0;i<=768;i+=3)g.lineTo(i,y+(j*.031+.43)*(Math.sin(i*.09+j*.85+t*3.3)+.53*Math.sin(i*.21+t*7.3+j)));
+       g.stroke()
+     }
+     g.fillStyle='#fff3d7da';
+     for(let i=0;i<10;i++)g.fillRect((i*121+43*Math.sin(t*.1))%800,83+24*Math.cos(i*1.74),53+13*Math.cos(i),1.2);
+     g.fillStyle='#e8bb7e38';g.fillRect(0,198,768,14)
+   }else if(mode==='vision'||mode==='visor'||mode==='horizon'){
      g.save();g.translate(384,186);g.rotate(tilt*.38);g.translate(-384,-186+rise);
      const sky=g.createLinearGradient(0,-40,0,206);sky.addColorStop(0,'#285875');sky.addColorStop(1,'#c8e7e3');
      g.fillStyle=sky;g.fillRect(-96,-80,960,315);
@@ -84,6 +98,7 @@ export function panelTexture(T,mode){
        g.lineTo(864,450);g.fill()
      }
      g.restore();
+     if(mode==='horizon'){map.needsUpdate=true;return}
      g.fillStyle='#e6fff3';
      for(const s of [-1,1])for(let j=-2;j<=2;j++)g.fillRect(384+s*36,186+j*27,s*(j?43:88),3);
      g.fillStyle='#00181edb';g.fillRect(0,0,768,35);g.fillStyle='#baf8ee';

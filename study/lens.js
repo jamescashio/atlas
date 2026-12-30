@@ -1,11 +1,11 @@
-import {presentation} from './exhibit-motion.js?v=15';
-import {getModel} from './view.js?v=15';
-import {project} from './project.js?v=15';
-import {assembly,compact,displacement,family} from './collection.js?v=15';
-import {refine} from './refine.js?v=15';
-import {drawStudy,wipe} from './dynamics.js?v=15';
-import {tracks,cinematicMotion} from './motion.js?v=15';
-import {coat,sky,applyLayer} from './light.js?v=15';
+import {presentation} from './exhibit-motion.js?v=16';
+import {getModel} from './view.js?v=16';
+import {project} from './project.js?v=16';
+import {assembly,compact,displacement,family} from './collection.js?v=16';
+import {refine} from './refine.js?v=16';
+import {drawStudy,wipe} from './dynamics.js?v=16';
+import {tracks,cinematicMotion} from './motion.js?v=16';
+import {coat,sky,applyLayer} from './light.js?v=16';
 
 const clamp=(x,l,h)=>Math.max(l,Math.min(h,x)),PI=Math.PI;
 const deg=a=>a*PI/180;
@@ -239,6 +239,7 @@ export async function lens(ctx,item,canvas,options,changed){
    'a-13':6,'x-01':6,'x-03':7,'l-03':9,'l-05':9,'l-10':9,'p-02':9,'l-11':9};
  const finish=styles[id]||({ac:6,dr:6,sh:7,su:8,la:9,el:10,so:10,ms:11,de:11})[item.group]||0;
  const simpleName=['a-01','a-02','a-10','p-17','x-04'].includes(id)?'':id;
+ const livePose=pose;
  let size=Math.max(...model.extent),extent=model.extent,activeNames=family(simpleName,item),pending=false;
  let partBounds=Object.fromEntries(chunks.map(c=>[c.part,c.bounds=compactBounds(c)]));
  const chooseMesh=()=>{
@@ -276,7 +277,21 @@ export async function lens(ctx,item,canvas,options,changed){
    g.font='600 '+(14*u)+'px monospace';g.fillStyle='#c5ebff';g.textAlign='center';
    g.fillText(format(model.extent[0])+'   ×   '+format(model.extent[2])+'    /    MODEL',x,y+b+43*u);
  }
- function paint(g,w,h,snapshot=false){
+ function paint(g,w,h,snapshot=false,guide=options.guide,pose=livePose){
+   // Keep the original time and configuration but reproject it when the
+   // visitor changes the viewing angle. One cached frame, no second context.
+   if(!snapshot&&guide?.reference&&guide.matchAngle&&guide.baseline){
+     const base=guide.baseline;
+     const key=[w,h,pose.az,pose.alt,pose.zoom,pose.panX,pose.panY,options.quality,bundle===detail,!!gl].join('/');
+     if(key!==base.key){
+       const c=guide.reference;
+       if(c.width!==w||c.height!==h){c.width=w;c.height=h}
+       const cameraPose={...base.pose};
+       for(const name of ['az','alt','zoom','panX','panY'])cameraPose[name]=pose[name];
+       paint(c.getContext('2d'),w,h,'clean',base.config,cameraPose);
+       base.key=key
+     }
+   }
    const {kind,quality}=options;
    const {az,alt,zoom,spread,xray,part,inspect,blue,eye}=pose;
    const solo=part>=0&&pose.solo,peel=solo?0:clamp(guide?.peel??pose.peel,0,1);
@@ -295,13 +310,14 @@ export async function lens(ctx,item,canvas,options,changed){
    const sliceAxis=guide?.sliceAxis||0,sliceReverse=!!guide?.sliceReverse;
    if(guide){guide.interval=motion?.interval;guide.clock=clock}
    const [length,height,span]=motion?.framing||s;
-   const viewW=Math.abs(ca)*length+Math.abs(sa)*span,depth=Math.abs(sa)*length+Math.abs(ca)*span;
-   let f=Math.min(.868*w/viewW,.784*h/(Math.abs(se)*depth+ce*height))*zoom/(1+spread*.53);
+   const smooth=guide?.intro&&!inspect,abs=n=>smooth?Math.hypot(n,.037):Math.abs(n);
+   const viewW=abs(ca)*length+abs(sa)*span,depth=abs(sa)*length+abs(ca)*span;
+   let f=Math.min(.868*w/viewW,.784*h/(abs(se)*depth+ce*height))*zoom/(1+spread*.53);
    const drawScale=Math.min(.81*w/model.extent[0],.66*h/model.extent[2]);
    f=f*(1-blue)+drawScale*blue;
    let x=w*(.5+pose.panX),y=h*(.5+pose.panY);
    if(guide&&!guide.closeUp){
-     const padX=Math.min(.46*w,viewW*f*.5),padY=Math.min(.43*h,(Math.abs(se)*depth+ce*height)*f*.5);
+     const padX=Math.min(.46*w,viewW*f*.5),padY=Math.min(.43*h,(abs(se)*depth+ce*height)*f*.5);
      x=clamp(x,.035*w+padX,.965*w-padX);y=clamp(y,.055*h+padY,.955*h-padY)
    }
    const movingPick=part>=0&&guide?.movingLabel&&motion?motion.labels.indexOf(guide.movingLabel)+1:0;
@@ -513,6 +529,16 @@ export async function lens(ctx,item,canvas,options,changed){
    else if(m==='explode'||m==='xray')set({...reset,az:.42,alt:.35,xray:m==='xray',spread:m==='explode'?.85:0},true);
    else set({...reset,az:.57,alt:.35},true)
  }
+ function freeze(){
+   const c=capture();
+   const config={};
+   for(const name of ['time','intro','drive','weather','kind','daylight','exposure','layer','cut','peel','sliceAxis','sliceReverse','closeUp','movingLabel','trailLabel','follow']){
+     config[name]=guide[name]
+   }
+   config.zone=zone.slice();config.anchors=guide.anchors?.map(p=>p.slice());
+   guide.baseline={config,pose:{...pose},key:null};
+   guide.reference=c
+ }
  function capture(){
    const c=document.createElement('canvas'),ratio=Math.min(1,2100/Math.max(canvas.width,canvas.height));
    c.width=Math.round(canvas.width*ratio);c.height=Math.round(canvas.height*ratio);
@@ -593,7 +619,7 @@ export async function lens(ctx,item,canvas,options,changed){
      const source=typeof options.source==='function'?await options.source():options.source||window;
      if(!source||disposed)return;
      if(source.bytes){
-       const {decode}=await import('./bundle.js?v=15');
+       const {decode}=await import('./bundle.js?v=16');
        if(disposed)return;
        const loaded=await decode(T,source.bytes);
        if(disposed||!gl||loaded.bins.size<2){loaded.geo.dispose();return}
@@ -629,5 +655,5 @@ export async function lens(ctx,item,canvas,options,changed){
    macro?.geometry.dispose();detail?.animate?.dispose?.();quickMesh?.geo.dispose();detail?.geo.dispose();shader?.dispose();gl?.dispose();gl?.forceContextLoss()
  }
  redraw();status();boot();
- return {pose,mode,change,set,capture,photo,zoom,destroy,redraw};
+ return {pose,mode,change,set,freeze,capture,photo,zoom,destroy,redraw};
 }

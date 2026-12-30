@@ -1,8 +1,8 @@
-import {button,el,features,featureUrl} from './guide.js?v=15';
-import {lens} from './lens.js?v=15';
-import {environment,direction,demonstration} from './cinema.js?v=15';
-import {zoneFor} from './feature.js?v=15';
-import {loadScene} from './scenes.js?v=15';
+import {button,el,features,featureUrl} from './guide.js?v=16';
+import {lens} from './lens.js?v=16';
+import {environment,direction,demonstration} from './cinema.js?v=16';
+import {zoneFor} from './feature.js?v=16';
+import {loadScene} from './scenes.js?v=16';
 
 const bound=(n,min,max)=>Math.max(min,Math.min(max,n));
 const cameraViews={side:[0,.04],front:[Math.PI/2,.04],rear:[-Math.PI/2,.04],plan:[0,1.54],under:[0,-1.54],three:[.58,.37]};

@@ -1,15 +1,15 @@
 /* The study dialog is lazy. No WebGL context, comparison mesh or extra Three.js copy on page load. */
-import {viewer,trace} from './view.js?v=15';
-import {entries,choose,calls} from './exhibit.js?v=15';
+import {viewer,trace} from './view.js?v=16';
+import {entries,choose,calls} from './exhibit.js?v=16';
 let files;
 const root=new URL('./',import.meta.url).href;
 function library(){
  if(files)return files;
- const styles=['study.css','nav.css','documentary.css','director.css','calibrate.css','duet.css','museum9.css','phase10.css','phase11.css','globe.css','finder.css'].map(file=>{
-   const link=document.createElement('link');link.rel='stylesheet';link.href=root+file+'?v=15';return link
+ const styles=['study.css','nav.css','documentary.css','director.css','calibrate.css','duet.css','museum9.css','phase10.css','phase11.css','phase12.css','evidence.css','globe.css','finder.css'].map(file=>{
+   const link=document.createElement('link');link.rel='stylesheet';link.href=root+file+'?v=16';return link
  });
  const ready=styles.map(link=>new Promise((ok,no)=>{link.onload=ok;link.onerror=no;document.head.append(link)}));
- return files=Promise.all([fetch(root+'catalog.json?v=15').then(r=>r.json()),...ready]).then(r=>r[0]).catch(e=>{files=null;styles.forEach(link=>link.remove());throw e});
+ return files=Promise.all([fetch(root+'catalog.json?v=16').then(r=>r.json()),...ready]).then(r=>r[0]).catch(e=>{files=null;styles.forEach(link=>link.remove());throw e});
 }
 const node=(tag,cls,text)=>{
  const n=document.createElement(tag);if(cls)n.className=cls;if(text!=null)n.textContent=text;return n;
@@ -198,7 +198,7 @@ export async function open(ctx,page){
    const visited=recent().filter(k=>k!==id);
    if(visited.length){
      list('Recently viewed',visited,browse);
-     browse.append(btn('Clear history',()=>{save('recent',[]);save('passport',{});try{localStorage.removeItem('atlas.seen')}catch{}show('library')}));
+     browse.append(btn('Clear history',()=>{save('recent',[]);save('last-film',null);save('passport',{});try{localStorage.removeItem('atlas.seen')}catch{}show('library')}));
    }
    const similar=Object.keys(catalog).filter(k=>catalog[k].group===self.group&&k!==id)
      .sort((a,b)=>Math.abs(self.ft-catalog[a].ft)-Math.abs(self.ft-catalog[b].ft)).slice(0,8);
@@ -307,7 +307,7 @@ export async function open(ctx,page){
      if(fromModel){
        overlay.hidden=true;surface.replaceChildren();note.textContent='Preparing model views…';
        try{
-         const {plate}=await import('./plate.js?v=15');
+         const {plate}=await import('./plate.js?v=16');
          if(ticket!==seq)return;
          const drawing=await plate(ctx,self,()=>seq===ticket);
          if(ticket!==seq)return;
@@ -379,6 +379,14 @@ export async function open(ctx,page){
    if(here&&!returning&&(here.mode!==mode||here.room!==room)){
      trail.push(here);if(trail.length>24)trail.shift()
    }
+   // Watch and Engineer share one camera, WebGL scene, and sound mix.
+   // Switching tabs must not discard a comparison or restart narration.
+   const studio=['engineer','feature'],film=content.querySelector('.mx-page[data-studio]');
+   if(film&&studio.includes(here?.room)&&studio.includes(room)){
+     session.v7From='feature';session.v7Returning=returning;session.room=room;
+     here={name,mode,room};syncNav(mode,room);content.scrollTop=0;
+     film.dispatchEvent(new CustomEvent('atlas:mode',{detail:room}));return
+   }
    done();done=()=>{};content.removeAttribute('data-metric');content.replaceChildren();content.dataset.tab=mode;const seq=++turn;
    session.tab=mode;session.visit?.(room);
    session.v7From=here?.room==='engineer'?'feature':here?.room;session.v7Returning=returning;
@@ -389,12 +397,12 @@ export async function open(ctx,page){
    if(mode==='tour')transcript();
    if(mode==='library')explore();
    if(mode==='museum'){
-     import('./museum.js?v=15').then(m=>{
+     import('./museum.js?v=16').then(m=>{
        if(seq===turn&&dialog.open)done=m.museum(ctx,content,catalog,show);
      }).catch(e=>{if(seq===turn){console.warn('Museum',e);content.textContent='Museum unavailable. Open 3D studio to inspect the model.'}});
    }
    if(mode==='timeline'){
-     import('./history.js?v=15').then(m=>{
+     import('./history.js?v=16').then(m=>{
        if(seq===turn&&dialog.open)m.history(ctx,catalog,content);
      }).catch(()=>{if(seq===turn)content.textContent='Timeline unavailable. Open Explore to browse the collection.'});
    }

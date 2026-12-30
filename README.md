@@ -43,6 +43,17 @@ In **Drawings**, select an original drawing or the dimensioned model views. Use 
 
 See [Phase III comparisons, measurements and verification](docs/phase-iii.md).
 
+## Phase XII · Motion and close inspection
+
+Try [the F-35B lift fan door](https://cashio.us/atlas/a-10/?study=museum&room=engineer&at=6.4&joint=Lift+fan+door&track=1). **Play part** cycles the selected assembly through its authored motion while the rest of the film stays at the same time. **Pause part** holds the pose. **Rejoin film** restores coordinated movement. The ten rigid exhibits remain turntable studies.
+
+- **Watch** and **Engineer** now share one scene. Save a before view, move a part, then orbit or zoom. **Link angles** keeps the saved pose at the new camera angle. Switch it off to freeze the left image, or use **Swap sides** to reverse the comparison. A comparison lasts until you clear it or leave the player.
+- In **Cinema**, use **Settings** for the camera, speed, graphics and audio channels. Press **C** for captions, **K** for playback, **J** or **L** to move a tenth of the film in either direction. Speech resumes from the last reported word when the browser provides word boundaries. Without that support the passage may restart.
+- The [collection shelf](https://cashio.us/atlas/) links to the flagship films, moving parts and 17 illustrated galleries. The latest six include the F-22A, B-52J, Growler, Virginia, Fujian and River class. The spaces and controls are schematic. [Search for an interior](https://cashio.us/atlas/a-10/?study=museum&room=search&q=wheelhouse) or open [a bridge](https://cashio.us/atlas/p-29/?study=museum&room=inside). Playback position and caption preference stay in browser storage.
+- In **Evidence**, drag the [split view](https://cashio.us/atlas/a-10/?study=museum&room=sources&review=1&outline=split&divider=43) or open a [region of disagreement](https://cashio.us/atlas/a-14/?study=museum&room=sources&review=1&outline=differences&region=1). The viewer reports pixel counts in nine regions. The registration, original scores and review flags remain unchanged.
+
+Run `node tools/check_studio.cjs` for the five featured mechanisms and fullscreen controls. Use `node tools/check_interiors.cjs`, `node tools/check_audit.cjs --all`, `node tools/check_finder.cjs` and `node tools/check_flight_effects.cjs` for gallery, comparison, search and film checks after building scenes.
+
 ## Living Machines · Phase XI
 
 Start with the [F-35B arrival](https://cashio.us/atlas/a-10/?study=museum&room=feature&intro=1) or [follow its lift fan door](https://cashio.us/atlas/a-10/?study=museum&room=engineer&at=6.4&joint=Lift+fan+door&track=1). The four main study modes are **Explore**, **Watch**, **Engineer** and **Compare**. The second row opens Search, drawings, evidence, tours and the rest of the collection.

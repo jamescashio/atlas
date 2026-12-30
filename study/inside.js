@@ -1,25 +1,14 @@
 // A sectional model stays available for every exhibit. The interior
 // galleries are optional interpretive scenes in their own coordinate space.
-import {el,button} from './guide.js?v=15';
-import {lens} from './lens.js?v=15';
-const tours={
- 'a-10':['Single-seat cockpit',['Flight deck','Look over the seat toward the broad display. The curved frame follows the canopy.'],['Pilot view','The view from the seat places the instrument panel below the forward sightline.'],['Seat & harness','The belts cross the backrest and meet at the seat cushion.']],
- 'a-02':['Flying wing cockpit',['Crew stations','Two seats share the space behind an angled windscreen.'],['Forward view','Look past the shared instrument panel through the sloping windows.'],['Center console','The central console divides the two crew positions.']],
- 'l-04':['Tiltrotor cabin',['Cabin','A central aisle runs between the seat rows. Curved ribs follow the body.'],['Flight deck','Compare the forward seats with the space available in the cabin.'],['Cabin seating','The rows face the aisle. Look for the floor tracks and the side windows.']],
- 'x-04':['Orbital bay',['Open bay','Two hinged covers frame the exposed compartment. This illustration leaves the bay empty.'],['Bay rails','Metal rails stand out against the fabric-like lining.'],['End wall','Look down the long axis of the bay. The rounded bulkhead follows the surrounding shell.']],
- 's-05':['Below the flight deck',['Hangar','Trusses span the open working floor beneath the flight deck.'],['Deck level','Look past the deck crew and tow tractor to see the elevator lane.'],['Elevator','The platform connects the hangar with the upper deck. Drag the slider to raise the tractor.']],
- 'a-23':['X-59 external vision',['Cockpit','The long nose leaves no conventional forward windshield. A display occupies that space.'],['Pilot view','Compare the upper landscape with the lower instrument panel.'],['Camera display','The moving landscape illustrates the idea of a forward camera feed.']],
- 'a-13':['C-130J cargo hold',['Rear opening','The ramp meets a wide floor beneath a series of curved ribs.'],['Cargo rollers','Look along the low rows of rollers under the two strapped pallets.'],['Ramp','Lower the ramp to see the transition from the hold to the loading area.']],
- 's-12':['Landing ship bow',['Cargo deck','The vehicle lane runs along the deck to an opening at the bow.'],['Driver’s view','Look between the two edge posts toward the water.'],['Bow ramp','Move the ramp to see how it bridges the gap between ship and shore.']],
- 's-15':['Frigate hangar',['Stern deck','A landing circle marks the open deck behind the hangar.'],['Transfer','Move the helicopter from the circle to covered parking. The blades are shown folded.'],['Inside the hangar','Look out toward the stern from behind the parking space.']],
- 'p-30':['F-110 shared spaces',['Stern openings','Two adjacent bays face the same stretch of deck.'],['Multipurpose bay','The pallets and handling equipment suggest one use of the smaller space.'],['Hangar threshold','Move the helicopter into shelter and compare the widths of the openings.']],
- 'e-03':['Headset optics',['Inside the helmet','Two lenses sit below the helmet rim and the forward camera bar.'],['Lens overlay','Adjust the overlay to see the illustration fade through the transparent lens.'],['Camera bar','Turn the model to compare the forward sensor housings with the lens frames.']]
-};
-const sliders={'s-05':['Lift position',0],'x-04':['Bay covers',95],'a-13':['Ramp opening',93],'s-12':['Ramp opening',100],
+import {el,button} from './guide.js?v=16';
+import {lens} from './lens.js?v=16';
+import {tours} from './galleries.js?v=16';
+const sliders={'a-01':['Canopy opening',23],'a-04':['Wheel angle',50],'a-06':['Canopy opening',17],
+ 's-01':['Privacy curtains',18],'c-06':['Table model turn',37],'p-29':['Wheel angle',50],'s-05':['Lift position',0],'x-04':['Bay covers',95],'a-13':['Ramp opening',93],'s-12':['Ramp opening',100],
  's-15':['Into hangar',48],'p-30':['Into hangar',67],'e-03':['Overlay strength',89]};
 export function enter(ctx,host,catalog,open){
  const {id}=ctx,tour=tours[id],item=catalog[id],panel=el('aside',null,'ix-field'),stage=el('div',null,'ix-room');
- const {az,alt}=ctx.session.insideEntry||{},stop=ctx.session.insideStop;
+ const {az,alt}=ctx.session.insideEntry||{},stop=ctx.session.insideStop??Number(ctx.session.query.get('stop'));
  let entering=true;
  delete ctx.session.insideEntry;delete ctx.session.insideStop;
  const label=el('small'),name=el('h2'),intro=el('p'),tabs=el('div',null,'ix-stops'),desc=el('p'),chip=el('span',null,'ix-chip'),tools=el('div',null,'ix-actions');
@@ -27,7 +16,38 @@ export function enter(ctx,host,catalog,open){
  const level=el('input'),range=el('label'),meter=el('output');
  level.type='range';level.min=0;level.max=100;level.value=0;
  stage.append(strip,chip);host.append(stage,panel);
- const change=button('Model section',()=>start(!interior)),reset=button('Reset view',()=>choose(0));
+ const change=button('Model section',()=>start(!interior)),reset=button('Reset view',()=>{
+   stopMovement();
+   if(interior&&engine){level.value=sliders[id]?.[1]??72;level.oninput()}
+   choose(0)
+ });
+ // Play the same linked mechanism as the slider, starting at the current
+ // setting. Never start a motion demonstration without an explicit request.
+ let mover=0,angle=0,previous=0;
+ const demonstration=button('Play movement',()=>{
+   if(mover){stopMovement();return}
+   angle=Math.acos(1-.02*(+level.value));previous=performance.now();
+   demonstration.textContent='Pause movement';demonstration.ariaPressed='true';
+   mover=requestAnimationFrame(animate)
+ });
+ demonstration.hidden=true;
+ function stopMovement(){
+   cancelAnimationFrame(mover);mover=0;
+   demonstration.textContent='Play movement';demonstration.ariaPressed='false'
+ }
+ function animate(now){
+   if(!interior||!engine||!mover||document.hidden){stopMovement();return}
+   const step=now-previous;
+   if(step>=32){
+     previous=now;angle+=Math.min(step,100)*.000803;
+     const value=Math.round((1-Math.cos(angle))*50);
+     if(+level.value!==value){level.value=value;level.oninput()}
+   }
+   mover=requestAnimationFrame(animate)
+ }
+ level.addEventListener('input',e=>{if(e.isTrusted)stopMovement()});
+ level.addEventListener('pointerdown',stopMovement);
+ level.addEventListener('keydown',stopMovement);
  const links=el('div',null,'ix-actions');
  links.append(button('Watch',()=>open('feature')),button('Inspect',()=>open('view')),button('Evidence',()=>open('sources')));
  const live=button('',()=>{engine.toggle();syncMotion()});
@@ -36,7 +56,7 @@ export function enter(ctx,host,catalog,open){
    if(!live.hidden){live.textContent=engine.live?'Pause displays':'Play displays';live.ariaPressed=String(engine.live)}
  }
  live.hidden=true;
- if(tour)tools.append(change);tools.append(reset,live);
+ if(tour)tools.append(change);tools.append(reset,demonstration,live);
  panel.append(el('small','INSIDE   /   '+id.toUpperCase()),name,intro,tabs,label,desc,range,tools,links);
  let seq=0,interior,engine,selected=0,choices=[],canRender=!!tour;
  const quality=ctx.read('museum-quality','auto');
@@ -51,11 +71,12 @@ export function enter(ctx,host,catalog,open){
    }
  }
  async function start(inside){
+   stopMovement();demonstration.hidden=true;
    const nonce=++seq;engine?.destroy();engine=null;strip.replaceChildren();tabs.replaceChildren();level.disabled=true;change.disabled=true;
    chip.textContent='Loading gallery…';interior=!!inside;live.hidden=true;
    try{
      if(inside){
-       const {room}=await import('./roomcut.js?v=15');if(nonce!==seq)return;
+       const {room}=await import('./roomcut.js?v=16');if(nonce!==seq)return;
        const a=await room(strip,id,quality);if(nonce!==seq){a?.destroy();return}
        if(a)engine=a;else{canRender=false;return start(false)}
      }else{
@@ -76,6 +97,7 @@ export function enter(ctx,host,catalog,open){
        const u=level.value/100;meter.textContent=level.value+'%';
        if(inside)engine.adjust(u);else engine.set({peel:u,xray:selected===2})
      };
+     demonstration.hidden=!inside||!sliders[id];
      level.value=initial;syncMotion();choose(entering&&inside&&Number.isInteger(stop)&&choices[stop]?stop:0);level.oninput();
      if(entering&&!inside&&Number.isFinite(az)&&Number.isFinite(alt))engine.set({az,alt});
      entering=false;
@@ -94,5 +116,5 @@ export function enter(ctx,host,catalog,open){
    panel.append(more)
  }
  start(!!tour&&ctx.session.query.get('section')!=='1');
- return ()=>{seq++;engine?.destroy()}
+ return ()=>{seq++;stopMovement();engine?.destroy()}
 }

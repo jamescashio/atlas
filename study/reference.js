@@ -1,6 +1,6 @@
 // Compare a projected mesh with an SVG at its native scale and origin.
 // A same-source CAD or profile check only measures consistency between views.
-import {getModel,planCenter,drawingScale} from './view.js?v=15';
+import {getModel,planCenter,drawingScale} from './view.js?v=16';
 
 // The review threshold is an editorial triage rule, not a tolerance on
 // physical dimensions. The separate 3-point drop is the existing build gate.
@@ -86,29 +86,33 @@ const checkAxis={
  'c-04':['Height in side view']
 };
 
-// Locate the greatest concentration of unmatched pixels in the displayed
-// projection. Divide the occupied rectangle, not the empty canvas margins.
-function differenceArea(data,bounds,res){
- const [left,top,right,bottom]=bounds,counts=new Uint32Array(9);
+// The nine cells partition the occupied bounding box exactly. Measure
+// one-sided differences on the original masks, before adding visual context.
+function differenceAreas(data,bounds,res){
+ const [left,top,right,bottom]=bounds;
+ const names=['upper left','top center','upper right','middle left','center','middle right','lower left','bottom center','lower right'];
+ const areas=names.map((name,id)=>({name,id,model:0,drawing:0,overlap:0}));
  const width=right-left+1,height=bottom-top+1;
+ let total=0;
  for(let y=top;y<=bottom;y++){
    const row=Math.floor((y-top)*3/height);
    for(let x=left;x<=right;x++){
-     const i=(x+y*res)*4;
-     if(data[i+3]===1||data[i+3]===2)counts[row*3+Math.floor((x-left)*3/width)]++
+     const mask=data[(x+y*res)*4+3];
+     if(!mask)continue;
+     const area=areas[row*3+Math.floor((x-left)*3/width)];
+     if(mask===3)area.overlap++;
+     else{total++;if(mask===1)area.model++;else area.drawing++}
    }
  }
- const peak=Math.max(...counts);
- if(!peak)return null;
- const n=counts.indexOf(peak);
- const name=['upper left','top center','upper right','middle left','center','middle right','lower left','bottom center','lower right'][n];
- // Use the very same integer grid as the counts. Retain a little context
- // outside the cell when zooming, without changing what gets counted.
- const x=n%3,y=Math.floor(n/3);
+ // The four-pixel border is visible context and never enters the cell count.
  const start=(a,size,i)=>Math.max(0,a+Math.ceil(i*size/3)-4);
  const end=(a,size,i)=>Math.min(res,a+Math.ceil((i+1)*size/3)+4);
- const x0=start(left,width,x),y0=start(top,height,y);
- return {name,share:peak/counts.reduce((a,b)=>a+b,0),box:[x0,y0,end(left,width,x)-x0,end(top,height,y)-y0]}
+ for(const a of areas){
+   const x=a.id%3,y=Math.floor(a.id/3),x0=start(left,width,x),y0=start(top,height,y);
+   a.box=[x0,y0,end(left,width,x)-x0,end(top,height,y)-y0];
+   a.share=total?(a.model+a.drawing)/total:0;
+ }
+ return areas
 }
 // These plates also draw exterior parts using SVG primitives and named
 // layers. Do not include dimensions, transparent discs or enlarged insets.
@@ -217,25 +221,32 @@ export async function compareDrawing(doc,k,subject,view=0){
    a[i]=(gold?1:0)+(blue?2:0)
  }
  if(!ink||!union)return null;
- const region=differenceArea(a,bounds,res);
+ const areas=differenceAreas(a,bounds,res);
+ const region=areas.reduce((best,cell)=>cell.share>(best?.share||0)?cell:best,null);
  // Layer and zoom controls only display the measured pixels. They never
  // re-register, resample or change the full-view overlap and regression gate.
- function paint(layer='both',zoom=false){
+ function paint(layer='both',zoom=false,split=.5){
    const [left,top,right,bottom]=bounds;
-   const [x,y,w,h]=zoom&&region?region.box:[left,top,right-left+1,bottom-top+1];
+   const cell=zoom===true?region:Number.isInteger(zoom)?areas[zoom]:null;
+   const [x,y,w,h]=cell?.box||[left,top,right-left+1,bottom-top+1];
+   const divider=Math.round(split*(w+12))-6;
    const out=g.createImageData(w,h);
    for(let j=0;j<h;j++)for(let i=0;i<w;i++){
      const p=4*((y+j)*res+x+i),t=4*(j*w+i);
-     if(layer==='both'){
+     const role=layer==='split'?(i<divider?'model':'drawing'):layer;
+     if(role==='differences'&&a[p+3]===3){
+       out.data.set([72,104,123,110],t)
+     }else if(role==='both'||role==='differences'){
        if(image.data[p+3])out.data.set(image.data.subarray(p,p+4),t)
-     }else if(a[p+3]&(layer==='model'?1:2)){
-       out.data.set(layer==='model'?[255,186,86,255]:[73,148,255,255],t)
+     }else if(a[p+3]&(role==='model'?1:2)){
+       out.data.set(role==='model'?[255,186,86,255]:[73,148,255,255],t)
      }
    }
-   canvas.width=w+12;canvas.height=h+12;
+   if(canvas.width!==w+12||canvas.height!==h+12){canvas.width=w+12;canvas.height=h+12}
+   else g.clearRect(0,0,canvas.width,canvas.height);
    g.putImageData(out,6,6)
  }
  g.putImageData(image,0,0);
  const dimension=measure&&aligned&&bottom>top?{label:measure,model:side?H:W,reference:(bottom-top)/scale}:null;
- return {score:both/union,canvas,key,dimension,photoGuide:photoGuides[k],area:region?.name,share:region?.share,paint,modelOnly:(union-ink)/union,drawingOnly:(ink-both)/union}
+ return {score:both/union,canvas,key,dimension,photoGuide:photoGuides[k],area:region?.name,share:region?.share,region:region?.id,areas,paint,modelOnly:(union-ink)/union,drawingOnly:(ink-both)/union}
 }

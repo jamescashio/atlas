@@ -1,8 +1,9 @@
 // Local, on-demand interior illustrations. Coordinates are composition units,
 // not engineering dimensions. All views use the same world-space geometry.
-import {graphics} from './view.js?v=15';
-import {fixtures,panelTexture} from './fixtures.js?v=15';
-import {annex} from './annex.js?v=15';
+import {graphics} from './view.js?v=16';
+import {fixtures,panelTexture} from './fixtures.js?v=16';
+import {cabins,windshield} from './cabins.js?v=16';
+import {annex} from './annex.js?v=16';
 
 const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
 const slate=0x415564,pale=0x9eafbb,ink=0x122130,panel=0x223744,steel=0x758999,gold=0xebb557,teal=0x54deee;
@@ -139,13 +140,17 @@ export async function room(host,id,quality){
      line([s*.55*w,1.91,-1.1],[s*.55*w,1.91,.71],.03,slate)
    }
    line([-.67*w,1.32,-1.99],[.67*w,1.32,-1.99],.038,steel);
+   if(!vision)windshield(T,obj,display('horizon'),[.67*w,1.32,-1.99],[.55*w,1.91,-1.1]);
    if(vision){
      // The X-59 uses a forward display in place of a windscreen.
      box(0,1.643,-1.565,1.24,.586,.067,ink);
      obj(new T.PlaneGeometry(1.113,.469),display('vision'),0,1.675,-1.529);
      for(const s of [-1,1])line([s*.61,1.346,-1.565],[s*.51,1.905,-1.119],.035,slate)
    }
-   if(twin)line([0,1.32,-1.99],[0,2.09,-1.1],.035,panel);
+   if(twin){
+     line([0,1.319,-1.938],[0,1.913,-1.052],.028,panel);
+     line([0,1.913,-1.052],[0,2.09,-1.052],.023,steel)
+   }
    for(const s of twin?[-1,1]:[0]){
      const x=s*.626;chair(x,.03);dash(x,1.03,-1.37);
      for(const d of [-1,1])box(x+d*.16,.236,-.92,.184,.052,.29,steel,-.49)
@@ -172,7 +177,7 @@ export async function room(host,id,quality){
        lamp(0,2.15,z,.087,.03,.63)
      }
      views.push([[4.9,3.28,6.98],[0,.96,1.1]],[[.05,1.68,.61],[0,1.1,-1.43]],[[.06,1.54,4.82],[0,1,1.65]])
-   }else views.push([[twin?3.62:2.86,2.42,twin?3.54:2.95],[0,.94,-.39]],[[twin?-.625:0,1.64,-.16],[twin?-.625:0,vision?1.414:1.13,-1.34]],vision?[[.135,1.71,-.556],[0,1.67,-1.54]]:[[twin?.14:1.54,2.1,twin?1.53:-1.82],[0,.93,twin?-.62:.035]])
+   }else views.push([[twin?3.62:2.86,2.42,twin?3.54:2.95],[0,.94,-.39]],[[twin?-.625:0,1.642,-.096],[twin?-.625:0,vision?1.414:1.227,-1.34]],vision?[[.135,1.71,-.556],[0,1.67,-1.54]]:(twin?[[0,1.911,.328],[0,.867,-.576]]:[[.114,1.69,-1.119],[0,1.052,.067]]))
  }
  function orbital(){
    box(0,.035,0,2.46,.092,5.3,ink);
@@ -215,18 +220,29 @@ export async function room(host,id,quality){
        box(s*5.77,3.3,z,1.2,.15,2,ink);
        for(let i=0;i<2;i++)line([s*5.19,3.33,z+i*.58],[s*5.19,4,z+i*.58],.024,gold);
        box(s*5.19,4,z,.034,.044,2,gold);
-       lamp(s*4,4.66,z,.24,.08,1.39);
+       lamp((s===1&&z<-3?5.929:s*4),4.66,z,.24,.08,1.39);
        if(j%2===0)box(s*6.16,1.23,z+.57,.25,1.85,.95,0x844337)
      }
    }
    for(let j=-3;j<=3;j++){
-     const z=j*2.6;box(0,5.29,z,13,.22,.24,panel);box(0,4.71,z,13,.14,.14,steel);
-     for(let k=-6;k<6;k++)line([k,4.72+(k%2?.51:0),z],[k+1,4.72+(k%2?0:.51),z],.052,steel);
-     lamp(0,4.54,z,4,.05,.13);
+     // The outboard lift must pass through an unobstructed opening.
+     const z=j*2.6,cut=z<-3.1,l=cut?4.89:13,x=cut?-4.055:0;
+     box(x,5.29,z,l,.22,.24,panel);box(x,4.71,z,l,.14,.14,steel);
+     for(let k=-6;k<(cut?-2:6);k++)line([k,4.72+(k%2?.51:0),z],[k+1,4.72+(k%2?0:.51),z],.052,steel);
+     lamp(x,4.54,z,cut?2.87:4,.05,.13);
      for(let k=-4;k<=4;k++)box(k*1.01,.012,z,.066,.025,.066,ink)
    }
    box(0,5.44,3.15,13,.11,12.7,panel);box(-4.07,5.44,-6.34,4.86,.11,6.28,panel);
-   for(let j=-8;j<9;j++)box(-.5,.022,j,.1,.016,.51,pale);
+   for(let k=0;k<21;k++)for(const z of [-8.68,-3.019]){
+     box(-1.246+k*.346,5.514,z,.335,.024,.164,k%2?ink:gold)
+   }
+   box(2.414,5.44,-9.225,8.123,.11,.638,panel);
+   box(6.23,5.44,-6.028,.582,.11,5.772,panel);
+   for(let j=-3;j<9;j++)box(-.5,.022,j,.1,.016,.51,pale);
+   for(const z of [-8.28,-3.34])for(const x of [-1.49,5.69]){
+     for(let k=0;k<11;k++)box(x,.201+k*.48,z+.064,.145,.15,.032,k%2?ink:gold);
+     lamp(x,5.43,z,.162,.088,.165,0xffcc7c)
+   }
    lift=new T.Group();group.add(lift);
    box(2.1,.042,-5.82,7,.24,5.1,ink,0,0,0,lift);
    for(let k=0;k<12;k++)box(-1.11+.584*k,.182,-5.82,.568,.047,5,steel,0,0,0,lift);
@@ -238,13 +254,16 @@ export async function room(host,id,quality){
    crew(-2.41,-3.15,.91,0xdeb93a);crew(4.98,1.17,-1.53,0x5d9b67);
    tug(-4.69,1.41,Math.PI*.43);
    for(let i=-4;i<=4;i++)for(const s of [-1,1])lamp(2.1+s*3.338,.23,-5.81+i*.5,.065,.035,.135,0xfee89d,lift);
-   views.push([[.11,2.95,11.38],[0,2,-4]], [[-3.05,1.58,7],[1.44,1.59,-5]], [[-2,2.4,2.7],[1.98,2,-5.72]])
+   views.push([[.11,2.95,11.38],[0,2,-4]], [[-3.05,1.58,7],[1.44,1.59,-5]], [[5.887,13.116,-3.539],[2.01,2.369,-5.743]])
  }
  let adjustAnnex;
  if(id==='x-04')orbital();
  else if(id==='s-05')hangar();
  else if(['a-10','a-02','l-04','a-23'].includes(id))cabin();
- else adjustAnnex=annex(id,{T,group,box,line,lamp,mat,obj,glass,values:{slate,pale,ink,panel,steel,gold,teal},views,display,light,props,rib});
+ else {
+   const api={T,group,box,line,lamp,mat,obj,glass,values:{slate,pale,ink,panel,steel,gold,teal},views,display,light,props,rib,chair,dash};
+   adjustAnnex=cabins(id,api)??annex(id,api)
+ }
  const geom=new Set(),materials=new Set();
  group.traverse(o=>{if(o.isMesh){geom.add(o.geometry);materials.add(o.material)}});
  // Batch each independently moving assembly, including its local props.
@@ -267,8 +286,8 @@ export async function room(host,id,quality){
    arr.forEach((o,i)=>{mesh.setMatrixAt(i,local.multiplyMatrices(inv,o.matrixWorld));o.removeFromParent()});root.add(mesh)
  }
  const target=new T.Vector3(),origin=new T.Vector3(),start=new T.Vector3(),finish=new T.Vector3(),aim=new T.Vector3();
- let seq=0,frame,then=0,drag,disposed=false,lastW,lastH,lastR;
- host.append(canvas);canvas.tabIndex=0;canvas.ariaLabel='Interior view. Drag to orbit, scroll to zoom or use the arrow keys.';
+ let seq=0,frame,then=0,disposed=false,lastW,lastH,lastR;
+ host.append(canvas);canvas.tabIndex=0;canvas.ariaLabel='Interior view. Drag to orbit, pinch or scroll to zoom or use the arrow keys.';
  const render=()=>{
    const w=host.clientWidth,h=host.clientHeight;
    if(!h||!w||disposed)return;
@@ -303,11 +322,20 @@ export async function room(host,id,quality){
    camera.position.setFromSpherical(s).add(target);render()
  }
  const events=new AbortController(),listen=(n,fn)=>canvas.addEventListener(n,fn,{signal:events.signal,passive:false});
- listen('pointerdown',e=>{canvas.setPointerCapture(e.pointerId);drag=[e.clientX,e.clientY]});
- listen('pointermove',e=>{if(drag){turn((e.clientX-drag[0])*.009,(e.clientY-drag[1])*.009);drag=[e.clientX,e.clientY]}});
- listen('lostpointercapture',()=>drag=null);
+ canvas.style.touchAction='none';
+ const fingers=new Map();
+ const distance=()=>{const [a,b]=fingers.values();return b?Math.hypot(b.x-a.x,b.y-a.y):0};
+ listen('pointerdown',e=>{canvas.setPointerCapture(e.pointerId);fingers.set(e.pointerId,{x:e.clientX,y:e.clientY})});
+ listen('pointermove',e=>{
+   const a=fingers.get(e.pointerId);if(!a)return;
+   const gap=distance(),dx=e.clientX-a.x,dy=e.clientY-a.y;
+   a.x=e.clientX;a.y=e.clientY;
+   if(fingers.size===1)turn(dx*.009,dy*.009);
+   else if(gap>1&&distance()>1)turn(0,0,clamp(gap/distance(),.8,1.25))
+ });
+ for(const event of ['pointerup','pointercancel','lostpointercapture'])listen(event,e=>fingers.delete(e.pointerId));
  listen('wheel',e=>{e.preventDefault();turn(0,0,Math.exp(e.deltaY*.0014))});
- listen('keydown',e=>{const d={ArrowLeft:[-.15,0],ArrowRight:[.15,0],ArrowUp:[0,-.15],ArrowDown:[0,.15],'+':[0,0,.85],'-':[0,0,1.15]}[e.key];if(d){e.preventDefault();turn(...d)}});
+ listen('keydown',e=>{const d={ArrowLeft:[-.15,0],ArrowRight:[.15,0],ArrowUp:[0,-.15],ArrowDown:[0,.15],'=':[0,0,.85],'+':[0,0,.85],'-':[0,0,1.15]}[e.key];if(d){e.preventDefault();turn(...d)}});
  const observer=new ResizeObserver(render);observer.observe(host);
  // Idle galleries have no animation loop. Update display textures at a
  // modest cadence and suspend them in background tabs or offscreen.

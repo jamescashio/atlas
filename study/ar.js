@@ -1,6 +1,6 @@
 /* Room previews use only the selected compact mesh. No video is fetched,
    recorded or uploaded. Only the explicit Place action can request XR. */
-import {project} from './project.js?v=15';
+import {project} from './project.js?v=16';
 export function miniature(data,target){
  return Math.min(1,target/Math.max(...data.extent));
 }

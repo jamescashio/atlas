@@ -8,7 +8,7 @@ export async function loadScene(id,signal){
  signal?.addEventListener('abort',destroy,{once:true});
  const timer=setTimeout(destroy,20000);
  try{
-   const response=await fetch('/atlas/scenes/'+id+'.scene?v=15',{signal:request.signal,mode:'same-origin',redirect:'error'});
+   const response=await fetch('/atlas/scenes/'+id+'.scene?v=16',{signal:request.signal,mode:'same-origin',redirect:'error'});
    if(!response.ok)return fallback;
    const bytes=new Uint8Array(await response.arrayBuffer());
    return bytes.length&&!request.signal.aborted?{source:{bytes},destroy}:fallback

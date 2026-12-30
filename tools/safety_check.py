@@ -46,6 +46,7 @@ def check_study(sheets, faults):
                 "study/calibrate.js", "study/calibrate.css", "study/documentary.js", "study/documentary.css",
                 "study/duet.js", "study/duet.css", "study/floor.js", "study/floor.css",
                 "study/inside.js", "study/roomcut.js", "study/linked.js", "study/moment.js", "study/museum9.css",
+                "study/cabins.js", "study/galleries.js", "study/evidence.css", "study/phase12.css",
                 "study/annex.js", "study/dynamics.js", "study/finder.css", "study/finder.js",
                 "study/fixtures.js", "study/flight-effects.js", "study/globe.css", "study/globe.js",
                 "study/phase11.css", "study/quiz.css", "study/quiz.js", "study/theater.js", "study/refine.js",

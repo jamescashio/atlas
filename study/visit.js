@@ -1,9 +1,9 @@
-import {lens} from './lens.js?v=15';
-import {assessOutline,compareDrawing,dimensionCheck,rankOutlines,photoGuides} from './reference.js?v=15';
-import {features} from './guide.js?v=15';
-import {ambientMusic} from './soundstage.js?v=15';
-import {events} from './history.js?v=15';
-import {install,offline,installed,available,unpin} from './access.js?v=15';
+import {lens} from './lens.js?v=16';
+import {assessOutline,compareDrawing,dimensionCheck,rankOutlines,photoGuides} from './reference.js?v=16';
+import {features} from './guide.js?v=16';
+import {ambientMusic} from './soundstage.js?v=16';
+import {events} from './history.js?v=16';
+import {install,offline,installed,available,unpin} from './access.js?v=16';
 
 const el=(tag,text,cls)=>{const v=document.createElement(tag);if(cls)v.className=cls;if(text)v.textContent=text;return v};
 const button=(name,fn,cls)=>{const b=el('button',name,cls);b.type='button';b.onclick=fn;return b};
@@ -272,7 +272,7 @@ export function places(ctx,host,catalog){
  sheet.append(world);switcher.append(globeButton,mapButton,total);
  left.append(switcher,sky,sheet,bar,el('small','Markers show approximate design origins. Partnership links identify members. A year filter uses the '+events.length+' selected events and hides undated exhibits. Land outlines from Natural Earth.','mx-place-source'));
  wrap.append(left,right);host.append(el('h2','Design origins'),wrap);draw();
- import('./globe.js?v=15').then(({globe})=>{
+ import('./globe.js?v=16').then(({globe})=>{
    if(disposed)return;
    earth=globe(sky,choose,fallback);mode(flat)
  }).catch(()=>{if(!disposed)fallback()});
@@ -394,12 +394,31 @@ export function records(ctx,host,catalog,show){
      ctx.session.ixMark=null;
      show('draw')
    });
+   let metric=window.__unitsMode?window.__unitsMode()==='met':ctx.read('metric',false);
+   const measurements=new WeakMap();
    function measurement(host,check){
-     if(!check)return;
+     if(measurements.get(host)===check)return;
+     if(!check){host.replaceChildren();measurements.delete(host);host.className='';return}
+     measurements.set(host,check);
      const {label,model,reference,source}=check;
-     const format=n=>n.toFixed(2)+' m';
-     host.className='mx-dimension';host.setAttribute('data-metric','');host.replaceChildren(el('strong',label));
-     host.append(el('div','Model '+format(model)+' · '+(source?'Published ':'Drawing ')+format(reference)));
+     const format=n=>(metric?n:n/.3048).toFixed(2)+(metric?' m':' ft');
+     const maximum=Math.max(model,reference);
+     const bars=el('div',null,'ev-bars'),delta=el('div',null,'ev-values'),change=button('',()=>{metric=!metric;update()});
+     const rows=[['Model',model],[source?'Published':'Drawing',reference]].map(([heading,value])=>{
+       const row=el('label',heading),track=el('i'),fill=el('b'),length=el('em');
+       fill.style.width=(100*value/maximum)+'%';track.ariaHidden='true';track.append(fill);
+       row.append(track,length);bars.append(row);
+       return ()=>{length.textContent=format(value)}
+     });
+     function update(){
+       for(const line of rows)line();
+       change.textContent=metric?'Show feet':'Show metres';
+       const gap=Math.abs(model-reference);
+       delta.textContent=format(gap)===format(0)?'Equal at this precision':'The model spans '+format(gap)+(model>reference?' more':' less')+' along this axis.'
+     }
+     update();
+     host.className='mx-dimension';host.setAttribute('data-metric','');
+     host.replaceChildren(el('strong',label),bars,delta,change);
      host.append(el('small',source?source+'. This compares one dimension only.':'Projected extents depend on pose and drawing style. They do not establish the real size.'))
    }
    box.ontoggle=async()=>{
@@ -428,46 +447,105 @@ export function records(ctx,host,catalog,show){
        const fit=await compareDrawing(document,ctx.id,subject);
        if(!fit)throw Error('Drawing unavailable');
        const side=subject.sideOverlap?await compareDrawing(document,ctx.id,subject,1):null;
-       const legend=el('div'),layers=el('div'),actions=el('div'),readout=el('small'),check=el('section');
+       const legend=el('div',null,'ev-legend'),layers=el('div',null,'ev-layers'),actions=el('div',null,'ev-actions'),readout=el('small',null,'ev-analysis'),check=el('section');
        layers.setAttribute('role','group');layers.ariaLabel='Silhouette layers';
-       layers.style.cssText='justify-content:center;gap:6px;margin:10px 0';
-       readout.setAttribute('role','status');readout.style.display='block';
-       actions.style.cssText='margin:10px 0;gap:8px';
+       readout.setAttribute('role','status');
        const result=assessOutline(subject,fit.score);
        const flag=result.status==='regression'?'Review needed. Overlap has fallen more than 3 points. ':result.status==='review'?'Review suggested. ':'';
-       note.textContent=percent(fit.score)+' overlap'+(side?' in plan view':'')+'. '+flag+(differences[ctx.id]||'');
-       let active=fit,layer='both',zoom=false;
-       const choices=[['both','Overlay'],['model','Model'],['drawing','Drawing']];
+       const overview=percent(fit.score)+' overlap'+(side?' in plan view':'')+'. '+flag+(differences[ctx.id]||'');
+       const choices=[['both','Overlay'],['differences','Differences'],['split','Split'],['model','Model'],['drawing','Drawing']];
+       // Comparison links contain display settings only. The masks and
+       // percentages are always recalculated from this exhibit on arrival.
+       const query=ctx.session.query,initial=side&&query.get('projection')==='side'?side:fit;
+       const start=choices.find(([key])=>key===query.get('outline'))?.[0]||'both';
+       const locationKey=query.get('region');
+       const selected=initial.area&&/^[0-8]$/.test(locationKey)?initial.areas[+locationKey]:null;
+       const crop=selected&&(selected.model||selected.drawing||selected.overlap);
+       let active=initial,layer=start,zoom=!!crop,region=crop?selected.id:initial.region,drag=null;
        const buttons=choices.map(([value,title])=>button(title,()=>{layer=value;display()}));
        const focus=button('Inspect region',()=>{zoom=!zoom;display()});
-       const toggle=button('Side view',()=>{active=active===fit?side:fit;zoom=false;display()});
+       const toggle=button('Side view',()=>{active=active===fit?side:fit;region=active.region;zoom=false;display()});
+       const pane=el('div',null,'ev-pane'),frame=el('figure',null,'ev-frame');
+       const detail=el('section',null,'ev-detail'),grid=el('div'),stats=el('output');
+       grid.setAttribute('role','group');grid.ariaLabel='Share of all differing pixels by region';
+       const cells=fit.areas.map(({id})=>button('',()=>{region=id;display()}));
+       grid.append(...cells);detail.append(el('strong','Share of all differences'),grid,stats);pane.append(frame,detail);
+       const scrub=el('section',null,'ev-scrub'),split=el('input');
+       split.type='range';split.min=0;split.max=100;split.value=/^([0-9]{1,2}|100)$/.test(query.get('divider'))?query.get('divider'):50;
+       split.ariaLabel='Move the model and drawing divider';
+       scrub.append(el('b','Model'),split,el('b','Drawing'));
+       const message=el('output',null,'ev-analysis');
+       const copy=button('Copy comparison',async()=>{
+         const link=new URL('/atlas/'+ctx.id+'/?study=museum&room=sources&review=1',window.location.origin);
+         const q=link.searchParams;
+         if(active!==fit)q.set('projection','side');
+         if(layer!=='both')q.set('outline',layer);
+         if(layer==='split')q.set('divider',split.value);
+         if(zoom)q.set('region',region);
+         try{await navigator.clipboard.writeText(link.href);message.textContent='Link copied. It opens this comparison.'}
+         catch{const a=el('a','Link to this comparison');a.href=link.href;message.replaceChildren(a);a.focus()}
+       });
+       function paint(){
+         if(message.hasChildNodes())message.replaceChildren();
+         active.paint(layer,zoom?region:false,split.valueAsNumber/100);
+         frame.style.setProperty('--ev-divider',split.value+'%');
+         split.setAttribute('aria-valuetext',split.value+'% model on the left, '+(100-split.valueAsNumber)+'% drawing on the right')
+       }
+       split.oninput=paint;
+       function dragWipe(e){
+         if(e.pointerId!==drag||layer!=='split')return;
+         const b=active.canvas.getBoundingClientRect();
+         split.value=Math.round((e.clientX-b.left)*100/b.width);paint()
+       }
+       frame.onpointerdown=e=>{
+         if(layer!=='split'||!e.isPrimary||e.button!==0)return;
+         drag=e.pointerId;frame.setPointerCapture(drag);dragWipe(e)
+       };
+       frame.onpointermove=dragWipe;
+       frame.onpointerup=frame.onpointercancel=frame.onlostpointercapture=e=>{if(e.pointerId===drag)drag=null};
        function display(){
+         note.textContent=active===fit?overview:percent(active.score)+' overlap in side view. Compare the fuselage and landing gear here. The '+percent(fit.score)+' plan overlap still determines the review flag because the blades stop at different angles.';
          for(const [i,b] of buttons.entries())b.ariaPressed=String(choices[i][0]===layer);
          focus.hidden=!active.area;focus.textContent=zoom?'Whole outline':'Inspect region';
+         focus.ariaPressed=String(zoom);detail.hidden=!zoom;
+         scrub.hidden=layer!=='split';frame.classList.toggle('ev-split',!scrub.hidden);
          toggle.textContent=active===fit?'Side view':'Plan view';
          const label=choices.find(([value])=>value===layer)[1];
          const pct=percent(active.score)+' overlap';
-         const detail=active.area?percent(active.share)+' of differing pixels are in the '+active.area+' region.':'The outlines coincide in this view.';
+         const selected=active.areas[zoom?region:active.region];
+         const summary=selected?percent(selected.share)+' of differing pixels are in the '+selected.name+' region.':'The outlines coincide in this view.';
          const view=side?(active===fit?'Plan view. ':'Side view. '):'';
-         readout.textContent=view+(zoom?'Enlarged detail. ':'')+detail+(side||zoom?' The whole outline has '+pct+'.':'');
+         const hint=layer==='split'?'Drag to compare the model on the left with the drawing on the right. ':layer==='differences'?'Shared areas are dimmed. ':'';
+         readout.textContent=view+hint+summary+(side||zoom?' Whole outline · '+pct+'.':'');
+         if(zoom){
+           for(const a of active.areas){
+             const b=cells[a.id],n=percent(a.share);
+             b.disabled=!a.model&&!a.drawing&&!a.overlap;
+             b.textContent=b.disabled?'—':n;
+             b.ariaLabel=a.name+' · '+(b.disabled?'empty':n+' of differences');
+             b.ariaPressed=String(region===a.id);
+             b.style.setProperty('--cell','rgba(34, 132, 165, '+(.09+.53*a.share/active.share)+')')
+           }
+           stats.textContent='Pixels in this region · '+selected.model+' model only, '+selected.drawing+' drawing only, '+selected.overlap+' shared.'
+         }
          measurement(check,active.dimension);
-         active.paint(layer,zoom);
+         paint();
          active.canvas.setAttribute('role','img');
-         active.canvas.ariaLabel=view+label+'. '+pct+'. '+detail;
-         active.canvas.style.cssText='max-height:320px;object-fit:contain;image-rendering:pixelated';
+         active.canvas.ariaLabel=view+label+'. '+pct+'. '+summary;
+         frame.style.setProperty('--ev-width',Math.min(zoom?480:650,370*active.canvas.width/active.canvas.height)+'px');
          legend.replaceChildren();
          for(const [shade,text] of [['#91c1d0','Both '+percent(active.score)],['#ffba56','Model only '+percent(active.modelOnly)],['#4994ff','Drawing only '+percent(active.drawingOnly)]]){
            const key=el('span',text);key.style.borderLeftColor=shade;legend.append(key)
          }
-         if(box.querySelector('canvas')!==active.canvas)box.querySelector('canvas')?.replaceWith(active.canvas)
+         if(frame.firstChild!==active.canvas)frame.replaceChildren(active.canvas)
        }
        layers.append(...buttons);actions.append(focus);
        if(side)actions.append(toggle);
-       actions.append(drawingButton(fit.key,'Open overlay'));
+       actions.append(drawingButton(fit.key,'Open overlay'),copy);
        display();
        const source=subject.referenceSource==='cad'?'The CAD outline comes from this exhibit’s own 3D geometry. There is no independent outline for this view. ':subject.referenceSource==='profile'?'The model and drawing use a single profile. This measures agreement between views. There is no independent outline. ':'The compact model and drawing share a scale and origin. ';
-       const how=el('small',source+'Overlap divides shared area by combined area. We compare nine regions. Zooming and changing layers leave the score unchanged. Use the cited sources for real dimensions.');
-       box.append(legend,layers,fit.canvas,readout,actions,check,how);
+       const how=el('small',source+'Overlap divides shared area by combined area. Inspect region starts at the largest difference. Select another square to see its pixel counts. Each detail shows a little extra context around the counted area. Changing the view leaves the original measurements intact.');
+       box.append(legend,layers,pane,scrub,readout,actions,message,check,how);
        if(fit.photoGuide){
          const guide=fit.photoGuide,context=el('p',guide.note+' ','mx-photo-guide');
          context.append(makeLink(guide,guide.label+' ↗'));

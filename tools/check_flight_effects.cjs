@@ -33,6 +33,14 @@ async function sample({id,item,remote}){
    }
  }
  const info={moved,minimum,flat,tips:guide.rotorTips?.length,rotation:mesh.rotation.x,y:mesh.position.y,extras:mesh.children.length};
+ if(id==='x-04'){
+   pose(.552);if(mesh.rotation.x>-.15)throw Error('No bank reversal');
+   pose(.73);if(mesh.rotation.x!==0)throw Error('Wings not level on final approach')
+ }
+ if(id==='a-10'){
+   pose(.615);if(Math.abs(mesh.position.y)<.006||Math.abs(mesh.rotation.x)>.018)throw Error('Invalid hover');
+   pose(.89);if(mesh.rotation.x!==0)throw Error('Uneven tire contact')
+ }
  for(const v of [t,.812,.199,0,t])pose(v);
  if(!first.every((x,i)=>x===P.array[i])||!normals.every((x,i)=>x===N.array[i]))throw Error(id+' scrub drift');
  guide.drive={label:'test',value:0};pose(t);
@@ -53,6 +61,7 @@ async function sample({id,item,remote}){
        console.log(id,remote?'recorded':'live',JSON.stringify(result));
        if(id==='a-10')assert.ok(result.y<-.1&&result.minimum>=-.0005&&result.flat>100);
        if(id==='a-02')assert.ok(result.moved>1000&&Math.abs(result.rotation)>.1);
+       if(id==='x-04')assert.ok(result.rotation>.2&&result.rotation<.25);
        if(id==='l-04')assert.ok(result.moved>600&&result.moved<2600&&result.tips===6);
        if(id==='s-05')assert.ok(result.moved>300&&result.extras===1&&Math.abs(result.rotation)>.003)
      }
@@ -72,15 +81,22 @@ async function sample({id,item,remote}){
        if(shots.length<4||shots[0][0]!==0||shots.at(-1)[0]!==1)throw Error(id+' camera marks');
        const turn=displayTurn(T,id),hashes=new Set();
        if(turn)rigid++;
+       let last;
+       for(let frame=0;frame<=240;frame++){
+         const t=frame/240,pose=openingPose(id,t,director.at(t,true),shots);
+         if(!(pose.zoom>=.6&&pose.zoom<1.085&&Math.abs(pose.alt)<1.56&&Math.abs(pose.panX)<.175&&Math.abs(pose.panY)<.15))throw Error(id+' unsafe camera crop at '+t);
+         if(last&&Math.max(Math.abs(last.az-pose.az),Math.abs(last.alt-pose.alt))>.073)throw Error(id+' cut at '+t);
+         last=pose
+       }
        for(const t of [0,.22,.47,.79,1]){
          guide.time=t;
-         const pose=openingPose(id,t,director.at(t,true));
+         const pose=openingPose(id,t,director.at(t,true),shots);
          if(![pose.az,pose.alt,pose.panX,pose.panY,pose.zoom].every(Number.isFinite))throw Error(id+' camera pose');
          if(turn){
            turn.update(t);
            if(Math.abs(turn.matrix.determinant()-1)>1e-6||turn.label)throw Error(id+' rigid silhouette')
          }
-         const stage={id,guide,az:pose.az,pitch:pose.alt,w:288,h:184,f:20*pose.zoom,x:144,y:92,extent:[10,2,3],size:10,groundOffset:0,finish:kind==='sea'?7:0,light:true};
+         const stage={id,guide,az:pose.az,pitch:pose.alt,w:288,h:184,f:20*pose.zoom,x:144,y:92,extent:[10,2,3],size:10,groundOffset:0,finish:kind==='sea'?7:0,light:t===.22||t===.79};
          air.draw(g,stage);air.after(g,stage);
          const pixels=g.getImageData(0,0,288,184).data;
          let hash=0;for(let i=0;i<pixels.length;i+=572)hash=hash*17+pixels[i]|0;

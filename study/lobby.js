@@ -1,22 +1,23 @@
-import {finder} from './finder.js?v=15';
-import {features,el,button} from './guide.js?v=15';
-import {ambientMusic} from './soundstage.js?v=15';
-import {roomtone} from './roomtone.js?v=15';
-import {lobbyCheck} from './calibrate.js?v=15';
+import {tours} from './galleries.js?v=16';
+import {finder} from './finder.js?v=16';
+import {features,el,button} from './guide.js?v=16';
+import {ambientMusic} from './soundstage.js?v=16';
+import {roomtone} from './roomtone.js?v=16';
+import {lobbyCheck} from './calibrate.js?v=16';
 
 export async function lobby({read,save,recent}){
  const hall=document.querySelector('#hall'),bar=document.querySelector('.w6-bar'),buttons=document.querySelector('.as-visits');
  if(!hall||!bar||document.querySelector('.atlas-lobby'))return;
- const [catalog,library]=await Promise.all([fetch('/atlas/study/catalog.json?v=15').then(r=>r.json()),features()]);
+ const [catalog,library]=await Promise.all([fetch('/atlas/study/catalog.json?v=16').then(r=>r.json()),features()]);
  const keys=Object.keys(catalog),q=s=>hall.querySelector(s),motion=matchMedia('(prefers-reduced-motion:reduce)');
  const ago=recent().find(k=>catalog[k]);
  const today=keys[Math.floor(Date.now()/86400000)%keys.length];
  const latest=[...document.querySelectorAll('#cardsTop .card[data-code]')].slice(0,4).map(e=>e.dataset.code.toLowerCase()).filter(k=>catalog[k]);
  const path=(k,room)=>'/atlas/'+k+'/?study=museum&room='+room;
- const card=(key,kicker,tab='feature')=>{
+ const card=(key,kicker,tab='feature',detail=library[key].title)=>{
    const a=el('a',null,'lobby-tile'),figure=el('img'),copy=el('div');
    figure.src='/atlas/og/'+key+'.jpg';figure.alt='';figure.loading='lazy';figure.decoding='async';
-   a.href=path(key,tab);copy.append(el('small',kicker),el('strong',catalog[key].subject||catalog[key].name),el('span',library[key].title+'  ↗'));a.append(figure,copy);return a
+   a.href=path(key,tab);copy.append(el('small',kicker),el('strong',catalog[key].subject||catalog[key].name),el('span',detail+'  ↗'));a.append(figure,copy);return a
  };
  const lobby=el('section',null,'atlas-lobby'),row=el('div',null,'lobby-cards'),topics=el('div',null,'lobby-categories'),top=el('div',null,'lobby-heading');
  const caption=el('div');caption.append(el('small','cAshIo AI     /     MUSEUM COLLECTION'),el('h2','Explore the Atlas'));
@@ -37,10 +38,39 @@ export async function lobby({read,save,recent}){
  const changed=['a-10','x-04','p-17','a-01','s-15','p-30','p-29'].filter(k=>k!==today&&k!==ago);
  const unique=new Set();
  const add=(k,t,room)=>{if(!k||unique.has(k))return false;unique.add(k);row.append(card(k,t,room));return true};
- if(ago)add(ago,'Continue exploring','view');else add('a-10','Start here · 24s opening','feature&intro=1');
+ const paused=read('last-film',null);
+ const resume=ago&&paused?.id===ago&&Number.isFinite(paused.at)&&paused.at>0&&paused.at<(paused.intro?24:16);
+ if(resume)add(ago,'Resume at '+paused.at.toFixed(1)+' s','feature&at='+paused.at+(paused.intro?'&intro=1':''));
+ else if(ago)add(ago,'Continue exploring','view');else add('a-10','Start here · 24s opening','feature&intro=1');
  add(today,'Exhibit of the day');
  for(const k of latest)if(add(k,'Recently added'))break;
  for(const k of changed)if(row.children.length<4)add(k,'Updated exhibit');
+ // One shelf keeps the register close even as the gallery grows.
+ const shelf=el('div',null,'xii-shelf'),choices=el('div'),pager=el('div'),counter=el('span');
+ const highlights=[...row.children];
+ const spotlight=[['a-10','Lift fan door'],['a-02','Split tip surfaces'],['l-04','Tilting proprotors'],['x-04','Solar array'],['s-05','Deck elevator']];
+ const sets=[
+   ['For you',highlights],
+   ['Inside · '+Object.keys(tours).length,Object.keys(tours).map(k=>()=>card(k,'Interior   /   '+k.toUpperCase(),'inside',tours[k][0]))],
+   ['Moving parts',spotlight.map(([k,label])=>()=>card(k,'Engineering lab','engineer&at=6.4&joint='+encodeURIComponent(label)+'&track=1',label))],
+   ['Films',spotlight.map(([k])=>()=>card(k,'Opening film   /   24 s','feature&intro=1'))]
+ ];
+ let current=0,index=0;
+ const older=button('‹',()=>display(current,index-1)),newer=button('›',()=>display(current,index+1));
+ older.ariaLabel='Previous selection';newer.ariaLabel='Next selection';counter.setAttribute('aria-live','polite');
+ pager.append(older,counter,newer);
+ for(const [i,[name]] of sets.entries())choices.append(button(name,()=>display(i,0)));
+ shelf.append(choices,pager);shelf.ariaLabel='Museum selections';
+ function display(i,start){
+   current=i;const set=sets[i][1],length=set.length;
+   index=Math.min(Math.max(0,start),length-4);
+   if(start<0)index=length-4;
+   if(start>length-4)index=0;
+   Array.from(choices.children).forEach((b,n)=>b.ariaPressed=String(n===i));
+   row.replaceChildren(...set.slice(index,index+4).map(make=>typeof make==='function'?make():make));row.scrollLeft=0;
+   pager.hidden=length<=4;counter.textContent=(index+1)+'–'+(index+4)+' / '+length
+ }
+ display(0,0);
  const type=document.getElementById('w6t'),search=document.getElementById('w6q'),country=document.getElementById('w6c');
  function syncTopics(){
    for(const b of topics.children)b.ariaPressed=String(b.dataset.key===type.value)
@@ -75,7 +105,7 @@ export async function lobby({read,save,recent}){
  };
  suggest();addEventListener('storage',suggest);
  document.addEventListener('click',e=>{if(e.target.closest('.as-recent button'))setTimeout(suggest,0)},true);
- lobby.append(top,panel,finder(catalog,'',true),row,picks,more,topics);if(buttons)lobby.append(buttons);bar.before(lobby);
+ lobby.append(top,panel,finder(catalog,'',true),shelf,row,picks,more,topics);if(buttons)lobby.append(buttons);bar.before(lobby);
  const strip=el('div',null,'lobby-strip'),enter=el('a','Walk the museum   ↗'),play=el('a','▶   Signature feature');
  play.className='lobby-play';strip.append(play,enter);
  const actions=q('.hl-go'),visit=q('.as-museum');

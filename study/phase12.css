@@ -1,0 +1,51 @@
+/* A compact in-scene control deck. Reuse the actual level sliders so
+   saved settings and assistive labels stay in sync in fullscreen. */
+#atlas-study .xii-engineer .fx-panel>.xl-lab:first-child{margin-top:0}
+#atlas-study .xl-tools .xii-part-actions button:first-child{background:#153c50;border-color:#48889e;color:#c1f3ff}
+#atlas-study .xl-tools .xii-part-actions button[aria-pressed=true]{background:#493620;border-color:#d29d59;color:#ffe3b4}
+#atlas-study .xii-part-actions button::before{content:'▷ ';font-size:14px}
+#atlas-study .xii-part-actions button:nth-child(2)::before{content:'◎ '}
+#atlas-study .xii-part-actions button:first-child[aria-pressed=true]::before{content:'Ⅱ '}
+#atlas-study.xi-cinema .xi-transport{width:min(95%,850px);gap:9px;flex-wrap:wrap;padding:9px 12px;align-items:center;box-shadow:0 15px 46px #0009;background:#061827f7}
+#atlas-study.xi-cinema .xi-transport>input{height:28px;margin:0;min-width:68px}
+#atlas-study.xi-cinema .xi-transport>button{border-radius:6px;padding:10px 12px;font:600 14px/1.3 system-ui;min-height:39px}
+#atlas-study.xi-cinema .xi-transport>button:first-child{min-width:84px;background:#ffdb93;border-color:#ffdb93;color:#131b23}
+#atlas-study.xi-cinema .xi-transport button[aria-pressed=true],#atlas-study.xi-cinema .xi-transport button[aria-expanded=true]{border-color:#60c4dd;background:#154455;color:#cafaff}
+#atlas-study .xii-meta{display:flex;align-items:baseline;gap:12px;width:100%;color:#ffdd9b;justify-content:space-between;font:650 13px/1.25 system-ui}
+#atlas-study .xii-meta span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+#atlas-study .xii-meta time{flex-shrink:0;color:#bfdeed;font:600 12px/1.3 monospace}
+#atlas-study .xii-settings{box-sizing:border-box;position:absolute;bottom:calc(100% + 10px);right:0;width:min(100%,374px);max-height:calc(100dvh - 142px);overflow:auto;background:#091e2ff7;border:1px solid #3e5c77;border-radius:10px;padding:14px;box-shadow:0 16px 40px #0009}
+#atlas-study .xii-settings:not([hidden]){display:grid;gap:9px}
+#atlas-study .xii-settings .v7-levels{display:grid;gap:8px;margin:0;padding:8px 0 0;border-top:1px solid #31475c}
+#atlas-study .xii-settings label{display:grid;grid-template-columns:90px minmax(0,1fr);gap:8px;align-items:center;color:#bfdaea;font:550 14px/1.3 system-ui;letter-spacing:0;text-transform:none}
+#atlas-study .xii-settings select{width:100%;padding:7px;border:1px solid #335471;border-radius:5px;background:#102c42;color:#ecf7ff;font:500 14px/1.3 system-ui;min-height:38px}
+#atlas-study .xii-settings .v7-channels{display:flex;gap:6px;flex-wrap:wrap}
+#atlas-study .xii-settings .v7-channels button{flex:1;padding:9px 5px;font-size:13px;white-space:normal}
+#atlas-study .xii-settings .v7-levels input{width:100%;margin:0}
+#atlas-study .xii-settings .v7-levels :is(p,small){margin:0;color:#bad1e4;font-size:12px}
+#atlas-study.xi-cinema:not(.xi-idle) .xi-words{bottom:calc(110px + env(safe-area-inset-bottom))}
+#atlas-study .xi-transport :focus-visible{outline-offset:2px;outline:2px solid #8ce8fb}
+#atlas-study.xi-cinema .fx-screen.xl-clean>.xi-words{visibility:visible}
+@media(max-width:560px){
+ #atlas-study.xi-cinema .xi-transport{gap:6px;padding:8px}
+ #atlas-study.xi-cinema .xi-transport>button{padding:8px 7px;font-size:13px;min-width:44px}
+ #atlas-study.xi-cinema .xi-transport>button:first-child{min-width:58px}
+ #atlas-study.xi-cinema .xi-transport>input{min-width:60px}
+ #atlas-study.xi-cinema .xi-transport .xii-exit{font-size:0;width:36px;min-width:36px}
+ #atlas-study.xi-cinema .xi-transport .xii-exit::after{content:'×';font:600 19px/1 system-ui}
+ #atlas-study.xi-cinema .xi-transport .xii-settings{width:100%}
+}
+@media(max-height:440px){#atlas-study .xi-words{font-size:13px}}
+
+/* Reframe the actual camera into the unobscured space while mixing sound.
+   Avoid obscuring the aircraft in the center of a portrait phone. */
+@media(max-width:620px) and (min-height:675px){
+ #atlas-study.xi-cinema .fx-screen:has(.xii-settings:not([hidden]))>canvas{height:calc(100% - 460px - env(safe-area-inset-bottom));bottom:auto}
+ #atlas-study.xi-cinema .fx-screen:has(.xii-settings:not([hidden]))>.xi-words{visibility:hidden}
+ #atlas-study.xi-cinema .xii-settings{max-height:354px;padding:11px;gap:7px}
+}
+@media(min-width:861px){
+ #atlas-study.xi-cinema .fx-screen:has(.xii-settings:not([hidden]))>canvas{width:calc(100% - 390px);right:auto}
+ #atlas-study.xi-cinema .xii-settings{right:calc(50% - 50vw + 12px)}
+ #atlas-study.xi-cinema .fx-screen:has(.xii-settings:not([hidden]))>.xi-words{left:calc(50% - 195px);max-width:calc(90% - 390px)}
+}

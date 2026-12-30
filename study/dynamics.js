@@ -100,7 +100,7 @@ export function drawStudy(g,stage,group,screen,vertices){
 export function wipe(g,w,h,guide){
  const c=guide.reference,x=w*guide.divider,scale=Math.max(.8,Math.min(w/590,h/320,3));
  const fit=Math.min(w/c.width,h/c.height);
- g.save();g.beginPath();g.rect(0,0,x,h);g.clip();
+ g.save();g.beginPath();g.rect(guide.swapped?x:0,0,guide.swapped?w-x:x,h);g.clip();
  g.fillStyle='#071321';g.fillRect(0,0,w,h);
  g.drawImage(c,(w-c.width*fit)/2,(h-c.height*fit)/2,c.width*fit,c.height*fit);g.restore();
  g.save();g.fillStyle='#ffda94';g.fillRect(x-scale,0,scale*2,h);
@@ -108,7 +108,7 @@ export function wipe(g,w,h,guide){
  for(const side of [-1,1]){
    const cx=x+side*35*scale;
    g.fillStyle='#091926eb';g.fillRect(cx-34*scale,h*.65,68*scale,24*scale);g.fillStyle='#ffdea9';
-   g.fillText(side<0?'BEFORE':'AFTER',cx,h*.65+16*scale)
+   g.fillText((side<0)!==!!guide.swapped?'BEFORE':'AFTER',cx,h*.65+16*scale)
  }
  g.restore()
 }

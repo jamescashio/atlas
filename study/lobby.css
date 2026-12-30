@@ -63,3 +63,14 @@ html body .atlas-lobby .as-visits .as-trigger:hover{color:#15293b;background:#ff
  .lobby-heading .lobby-settings{display:grid;width:100%;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
  .atlas-lobby .lobby-settings button{padding-inline:4px;min-height:44px}
 }
+
+.xii-shelf,.xii-shelf>div:not([hidden]){display:flex;align-items:center;flex-wrap:wrap;gap:5px}
+.xii-shelf{justify-content:space-between;gap:5px 14px;border-bottom:1px solid #284459;padding:0 0 7px;margin-top:12px}
+.xii-shelf>div[hidden]{display:none}
+.atlas-lobby .xii-shelf button{background:transparent;border:1px solid transparent;border-radius:5px;color:#b1cfde;cursor:pointer;font:600 14px/1.23 system-ui;min-height:37px;padding:8px 13px}
+.atlas-lobby .xii-shelf button[aria-pressed=true]{color:#ffda91;background:#312a21;border-color:#785f40}
+.atlas-lobby .xii-shelf button:hover{color:#fff;border-color:#64889e}
+.xii-shelf>div:nth-child(2) button{font-size:21px;line-height:1;padding:4px 12px;background:#102638;border-color:#304b61}
+.xii-shelf span{font:600 12px/1.3 monospace;color:#b4cddc;text-align:center;min-width:80px}
+.atlas-lobby .xii-shelf+.lobby-cards{margin-top:10px}
+@media(max-width:620px){.atlas-lobby .xii-shelf>div:first-child{width:100%;display:grid;grid-template-columns:repeat(4,1fr);gap:3px}.atlas-lobby .xii-shelf button{font-size:13px;padding:5px 3px;min-height:42px}.xii-shelf>div:nth-child(2) button{font-size:24px;min-width:42px}.xii-shelf>div:nth-child(2){margin-left:auto}}

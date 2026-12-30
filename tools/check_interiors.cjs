@@ -1,7 +1,7 @@
 // Offline Playwright exercise for each gallery in the actual museum shell.
 const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=require('node:fs');
 const {routes}=require('./inspect.cjs');
-const galleries=['a-10','a-02','l-04','x-04','s-05','a-23','a-13','s-12','s-15','p-30','e-03'];
+const galleries=['a-10','a-02','l-04','x-04','s-05','a-23','a-13','s-12','s-15','p-30','e-03','a-01','a-04','a-06','s-01','c-06','p-29'];
 const ids=process.argv.length>2?process.argv.slice(2):galleries;
 const shots=process.env.SHOTS;if(shots)fs.mkdirSync(shots,{recursive:true});
 (async()=>{
@@ -35,11 +35,21 @@ const shots=process.env.SHOTS;if(shots)fs.mkdirSync(shots,{recursive:true});
        const range=p.locator('.ix-field input');
        await range.fill('2');const a=await shot('closed');await range.fill('97');const c=await shot('open');
        assert.ok(!a.equals(c),'unchanged slider');
-       if(['a-10','a-02','l-04','a-23','e-03'].includes(id)){
+       if(['a-10','a-02','l-04','a-23','e-03','a-01','a-04','a-06','c-06','p-29'].includes(id)){
          await p.locator('.ix-stops button').nth(1).click();
          const before=await shot('before');await p.getByText('Play displays',{exact:true}).click();
          await p.waitForTimeout(850);await p.getByText('Pause displays',{exact:true}).click();
          assert.ok(!before.equals(await shot('after')),'stationary displays')
+       }
+       const run=p.getByText('Play movement',{exact:true});
+       if(await run.isVisible()){
+         await p.locator('.ix-stops button').nth(2).click();
+         await range.fill('51');await run.click();
+         await p.waitForFunction(()=>Math.abs(+document.querySelector('.ix-field input').value-51)>5);
+         await p.getByText('Pause movement',{exact:true}).click();
+         const value=await range.inputValue();await p.waitForTimeout(175);
+         assert.equal(await range.inputValue(),value,'pause drift');
+         await range.fill('95');await shot('movement')
        }
        await p.setViewportSize({width:390,height:844});await p.locator('.ix-stops button').first().click();
        assert.ok(await fits(),'mobile overflow');await shot('phone');

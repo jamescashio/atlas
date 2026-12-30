@@ -57,11 +57,20 @@ function landing(geo,extent,mesh){
    Math.abs(x-4.35)<.6&&Math.abs(z)<.25||
    Math.abs(x+1.7)<.51&&Math.abs(Math.abs(z)-1.59)<.29));
  return {patch:legs,apply(t,guide){
+   // Between conversion and descent the airframe reacts gently in
+   // opposite directions through the roll and pitch axes. The corrections
+   // die out before tire contact so the runway constraint remains exact.
+   const hover=guide.intro?pulse(t,.36,.58,.73,.875):0;
+   if(hover){
+     mesh.rotation.x=hover*(.012*Math.sin(30*t)+.004*Math.sin(61*t));
+     mesh.rotation.z=.009*hover*Math.sin(26*t-.78);
+     mesh.position.y=.051*hover*Math.sin(29*t+.4)
+   }
    const active=guide.intro&&t>.78;
    const u=Math.max(0,(t-.94)*24);
    const settle=ramp(u,0,.22)*(.083+.103*Math.exp(-3.6*Math.max(0,u-.22))*Math.cos((u-.22)*10.8));
    const pitch=.012*pulse(t,.78,.89,.938,.962);
-   if(active){mesh.rotation.z=pitch;mesh.position.y=1.7*pitch-settle}
+   if(active){mesh.rotation.z+=pitch;mesh.position.y+=1.7*pitch-settle}
    const cs=Math.cos(pitch),sn=Math.sin(pitch);
    legs?.apply(active&&settle>0?(p,n,i)=>{
      const h=p[i+1]-ground,z=p[i+2],nose=p[i]>0;
@@ -85,7 +94,8 @@ function flyingWing(geo,extent,mesh){
  return {patch:wings,apply(t,guide){
    const lift=pulse(t,.18,.43,.89,1),bank=pulse(t,.41,.685,.735,.965);
    const angle=(.198*bank-.027*pulse(t,.85,.939,.944,1));
-   const bend=lift*(.27+.18*bank+.047*Math.cos(22*t));
+   const gust=guide.intro?.046*pulse(t,.38,.484,.62,.73)*Math.sin(48*t):0;
+   const bend=lift*(.27+.18*bank+.047*Math.cos(22*t)+gust);
    mesh.rotation.x=angle;
    guide.bank=angle;guide.flex=bend;
    wings?.apply(bend?(p,n,i)=>{
@@ -119,12 +129,15 @@ function proprotors(geo,extent,mesh,state){
    // tilt independently of the film clock. The shaft is 3.13 m long.
    const cy=clamp((hubs[0][1]*extent[1]+.18)/3.13),cx=Math.sqrt(1-cy*cy);
    const load=.058+.146*cy+.024*Math.sin(14*t);
+   // Small cyclic load changes with blade azimuth. Fade them out as
+   // the rotor axis moves into the cruise position.
+   const cyclic=guide.intro?.08*cy*cy*Math.cos(12*t):0;
    const x=hubs[0][0]*extent[0],y=hubs[0][1]*extent[1];
    guide.rotorAxis=[cx,cy];
    blades?.apply((p,n,i)=>{
      const dx=p[i]-x,dy=p[i+1]-y,dz=p[i+2]-Math.sign(p[i+2])*Z;
      const r=Math.max(.01,Math.hypot(dx,dy,dz)),k=clamp((r-.63)/4.715);
-     const cone=load*k*k*(1+.13*dz/r);
+     const cone=load*k*k*(1+.13*dz/r+cyclic*(dx*cy-dy*cx)/r);
      p[i]+=cx*cone;p[i+1]+=cy*cone;
      const slope=2*load*k*(n[i]*cx+n[i+1]*cy)/(4.715*r);
      n[i]-=slope*dx;n[i+1]-=slope*dy;n[i+2]-=slope*dz
@@ -225,7 +238,7 @@ function flightDeck(T,geo,mesh,guide){
    const roll=a*(.014*Math.sin(12.4*t)+.006*Math.sin(19.2*t+.55));
    const heave=a*(.39*Math.sin(13*t)+.14*Math.cos(19.4*t));
    mesh.rotation.x=roll;mesh.rotation.z=.0035*a*Math.sin(11*t+.9);mesh.position.y=heave;
-   guide.roll=roll;guide.heave=heave;
+   guide.roll=roll;guide.heave=heave;guide.seaPitch=mesh.rotation.z;
    vehicle?.(t);
    const angles=[.42*pulse(t,.16,.37,.68,.9),-.32*pulse(t,.26,.49,.72,.94)];
    figures?.apply((angles[0]||angles[1])?(p,n,i)=>{
@@ -237,10 +250,18 @@ function flightDeck(T,geo,mesh,guide){
  }}
 }
 
+// A bank reversal rolls the view from one side of the heat shield to
+// the other. Level the wings well before the landing chapter.
+function orbiter(mesh){
+ return {apply(t,guide){
+   const turn=guide.intro?.227*pulse(t,.18,.315,.344,.447)-.176*pulse(t,.397,.524,.546,.674):0;
+   guide.bank=mesh.rotation.x=turn
+ }}
+}
 export function cinematicMotion(T,id,bundle,guide,mesh){
  const {geo,extent,animate}=bundle;
- if(!mesh||!guide||!animate||!['a-10','a-02','l-04','s-05'].includes(id))return animate;
- const effect=id==='a-10'?landing(geo,extent,mesh):id==='a-02'?flyingWing(geo,extent,mesh):
+ if(!mesh||!guide||!animate||!['a-10','a-02','l-04','s-05','x-04'].includes(id))return animate;
+ const effect=id==='x-04'?orbiter(mesh):id==='a-10'?landing(geo,extent,mesh):id==='a-02'?flyingWing(geo,extent,mesh):
    id==='l-04'?proprotors(geo,extent,mesh,animate(0)):flightDeck(T,geo,mesh,guide);
  if(!effect)return animate;
  return (t,drive=guide.drive)=>{
@@ -250,7 +271,7 @@ export function cinematicMotion(T,id,bundle,guide,mesh){
    if(!guide.cut&&!guide.peel&&!drive&&!guide.movingLabel)effect.apply(t,guide,state);
    else{
      effect.patch?.apply(null);
-     guide.bank=guide.flex=guide.roll=guide.heave=guide.suspension=0;
+     guide.bank=guide.flex=guide.roll=guide.heave=guide.seaPitch=guide.suspension=0;
      guide.rotorAxis=null;guide.rotorTips=null
    }
    return state

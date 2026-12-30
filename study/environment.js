@@ -1,7 +1,7 @@
 // Atlas environments. Camera and contact cues share one model-space origin.
 // Generated textures stay local and are reused as the visitor rotates.
-import {presentation} from './exhibit-motion.js?v=15';
-import {project} from './project.js?v=15';
+import {presentation} from './exhibit-motion.js?v=16';
+import {project} from './project.js?v=16';
 const TAU=2*Math.PI, sat=n=>Math.max(0,Math.min(1,n));
 const smooth=n=>sat(n)**2*(3-2*sat(n));
 function random(seed){return ()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)>>>8)/16777216}
@@ -149,12 +149,30 @@ function airy(g,o,kind,t,hz){
    }
  }
 }
+// Distance along the runway in model lengths. Use an absolute curve
+// rather than integrating frames, so scrubbing and slow motion agree.
+function runwayOffset(o){
+ if(!o.guide?.intro||o.still||o.guide.drive||o.inspect||o.guide.cut||o.spread)return 0;
+ const t=o.guide.time;
+ if(o.id==='a-10'){
+   // The downwash stays beneath the aircraft as forward drift eases out.
+   const u=sat(t/.6);return 3.6*(1-u)**2.7
+ }
+ if(o.id==='x-04'){
+   // Keep a continuous velocity through the tire-contact mark, then
+   // progressively slow the runway in the last part of the rollout.
+   const u=sat((t-.94)/.06);
+   return t<.94?9.2*(.94-t):-.552*(u-.36*u*u)
+ }
+ return 0
+}
 function airfield(g,o,hz){
  const {w,h,az}=o;
  if(hz<1)return;
  // Distant terminal silhouettes and floodlights scroll with the horizon.
  const rnd=random(5401),s=h/620;
- g.save();g.translate(-w*(.75+.64*Math.sin(az)),hz);g.scale(s,s);
+ const shift=.028*runwayOffset(o)*Math.cos(az);
+ g.save();g.translate(-w*(.75+.64*Math.sin(az)-shift),hz);g.scale(s,s);
  const width=w/s*2.5;
  for(let i=0;i<43;i++){
    const x=rnd()*width,b=16+rnd()*76,y=3+11*rnd();
@@ -232,13 +250,15 @@ function clerestory(g,o,hz){
 // The small vapor streamers follow the moving jet's true model-space
 // origin. Compact models have no moving jet, so they receive no overlay.
 function deckVapor(g,o){
- const {guide,extent,f,az,pitch,x,y}=o;
- if(o.light||!guide?.moving||o.still)return;
+ const {guide,extent,f}=o;
+ if(o.light||!guide?.moving||o.still||guide.drive||guide.movingLabel)return;
  const t=guide.time,a=fade(t,.72,.84)*(1-fade(t,.92,1));if(!a)return;
- const [u,v,z]=guide.moving,l=extent[0],cs=Math.cos(az),sn=Math.sin(az);
+ const [u,v,z]=guide.moving,l=extent[0],project=projector(o,guide.roll||0);
  function at(d,b){
+   // Both museum hulls face +X after the sheet-to-museum rotation.
+   // Let the vapor follow the same pitch and roll as the deck aircraft.
    const X=(u-d)*l,Z=z*extent[2]+b*l;
-   return [x+f*(cs*X-sn*Z),y+f*(Math.sin(pitch)*(sn*X+cs*Z)-Math.cos(pitch)*(v*extent[1]-d*l*.09))]
+   return project(X,v*extent[1]-d*l*.09+(guide.heave||0)+X*(guide.seaPitch||0),Z)
  }
  g.save();
  for(const sign of [-1,1])for(let i=0;i<26;i++){
@@ -354,11 +374,14 @@ function groundPlane(g,o,kind,t,hz,floor){
  const strip=(a,b,c,d,color)=>clipped([[a,b],[c,b],[c,d],[a,d]],color);
  if(!terrain){
    if(runway){
+     const travel=runwayOffset(o);
      strip(-42,-.92,42,.92,'#18283970');
      for(const side of [-1,1]){
        strip(-42,side*.84,42,side*.854,'#dde0cc9a');strip(-42,side*.876,42,side*.88,'#eeeece60');
-       for(let i=-25;i<=25;i++){
-         const [a,b]=proj(i*.25,.9*side);if(b>h||a<0||a>w)continue;
+       for(let i=-41;i<=27;i++){
+         const distance=i*.25+travel;
+         if(depth(distance,.9*side)<=0)continue;
+         const [a,b]=proj(distance,.9*side);if(b>h||a<0||a>w)continue;
          const px=Math.max(.8,Math.min(3,(b-hz)/step*2));
          glow(g,a,b,6*px,'#ffbf6689');g.fillStyle='#ffe7be';g.fillRect(a-px,b-px,2*px,px*1.6);
          if(!o.light){
@@ -367,9 +390,25 @@ function groundPlane(g,o,kind,t,hz,floor){
          }
        }
      }
-     for(let i=-15;i<16;i++)strip(i*.43-.087,-.012,i*.43+.087,.012,'#f5f3db88');
-     for(let i=-4;i<5;i++)if(i)strip(-.7, .14*i-.038,-.58,.14*i+.038,'#eceacf8a');
+     for(let i=-25;i<18;i++){
+       const center=i*.43+travel;
+       strip(center-.087,-.012,center+.087,.012,'#f5f3db88')
+     }
+     for(let i=-4;i<5;i++)if(i)strip(travel-.7,.14*i-.038,travel-.58,.14*i+.038,'#eceacf8a');
      for(let i=-8;i<9;i++)stroke(-7,i*.088,7,i*.088,'#060d1620',1);
+     if(o.guide?.intro&&!o.light){
+       // Expansion joints and rubber scuffs stay in the same ground
+       // coordinates as the threshold paint throughout the arrival.
+       for(let i=-23;i<=9;i++){
+         const a=travel+.34*i+.112;
+         stroke(a,-.84,a,.84,'#12213335',Math.max(.5,h*.0013))
+       }
+       const seed=random(7331);
+       for(let i=0;i<64;i++){
+         const a=travel+(seed()-.61)*3.25,z=(i%2?1:-1)*(.107+.09*seed());
+         strip(a,z,a+.026+.27*seed(),z+.0028,'#08142535')
+       }
+     }
    }
    if(hangar){
      for(const j of [-1,1]){
@@ -384,9 +423,11 @@ function groundPlane(g,o,kind,t,hz,floor){
  }else{
    const rnd=random(1068);
    for(let i=0;i<450;i++){
-     const a=rnd()*2.8-1.4,b=rnd()*3-1.5,u=proj(a,b);
-     if(u[0]<0||u[0]>w||u[1]>h)continue;
-     const l=Math.min(5,1.5*(u[1]-hz)/step);g.fillStyle=rnd()>.4?'#e7be893d':'#160e054a';g.fillRect(...u,3*l,l)
+     // Consume all random values before culling. Otherwise each pebble
+     // entering the picture moves every other pebble to a new location.
+     const a=rnd()*2.8-1.4,b=rnd()*3-1.5,u=proj(a,b),pale=rnd()>.4;
+     if(depth(a,b)<=0||u[0]<0||u[0]>w||u[1]>h)continue;
+     const l=Math.min(5,1.5*(u[1]-hz)/step);g.fillStyle=pale?'#e7be893d':'#160e054a';g.fillRect(...u,3*l,l)
    }
    for(const s of [-1,1]){
      const j=.415*s*o.extent[2]/size;
@@ -405,8 +446,9 @@ function groundPlane(g,o,kind,t,hz,floor){
    const tone=night?'#18314b':hangar?light==='sunset'?'#594753':'#15293c':light==='sunset'?'#fbaf75':terrain?'#a9b6a5':runway?'#c7bab0':'#a7c9d3';
    gradient(g,hz,hz+Math.min(step*.8,fog),tone+'cc',tone+'00');g.fillRect(0,hz,w,h-hz)
  }
- if(groundOffset>0&&o.id==='a-10'){
-   const lift=sat(groundOffset/size*7),rnd=random(9);
+ if(groundOffset>0&&o.id==='a-10'&&!o.still){
+   const phase=o.guide?.time??.6;
+   const lift=sat(groundOffset/size*7)*fade(phase,.39,.61),rnd=random(9);
    for(let i=0;i<78;i++){
      const radius=.2+.63*((rnd()+t*.55)%1),angle=TAU*rnd();
      const pt=proj(-.12+radius*Math.cos(angle),radius*Math.sin(angle));
@@ -528,7 +570,8 @@ function spray(g,o,floor,t){
    const drift=.09*rnd(),q=(rnd()+t*(.4+drift))%1,k=.009+.028*rnd();
    const a=.474-drift-q*.17;
    const b=beam*smooth((.48-a)*7)+.05*q;
-   const lift=k*4*q*(1-q)*.63,fade=.64*Math.sin(Math.PI*q);
+   const pressure=1-.24*(o.guide?.heave||0)+.09*Math.sin(i*.05+3*t);
+   const lift=k*4*q*(1-q)*.63*pressure,fade=.64*Math.sin(Math.PI*q);
    const p=at(a,b*Math.sign(bearing),lift);
    const end=at(a+.005,(b-.0025)*Math.sign(bearing),lift+.002*(2*q-1));
    line(g,...p,...end,'rgba(209,244,255,'+fade+')',Math.max(.65,s*.0015))
@@ -554,7 +597,8 @@ function mirror(g,o,floor,store,isSea){
    soft.filter='blur(2.5px)';soft.drawImage(base.canvas,0,0);store.key=key;store.mirror=soft.canvas
  }
  const d=size*f*256/196;
- g.save();g.globalAlpha=(isSea?.26:.125)*(1-smooth(pitch/.62));g.translate(x,2*floor-y);g.scale(1,-1);
+ const wet=o.guide?.weather==='rain',ground=1-smooth((o.groundOffset||0)/(size*.03));
+ g.save();g.globalAlpha=(isSea?.26:wet?.24:.125)*(1-smooth(pitch/.62))*ground;g.translate(x,2*floor-y);g.scale(1,-1);
  if(isSea){
    const t=elapsed(o);
    for(let i=0;i<256;i+=4){
@@ -949,6 +993,52 @@ function downwash(g,o,t,floor){
    g.restore()
  }
 }
+// A thin boundary layer hides the change from indoor to airborne
+// rendering. It sits behind the model so the silhouette remains visible.
+function cloudCrossing(g,o,t){
+ const {w,h,guide}=o,u=guide.time;
+ const b=o.id==='a-02',pass=b?fade(u,.186,.27)*(1-fade(u,.27,.37)):
+   fade(u,.642,.728)*(1-fade(u,.728,.842));
+ if(!pass)return;
+ const night=timeOfDay(o)==='night',gold=timeOfDay(o)==='sunset';
+ g.save();g.globalAlpha=pass;
+ const colors=night?['#0d1b37','#334a64','#152945']:gold?['#775467','#f7c391','#926980']:['#5b849e','#c6d9df','#849fb1'];
+ gradient(g,0,h,...colors);g.fillRect(0,0,w,h);
+ const drift=(u-(b?.27:.728))*(b?2.7:1.9);
+ image(g,'clouds',w*(-.43-drift),-h*.23,w*1.92,h*1.37,night?.21:.69);
+ if(!o.light)image(g,'cumulus',w*(-.62-drift*2),h*(-.47+.23*Math.sin(t*.45)),w*2.2,h*1.73,night?.23:.76);
+ g.restore()
+}
+// Slowly shifting rays and a layer of out-of-focus haze at the edge of
+// a view give the camera depth. Keep the middle clear for the assembly.
+function depthPass(g,o,kind,t,hz){
+ const {w,h,guide,az,pitch}=o;
+ if(o.light||o.still||!guide?.intro||guide.drive||guide.layer!=='surface'||guide.study||guide.follow||guide.cut||o.peel)return;
+ const u=guide.time,enter=1-fade(u,.073,.33),exit=fade(u,.71,.97),sweep=enter+exit;
+ if(!sweep)return;
+ const wet=guide.weather==='mist'||guide.weather==='rain';
+ const night=timeOfDay(o)==='night';
+ const underside=kind==='underwater',hangar=kind==='hangar';
+ if(!underside&&!hangar&&!['ground','sky','sea','runway'].includes(kind))return;
+ g.save();
+ const cx=w*(.38+.59*Math.sin(az-.35)),cy=underside?-.04*h:hangar?hz-.21*h:hz-.086*h;
+ const cast=underside?'#95ffed':night?'#a4bcff':hangar?'#b7ddff':'#ffe3bf';
+ g.globalAlpha=sweep*(underside?.53:hangar?.47:wet?.29:.22);
+ if(cy>-.55*h){
+   g.translate(cx,cy);g.rotate(-.15+.19*Math.sin(az));g.scale(1,1.55);
+   glow(g,0,0,h*.45,cast+'67')
+ }
+ g.restore();
+ if(guide.weather==='clear'||hangar||underside)return;
+ // Passing clouds have a much faster apparent speed at the near edge.
+ const moving=kind==='sky',sea=kind==='sea',width=1.56*w;
+ const offset=w*(.065*Math.sin(az)+.038*Math.sin(t*.34));
+ const drift=moving?.62:.25;
+ const level=sea?.75:moving?.60:.81;
+ g.save();g.globalAlpha=sweep*(moving?.31:wet?.33:.14)*(night?.41:1);
+ image(g,'clouds',w*(-.36+drift*(enter-exit))+offset,h*(level+.08*Math.sin(pitch)) ,width,h*.67);
+ g.restore()
+}
 function cameraFinish(g,o,kind,t){
  const {w,h}=o,u=o.guide.time,id=o.id;
  g.save();
@@ -957,7 +1047,8 @@ function cameraFinish(g,o,kind,t){
    g.globalAlpha=.52*(1-fade(u,0,.16));g.fillStyle='#030917';g.fillRect(0,0,w,h);
    g.globalAlpha=.44*(1-fade(u,.2,.26));
    glow(g,w*(.16+.74*fade(u,.01,.23)),h*.48,h*.5,'#9edfff60');
-   g.globalAlpha=.96*(1-Math.abs(2*fade(u,.23,.31)-1));g.fillStyle='#f8edcf';g.fillRect(0,0,w,h)
+   // A gentle exposure change leaves the body visible at the threshold.
+   g.globalAlpha=.095*fade(u,.2,.27)*(1-fade(u,.27,.35));g.fillStyle='#f8edcf';g.fillRect(0,0,w,h)
  }else if(id==='a-10'&&kind==='runway'){
    const hgt=o.size*(.19-.19*fade(u,.58,.94));
    downwash(g,o,t,o.y+Math.cos(o.pitch)*o.f*(.5*o.extent[1]+hgt))
@@ -1034,6 +1125,9 @@ export function sky(kind){
      }
      if(hull&&!o.inspect&&!o.xray&&!o.spread&&pitch>0&&!o.eye)wake(g,o,floor,t)
    }
+   if(guide?.intro&&(id==='a-02'||id==='l-04')&&!o.inspect&&!o.spread&&!o.xray&&!guide.cut){
+     cloudCrossing(g,o,t)
+   }
    if(arrival>0&&arrival<1){
      const mix=Math.sin(Math.PI*arrival);
      g.save();g.globalAlpha=mix;
@@ -1046,6 +1140,7 @@ export function sky(kind){
      g.fillRect(0,0,w,h)
    }
    if(!o.inspect&&!o.spread&&!o.xray){
+     depthPass(g,o,actual,t,hz);
      if(guide&&presentation(id)==='Surface study')sweepLight(g,o,actual);
      if(guide&&id==='a-02'&&actual==='sky')condensation(g,o,t);
      if(guide&&hull)breakingWake(g,o,floor,t);

@@ -16,7 +16,21 @@ const arrivals={
  'a-02':[['hangar_door',.013],['bomber_takeoff',.27],['hyd',.45],['jet_flyby',.75]],
  'l-04':[['heli',0],['hyd',.22],['lift',.57]],
  'x-04':[['bay_doors',.12],['hyd',.69],['touchdown',.94]],
- 's-05':[['ship_speed',0],['hyd',.04],['cat_launch',.42],['jet_flyby',.73]]
+ 's-05':[['ship_speed',0],['hyd',.04],['cat_launch',.42],['jet_flyby',.73]],
+ // Use the collection's own effects. Offsets follow the normalized
+ // feature choreography rather than a second wall-clock timer.
+ 'a-07':[['hyd',.06],['jet_takeoff',.44]],
+ 'a-12':[['runup',0],['lift',.27]],
+ 'a-13':[['runup',0]],
+ 'a-14':[['heli',0],['hyd',.69],['jet_flyby',.83]],
+ 'a-23':[['jet_flyby',.73]],
+ 'c-02':[['ship_speed',0],['hyd',.2]],
+ 'p-18':[['ship_speed',0],['cat_launch',.33],['jet_flyby',.75]],
+ 'p-32':[['runup',0],['hyd',.35]],
+ 's-12':[['ship_speed',0],['hyd',.14],['winch',.49]],
+ 's-13':[],
+ 'x-01':[['jet_flyby',.49]],
+ 'x-03':[['ship_speed',0]]
 };
 const bump=(u,c,w)=>Math.exp(-(((u-c)/w)**2));
 function intensity(id,t){
@@ -30,7 +44,8 @@ function intensity(id,t){
  }
 }
 const ambient={ac:[['jet_flyby',.38]],dr:[['runup',.06]],sh:[['ship_speed',0]],su:[['sub_dive',.12]],la:[['hyd',.29]],so:[],el:[]};
-const spaceFor=(id,group)=>id==='x-04'?'space':id==='x-03'?'sh':id==='l-04'||id==='a-14'?'rotor':group;
+const spaceFor=(id,group)=>id==='x-04'?'space':id==='x-03'?'sh':id==='x-01'?'ac':
+ id==='a-13'?'prop':id==='l-04'||id==='a-14'?'rotor':group;
 const ramp=(t,a,b)=>{const u=Math.max(0,Math.min(1,(t-a)/(b-a)));return u*u*(3-2*u)};
 // Project each emitter into listener space before the shared distance
 // filter and room return. The moving aircraft can cross the deck while
@@ -42,7 +57,9 @@ function bearing(name,id,t,at,angle,opening){
    const u=Math.tanh((age-(id==='s-05'?.93:1.5))*.94);
    return u*(.73*side+.15*along)
  }
- if(name==='cat_launch')return Math.min(.68,(t-.59)*2.24)*side;
+ if(name==='cat_launch')return Math.min(.68,(t-at-.17)*2.24)*side;
+ if(id==='s-12'&&(name==='hyd'||name==='winch'))return side*(name==='hyd'?.48:-.48);
+ if(name==='hyd'&&(id==='a-07'||id==='p-32'))return .42*along;
  if(name==='ship_speed'||name==='sub_dive')return -.28*side;
  if(name==='heli')return .28*along*Math.cos(t*16.5)+side*.26*ramp(t,.22,.78);
  if(name==='touchdown')return .13*side;
@@ -196,6 +213,11 @@ export function soundstage(id='',group=''){
    const hover=exhibit==='a-10'?ramp(t,.48,.65)*(intro?1-ramp(t,.94,1):1):0;
    const ground=hover*(intro?ramp(t,.58,.94):1-ramp(t,.56,.86));
    const conversion=scene==='rotor'?ramp(t,.22,.78):0;
+   // The SPRINT stops turning its rotors before the blades fold. The
+   // tiltrotor stays powered. Match their different motion through a
+   // quiet amplitude modulation of the existing noise bed.
+   const stop=exhibit==='a-14'?ramp(t,.025,.69):0;
+   const prop=scene==='prop';
    const roll=sea?.5*Math.sin(12.4*t)+.22*Math.sin(19.2*t+.55):0;
    const lateral=fly?sweep*.33:sea?.16*roll:scene==='rotor'?.21*conversion:0;
    const position=Math.max(-.84,Math.min(.84,Math.sin(angle)*.52+lateral));
@@ -221,8 +243,9 @@ export function soundstage(id='',group=''){
    smooth(air.pan,Math.sin(12*t-angle)*.15-position*.2+(.19+.21*hover)*Math.cos(angle)-.19*roll,.13);
    smooth(direct.frequency,Math.min(19000,(scene==='su'?1450:enclosed?5300:mist?9500:18000)/(distance*distance)));
    const hz=scene==='space'?(t<.39?31:180+900*wind):scene==='su'?152:sea?450+Math.sin(12*t)*125:fly?310+880*wind:scene==='rotor'?660:320;
-   smooth(wobble.gain,scene==='rotor'?.25-.068*conversion:scene==='la'?.14:sea?.052:.077*ground);
-   smooth(rotor.frequency,scene==='rotor'?15+6*wind:sea?.26:hover?8+9*hover:36);
+   smooth(wobble.gain,scene==='rotor'?(.25-.068*conversion)*(1-stop):prop?.13:scene==='la'?.14:sea?.052:.077*ground);
+   const cadence=scene==='rotor'?(15+6*wind)*(1-stop):prop?23+2*Math.cos(9*t):sea?.26:hover?8+9*hover:36;
+   smooth(rotor.frequency,cadence*speed);
    smooth(bed.gain,scene==='space'&&t<.39?0:dry?.22:sea?.51:.37);
    smooth(filter.frequency,hz*(mist?.78:1)*(intro?.86+impact*.39:1));adjust();
    if(last>t||Math.abs(last-t)>.07)stopSamples();
