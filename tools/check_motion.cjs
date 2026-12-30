@@ -3,6 +3,9 @@
 const {chromium}=require('playwright'),assert=require('node:assert/strict');
 const {routes}=require('./inspect.cjs'),catalog=require('../study/catalog.json');
 const required={
+ 'a-01':['Vectoring paddles','Ventral doors','Side doors'],
+ 'a-20':['Air jets'],'l-01':['Lower stage','Glide body'],'c-04':['Glide body'],
+ 'c-06':['Deck deflectors','Launch shuttle','Deck elevators'],
  's-06':['Hull motion'],'s-13':['Mooring sway'],'p-01':['Hull motion'],
  'e-03':['Front camera bar','Display glasses','Rear pack','Helmet shell'],
  'p-03':['Roof housings','Optical heads'],'r-08':['Wing outline','Fin outline'],'r-10':['Wing outline'],
@@ -29,7 +32,7 @@ const required={
  's-11':['Rotor','Bow planes'],
  'c-08':['Hip joints','Knees']
 };
-const tables=new Set('a-16 x-02 n-01 l-01 n-02 l-07 l-08 e-01 i-02 c-04'.split(' '));
+const tables=new Set();
 const args=process.argv.slice(2);
 const ids=args.includes('--all')?Object.keys(catalog):args.length?args:Object.keys(required);
 
@@ -142,7 +145,7 @@ async function sample({id,item}){
        for(const name of required[id]||[])assert.ok(labels.includes(name),'Missing '+name);
        assert.equal(!!turn,tables.has(id),'Unexpected presentation on '+id);
        assert.ok(frames>1,'Geometry stayed still on '+id);
-       if(turn)assert.equal(labels.length,0,'Rigid body must not advertise articulated parts');
+       if(turn)throw Error("Passive turntable");
        else{assert.ok(labels.length,'Missing component motion');moving++}
        if(['l-04','a-14','s-05','p-18'].includes(id))assert.ok(pins>1,'Moving anchor stayed still');
        console.log(id,frames,labels.join(', ')||'surface study');tested++

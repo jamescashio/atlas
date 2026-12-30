@@ -1,3 +1,4 @@
+import {catalog as register} from './guide.js?v=23';
 import {playback,speeds,speedValue} from './playback.js?v=20';
 // The inspection clock never starts the live sheet,
 // speech, effects or score. Scrubbing is safe in either direction.
@@ -19,7 +20,7 @@ export function studioTools(ctx,art,options,get){
  </section>
  <section class="pt-box pt-light" hidden>
   <header><strong>Lighting</strong><button aria-label="Close lighting">&times;</button></header>
-  <div class="pt-row"><button data-sky="studio">Studio</button><button data-sky="day">Day</button><button data-sky="sunset">Sunset</button><button data-sky="night">Night</button></div>
+  <div class="pt-row"><button data-sky="studio">Obsidian</button><button data-sky="day">Silver</button><button data-sky="sunset">Sunset</button><button data-sky="night">Night</button></div>
   <label>Exposure <output></output><input aria-label="Exposure" type="range" min="50" max="150" step="5"></label>
  </section>
  <section class="pt-box pt-more" hidden>
@@ -39,7 +40,7 @@ export function studioTools(ctx,art,options,get){
  speed.onchange=()=>{clock.rate=speed.value;last=null};
  const lights=[...panel.querySelectorAll('[data-sky]')],gain=$('.pt-light input'),peel=$('.pt-more input'),parts=$('.pt-more select'),msg=$('small');
  const feature=art.querySelector('.pg-watch');
- let current,open='',timer=0,last=null,animated=false,chosen='',startAz=0,items='';
+ let current,open='',timer=0,last=null,animated=false,chosen='',items='';
  function sync(){
    speed.value=speedValue(clock.rate);
    options.daylight=read('x-daylight','studio');
@@ -90,7 +91,7 @@ export function studioTools(ctx,art,options,get){
    timeline.value=Math.round(frame);stamp.value=(frame/30).toFixed(2)+' s';
    options.frame=frame/360;options.onTime?.(options.frame);
    if(animated||options.preview)engine.redraw();
-   else engine.set({spin:false,az:startAz+Math.PI*2*options.frame});
+   else engine.set({spin:false});
    if(!timer)pause()
  }
  function tick(now){
@@ -133,7 +134,7 @@ export function studioTools(ctx,art,options,get){
    const b=e.currentTarget;if(b.disabled)return;
    stop();b.disabled=true;
    try{
-     const [ar,view,catalog]=await Promise.all([import('./ar.js?v=20'),import('./view.js?v=22'),fetch('/atlas/study/catalog.json?v=20').then(r=>r.json())]);
+     const [ar,view,catalog]=await Promise.all([import('./ar.js?v=20'),import('./view.js?v=22'),register()]);
      const data=await view.getModel(id),metric=read('metric',false);
      const units=x=>+(metric?x:x/.3048).toFixed(2)+(metric?' m':' ft');
      ar.openAR(document.body,data,catalog[id],units,view.surface,b)
@@ -143,11 +144,9 @@ export function studioTools(ctx,art,options,get){
  function status(s){
    options.compact=!s.full;
    if(animated!==s.animated||chosen===''){
-     animated=s.animated;chosen=animated?'Mechanism':'Turntable';
-     $('.pt-motion strong').textContent=animated?(s.presentation||'Motion'):'Turntable';
-     if(!animated)startAz=s.pose.az-Math.PI*2*options.frame;
+     animated=s.animated;chosen=animated?'Mechanism':'Feature';
+     $('.pt-motion strong').textContent=animated?(s.presentation||'Motion'):'Feature';
    }
-   if(!animated&&!timer)startAz=s.pose.az-Math.PI*2*options.frame;
    const key=JSON.stringify(s.parts);
    if(key!==items){
      items=key;

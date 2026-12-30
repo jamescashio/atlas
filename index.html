@@ -347,9 +347,9 @@ const boot=()=>{ui();sync();};if(document.readyState==='loading')document.addEve
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',go);else go();window.addEventListener('load',go);})();
 </script>
 <meta name="claude:viewport-fit-sides" content="cover">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans+Condensed:wght@400;500;600&family=Saira+Condensed:wght@500;600;700&display=swap" rel="stylesheet">
+
+
+
 <style>
 /* Layout: one drafting register on cyanotype, the house system of every Argus sheet. Mast, drawing register, issued sheets, a one scale plate, the Volume III proposal, future volumes, sources and a title block. Single dark theme by design, like the sheets it indexes. */
 :root{
@@ -5160,28 +5160,8 @@ function hero(){const h=D.querySelector('.hero-h1');if(!h)return true;const cs=h
  requestAnimationFrame(step);return true;}
 (function waitHero(n){if(hero()||n>40)return;setTimeout(()=>waitHero(n+1),50);})(0);
 
-/* 2. panel heads: the words resolve left to right through glyphs, once as they scroll in and again when a link jumps to them */
-function wrap(h){if(h.__fxw)return h.__fxw;const tw=D.createTreeWalker(h,NodeFilter.SHOW_TEXT,{acceptNode:n=>{if(!n.nodeValue.trim())return 2;const p=n.parentElement;if(!p||p.closest('[aria-hidden="true"],.live,svg,kbd,.fx-t'))return 2;return 1;}});
- const ns=[];let n;while((n=tw.nextNode()))ns.push(n);if(!ns.length||ns.length>4)return null;let tot=0;for(const x of ns)tot+=x.nodeValue.length;if(tot>80)return null;
- h.__fxw=ns.map(x=>{const sp=D.createElement('span');sp.className='fx-t';x.parentNode.insertBefore(sp,x);sp.appendChild(x);return sp;});return h.__fxw;}
-function decode(h,quiet){if(RM||D.hidden||h.__fxRun)return;const sps=wrap(h);if(!sps){S.skip++;return;}if(sps.some(sp=>sp.getClientRects().length>1)){S.skip++;return;}
- const os=sps.map(sp=>sp.textContent),len=os.reduce((a,x)=>a+x.length,0),dur=Math.max(quiet?420:520,Math.min(quiet?700:950,(quiet?300:360)+len*22)),t0=performance.now();
- let gi=0;const rs=os.map(o=>[...o].map(ch=>{const i=gi++;return AN.test(ch)?(0.1+0.68*(i/Math.max(1,len-1))+Math.random()*0.2)*dur:0;}));
- h.__fxRun=1;h.classList.add('fx-dec');sps.forEach(sp=>sp.classList.add('fxg'));
- let last=-99;const step=t=>{const e=t-t0;if(e<dur&&e-last<42){requestAnimationFrame(step);return;}last=e;let left=0;
-  sps.forEach((sp,k)=>{const o=os[k],r=rs[k];let s='';for(let i=0;i<o.length;i++){if(e>=r[i])s+=o[i];else{s+=rg();left++;}}sp.setAttribute('data-g',s);});
-  if(left&&e<dur+250)requestAnimationFrame(step);else{sps.forEach(sp=>{sp.classList.remove('fxg');sp.removeAttribute('data-g');});h.__fxRun=0;S.dec++;setTimeout(()=>h.classList.remove('fx-dec'),140);}};
- requestAnimationFrame(step);
- if(!quiet&&typeof W.argusCue==='function'){try{W.argusCue('tick',.45);setTimeout(()=>W.argusCue('tick',.35),120);setTimeout(()=>W.argusCue('tick',.28),240);}catch(e){}}}
-function heads(){if(RM)return;const hs=[...D.querySelectorAll('.phead h2')];if(!hs.length)return;
- if('IntersectionObserver' in W){const io=new IntersectionObserver(es=>{for(const e of es)if(e.isIntersecting){io.unobserve(e.target);decode(e.target);}},{threshold:.9,rootMargin:'0px 0px -10% 0px'});hs.forEach(h=>io.observe(h));}
- D.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('a[href^="#"]');if(!a)return;let id='';try{id=decodeURIComponent(a.getAttribute('href').slice(1));}catch(x){return;}const t=id&&D.getElementById(id);const h=t&&(t.matches('.phead h2')?t:t.querySelector('.phead h2'));if(h)setTimeout(()=>decode(h),520);},true);
- /* W60: a sheet card's title decodes when the pointer arrives on the card (fine pointers only, no sound) */
- if(W.matchMedia&&matchMedia('(hover:hover) and (pointer:fine)').matches)D.addEventListener('mouseover',e=>{const c=e.target.closest&&e.target.closest('.card');if(!c)return;if(e.relatedTarget&&c.contains(e.relatedTarget))return;const n=performance.now();if(c.__fxT&&n-c.__fxT<1200)return;const h=c.querySelector('h3');if(!h)return;c.__fxT=n;S.card=(S.card||0)+1;decode(h,true);},{passive:true});
- W.argusDecode=sel=>{const h=typeof sel==='string'?D.querySelector(sel):sel;if(h){h.__fxRun=0;decode(h);}return S;};}
-/* start after the page has built its rail, search index and share card, which read these words */
-function later(){const w=Math.max(0,2200-(performance.now()-T0));setTimeout(heads,w);}
-if(D.readyState==='loading')D.addEventListener('DOMContentLoaded',later);else later();
+/* Keep the original text visible during section changes and card focus. */
+W.argusDecode=()=>S;
 
 /* 3. status strip: keep it off buttons and text. Tries the bottom centre, then just under the sticky bar at the top, and takes the clearer one */
 function hit(x,y){if(x<0||y<0||x>=innerWidth||y>=innerHeight)return 0;const e=D.elementFromPoint(x,y);if(!e||e===D.body||e===D.documentElement)return 0;

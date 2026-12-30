@@ -8,7 +8,7 @@ import {duet} from './duet.js?v=23';
 import {documentary} from './documentary.js?v=23';
 import {calibrate} from './calibrate.js?v=22';
 import {film} from './feature.js?v=23';
-import {report,features} from './guide.js?v=22';
+import {report,features} from './guide.js?v=23';
 import {partNames,partNote} from './parts.js?v=20';
 const make=(tag,text,cls)=>{const e=document.createElement(tag);if(text)e.textContent=text;if(cls)e.className=cls;return e};
 const btn=(text,fn)=>{const b=make('button',text);b.type='button';b.onclick=fn;return b};

@@ -13,40 +13,17 @@ function coast(t,a,b){
 const reveal=(t,lag=0)=>coast(t,.12+lag,.42+lag)-coast(t,.65-lag,.93-lag);
 const outlines=new Set(['r-08','r-10','p-31','p-22','p-23','p-28','a-22']);
 
-// The source of each of these ten exhibits is a rigid exterior. A museum
-// turntable rotates the complete model in its own centered display frame.
-const profiles={
- 'a-16':[.33,.35], 'x-02':[.53,0], 'n-01':[.42,.18], 'l-01':[.32,.21],
- 'n-02':[.48,.13], 'l-07':[.4,.32], 'l-08':[.32,.39], 'e-01':[.2,.82],
- 'i-02':[.49,.11], 'c-04':[.24,.64]
-};
+// Rigid exterior models use the existing separated components in the
+// drawings. The camera may move around a parked model during inspection.
 export function presentation(id){
- if(profiles[id])return 'Surface study';
+
  if(outlines.has(id)||id==='e-03')return 'Exploded view';
  if(id==='s-13')return 'Mooring sway';
  if(id==='s-06'||id==='p-01')return 'Wave motion';
  if(id==='p-03')return 'Optics';
  return ''
 }
-// Derive the viewing path from the range of the physical turntable.
-// Broad shapes reveal their top face. Thin outlines hold a low profile.
-export function surfaceShots(id){
- const profile=profiles[id];if(!profile)return null;
- const [yaw,roll]=profile,side=.29+.52*yaw;
- return [[0,'Profile',.025,.102],[.19,'Near edge',side,.23+.23*roll],
-   [.4,'Upper contour',.12,.49+.58*roll],[.58,'Silhouette',-.04,.09],
-   [.79,'Far edge',-side,.26+.27*yaw],[.94,'Surface light',-.15,.143],[1,'Profile',.025,.102]]
-}
-export function displayTurn(T,id){
- if(!profiles[id])return null;
- const [yaw,roll]=profiles[id],matrix=new T.Matrix4(),normal=new T.Matrix3(),angle=new T.Euler(0,0,0,'YXZ');
- return {matrix,normal,ranges:[],update(t){
-   // Linger in profile for the narrated midpoint, then show the far side.
-   const lift=coast(t,.084,.4)-coast(t,.4,.59)-.45*(coast(t,.61,.78)-coast(t,.8,1));
-   const turn=coast(t,0,.235)-coast(t,.26,.58)-.96*(coast(t,.59,.8)-coast(t,.81,1));
-   angle.set(roll*lift,-yaw*turn,0,'YXZ');matrix.makeRotationFromEuler(angle);normal.setFromMatrix4(matrix)
- }}
-}
+export function surfaceShots(){return null}
 export function exhibitMotion(id,object,track,extent){
  const u=object.userData;
  if(id==='e-03'){

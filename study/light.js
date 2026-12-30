@@ -1,4 +1,7 @@
-export {sky} from './environment.js?v=21';
+import {softboxes} from './room.js';
+import {finishesFor} from './pbr.js';
+import {makePost} from './fx.js';
+export {sky} from './environment.js?v=22';
 // Mirror the same illustrative regions in the software renderer. Cache a
 // separate color buffer to avoid both mesh mutation and per-frame allocation.
 const previews=new WeakMap();
@@ -22,8 +25,14 @@ export function applyLayer(model,guide){
  return out
 }
 export function coat(T,ctx){
+ const library=finishesFor(T,ctx);
+ const profiles=['satin','ram','ram','ram','ram','enamel','ram','marine','acoustic','armor','armor','satin'];
+ const postFX=makePost(ctx,{alpha:true,samples:matchMedia('(max-width:720px)').matches?2:4});
+ let rooms;
  const keyDirections=[[-.51,.86,.63],[-.47,.88,.38],[-.87,.19,.43],[.6,.73,.14]].map(v=>new T.Vector3(...v).normalize());
  const uniforms={
+   roomMap:{value:null},grainMap:{value:null},sheenMap:{value:null},heightMap:{value:null},
+   baseRoughness:{value:.38},hdr:{value:0},
    keyDirection:{value:keyDirections[0]},shadeMatrix:{value:new T.Matrix4()},shadeDepth:{value:null},shadeSize:{value:0},
    split:{value:0},mode:{value:0},timeOfDay:{value:0},span:{value:1},movingPick:{value:0},picked:{value:-1},finish:{value:0},focus:{value:0},cue:{value:new T.Vector3()},reach:{value:new T.Vector3()},progress:{value:-1},table:{value:0},motion:{value:0},
    layer:{value:0},section:{value:0},envelope:{value:new T.Vector3()},floatLine:{value:-1},
@@ -32,7 +41,8 @@ export function coat(T,ctx){
  };
  // A single program for all materials, including vertex-painted glass,
  // textured markings and the space plane's original thermal tile boundary.
- const material=new T.ShaderMaterial({side:T.DoubleSide,uniforms,vertexShader:`
+ const material=new T.ShaderMaterial({side:T.DoubleSide,uniforms,
+ defines:{ENVMAP_TYPE_CUBE_UV:1,CUBEUV_MAX_MIP:'9.0',CUBEUV_TEXEL_WIDTH:'0.0006510416667',CUBEUV_TEXEL_HEIGHT:'0.00048828125'},vertexShader:`
  attribute vec3 pigment;
  attribute vec3 finishPosition;
  attribute vec3 shift;
@@ -56,7 +66,9 @@ export function coat(T,ctx){
  uniform float mode,timeOfDay,picked,finish,focus,split,progress,motion,table,raking,nav,span;
  uniform float layer,section,floatLine,peel,ghost,solo,detail,daylight,exposure;
  uniform vec3 cue,reach,envelope,axis,cutVector;
- uniform sampler2D deck;
+ uniform sampler2D deck,roomMap,grainMap,sheenMap,heightMap;
+ uniform float baseRoughness,hdr;
+ #include <cube_uv_reflection_fragment>
  uniform sampler2D shadeDepth;
  uniform float shadeSize;
  uniform vec3 keyDirection;
@@ -173,6 +185,19 @@ export function coat(T,ctx){
       grainTone=paintMask*(velvet*broad*(.046+.036*marine)+relief*visible*(.048+.048*moulded+.021*duct));
       coatGloss=paintMask*((.09+.12*moulded)*velvet*broad+.15*visible*relief);
     }
+    vec2 texel=(F.xz+vec2(.21,.87)*F.y)*6.;
+    float variation=1.;
+    if(skin&&W.x<.5){
+      float relief=texture2D(heightMap,texel).r;
+      // Convert the height derivative to a surface gradient, including
+      // foreshortening, so both edges of a seam catch the light.
+      vec3 dx=dFdx(-V),dy=dFdy(-V);
+      vec3 tx=cross(dy,n),ty=cross(n,dx);
+      float det=dot(dx,tx);
+      vec3 bump=(tx*dFdx(relief)+ty*dFdy(relief))*sign(det)*span/max(abs(det),1.e-12);
+      n=normalize(n-.0014*bump/max(1.,length(bump)*.006));
+      variation=texture2D(sheenMap,texel).g;
+    }
     vec3 r=reflect(-e,n);float rim=pow(max(0.,1.-abs(dot(e,n))),3.);
     vec3 l=keyDirection;
     vec3 b=normalize(vec3(.66,.46,-.73));
@@ -253,7 +278,14 @@ export function coat(T,ctx){
     // powder-coated panels and non-slip decks scatter the same source.
     float metal=clamp(W.y,0.,1.);
     col*=1.+grainTone;
-    float roughness=.81-metal*.49-W.x*.18+tile*.12+coatGloss;
+    float roughness=mix(baseRoughness,.22,metal)*variation+coatGloss*.36;
+    if(skin&&W.x<.5&&finish!=5.){
+      roughness=mix(baseRoughness,.44,smoothstep(.35,.72,metal))*variation+coatGloss*.36;
+    }
+    if(finish==5.&&tile>.25)roughness=.72;
+    if(finish==7.&&W.z>1.5)roughness=.86;
+    if(rubber>.5)roughness=.84;
+    if(skin&&W.z<1.5&&W.x<.5)col*=.89+.11*texture2D(grainMap,texel).rgb;
     if((detail>.5||resolvedSkin)&&mode==0.&&W.x<.5){
       vec2 p=vec2(F.x+.18*F.y+.054*F.z,F.z+.87*F.y-.12*F.x);
       float wash=patina(p*vec2(11.,23.));
@@ -287,7 +319,11 @@ export function coat(T,ctx){
         roughness+=scuffed*.09;
       }
     }
-    roughness=clamp(roughness,.24,.91);
+    roughness=W.x>.5?.04:clamp(roughness,.04,.96);
+    if(timeOfDay==0.){
+      vec3 box=textureCubeUV(roomMap,normalize((vec4(r,0.)*viewMatrix).xyz),roughness).rgb;
+      spec+=min(box,vec3(6.))*(.018+.083*metal+.10*W.x+.12*rim);
+    }
     vec3 h=normalize(l+e);
     float nv=max(.001,dot(n,e)),nh=max(.001,dot(n,h));
     float alpha2=pow(roughness,4.);
@@ -486,6 +522,14 @@ export function coat(T,ctx){
         col*=1.-.19*wet;spec+=vec3(.08,.12,.14)*wet;
       }
     }
+    if(skin&&W.x<.5&&finish!=5.){
+      // Painted metal scatters the studio banks. Keep the brushed
+      // fittings brighter than the surrounding absorptive coatings.
+      float gloss=1.-smoothstep(.34,.85,roughness);
+      float gain=mix(.24,.54,gloss)+.12*metal;
+      spec*=gain;
+      light*=.92;
+    }
     col=col*lightColor*max(.22,light)+spec;
     if((detail>.5||resolvedSkin)&&tile>.5&&mode==0.){
       vec2 tiles=vec2(F.x,F.z+.71*F.y)*vec2(77.,76.);
@@ -678,9 +722,14 @@ export function coat(T,ctx){
       float power=daylight==3.?1.:.74;
       col+=power*((1.-smoothstep(.004,.012,led))*C*.84+panel*vec3(.017,.096,.136));
     }
-    // Roll off the brightest metallic glints without losing panel contrast.
-    vec3 high=max(col-.865,0.);
-    col=min(col,.865)+high/(1.+high*6.6);
+    // Roll off the brightest exterior highlights together to retain hue.
+    if(skin&&W.x<.5&&finish!=5.&&layer<=0.&&picked<0.){
+      float peak=max(col.r,max(col.g,col.b));
+      if(peak>.75)col*=(.75+.22*(1.-exp(-max(peak-.75,0.)/.22)))/peak;
+    }
+    // Preserve light energy until the HDR picture pass.
+    if(hdr>.5)col=pow(max(col,vec3(0.)),vec3(2.2));
+    else col=col/(1.+max(col-.92,0.)*.72);
     gl_FragColor=vec4(col,alpha);
  }`});
  // Short-range depth comparisons darken creases at contacts. Transparent
@@ -774,7 +823,7 @@ export function coat(T,ctx){
    renderedVersion=version
  }
  const screen=new T.Scene(),quad=new T.PlaneGeometry(2,2);
- let target;
+ let target,mirror;
  const post=new T.ShaderMaterial({depthTest:false,depthWrite:false,transparent:true,uniforms:{image:{value:null},depth:{value:null},rack:{value:new T.Vector3()},pixel:{value:new T.Vector2()},planes:{value:new T.Vector3()}},
  vertexShader:'varying vec2 v; void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}',
  fragmentShader:`varying vec2 v;
@@ -817,6 +866,15 @@ export function coat(T,ctx){
  pass.frustumCulled=false;screen.add(pass);
  function render(scene,camera,opts){
    const {kind,xray,occlude,part,spread,size,style,inspect}=opts;
+   const maps=library.get(profiles[style]||'satin');
+   uniforms.grainMap.value=maps.map;
+   uniforms.sheenMap.value=maps.roughnessMap;
+   uniforms.heightMap.value=maps.bumpMap;
+   uniforms.baseRoughness.value=['a-03','a-18','a-19','a-23'].includes(opts.id)?.14:maps.roughness;
+   if(kind==='hangar'){
+     rooms??=softboxes(ctx);
+     uniforms.roomMap.value=opts.daylight==='day'?rooms.day:rooms.night
+   }
    uniforms.solo.value=opts.solo?1:0;
    uniforms.deck.value=scene.children[0]?.geometry.userData.deck||null;
    uniforms.peel.value=opts.peel||0;
@@ -859,6 +917,23 @@ export function coat(T,ctx){
      material.transparent=blend;material.forceSinglePass=true;material.needsUpdate=true
    }
    const w=ctx.domElement.width,h=ctx.domElement.height;
+   const hdr=!!postFX&&camera.isPerspectiveCamera&&!opts.reflection&&kind==='hangar';
+   uniforms.hdr.value=+hdr;
+   if(hdr){
+     postFX.size(w,h);
+     postFX.aoR=size*.038;
+     postFX.fin.uniforms.st.value=.35;
+     postFX.fin.uniforms.vg.value=opts.daylight==='day'?.12:.55;
+     postFX.render(scene,camera,1,false,()=>{
+       ctx.render(scene,camera);
+       if(transparent){
+         const clear=ctx.autoClear;
+         try{ctx.autoClear=false;uniforms.ghost.value=1;material.uniformsNeedUpdate=true;ctx.render(scene,camera)}
+         finally{ctx.autoClear=clear;uniforms.ghost.value=0}
+       }
+     });
+     return
+   }
    if(transparent){
      // Lay down moving internals first, then a ghost shell against the same
      // depth buffer. This keeps the hull from occluding the mechanism below.
@@ -868,12 +943,29 @@ export function coat(T,ctx){
      finally{ctx.autoClear=clear;uniforms.ghost.value=0}
      return
    }
-   if(!occlude||w*h>(opts.ultra?6100000:4200000)){ctx.render(scene,camera);return}
+   if(opts.reflection){
+     const {width,height}=opts.reflection;
+     mirror??=new T.WebGLRenderTarget(width,height,{type:T.HalfFloatType,depthTexture:new T.DepthTexture(width,height)});
+     mirror.setSize(width,height);
+     ctx.setRenderTarget(mirror);
+     ctx.render(scene,camera);
+     ctx.setRenderTarget(null);
+     post.uniforms.image.value=mirror.texture;
+     post.uniforms.depth.value=mirror.depthTexture;
+     post.uniforms.pixel.value.set(0,0);
+     post.uniforms.rack.value.set(0,1,0);
+     post.uniforms.planes.value.set(camera.near,camera.far,0);
+     ctx.render(screen,camera);
+     return
+   }
+   if(w*h>(opts.ultra?6100000:4200000)){ctx.render(scene,camera);return}
    if(!target||target.width!==w||target.height!==h){
-     target?.dispose();target=new T.WebGLRenderTarget(w,h,{depthTexture:new T.DepthTexture(w,h),samples:2});
+     target?.dispose();target=new T.WebGLRenderTarget(w,h,{type:T.HalfFloatType,depthTexture:new T.DepthTexture(w,h),samples:opts.light?2:4});
      post.uniforms.pixel.value.set(1/w,1/h);
      post.uniforms.image.value=target.texture;post.uniforms.depth.value=target.depthTexture;
    }
+   post.uniforms.image.value=target.texture;post.uniforms.depth.value=target.depthTexture;
+   post.uniforms.pixel.value.set(1/w,1/h);
    const rack=post.uniforms.rack.value;
    rack.set(0,1,0);
    if(opts.guide?.focusDepth>0&&!opts.light&&!opts.guide.cut&&!opts.solo&&!spread&&!inspect){
@@ -885,5 +977,5 @@ export function coat(T,ctx){
    post.uniforms.planes.value.set(camera.near,camera.far,camera.isOrthographicCamera?1:0);
    ctx.setRenderTarget(target);ctx.render(scene,camera);ctx.setRenderTarget(null);ctx.render(screen,camera);
  }
- return {material,render,dispose:()=>{target?.dispose();shadow?.dispose();depthOnly.dispose();quad.dispose();post.dispose();material.dispose()}};
+ return {material,render,dispose:()=>{mirror?.dispose();postFX?.dispose();rooms?.dispose();library.dispose();target?.dispose();shadow?.dispose();depthOnly.dispose();quad.dispose();post.dispose();material.dispose()}};
 }

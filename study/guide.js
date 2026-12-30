@@ -1,3 +1,5 @@
+let register;
+export const catalog=()=>register??=fetch("/atlas/study/catalog.json?v=20").then(r=>r.json()).catch(e=>{register=null;throw e});
 let data;
 export const features=()=>data??=fetch('/atlas/study/features.json?v=22').then(r=>{if(!r.ok)throw Error('Guide unavailable');return r.json()}).catch(e=>{data=null;throw e});
 export function el(tag,text,cls){
@@ -28,7 +30,7 @@ export function report(ctx,get){
 export function installCue(ctx){
  const stage=document.querySelector('#v3dStage'),bar=document.querySelector('.ax-bar');if(!stage||!bar||stage.querySelector('.fx-badge'))return;
  const watch=()=>{ctx.session.tab='museum';ctx.session.room='feature';ctx.open()};
- const b=button('Feature',watch,'fx-launch');b.ariaLabel='Play signature feature animation';bar.append(b);
+ const b=document.querySelector('.pg-switch button');if(!b)return;
  features().then(data=>{
    const f=data[ctx.id];if(!f)return;
    b.title='Signature feature · '+f.title;

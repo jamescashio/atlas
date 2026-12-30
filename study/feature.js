@@ -9,7 +9,7 @@ import {readMoment,momentUrl,openings,followFeature} from './moment.js?v=20';
 import {linked} from './linked.js?v=22';
 import {openingPose,openingShots,direction,environment,hasCockpit,closePose} from './cinema.js?v=21';
 import {lens} from './lens.js?v=23';
-import {button,el,chapter,features,report} from './guide.js?v=22';
+import {button,el,chapter,features,report} from './guide.js?v=23';
 import {zoneFor,spotlight} from './focus.js?v=22';
 export {zoneFor,regionKeys} from './focus.js?v=22';
 const clamp=n=>Math.max(0,Math.min(1,n));

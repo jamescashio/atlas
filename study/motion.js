@@ -1,4 +1,4 @@
-import {displayTurn,exhibitMotion,presentation} from './exhibit-motion.js?v=21';
+import {exhibitMotion,presentation} from './exhibit-motion.js?v=21';
 // The film uses the original exhibit's pivots and axes. Only the museum
 // copy of the vertex buffers is posed. Seeking never changes the live sheet.
 const eased=(t,a,b)=>{const s=Math.max(0,Math.min(1,(t-a)/(b-a)));return s*s*(3-2*s)};
@@ -28,6 +28,58 @@ function rig(id,object,track,extent,interior){
  const U=object.userData,child=object.children;
  exhibitMotion(id,object,track,extent);
  const turn=(node,label,axis,value)=>track(node,label,(t,p,r)=>{r[axis]=value(t)});
+ const amount=t=>hinge(t,.2,.49)-hinge(t,.78,.96);
+ const signature=U.atlasRig;
+ if(id==='a-01'&&signature){
+   for(const {flaps} of signature.noz)for(const {fg,j} of flaps){
+     track(fg,'Vectoring paddles',(t,p,r)=>{r.z+=Math.PI/9*(amount(t)-2*hinge(t,.54,.68)+hinge(t,.78,.96))})
+   }
+   for(const {hg,s} of signature.bays.main)turn(hg,'Ventral doors','x',t=>-s*105*Math.PI/180*amount(t));
+   for(const {hg,s,axis} of signature.bays.side)track(hg,'Side doors',(t,p,r)=>{
+     r.setFromQuaternion(hg.quaternion.clone().setFromAxisAngle(axis,s*115*Math.PI/180*amount(t)))
+   });
+   for(const {tr,s} of signature.sw)track(tr,'Trapeze rails',(t,p,r)=>{
+     const k=hinge(t,.37,.56)-hinge(t,.68,.82);
+     r.x=-s*25*Math.PI/180*k;p.z+=s*1.6*k;p.y-=.5*k
+   });
+   return
+ }
+ if(id==='a-02'&&signature){
+   for(const {hg,s} of signature.doors)turn(hg,'Bay doors','x',t=>-s*100*Math.PI/180*amount(t));
+   turn(signature.launcher,'Rotary mechanism','x',t=>Math.PI*.25*(hinge(t,.48,.7)-hinge(t,.74,.91)));
+   track(signature.bayCut,'Bay cover',(t,p,r,s)=>{s.y*=Math.max(.001,1-amount(t))})
+ }
+ if(id==='l-01'){
+   track(U.st1,'Lower stage',(t,p)=>{p.y-=.7*amount(t)});
+   track(U.st2,'Upper stage',(t,p)=>{p.y+=.5*amount(t)});
+   track(U.gl,'Glide body',(t,p,r)=>{p.y+=1.8*amount(t);r.z-=.12*amount(t)});
+   return
+ }
+ if(id==='c-04'){
+   track(child[8],'Glide body',(t,p,r)=>{p.x+=1.2*amount(t);r.z+=.15*amount(t)});
+   return
+ }
+ if(id==='a-20'){
+   for(const j of U.jets||[])track(j,'Air jets',(t,p,r,s)=>{
+     const k=amount(t);
+     s.x*=.001+k*(.7+.3*Math.cos(32*t+j.userData.e.z))
+   });
+   return
+ }
+ if(id==='c-06'){
+   for(const g of U.jbd||[])turn(g,'Deck deflectors','z',t=>-.87*amount(t));
+   for(const g of U.shut||[])track(g,'Launch shuttle',(t,p)=>{
+     const k=hinge(t,.54,.78)-hinge(t,.8,.96);
+     p.x+=k*24*Math.cos(g.rotation.y);p.z-=k*24*Math.sin(g.rotation.y)
+   });
+   for(const i of [18,22,26])track(child[i],'Deck elevators',(t,p)=>{p.y-=3.5*amount(t)});
+   return
+ }
+ if(id==='l-02'&&U.tur)track(U.tur,'Turret',(t,p,r)=>{r.y+=.42*amount(t)});
+ if(id==='s-01')object.traverse(o=>{
+   if(o.userData.mastTravel)track(o,'Masts',(t,p)=>{p.y+=o.userData.mastTravel*amount(t)})
+ });
+ if(id==='s-02')for(const i of [5,6,7])track(child[i],'Masts',(t,p)=>{p.y+=1.8*amount(t)});
  if(id==='a-10'){
    const door=t=>hinge(t,.13,.47),swivel=t=>hinge(t,.31,.64);
    turn(U.fanDoor,'Lift fan door','z',t=>-1.15*door(t));
@@ -55,6 +107,7 @@ function rig(id,object,track,extent,interior){
    }
    for(let i=37;i<=40;i++)turn(child[i],'Split tip surfaces','z',t=>(i%2?-.48:.48)*(i<39?1:.72)*(hinge(t,.53,.73)-hinge(t,.74,.93)));
    turn(child[41],'Center trailing edge','z',t=>1.46*trim(t)-.05*(hinge(t,.64,.77)-hinge(t,.81,.94)));
+   if(signature)return;
    for(const i of [46,49,51])track(child[i],'Landing gear',(t,p,r,s)=>{
      const u=i===46?hinge(t,.04,.167):hinge(t,.064,.20);
      p.y+=u*(i===46?1.6:1.4);r.z=u*Math.PI/2;
@@ -531,8 +584,24 @@ export function tracks(T,id,src,geo,sampling=false){
  const height=rig(id,object,track,src.extent,src.interior);
  // Use a display-space matrix even for an unparented illustration. It is
  // deliberately absent from the list of independently selectable parts.
- const table=!entries.size&&displayTurn(T,id);
- if(table)entries.set(object,table);
+ // A static sheet can still show its constituent sections in the
+ // inspection view. Do not rotate the entire exhibit as a substitute.
+ if(!entries.size&&!height&&id!=='l-03'){
+   const byPart=new Map();
+   for(const d of list){
+     if(!d.part||!d.node.parent||d.node===object)continue;
+     if(!byPart.has(d.part))byPart.set(d.part,[]);
+     byPart.get(d.part).push(d)
+   }
+   const largest=[...byPart.values()].sort((a,b)=>b.length-a.length)[0];
+   if(largest){
+     const axis=largest[0].box.getCenter(new T.Vector3()).normalize();
+     const offset=axis.multiplyScalar(Math.max(...src.extent)*.09);
+     const delta=transform.clone().multiply(largest[0].node.parent.matrixWorld).invert();
+     const dir=offset.applyMatrix3(new T.Matrix3().setFromMatrix4(delta));
+     for(const d of largest)track(d.node,'Section detail',(t,p)=>{p.addScaledVector(dir,hinge(t,.2,.48)-hinge(t,.77,.96))})
+   }
+ }
  // The track links are instanced in the source model. Sample their existing
  // closed path and carry each link to its next pose independently.
  const belts=new Map();
@@ -591,8 +660,8 @@ export function tracks(T,id,src,geo,sampling=false){
  const attr=ids&&new T.BufferAttribute(ids,1);
  if(attr)geo.setAttribute('movingID',attr);
  if(sampling)result.bodies=active;
- if(table){result.turn=table.matrix;result.framing=[]}
- const separate=presentation(id)==='Exploded view';
+
+ const separate=presentation(id)==='Exploded view'||labels.has('Section detail');
  if(separate)result.framing=[];
  // Preserve child assemblies when their parent is isolated. For instance,
  // a tilting nacelle carries both the hub and the independently spinning blades.
@@ -684,13 +753,7 @@ export function tracks(T,id,src,geo,sampling=false){
    }
    if(!active.length)return result;
    for(const d of active)d.update(priorLabel&&priorLabel===d.label?priorValue:t);
-   if(table){
-     const [l,h,w]=src.extent,m=table.matrix.elements;
-     for(let i=0;i<3;i++)result.framing[i]=Math.abs(m[i])*l+Math.abs(m[4+i])*h+Math.abs(m[8+i])*w
-   }
    if(separate){
-     // When an illustrated part is lifted clear, keep its outermost corner
-     // inside the frame. The same envelope is saved for chapter playback.
      for(let i=0;i<3;i++)result.framing[i]=src.extent[i];
      for(const d of active)if(d.box){
        bounds.copy(d.box).applyMatrix4(d.matrix);

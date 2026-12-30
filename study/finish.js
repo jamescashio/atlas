@@ -4,7 +4,7 @@
 // This pass runs only when creating a display copy, never on a render tick.
 export function finishes(T,list){
  const groups=new Map(),v=new T.Vector2(),size=new T.Vector3();
- const limit=1024,pad=4,min=12;
+ const limit=2048,pad=4,min=12;
  let ref=0;
  for(const d of list)ref=Math.max(ref,d.box?.getSize(size).length()||0);
  if(!ref)return;
@@ -53,7 +53,7 @@ export function finishes(T,list){
    const length=canvas.width*sx,height=canvas.height*sy;
    const max=Math.max(length,height);
    const wanted=decal?Math.min(440,164+area*1400):Math.max(96,area*900);
-   let res=Math.min(max,wanted,chosen.length?512:768);
+   let res=Math.min(max,wanted,chosen.length?768:1024);
    const total=row.links.reduce((n,r)=>n+r.a.count,0);
    if(points+total>58000)continue;
    let tw,th,ok=false;
@@ -117,7 +117,7 @@ export function finishes(T,list){
        }
      }
    }
-   const tex=new T.CanvasTexture(image);tex.flipY=false;tex.anisotropy=4;
+   const tex=new T.CanvasTexture(image);tex.flipY=false;tex.anisotropy=16;
    geo.userData.deck=tex;geo.userData.paintCount=usable.length;
    geo.setAttribute('uv',new T.BufferAttribute(uv,2));
    geo.addEventListener('dispose',()=>tex.dispose())

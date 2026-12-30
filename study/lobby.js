@@ -1,6 +1,6 @@
 import {tours} from './galleries.js?v=20';
 import {finder} from './finder.js?v=22';
-import {features,el,button} from './guide.js?v=22';
+import {features,el,button} from './guide.js?v=23';
 import {ambientMusic} from './soundstage.js?v=20';
 import {roomtone} from './roomtone.js?v=20';
 import {lobbyCheck} from './calibrate.js?v=22';
@@ -114,7 +114,7 @@ export async function lobby({read,save,recent}){
  document.addEventListener('click',e=>{if(e.target.closest('.as-recent button'))setTimeout(suggest,0)},true);
  const register=el('h2','All exhibits','pg-register');
  lobby.append(top,panel,finder(catalog,'',true),shelf,row,picks,more);
- if(buttons)lobby.append(buttons);
+ if(buttons)top.after(buttons);
  lobby.append(register,topics);bar.before(lobby);
  const strip=el('div',null,'lobby-strip'),enter=el('a','Walk the museum   ↗'),play=el('a','▶   Signature feature');
  play.className='lobby-play';strip.append(play,enter);

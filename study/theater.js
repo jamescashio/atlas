@@ -1,4 +1,4 @@
-import {el,button} from './guide.js?v=22';
+import {el,button} from './guide.js?v=23';
 
 // Native fullscreen where possible, full viewport in embedded browsers.
 export function theater(art,main,timeline,words,tools){

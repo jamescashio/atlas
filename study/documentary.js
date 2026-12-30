@@ -1,4 +1,4 @@
-import {button,el,features,featureUrl} from './guide.js?v=22';
+import {button,el,features,featureUrl} from './guide.js?v=23';
 import {direction,environment,demonstration} from './cinema.js?v=21';
 import {zoneFor} from './feature.js?v=23';
 import {lens} from './lens.js?v=23';

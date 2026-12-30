@@ -1,4 +1,4 @@
-import {button,el,features} from './guide.js?v=22';
+import {button,el,features} from './guide.js?v=23';
 import {getModel} from './view.js?v=22';
 import {project} from './project.js?v=20';
 import {events} from './history.js?v=20';

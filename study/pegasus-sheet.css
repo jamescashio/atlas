@@ -36,10 +36,10 @@ html.pg-sheet #app #v3dPanel.pg-lab .ax-links .pg-panel-toggle{padding:0!importa
 html.pg-sheet #app #v3dPanel.pg-lab :is(.pg-art,.pg-switch,.ax-bar,.ax-links) button:hover{background:#ffffff18!important}
 html.pg-sheet #app #v3dPanel.pg-lab :is(.pg-dock,.pg-switch,.ax-bar) button[aria-pressed=true]{background:#f2f6ff!important;color:#101726!important}
 html.pg-sheet #app #v3dPanel.pg-lab .ax-links .ax-museum,html.pg-sheet #app #v3dPanel.pg-lab .pg-art .pg-watch{background:#3569e6!important;border-color:#618ef9!important;color:white!important}
-html.pg-sheet #app #v3dPanel.pg-lab #v3dStage{grid-row:2;grid-column:1;border:0!important;border-radius:24px!important;box-shadow:inset 0 0 0 1px #ffffff18;overflow:hidden!important}
-html.pg-sheet #app #v3dPanel.pg-lab #v3dStage:not(:fullscreen):not(.kit-pfs){height:clamp(375px,calc(100svh - 270px - var(--ax-header,88px)),990px)!important}
+html.pg-sheet #app #v3dPanel.pg-lab #v3dStage{grid-row:2;grid-column:1;border:0!important;border-radius:0!important;box-shadow:none;overflow:hidden!important}
+html.pg-sheet #app #v3dPanel.pg-lab #v3dStage:not(:fullscreen):not(.kit-pfs){height:clamp(360px,calc(100svh - 184px),990px)!important}
 html.pg-sheet #app #v3dPanel.pg-lab #v3dStage:is(:fullscreen,.kit-pfs){border-radius:0!important}
-html.pg-sheet #app #v3dPanel.pg-lab #v3dDock{grid-column:2;grid-row:2/4;min-height:0!important;height:auto!important;max-height:none!important;align-self:stretch!important;contain:size;border:1px solid #ffffff1f!important;border-radius:22px!important;background:linear-gradient(148deg,#1a202c,#11161f 60%)!important;box-shadow:0 12px 36px #0003;overflow:hidden auto!important;scrollbar-width:thin;scrollbar-color:#52617b transparent}
+html.pg-sheet #app #v3dPanel.pg-lab #v3dDock{grid-column:2;grid-row:2/4;min-height:0!important;height:auto!important;max-height:none!important;align-self:stretch!important;contain:size;border:1px solid #ffffff1f!important;border-radius:22px!important;background:rgba(20,23,29,.82)!important;backdrop-filter:blur(26px) saturate(1.5);box-shadow:0 12px 36px #0003;overflow:hidden auto!important;scrollbar-width:thin;scrollbar-color:#52617b transparent}
 html.pg-sheet #app #v3dPanel.pg-lab .w96-f{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-column:1;grid-row:3;align-items:start;text-align:center;gap:6px;margin:0;padding:18px 0 16px}
 html.pg-sheet #app #v3dPanel.pg-lab .w96-f div{display:flex;flex-direction:column-reverse;justify-content:flex-end;align-items:center;gap:5px;padding:0 6px;border:none}
 html.pg-sheet #app #v3dPanel.pg-lab .w96-f dt{font:450 14px/1.18 var(--pg-font);color:#abb8cc;text-transform:none;letter-spacing:0}
@@ -78,7 +78,6 @@ html.pg-sheet #app #v3dPanel.pg-lab .pg-status select{padding:0 6px!important;co
 html.pg-sheet #app #v3dPanel.pg-lab .ax-bar .fx-launch{background:#467bff3d!important;color:#c4d7ff!important}
 html.pg-sheet #app #v3dPanel.pg-lab.pg-studio #v3dStage>:is(.gl-ov,.holo-fr,.hot,.w36-gh,.rtm-btn,.camread,.hud,.loading,.w44-lens,#v3dCanvas){visibility:hidden!important;pointer-events:none!important}
 html.pg-sheet #app #v3dPanel.pg-lab #v3dStage .kit-fs{z-index:14;top:auto!important;bottom:18px!important;right:14px!important;border-radius:50%!important;border:1px solid #ffffff35!important;color:white!important;background:#111723ef!important}
-html.pg-sheet #app #v3dPanel.pg-studio .ax-bar .fx-launch{display:none!important}
 #v3dPanel.pg-lab button:focus-visible,#v3dPanel.pg-lab select:focus-visible{outline:2px solid #91baff!important;outline-offset:2px}
 html.pg-sheet #app :is(nav.w96-nav,.w96-dk){background:#111620f5!important;border:1px solid var(--pg-line)!important;box-shadow:0 6px 25px #0003!important;border-radius:18px!important;backdrop-filter:blur(20px);padding:4px!important}
 html.pg-sheet #app nav.w96-nav a,html.pg-sheet .w96-dk button{font-family:var(--pg-font)!important;color:#bac5d7!important;border-radius:14px!important;border:0!important;letter-spacing:0!important;text-transform:none!important}
@@ -93,7 +92,6 @@ html.pg-sheet #app #v3dPanel.pg-wide #v3dDock{display:none!important}
 }
 @media(max-width:1199px){
 html.pg-sheet #app #v3dPanel.pg-lab .pg-art .pg-watch{display:none!important}
-html.pg-sheet #app #v3dPanel.pg-studio .ax-bar .fx-launch{display:inline-flex!important}
 html.pg-sheet #app #v3dPanel.pg-lab :is(.pg-art,.ax-bar) :is(button,label){padding:0 9px!important;font-size:13px!important}
 #v3dPanel .pg-status span{display:none}
 }
@@ -132,4 +130,71 @@ html.pg-sheet #app #v3dPanel.pg-lab :is(.ax-links,.pg-switch) button{font-size:1
 html.pg-sheet #app #v3dPanel.pg-lab .ax-links{gap:2px}
 html.pg-sheet #app #v3dPanel.pg-lab .pg-status select{font-size:12px!important;padding:0!important}
 }
+}
+
+/* The native and studio canvases share one measured drawing area. */
+@media screen {
+ html.pg-sheet body #app #v3dPanel.fl-sheet .v3d {position:relative;--pw:min(25.4rem,34vw)}
+ html.pg-sheet body #app #v3dPanel.fl-sheet:not(.pg-wide) .v3d {
+   grid-template-columns:minmax(0,1fr) var(--pw)!important;
+ }
+ html.pg-sheet body #app #v3dPanel.fl-sheet #v3dDock {
+   min-width:0;overflow:auto!important;overscroll-behavior:contain;
+   border-radius:1.3rem!important;backdrop-filter:blur(26px) saturate(1.5);
+ }
+ html.pg-sheet body #app #v3dPanel.fl-sheet.pg-wide #v3dDock {display:none!important}
+ html.pg-sheet body #app #v3dPanel.fl-sheet #v3dStage {
+   border-radius:0!important;min-width:0;
+ }
+ html.pg-sheet body #app #v3dPanel.fl-sheet #v3dStage .ax-bar {
+   inset:12px auto auto 12px!important;height:auto!important;max-height:54px;
+   max-width:calc(100% - 24px);width:max-content;overflow-x:auto;
+ }
+ html.pg-sheet body #app #v3dPanel.fl-sheet #v3dStage .kit-fs {bottom:14px!important;right:12px!important}
+ html.pg-sheet body #app #v3dPanel.fl-sheet #v3dStage .camread {bottom:18px!important;right:64px!important}
+ html.pg-sheet body #app #v3dPanel.fl-sheet #v3dStage .rtm-btn {display:none!important}
+ html.pg-sheet body #app #v3dPanel.fl-sheet #v3dStage .hot {visibility:hidden}
+ html.pg-sheet body #app #v3dPanel.fl-sheet.pg-ready:not(.pg-studio) #v3dStage .hot {visibility:visible}
+ html.pg-sheet body #app #v3dPanel.fl-sheet:not(.pg-ready):not(.pg-studio) #v3dStage::after,
+ html.pg-sheet body #app #v3dPanel.fl-sheet.pg-loading .pg-art::after {
+   content:"Preparing model";display:grid;place-items:center;position:absolute;inset:0;
+   z-index:15;background:#0b0e13;color:#e2e6ee;font:500 1rem var(--pg-font);pointer-events:none;
+ }
+ html.pg-sheet body #app:has(.fl-sheet) nav.w96-nav {position:relative!important;inset:auto!important;z-index:1!important}
+ html.pg-sheet body #app #v3dPanel.fl-sheet .fl-story span {
+   display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;
+ }
+ html.pg-sheet body #app #v3dPanel.fl-sheet .pg-art .fl-zoom {bottom:14px;right:60px}
+ html.pg-sheet body #app #v3dPanel.fl-sheet .pg-art .pg-dock {max-width:calc(100% - 120px);bottom:12px}
+ html.pg-sheet body #app #v3dPanel.fl-sheet .pg-art :is(.fl-zoom,.pg-watch) {display:none!important}
+ html.pg-sheet body #app #v3dPanel.fl-sheet .pg-art .fl-follow {top:12px;bottom:auto}
+ html.pg-sheet body #app #v3dPanel.fl-sheet #v3dStage :is(.w71cap,.w44cap,.w96-cap) {
+   top:auto!important;bottom:12px!important;max-width:min(36rem,calc(100% - 120px));
+   max-height:3.8em;overflow:auto;backdrop-filter:blur(26px) saturate(1.5);
+ }
+}
+@media screen and (max-width:900px){
+ html.pg-sheet body #app #v3dPanel.fl-sheet:not(.pg-wide) .v3d {grid-template-columns:minmax(0,1fr)!important}
+ html.pg-sheet body #app #v3dPanel.fl-sheet #v3dDock {
+   grid-column:1!important;grid-row:5!important;max-height:52svh!important;contain:none;
+ }
+ html.pg-sheet body #app #v3dPanel.fl-sheet #v3dStage:not(:fullscreen):not(.kit-pfs):not(.px-wall) {
+   height:clamp(300px,47svh,540px)!important;
+ }
+ html.pg-sheet body #app #v3dPanel.fl-sheet .ax-links .pg-panel-toggle {display:inline-flex!important}
+ html.pg-sheet body #app #v3dPanel.fl-sheet .pg-art .pg-dock {left:8px;transform:none;max-width:calc(100% - 65px)}
+ html.pg-sheet body #app #v3dPanel.fl-sheet .pg-art .pg-status {top:8px;right:8px}
+ html.pg-sheet body #app #v3dPanel.fl-sheet .pg-art .fl-follow {top:8px;left:8px}
+ html.pg-sheet body #app #v3dPanel.fl-sheet .w96-t .ax-links {flex-wrap:wrap;justify-content:end}
+ html.pg-sheet body #app #v3dPanel.fl-sheet .w96-t .pg-switch {min-width:0}
+ html.pg-sheet body #app #v3dPanel.fl-sheet .w96-t {grid-template-columns:minmax(0,1fr) auto!important}
+ html.pg-sheet body #app #v3dPanel.fl-sheet .fl-story {padding:.6rem .85rem;display:block}
+}
+
+@media screen and (max-width:650px){
+ html.pg-sheet body #app #v3dPanel.fl-sheet .w96-t .pg-switch {grid-column:1/-1!important;grid-row:3!important}
+ html.pg-sheet body #app #v3dPanel.fl-sheet .w96-t .ax-links {grid-column:1/-1!important;grid-row:4!important;justify-content:start!important}
+ html.pg-sheet body #app #v3dPanel.fl-sheet .w96-t .ax-links :is(button,a) {padding-inline:7px!important}
+ html.pg-sheet body #app #v3dPanel.fl-sheet .w96-t .ax-links .pg-panel-toggle {min-width:0!important}
+ html.pg-sheet body #app #v3dPanel.fl-sheet .w96-t {grid-template-columns:minmax(0,1fr)!important}
 }

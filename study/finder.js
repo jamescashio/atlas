@@ -1,5 +1,5 @@
 import {tours} from './galleries.js?v=20';
-import {el,button,features} from './guide.js?v=22';
+import {el,button,features} from './guide.js?v=23';
 let shared;
 const clean=t=>String(t).toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g,' ').trim();
 const flat=t=>clean(t).replaceAll(' ','');

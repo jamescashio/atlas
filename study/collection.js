@@ -89,6 +89,12 @@ export function assembly(T,k,spec,expected,source=window){
  const skip=new Set(omit.map(walk)),list=[],box=new T.Box3(),v=new T.Vector3(),instance=new T.Matrix4(),full=new T.Box3();
  // The straight strips on the original bay doors sit below the arched
  // exterior and float when open. The model detail pass fits curved seals.
+ if(k==='a-02'&&obj.userData.atlasRig){
+   const {bayIn,internals,launcher}=obj.userData.atlasRig;
+   motionParts.add(bayIn);motionParts.add(internals);motionParts.add(launcher)
+ }
+ if(k==='a-01')for(const side of obj.userData.atlasRig?.bays.side||[])motionParts.add(side.lining);
+ if(k==='a-20')for(const stream of obj.userData.jets||[])motionParts.add(stream);
  if(k==='x-04')for(const {g} of obj.userData.doors||[]){
    const edge=g.children[2];
    if(edge?.geometry?.type==='BoxGeometry'&&Math.abs(edge.position.y-.03)<.0001)skip.add(edge)
@@ -176,6 +182,7 @@ export function assembly(T,k,spec,expected,source=window){
    }
    if(k==='s-05'&&[34,41,48].includes(d.n)&&d.m.map)d.color.setHex(0x24303c);
    if(shell)quesstPaint(T,d);
+   if(k==='a-20'&&d.node.userData.e)d.color.setHex(0x70d4ec);
    d.tiles=k==='x-04'&&!!d.g.attributes.aT;
    // Tractor and trailer tyres are white materials carrying a dark
    // procedural tread texture, separate from the matching metal rims.
@@ -189,8 +196,9 @@ export function assembly(T,k,spec,expected,source=window){
 // stay translucent. IDs below are indices in the source scene hierarchy.
 function interiorPart(k,i,o,root){
  switch(k){
+ case 'a-01':return i===20||i===21||i===23;
  case 'a-10':return i>=10&&i<=12||i===23||i>=42&&i<=45||i>=54&&i<=59;
- case 'a-02':return i>=29&&i<=41||[46,49,51,59].includes(i);
+ case 'a-02':return o.parent===root.userData.atlasRig?.internals||o===root.userData.atlasRig?.bayIn||i>=29&&i<=41||[46,49,51,59].includes(i);
  case 'l-04':return i>=2&&i<=9||o===root.userData.shaft||i>=43&&i<=45||i===60||i===61;
  case 'x-04':return i===17||i===20||i===21||i===23;
  case 's-05':return i>=33&&i<=53||i===135||i===141||i===175||i===177;

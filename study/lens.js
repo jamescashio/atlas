@@ -7,7 +7,7 @@ import {assembly,compact,displacement,family} from './collection.js?v=22';
 import {refine} from './refine.js?v=20';
 import {drawStudy,wipe} from './dynamics.js?v=20';
 import {tracks,cinematicMotion} from './motion.js?v=21';
-import {coat,sky,applyLayer} from './light.js?v=23';
+import {coat,sky,applyLayer} from './light.js?v=24';
 
 const clamp=(x,l,h)=>Math.max(l,Math.min(h,x)),PI=Math.PI;
 const deg=a=>a*PI/180;
@@ -401,6 +401,7 @@ export async function lens(ctx,item,canvas,options,changed){
    const drawScale=Math.min(.81*w/model.extent[0],.66*h/model.extent[2]);
    f=f*(1-blue)+drawScale*blue;
    let x=w*(.5+pose.panX),y=h*(.5+pose.panY);
+   if(options.preview&&kind==='hangar'&&!inspect&&!blue){y-=h*.065;f*=1.08}
    // Folded wing tips can stand higher than the entire stowed envelope.
    // Frame the posed MQ-25 vertices, including the oblique hinge arc, while
    // keeping the user's zoom and pan relative to this fitted camera.
@@ -493,7 +494,7 @@ export async function lens(ctx,item,canvas,options,changed){
    // Auto uses the compact underside when moving and on constrained devices.
    stage.planar=!!(gl&&kind==='hangar'&&!guide?.intro&&!guide?.cut&&!stage.inspect&&!spread&&!eye&&!xray&&!peel&&part<0&&
      pitch>.02&&pitch<.83&&groundOffset<size*.03&&
-     (fine||quality==='auto'&&!mobile&&!slow&&!pose.spin&&!tween&&!guide?.running&&w*h<1600000));
+     (fine||quality==='auto'&&!pose.spin&&w*h<2400000));
    if(blue<1){
      bg.draw(g,stage);
      if(gl&&(kind==='runway'||kind==='hangar'))grounded(g,stage,bundle,contacts)
@@ -507,12 +508,17 @@ export async function lens(ctx,item,canvas,options,changed){
      if(eye){
        camera=new T.PerspectiveCamera(34,w/h,Math.max(.001,size*.0003),dist+3*size);
        camera.position.set(sa*distance,eyeHeight,ca*distance);
+     }else if(options.preview&&kind==='hangar'&&!blue){
+       dist=h/(2*f*Math.tan(16*Math.PI/180));
+       camera=new T.PerspectiveCamera(32,w/h,Math.max(.001,dist*.01),dist+size*3);
+       camera.position.copy(focus).addScaledVector(dir,dist);
+       camera.setViewOffset(w,h,w/2-x,h/2-y,w,h)
      }else{
        camera=new T.OrthographicCamera(-x/f,(w-x)/f,y/f,(y-h)/f,.001,dist+size*2);
        camera.position.copy(focus).addScaledVector(dir,dist);
      }
      camera.up.set(-sa*Math.sin(pitch),Math.cos(pitch),-ca*Math.sin(pitch));camera.lookAt(focus);camera.updateProjectionMatrix();
-     const renderOptions={light:stage.light,daylight,exposure,sliceAxis,sliceReverse,id,kind,table:!!motion?.turn,xray,solo,peel,ultra,fine,movingPick,occlude:fine||quality==='auto'&&!mobile&&!slow,part,spread,size,style:bundle===detail||finish>=6?finish:0,inspect,guide,extent:s};
+     const renderOptions={light:stage.light,daylight,exposure,sliceAxis,sliceReverse,id,kind,table:!!motion?.turn,xray,solo,peel,ultra,fine,movingPick,occlude:fine||quality==='auto'&&!mobile&&!slow,part,spread,size,style:bundle===detail||finish>=6||kind==='hangar'&&finish<=3?finish:0,inspect,guide,extent:s};
      if(inspect&&fine&&bundle===detail&&!guide?.trails){
        const key=part+':'+movingPick+':'+bundle.geo.uuid;
        if(key!==macroKey){
@@ -523,26 +529,30 @@ export async function lens(ctx,item,canvas,options,changed){
        macro?.geometry.dispose();macro=macroKey=null
      }
      if(stage.planar){
-       reflected??=new T.OrthographicCamera();
+       if(!reflected||reflected.type!==camera.type)reflected=camera.clone();
        reflected.copy(camera);
-       reflected.position.y*=-1;
+       const ground=-s[1]*.5-groundOffset;
+       reflected.position.y=2*ground-camera.position.y;
        reflected.up.set(sa*Math.sin(pitch),Math.cos(pitch),ca*Math.sin(pitch));
-       reflected.lookAt(focus);
-       // Reuse this WebGL context and downsample to blur the rough floor.
+       reflected.lookAt(focus.x,2*ground-focus.y,focus.z);
+       // Downsample the reflected underside for a soft, polished floor.
        // A separate small buffer avoids a full-canvas blur on every frame.
-       const floor=y+Math.cos(pitch)*f*(.5*s[1]+groundOffset);
-       const scale=Math.min(.5,680/w),rw=Math.ceil(w*scale),rh=Math.ceil(h*scale);
+       const scale=Math.min(.72,1024/w),rw=Math.ceil(w*scale),rh=Math.ceil(h*scale);
        gloss??=document.createElement('canvas');
        if(gloss.width!==rw||gloss.height!==rh){gloss.width=rw;gloss.height=rh}
        const ink=gloss.getContext('2d');
        gl.setViewport(0,h-rh,rw,rh);
        try{
-         shader.render(scene,reflected,{...renderOptions,fine:false,ultra:false,occlude:false});
-         ink.clearRect(0,0,rw,rh);ink.filter='blur(2px)';
+         shader.render(scene,reflected,{...renderOptions,fine:false,ultra:false,occlude:false,reflection:{width:rw,height:rh}});
+         ink.clearRect(0,0,rw,rh);ink.filter='blur(1.25px)';
          ink.drawImage(gl.domElement,0,0,rw,rh,0,0,rw,rh)
        }finally{gl.setViewport(0,0,w,h)}
-       g.save();g.globalAlpha=.29*(1-Math.sin(pitch*1.9))*(1-groundOffset/(size*.03));
-       g.translate(0,2*floor);g.scale(1,-1);g.drawImage(gloss,0,0,w,h);g.restore()
+       // The mirrored camera looks up from below the contact plane. Undo
+       // its vertical inversion about the optical centre, even when panned.
+       g.save();
+       g.globalAlpha=(.84-.34*Math.sin(pitch))*(1-groundOffset/(size*.03));
+       g.translate(0,2*y);g.scale(1,-1);g.drawImage(gloss,0,0,w,h);g.restore();
+       bg.compass(g,stage)
      }
      try{shader.render(scene,camera,renderOptions)}
      finally{mesh.geometry=bundle.geo}

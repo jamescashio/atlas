@@ -1,8 +1,9 @@
 // One inspector, two views. The sheet retains its original scene, narration
 // and transport. The isolated model uses the same renderer as the museum.
-import {folio} from './folio.js?v=22';
+import {folio} from './folio.js?v=24';
+import {catalog as register,installCue} from './guide.js?v=23';
 import {companion} from './companion.js?v=20';
-import {studioTools} from './studio.js?v=22';
+import {studioTools} from './studio.js?v=23';
 const q=s=>document.querySelector(s);
 function button(label,fn,parent){
  const b=document.createElement('button');b.type='button';b.textContent=label;
@@ -40,7 +41,7 @@ export function install(ctx){
    const hidden=panel.classList.toggle('pg-wide');
    hide.ariaPressed=hide.ariaExpanded=String(!hidden);hide.title=hidden?'Show controls':'Hide controls';
 
-   requestAnimationFrame(()=>window.dispatchEvent(new Event('resize')))
+   requestAnimationFrame(()=>{window.dispatchEvent(new Event('resize'));engine?.redraw()})
  },links);
  hide.className='pg-panel-toggle';hide.ariaPressed='true';hide.title='Hide controls';hide.ariaLabel='Show or hide control panel';
  hide.innerHTML='<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="M15 4v16"/></svg>';
@@ -49,7 +50,7 @@ export function install(ctx){
  quality.value=options.quality;
  quality.onchange=()=>{options.quality=quality.value;save('museum-quality',quality.value);engine?.change()};
  let engine,starting=false,visible=false,requested=false,failed=false,mode='model';
- const home={az:.65,alt:.35,zoom:1.05,panX:0,panY:0,part:-1,inspect:false,spin:false,eye:false,blue:0,peel:0,solo:false,spread:0,xray:false};
+ const home={az:.65,alt:.35,zoom:1.14,panX:0,panY:0,part:-1,inspect:false,spin:false,eye:false,blue:0,peel:0,solo:false,spread:0,xray:false};
  const modes=[];
  for(const [key,label] of [['model','Perspective'],['side','Side'],['plan','Top'],['xray','X-ray'],['explode','Exploded']]){
    const b=button(label,()=>{
@@ -77,6 +78,7 @@ export function install(ctx){
  const tools=studioTools(ctx,art,options,()=>engine);
  const extra=companion(ctx,art,options,()=>engine,tools);
  const sheet=folio(ctx,art,options,()=>engine,tools,home,hide);
+ installCue(ctx);
  const nameFeature=()=>{feature.ariaLabel=feature.textContent=small.matches?'Watch 60s film':'Watch feature'};
  nameFeature();small.addEventListener('change',nameFeature);
  let restoreInspection;
@@ -116,6 +118,7 @@ export function install(ctx){
  function sync(){
    const show=requested&&!failed;
    if(!show&&visible&&id==='a-23'&&!bridge)originalFairings().catch(()=>{});
+   if(!show)panel.classList.remove('pg-loading');
    if(!show||q('#atlas-study[open]'))extra.stop();
    studio.ariaPressed=String(show);scene.ariaPressed=String(!show);
    panel.classList.toggle('pg-studio',show);art.hidden=!show;update();
@@ -139,17 +142,16 @@ export function install(ctx){
    if(on&&!requested&&q('#mPlay')?.getAttribute('aria-pressed')==='true')q('#mPlay').click();
    if(!on)sheet.free();
    if(requested!==on){
-     if(requested)options.wide=panel.classList.contains('pg-wide');
-     const wide=on&&(options.wide??true);
+     const wide=panel.classList.contains('pg-wide');
      panel.classList.toggle('pg-wide',wide);
      hide.ariaPressed=hide.ariaExpanded=String(!wide)
    }
    requested=on;sync()
  }
  async function start(){
-   starting=true;info.textContent='Opening';
+   starting=true;info.textContent='Opening';panel.classList.add('pg-loading');
    try{
-     const [{lens},catalog]=await Promise.all([import('./lens.js?v=23'),fetch('/atlas/study/catalog.json?v=20').then(r=>r.json())]);
+     const [{lens},catalog]=await Promise.all([import('./lens.js?v=24'),register()]);
      if(!requested||!visible||q('#atlas-study[open]'))return;
      const item=catalog[id];extra.settings(item);
      if(id==='a-02')Object.assign(home,{az:.47,alt:.56,panX:.073,zoom:1.08});
@@ -164,7 +166,7 @@ export function install(ctx){
      else if(query.has('wallpaper')&&requested)panel.querySelector('.px-ambient').click()
    }catch(err){
      failed=true;studio.disabled=true;studio.title='Reconnect to load the studio';sync();console.warn('Using original scene',err)
-   }finally{starting=false}
+   }finally{starting=false;panel.classList.remove('pg-loading')}
  }
  // Do not let studio gestures reach the original camera or shortcut keys.
  for(const type of ['click','pointerdown','pointermove','pointerup','wheel','dblclick','touchstart','touchmove','keydown'])art.addEventListener(type,e=>e.stopPropagation());
@@ -191,7 +193,30 @@ export function install(ctx){
  }).observe(document.documentElement,{attributes:true,attributeFilter:['class']});
  document.addEventListener('visibilitychange',sync);
  new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;sync()}).observe(stage);
- requested=!['part','demo','chapter','scene','tour','play'].some(k=>query.has(k))&&(!location.hash||location.hash==='#v3dPanel'||location.hash===panel.parentElement.querySelector('.fl-print')?.hash);
- if(!requested){panel.classList.remove('pg-wide');hide.ariaPressed=hide.ariaExpanded='true'}
+ // A plain sheet always starts on the original outdoor stage.
+ requested=query.has('hangar')||query.has('wallpaper')||
+   query.get('study')==='museum'&&query.get('room')==='feature'&&!session.tab;
+ const live=()=>window.W104?.view;
+ const hydrated=()=>{
+   if(!live())return;
+   const {camera}=live();
+   if(camera?.isPerspectiveCamera&&['a-01','a-02'].includes(id)){
+     const initial=camera.fov;
+     const fit=()=>{
+       const ratio=stage.clientWidth/stage.clientHeight;
+       if(!ratio)return;
+       camera.fov=2*Math.atan(Math.tan(initial*Math.PI/360)*Math.max(1,1.42/ratio))*180/Math.PI;
+       camera.updateProjectionMatrix();
+     };
+     const observer=new ResizeObserver(fit);observer.observe(stage);fit();
+     addEventListener('pagehide',()=>observer.disconnect(),{once:true});
+   }
+   panel.classList.add('pg-ready');
+   clearInterval(wait);
+ };
+ const wait=setInterval(hydrated,80);
+ setTimeout(()=>{clearInterval(wait);panel.classList.add('pg-ready')},18000);
+ addEventListener('pagehide',()=>clearInterval(wait),{once:true});
+ hydrated();
  sync();
 }

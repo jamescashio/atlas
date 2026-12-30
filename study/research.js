@@ -1,4 +1,4 @@
-import {features,el,button,chapter} from './guide.js?v=22';
+import {features,el,button,chapter} from './guide.js?v=23';
 import {getModel} from './view.js?v=22';
 import {project} from './project.js?v=20';
 let cache;

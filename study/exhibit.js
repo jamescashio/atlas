@@ -1,3 +1,5 @@
+import {catalog as register} from './guide.js?v=23';
+import {finishesFor,surface} from "./pbr.js";
 /* Work with the live scene's authored selection, shot and narration paths.
    Do not create a second speech queue, or time speech from a camera move. */
 const $=s=>document.querySelector(s);
@@ -117,38 +119,17 @@ function cinema(stage,read){
  stage.addEventListener('pointerdown',reset,true);
 }
 
-// Directional metal grain and subtle wear at UV boundaries. Restrict the
-// effect to unmarked paint or metal. Respect the artist's glass and decals.
-function texture(T,metal){
- const N=128,data=new Uint8Array(4*N*N);
- let seed=190473;
- const rnd=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)>>>16)/65536;
- for(let y=0;y<N;y++){
-   const streak=metal?rnd()*48:0;
-   for(let x=0;x<N;x++){
-     const i=4*(y*N+x),d=Math.min(x,y,N-1-x,N-1-y);
-     const weather=4*Math.sin(x*.14+y*.033)+3*Math.cos(y*.19-x*.08);
-     const v=metal?168+streak+25*rnd():236+12*rnd()+weather-(d===0?16:d===1?6:0);
-     data[i]=data[i+1]=data[i+2]=v;data[i+3]=255;
-   }
- }
- const map=new T.DataTexture(data,N,N);
- map.wrapS=map.wrapT=T.RepeatWrapping;map.magFilter=T.LinearFilter;map.minFilter=T.LinearMipmapLinearFilter;
- map.generateMipmaps=true;map.needsUpdate=true;return map;
-}
-function finish(id){
+// Use the existing live mesh, including the authored paint and cutaway flags.
+async function finish(id){
  const {THREE:T,renderer}=W104.view;
- const light=window.W108?.on||window.__ARGUS_SOFT||matchMedia('(pointer:coarse),(max-width:700px)').matches;
+ if(!T||!renderer)return;
+ const data=await register();
+ const {group}=data[id],family=surface(id,group),library=finishesFor(T,renderer);
  const seen=new Set();
- let paint,metal;
  const glass={'a-01':1.96,'a-02':1.13,'a-10':2.6,'p-17':2.62};
  if(renderer.shadowMap?.type===T.PCFSoftShadowMap)renderer.shadowMap.type=T.PCFShadowMap;
- for(const sc of [W104.scenes].flat()){
-   if(!sc)continue;
-   if(sc.environment&&sc.environmentIntensity>0&&sc.environmentIntensity<.9){
-     sc.environmentIntensity*=id==='x-04'?1.22:1.085;
-   }
-   sc.traverse(o=>{
+ for(const scene of [W104.scenes].flat()){
+   scene?.traverse(o=>{
      if(!o.isMesh||o.userData.noMeasure||o.userData.noAO)return;
      for(const m of [o.material].flat()){
        if(!m?.isMeshStandardMaterial||seen.has(m)||m.wireframe||m.vertexColors||m.flatShading||m.emissive?.getHex())continue;
@@ -156,20 +137,36 @@ function finish(id){
        if(m.transparent||m.opacity<1){
          if(m.isMeshPhysicalMaterial&&m.roughness<.1&&m.opacity>.38&&!m.map&&m.envMapIntensity>0){
            m.envMapIntensity=glass[id]??Math.min(2.65,m.envMapIntensity*1.13);
-           if(!light){m.clearcoat=Math.max(.34,m.clearcoat);m.clearcoatRoughness=.09;m.needsUpdate=true}
+           m.roughness=.04;m.clearcoat=1;m.clearcoatRoughness=.04;m.needsUpdate=true
          }
-         continue;
+         continue
        }
-       if(m.userData.noGrime||!o.geometry.attributes.uv||m.normalMap||m.bumpMap||m.roughnessMap)continue;
-       if(m.map?.isDataTexture&&m.map.image?.width===64&&m.map.image?.height===64&&m.metalness<.65){
-         if(!light)m.map=paint??=texture(T,false);
-         m.roughnessMap=m.map;m.roughness=Math.max(.39,Math.min(.94,m.roughness*1.015));m.needsUpdate=true;
-       }else if(!light&&!m.map&&m.metalness>=.68&&m.roughness>=.19&&m.roughness<.7){
-         m.roughnessMap=metal??=texture(T,true);m.needsUpdate=true;
+       if(m.userData.noGrime||!o.geometry.attributes.uv)continue;
+       if(m.normalMap||m.bumpMap||m.roughnessMap){
+         if(family==='ram'&&m.map&&m.roughness>=.36){
+           m.roughness=Math.max(.68,m.roughness);
+           m.envMapIntensity=Math.min(.64,m.envMapIntensity);
+           if(m.isMeshPhysicalMaterial)m.clearcoat=Math.min(.035,m.clearcoat);
+           m.needsUpdate=true
+         }
+         continue
        }
+       const color=m.color,black=Math.max(color.r,color.g,color.b)<.035;
+       if(m.map&&!m.map.isDataTexture)continue;
+       if(m.map&&m.map.image?.width!==64)continue;
+       const role=black&&m.roughness>.65?'rubber':m.metalness>.65?'titanium':family;
+       if(!m.map&&m.roughness<.36&&role!=='titanium')continue;
+       const pbr=library.get(role);
+       Object.assign(m,pbr,{bumpScale:role==='rubber'?.025:.006});
+       if(m.isMeshPhysicalMaterial){
+         m.clearcoat=role==='enamel'?1:role==='satin'?.7:role==='ram'?.035:0;
+         m.clearcoatRoughness=role==='enamel'?.04:.46
+       }
+       m.needsUpdate=true
      }
-   });
+   })
  }
+ addEventListener('pagehide',e=>{if(!e.persisted)library.dispose()},{once:true})
 }
 export function enhance({id,session,open,read}){
  const stage=$('#v3dStage');if(!stage)return;
@@ -179,6 +176,6 @@ export function enhance({id,session,open,read}){
    const ready=window.W104?.view&&entries().length;
    if(!ready&&++count<180)return;
    clearInterval(boot);if(!ready)return;
-   parts(stage,id,session,open);finish(id);
+   parts(stage,id,session,open);finish(id).catch(e=>console.warn("Atlas finish",e));
  },100);
 }

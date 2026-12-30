@@ -174,3 +174,47 @@ html.pg-home.w96 body #topnav .hbrand{width:52px}
 html.pg-home.w96 body #topnav .tn-home{font-size:15px!important}
 }
 }
+
+/* Keep the register destinations on one row before the search results. */
+html.pg-home .atlas-lobby .as-visits {
+ display:flex;flex-wrap:wrap;align-items:center;gap:.5rem;margin:.5rem 0;
+}
+html.pg-home .atlas-lobby .as-visits :is(.as-trigger,summary) {
+ border-radius:2rem;min-height:2.75rem;display:flex;align-items:center;
+ padding:.6rem 1rem;color:#e2e6ee;background:#191e28;cursor:pointer;
+ border:1px solid #ffffff24;font:500 .94rem/1.2 var(--pg-h-font);
+}
+html.pg-home .atlas-lobby .as-visits > button:first-child {background:#3578ff;color:white}
+html.pg-home .atlas-lobby .as-visits :is(button,summary):hover {background:#2a3750;color:white}
+.as-more {position:relative}
+.as-more summary::after {content:"⌄";margin-left:.5rem}
+.as-more[open] summary::after {transform:rotate(180deg)}
+.as-more > div {
+ position:absolute;right:0;top:calc(100% + .4rem);z-index:40;
+ display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.35rem;
+ width:min(24rem,calc(100vw - 2rem));max-height:52svh;overflow:auto;
+ padding:.6rem;background:#161b25f2;border:1px solid #ffffff24;
+ border-radius:1.2rem;box-shadow:0 12px 32px #0008;backdrop-filter:blur(26px) saturate(1.5);
+}
+html.pg-home .atlas-lobby .as-visits .as-more button {justify-content:start;white-space:normal;text-align:left}
+html.pg-home #hall .hl-lab {clip-path:inset(0 0 22% 43%);pointer-events:none}
+html.pg-home #hall .hl-tag {max-width:40%;white-space:normal}
+html.pg-home .card .shot .w76-chip {left:10px;right:auto;top:10px}
+html.pg-home #agiOrb.w95-orb {position:fixed;bottom:1.25rem;right:1.25rem;z-index:70;width:44px}
+html.pg-home #agiOrb.w95-orb .core {width:42px;height:42px}
+html.pg-home #agiOrb .lab {position:absolute;right:100%;width:max-content}
+html.pg-home #agiPanel {top:auto;bottom:5rem;right:1rem}
+html.pg-home .phead h2 .fxg::after {content:none}
+@media(max-width:900px){
+ html.pg-home #hall .hl-lab {clip-path:inset(18% 0 12% 0)}
+ html.pg-home #agiOrb.w95-orb {bottom:5rem;right:.9rem}
+ html.pg-home #agiPanel {bottom:8.5rem}
+ html.pg-home .atlas-lobby .as-visits {display:grid;grid-template-columns:1fr 1fr}
+ html.pg-home .atlas-lobby .as-visits > button {min-width:0;white-space:normal;justify-content:center}
+ html.pg-home .as-more summary {justify-content:center}
+}
+
+@media screen and (max-width:900px){
+ html.pg-home .atlas-lobby .lobby-heading {padding-right:3.5rem}
+ html.pg-home .atlas-lobby .lobby-settings {flex-wrap:wrap}
+}

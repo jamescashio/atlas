@@ -236,8 +236,8 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 <title>Virginia Class Arrangement</title>
 <meta name="claude:search" content="Virginia Class Arrangement: one sheet of the Cashio Arms Atlas, an interactive reference of military ships, aircraft and vehicles drawn from public sources. Turn and zoom a live 3D model, view it solid, in X-ray or as a wireframe, play a short animated demo, and read dimensioned drawings, specifications and sources. Dark blue drafting room look, like a technical manual or a general arrangement drawing.">
 <meta name="claude:viewport-fit-sides" content="cover">
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans+Condensed:wght@400;500;600&family=Saira+Condensed:wght@500;600;700&display=swap" rel="stylesheet">
+
+
 <style>
 /* Layout: one drafting sheet on cyanotype. Controls strip, full width elevation and plan, section beside sail detail, then the key, specs, sources and a title block. */
 :root{
@@ -1840,7 +1840,7 @@ let renderer;
 try{{const pc=document.createElement('canvas');if(!(pc.getContext('webgl2')||pc.getContext('webgl')))throw 0;}renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});if(!renderer.getContext())throw new Error('no context');}
 catch(e){document.getElementById('v3dFail').hidden=false;document.getElementById('v3dLoading').hidden=true;await new Promise(()=>{});}
 renderer.setPixelRatio(Math.min(devicePixelRatio,SMALL?1.5:2));
-renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.0;
+renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.NeutralToneMapping;renderer.toneMappingExposure=1.0;
 renderer.shadowMap.enabled=!window.__ARGUS_SOFT;renderer.shadowMap.type=THREE.PCFShadowMap;renderer.localClippingEnabled=true;
 host.appendChild(renderer.domElement);renderer.domElement.setAttribute('aria-label','Interactive 3D model of a Virginia class submarine');
 
@@ -2111,7 +2111,7 @@ function build(){
     if(m.t==='radar'){const head=new THREE.Group();const bx=mk(new THREE.BoxGeometry(5.8,1.3,1.4),'steel');head.add(bx);const face=mk(new THREE.BoxGeometry(5.2,.9,.05),'fit');face.position.z=.72;head.add(face);head.position.y=-.8;grp.add(head);const post=mk(new THREE.BoxGeometry(1.8,1.3,1.8),'steel');post.position.y=-2.2;grp.add(post);A.radar=head;}
     if(m.t==='snork'){const hd=mk(new THREE.BoxGeometry(3.4,2.8,2.4),'steel');hd.position.y=-1.6;grp.add(hd);const v=mk(new THREE.CylinderGeometry(1.0,1.0,.5,20),'fit',27);v.userData.layer='valves';v.position.y=.05;grp.add(v);
       for(let k=-1;k<=1;k++){const sl=mk(new THREE.BoxGeometry(.3,1.4,2.45),'dark');sl.position.set(k*.9,-2,0);grp.add(sl);}anchor(27,grp,0,.6,0);}
-    put(grp,m.s,{n:m.n,layer:'masts'});A.masts.push({grp,h:m.h});if(!m.dup)anchor(m.n,grp,0,1.2,0);});
+    put(grp,m.s,{n:m.n,layer:'masts'});A.masts.push({grp,h:m.h});grp.userData.mastTravel=m.h;if(!m.dup)anchor(m.n,grp,0,1.2,0);});
 
   /* bow planes */
   [1,-1].forEach(sg=>{const outer=new THREE.Group();outer.position.set(X(62),-3,sg*16.2);outer.scale.z=sg;const inner=new THREE.Group();outer.add(inner);
@@ -3977,7 +3977,7 @@ window.argusBrandWord=function(){const B=window.ARGUS_BRAND;return `c<b>A</b>sh<
 (()=>{const D=document;function go(){try{const b=D.querySelector('.sheetnav .norig');if(!b)return;const m=/\bfl-([a-z]{2})\b/.exec(b.innerHTML);if(!m)return;const k=m[1],nm=b.textContent.trim();D.documentElement.dataset.cty=k;
   const ha=D.querySelector('.hero-art');if(ha&&!ha.querySelector('.cty-hb')){const s=D.createElement('span');s.className='cty-hb';s.title='Country of origin';s.innerHTML=`<i class="fl fl-${k}" aria-hidden="true"></i>${nm}`;ha.appendChild(s);}
   const tb=D.querySelector('.tblock');if(tb&&!tb.querySelector('.cty-tw')){const w=D.createElement('i');w.className=`cty-tw fl fl-${k}`;w.setAttribute('aria-hidden','true');tb.appendChild(w);}
-  if(!D.querySelector('link[data-brandfont]')){const l=D.createElement('link');l.rel='stylesheet';l.href='https://fonts.googleapis.com/css2?family=Oxanium:wght@600;700&display=swap';l.dataset.brandfont='1';D.head.appendChild(l);}}catch(e){}}
+  }catch(e){}}
  if(D.readyState==='loading')addEventListener('DOMContentLoaded',go);else go();})();
 /*CHROME*/ /* Sheet chrome, Thu Nov 5, 2026: one sticky sheet bar in place of the long sheet nav, an All sheets drawer grouped by volume,
    a command palette (Ctrl or Cmd K, "/", or G then S) that also lists this sheet's sections and controls, reading progress with section ticks,

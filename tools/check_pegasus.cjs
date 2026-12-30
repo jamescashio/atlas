@@ -34,10 +34,15 @@ function pixels(){
    try{
      await p.setViewportSize({width:1366,height:820});
      await p.goto('http://localhost/atlas/'+id+'/?calm',{waitUntil:'domcontentloaded',timeout:70000});
+     await p.waitForSelector('.pg-switch button:last-child[aria-pressed=true]',{timeout:16000});
+     if(!await p.evaluate(()=>document.querySelector('.pg-art')?.hidden))throw Error('Feature opened before Live');
+     await p.locator('.pg-switch button:first-child').click();
+     await p.locator('.pg-panel-toggle').click();
      await p.waitForFunction(gpu=>{
        const c=document.querySelector('.pg-art canvas');
        return document.querySelector('.ax-bar button')&&c?.width>400&&(!gpu||document.querySelector('.pg-status span').textContent==='Detailed 3D')
      },gpu,{timeout:gpu?45000:16000});
+     await p.waitForTimeout(250);
      errors.push(...await p.evaluate(inspect));
      const hash=await p.evaluate(pixels);
      await p.evaluate(()=>document.querySelectorAll('.pg-dock button')[2].click());
@@ -53,7 +58,8 @@ function pixels(){
        const q=s=>document.querySelector(s),live=()=>q('.pg-art').hidden;
        q('.pg-switch button:last-child').click();if(!live())return false;
        q('.pg-switch button').click();if(live())return false;
-       q('.ax-bar button').click();return live()
+       q('.ax-bar button').click();if(!live())return false;
+       q('.pg-panel-toggle').click();return q('#v3dPanel').classList.contains('pg-wide')
      });
      if(!ok)errors.push('live handover')
    }catch(err){errors.push(err.message.slice(0,120))}

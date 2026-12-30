@@ -1,4 +1,4 @@
-import {el,button,features,report} from './guide.js?v=22';
+import {el,button,features,report} from './guide.js?v=23';
 import {surface,graphics,getModel} from './view.js?v=22';
 import {ambientMusic} from './soundstage.js?v=20';
 import {roomtone} from './roomtone.js?v=20';

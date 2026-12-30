@@ -7,7 +7,7 @@
   let enabled = false, activated = false, failed = false, voice;
   let guided = '', current = null, timer = 0, paused = false, queue = [];
   let tap, strip, holdButton, held=false, nativePause=false, parked=false;
-  const suspended=()=>held||D.documentElement?.classList?.contains('as-show')||false;
+  const suspended=()=>held||D.documentElement?.classList?.contains('as-show')||!!D.querySelector('#v3dPanel.pg-studio');
   try { enabled = supported && localStorage.getItem('argusVoice') === '1'; } catch {}
   const clean = t => String(t || '').replace(/\s+/g, ' ').replace(/\s*·\s*/g, ', ').trim();
   const busy = () => !!current;
@@ -342,7 +342,7 @@
    corners so a uniformly sampled wing doesn't round off a kink or a tip. */
 window.AtlasFinish = (() => {
   const seen = new WeakSet(), materials = new WeakSet(), textures = new WeakSet();
-  let grain;
+
   function stations(outline, start, end, count, bunch) {
     const z = Array.from({length:count+1},(_,i) =>
       start + (end-start) * (bunch ? 1-(1-i/count)**1.4 : i/count));
@@ -399,33 +399,8 @@ window.AtlasFinish = (() => {
     n.needsUpdate=true;
   }
 
-  // A single mipmapped finish for plain paint. No external texture downloads.
-  function paint(T) {
-    if (grain) return grain;
-    const N=64, bytes=new Uint8Array(N*N*4);
-    let seed=902;
-    const rand=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)>>>16)/65536;
-    for(let y=0;y<N;y++){
-      const row=rand()*3;
-      for(let x=0;x<N;x++) {
-        const i=(y*N+x)*4, shade=233+row+rand()*18;
-        bytes[i]=bytes[i+1]=bytes[i+2]=shade; bytes[i+3]=255;
-      }
-    }
-    grain=new T.DataTexture(bytes,N,N);
-    grain.wrapS=grain.wrapT=T.RepeatWrapping;
-    grain.repeat.set(3,3);
-    grain.magFilter=T.LinearFilter;
-    grain.minFilter=T.LinearMipmapLinearFilter;
-    grain.generateMipmaps=true;
-    grain.needsUpdate=true;
-    return grain;
-  }
-
   function apply(T,scenes,renderer) {
-    const light = window.W108?.on || window.__ARGUS_SOFT ||
-      matchMedia('(pointer:coarse), (max-width:700px)').matches;
-    const af=Math.min(light?2:4,renderer.capabilities.getMaxAnisotropy());
+    const af=renderer.capabilities.getMaxAnisotropy();
     for (const scene of [scenes].flat()) scene?.traverse(o=>{
       if (!o.isMesh || o.userData.noMeasure || !o.geometry?.attributes.position) return;
       const g=o.geometry;
@@ -441,11 +416,6 @@ window.AtlasFinish = (() => {
         }
         if (!m.isMeshStandardMaterial || m.transparent || m.wireframe || m.vertexColors ||
             m.emissive?.getHex() || m.flatShading || m.onBeforeCompile!==T.MeshStandardMaterial.prototype.onBeforeCompile) return;
-        if (!map && !light && !m.userData.noGrime && T.MeshStandardMaterial.prototype.onBeforeCompile===T.Material.prototype.onBeforeCompile && g.attributes.uv && !m.bumpMap && !m.normalMap &&
-            !m.roughnessMap && m.roughness>=.38 && m.metalness<.65 && m.color.g>.025) {
-          m.map=paint(T);
-          m.needsUpdate=true;
-        }
         // Keep dark rubber diffuse. Preserve polished metal, cockpit glass and markings.
         if (!map && m.roughness>=.68 && Math.max(m.color.r,m.color.g,m.color.b)<.024 && m.metalness<.3) {
           m.metalness=.025;

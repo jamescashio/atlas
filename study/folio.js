@@ -1,6 +1,6 @@
 // Each technical sheet has one player, one set of blueprints and one
 // timeline. The feature camera releases immediately on a manual gesture.
-import {features} from './guide.js?v=22';
+import {features} from './guide.js?v=23';
 import {zoneFor,spotlight} from './focus.js?v=22';
 import {direction,environment} from './cinema.js?v=21';
 
@@ -128,15 +128,19 @@ export function folio(ctx,art,options,get,tools,home,panelButton){
      }};
    options.onTime=t=>{
      mark?.(t);preview.time=t;
-     preview.layer=t<.09||t>.925?'clean':'surface';
-     const index=t<.5?0:1;
+     preview.layer=t<.55||t>.85?'clean':entry.kind==='return'?'heat':'flow';
+     const index=t<.55?0:1;
      if(index!==shown){shown=index;words.textContent=entry.lines[index]||entry.lines[0]}
      if(!get()||manual||!preview.enabled)return;
      const p=dir.at(t,true),phase=Math.sin(Math.PI*t)**2;
      // Let the aircraft fill the frame, then ease toward its signature
      // feature. Never take over the camera after a drag, pinch or zoom.
      if(id==='a-23'){p.zoom+=.91*phase;p.panX=-.04*phase;p.alt+=.07*phase}
-     const k=Math.min(1,(1-t)*6),mix=k*k*(3-2*k);
+     const k=Math.min(1,Math.max(0,Math.min((t-.16)/.25,(.98-t)/.14))),mix=k*k*(3-2*k);
+     p.zoom*=1+.34*mix;
+     if(id==='a-02'||id==='l-02'||id==='s-01'||id==='s-02'){
+       preview.peel=mix*(id==='a-02'?.66:.48)
+     }
      for(const key of ['az','alt','panX','panY','zoom'])p[key]=home[key]+(p[key]-home[key])*mix;
      get().set(p)
    };

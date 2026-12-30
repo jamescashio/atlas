@@ -1,4 +1,4 @@
-import {el,button} from './guide.js?v=22';
+import {el,button} from './guide.js?v=23';
 
 import {project} from './project.js?v=20';
 

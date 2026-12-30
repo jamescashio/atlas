@@ -21,7 +21,7 @@ async function inspect(id){
    }
    if(paint||deck){
      const image=geo.userData.deck?.image;
-     const limit=deck?4096:1024;
+     const limit=deck?4096:2048;
      if(!image||!image.width||!image.height||Math.max(image.width,image.height)>limit)throw Error('Missing or oversized paint map')
    }
    if(['a-10','a-02','x-04','s-05','l-04'].includes(id)&&!paint)throw Error('Flagship paint missing');

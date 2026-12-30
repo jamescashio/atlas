@@ -234,8 +234,8 @@ const boot=()=>{ui();sync();};if(document.readyState==='loading')document.addEve
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',go);else go();window.addEventListener('load',go);})();
 </script>
 <meta name="claude:viewport-fit-sides" content="cover">
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans+Condensed:wght@400;500;600&family=Saira+Condensed:wght@500;600;700&display=swap" rel="stylesheet">
+
+
 <style>
 /* Layout: one drafting sheet on cyanotype, same house system as the Virginia class sheet. Mast, control strip, live 3D stage with a dock, then plan, side and front drawings, the key, specs, armament to scale, lineage, size comparison, glossary, sources and a title block. */
 :root{
@@ -2189,7 +2189,7 @@ window.argusBrandWord=function(){const B=window.ARGUS_BRAND;return `c<b>A</b>sh<
 (()=>{const D=document;function go(){try{const b=D.querySelector('.sheetnav .norig');if(!b)return;const m=/\bfl-([a-z]{2})\b/.exec(b.innerHTML);if(!m)return;const k=m[1],nm=b.textContent.trim();D.documentElement.dataset.cty=k;
   const ha=D.querySelector('.hero-art');if(ha&&!ha.querySelector('.cty-hb')){const s=D.createElement('span');s.className='cty-hb';s.title='Country of origin';s.innerHTML=`<i class="fl fl-${k}" aria-hidden="true"></i>${nm}`;ha.appendChild(s);}
   const tb=D.querySelector('.tblock');if(tb&&!tb.querySelector('.cty-tw')){const w=D.createElement('i');w.className=`cty-tw fl fl-${k}`;w.setAttribute('aria-hidden','true');tb.appendChild(w);}
-  if(!D.querySelector('link[data-brandfont]')){const l=D.createElement('link');l.rel='stylesheet';l.href='https://fonts.googleapis.com/css2?family=Oxanium:wght@600;700&display=swap';l.dataset.brandfont='1';D.head.appendChild(l);}}catch(e){}}
+  }catch(e){}}
  if(D.readyState==='loading')addEventListener('DOMContentLoaded',go);else go();})();
 /*CHROME*/ /* Sheet chrome, Thu Nov 5, 2026: one sticky sheet bar in place of the long sheet nav, an All sheets drawer grouped by volume,
    a command palette (Ctrl or Cmd K, "/", or G then S) that also lists this sheet's sections and controls, reading progress with section ticks,

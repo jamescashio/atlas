@@ -1,3 +1,4 @@
+import {word} from './brand.js';
 // Atlas environments. Camera and contact cues share one model-space origin.
 // Generated textures stay local and are reused as the visitor rotates.
 import {presentation} from './exhibit-motion.js?v=21';
@@ -637,13 +638,13 @@ function plankton(g,o,t){
 // The inspection studio is a continuous cyclorama. Its floor compass shares
 // the mesh's orthographic projection and remains fixed in model space.
 function studio(g,o,floor,store){
- const {w,h,x,y,f,pitch,az,size,daylight}=o;
+ const {w,h,pitch,daylight}=o;
  const day=daylight==='day',dusk=daylight==='sunset',night=daylight==='night';
- const colors=day?['#8294ac','#d0d9e3','#8292a6','#56687b']:
+ const colors=day?['#e6e9ee','#f4f5f6','#c5cbd3','#d8dce1']:
    dusk?['#111424','#675161','#332f3b','#0d0e1b']:
    night?['#03050b','#162946','#0a1324','#04060d']:
-   ['#080b12','#202f46','#151e2b','#080b12'];
- const sin=Math.sin(pitch),d=f*size,cy=h*(.46-.32*sin);
+   ['#05070c','#142439','#0d1015','#05070c'];
+ const sin=Math.sin(pitch),cy=h*(.46-.32*sin);
  const grade=g.createLinearGradient(0,0,0,h);
  grade.addColorStop(0,colors[0]);grade.addColorStop(cy/h,colors[1]);
  grade.addColorStop(Math.min(1,cy/h+.19),colors[2]);grade.addColorStop(1,colors[3]);
@@ -651,31 +652,44 @@ function studio(g,o,floor,store){
  g.save();g.translate(w*.49,cy);g.scale(1,.32);
  glow(g,0,0,w*.72,day?'#ffffff77':dusk?'#ffbc7e82':'#84bcff49');g.restore();
  if(o.inspect||o.eye||o.xray||o.spread||o.peel||o.guide?.cut||sin<=0)return;
- const radius=d*.605,ell=radius*sin;
+ if(!o.planar){
+   mirror(g,o,floor,store,false);
+   compass(g,o,floor)
+ }
+ contact(g,o,floor,store,false)
+}
+function compass(g,o,floor){
+ const {w,h,x,f,pitch,az,size,daylight}=o;
+ const day=daylight==='day',dusk=daylight==='sunset';
+ const sin=Math.sin(pitch),d=f*size,radius=d*.605,ell=radius*sin;
  if(floor-ell>h||floor+ell<0)return;
  g.save();g.globalAlpha=smooth(sin/.16)*(1-smooth((d/w-1.36)/.69));
  g.translate(x,floor);
- g.save();g.scale(1,sin);
- glow(g,0,0,radius*1.37,day?'#fffdfabd':dusk?'#dfa47932':'#8bbbf530');
- glow(g,0,0,radius*.96,'#020711c4');
- g.restore();
+ if(!o.planar){
+   g.save();g.scale(1,sin);
+   glow(g,0,0,radius*1.37,day?'#fffdfabd':dusk?'#dfa47932':'#8bbbf530');
+   glow(g,0,0,radius*.96,day?'#6a788733':'#020711c4');
+   g.restore();
+ }
  // The strokes are in screen space so even the back edge stays legible
  // at a very low angle. Fade the far side into the horizon light.
  const ink=day?'#284362':dusk?'#ffe1bf':'#bad5ff';
  const arc=g.createLinearGradient(0,-ell,0,ell);
- arc.addColorStop(0,ink+'38');arc.addColorStop(.57,ink+'82');arc.addColorStop(1,ink+'b0');
+ arc.addColorStop(0,ink+'58');arc.addColorStop(.57,ink+'a0');arc.addColorStop(1,ink+'da');
  g.strokeStyle=arc;g.lineWidth=Math.min(3,Math.max(.85,w/950));
  g.beginPath();g.ellipse(0,0,radius,ell,0,0,TAU);g.stroke();
- const steps=radius>220&&!o.light?180:60;
+ const steps=180;
  g.beginPath();
  for(let i=0;i<steps;i++){
    const a=az+TAU*i/steps,u=Math.cos(a)*radius,v=Math.sin(a)*ell;
-   const t=i%(steps/4)===0?.932:i%(steps/12)===0?.957:.978;
+   const t=i%5===0?.937:.975;
    g.moveTo(t*u,t*v);g.lineTo(.991*u,.991*v)
  }
- g.stroke();g.restore();
- if(!o.planar)mirror(g,o,floor,store,false);
- contact(g,o,floor,store,false)
+ g.stroke();
+ g.save();g.translate(-radius*.15,ell*.69);g.scale(1,Math.max(.15,sin));
+ word(g,0,0,radius*.3,{ink:day?'#455061':'#e2e6ee'});g.restore();
+ g.restore();
+
 }
 function mirror(g,o,floor,store,isSea){
  const {x,y,f,pitch,az,size,model}=o;
@@ -1461,5 +1475,5 @@ export function sky(kind){
      spray(g,o,floor,t)
    }
  }
- return {draw,after}
+ return {draw,compass:(g,o)=>compass(g,o,o.y+Math.cos(o.pitch)*o.f*(o.extent[1]*.5+o.groundOffset)),after}
 }

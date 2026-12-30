@@ -1,6 +1,6 @@
 // A sectional model stays available for every exhibit. The interior
 // galleries are optional interpretive scenes in their own coordinate space.
-import {el,button} from './guide.js?v=22';
+import {el,button} from './guide.js?v=23';
 import {lens} from './lens.js?v=23';
 import {tours} from './galleries.js?v=20';
 const sliders={'a-01':['Canopy opening',23],'a-04':['Wheel angle',50],'a-06':['Canopy opening',17],
