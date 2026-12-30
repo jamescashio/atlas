@@ -30,10 +30,10 @@ export function report(ctx,get){
 export function installCue(ctx){
  const stage=document.querySelector('#v3dStage'),bar=document.querySelector('.ax-bar');if(!stage||!bar||stage.querySelector('.fx-badge'))return;
  const watch=()=>{ctx.session.tab='museum';ctx.session.room='feature';ctx.open()};
- const b=document.querySelector('.pg-switch button');if(!b)return;
+ const b=document.querySelector('.pg-switch [data-pg-mode=studio]');if(!b)return;
  features().then(data=>{
    const f=data[ctx.id];if(!f)return;
-   b.title='Signature feature · '+f.title;
+   b.title='Studio · '+f.title;
    const badge=button('',watch,'fx-badge');badge.hidden=true;
    badge.append(el('small','SIGNATURE FEATURE'),el('strong',f.title));stage.append(badge);
    let timer;

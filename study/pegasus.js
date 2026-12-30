@@ -31,9 +31,10 @@ export function install(ctx){
  panel.classList.add('pg-lab');grid.append(readings);
  const switcher=document.createElement('div');switcher.className='pg-switch';
  switcher.setAttribute('role','group');switcher.ariaLabel='Model setting';
- title.append(switcher);
- const studio=button('Studio',()=>{if(requested)sheet.resume();else select(true)},switcher);
+ links.before(switcher);
  const scene=button('Live scene',()=>select(false),switcher);
+ const studio=button('Studio',()=>{if(requested)sheet.resume();else select(true)},switcher);
+ scene.dataset.pgMode='live';studio.dataset.pgMode='studio';
  const art=document.createElement('section');art.className='pg-art';art.hidden=true;
  art.innerHTML='<canvas tabindex="0" aria-label="Rotate the 3D model with the arrow keys. Use plus and minus to zoom."></canvas><div class="pg-status"><span></span><select aria-label="Studio graphics quality"><option value="auto">Auto</option><option value="fine">High</option><option value="ultra">Ultra</option><option value="light">Light</option></select></div><div class="pg-selection" hidden><span></span></div><div class="pg-dock" role="group" aria-label="Studio views"></div>';
  const canvas=art.querySelector('canvas'),dock=art.querySelector('.pg-dock'),info=art.querySelector('.pg-status span'),quality=art.querySelector('select'),picked=art.querySelector('.pg-selection');
@@ -194,8 +195,7 @@ export function install(ctx){
  document.addEventListener('visibilitychange',sync);
  new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;sync()}).observe(stage);
  // A plain sheet always starts on the original outdoor stage.
- requested=query.has('hangar')||query.has('wallpaper')||
-   query.get('study')==='museum'&&query.get('room')==='feature'&&!session.tab;
+ requested=query.has('studio')||query.has('hangar')||query.has('wallpaper');
  const live=()=>window.W104?.view;
  const hydrated=()=>{
    if(!live())return;
@@ -205,7 +205,8 @@ export function install(ctx){
      const fit=()=>{
        const ratio=stage.clientWidth/stage.clientHeight;
        if(!ratio)return;
-       camera.fov=2*Math.atan(Math.tan(initial*Math.PI/360)*Math.max(1,1.42/ratio))*180/Math.PI;
+       const span=small.matches?(id==='a-02'?1.8:1.56):1.42;
+       camera.fov=2*Math.atan(Math.tan(initial*Math.PI/360)*Math.max(1,span/ratio))*180/Math.PI;
        camera.updateProjectionMatrix();
      };
      const observer=new ResizeObserver(fit);observer.observe(stage);fit();

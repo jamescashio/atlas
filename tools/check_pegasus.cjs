@@ -12,7 +12,7 @@ function inspect(){
  const dock=rect('#v3dDock'),views=rect('.pg-dock');
  if(document.documentElement.scrollWidth>innerWidth+1)errors.push('page width');
  if(art.width<240||art.height<200||art.top<title.bottom-1||overlap(art,dock))errors.push('layout');
- if(overlap(bar,quality)||overlap(quality,fs)||overlap(views,fs))errors.push('control overlap');
+ if(overlap(bar,quality)||overlap(bar,fs)||overlap(quality,fs)||overlap(views,fs))errors.push('control overlap');
  if(q('.w96-t').scrollWidth>title.width+2)errors.push('title width');
  if(dock.height<100||q('#v3dDock').scrollHeight>dock.height+2&&getComputedStyle(q('#v3dDock')).overflowY==='hidden')errors.push('rail');
  return errors;
@@ -34,9 +34,9 @@ function pixels(){
    try{
      await p.setViewportSize({width:1366,height:820});
      await p.goto('http://localhost/atlas/'+id+'/?calm',{waitUntil:'domcontentloaded',timeout:70000});
-     await p.waitForSelector('.pg-switch button:last-child[aria-pressed=true]',{timeout:16000});
+     await p.waitForSelector('.pg-switch button:first-child[data-pg-mode=live][aria-pressed=true]',{timeout:16000});
      if(!await p.evaluate(()=>document.querySelector('.pg-art')?.hidden))throw Error('Feature opened before Live');
-     await p.locator('.pg-switch button:first-child').click();
+     await p.locator('.pg-switch [data-pg-mode=studio]').click();
      await p.locator('.pg-panel-toggle').click();
      await p.waitForFunction(gpu=>{
        const c=document.querySelector('.pg-art canvas');
@@ -56,8 +56,8 @@ function pixels(){
      errors.push(...(await p.evaluate(inspect)).map(e=>'phone '+e));
      const ok=await p.evaluate(()=>{
        const q=s=>document.querySelector(s),live=()=>q('.pg-art').hidden;
-       q('.pg-switch button:last-child').click();if(!live())return false;
-       q('.pg-switch button').click();if(live())return false;
+       q('.pg-switch [data-pg-mode=live]').click();if(!live())return false;
+       q('.pg-switch [data-pg-mode=studio]').click();if(live())return false;
        q('.ax-bar button').click();if(!live())return false;
        q('.pg-panel-toggle').click();return q('#v3dPanel').classList.contains('pg-wide')
      });

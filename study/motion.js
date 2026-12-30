@@ -72,7 +72,7 @@ function rig(id,object,track,extent,interior){
      const k=hinge(t,.54,.78)-hinge(t,.8,.96);
      p.x+=k*24*Math.cos(g.rotation.y);p.z-=k*24*Math.sin(g.rotation.y)
    });
-   for(const i of [18,22,26])track(child[i],'Deck elevators',(t,p)=>{p.y-=3.5*amount(t)});
+   track(child[11],'Deck elevators',(t,p)=>{p.y-=3.5*amount(t)});
    return
  }
  if(id==='l-02'&&U.tur)track(U.tur,'Turret',(t,p,r)=>{r.y+=.42*amount(t)});
@@ -637,8 +637,20 @@ export function tracks(T,id,src,geo,sampling=false){
  for(const d of list){
    const anim=belts.get(d.node)?.[d.instance]||nearest(d.node.userData.gallery?.pivot||d.node);
    if(anim){
-     link(anim,d.start*3,d.g.attributes.position.count);
-     anim.box??=new T.Box3();anim.box.union(d.box);anim.part=d.part;
+     anim.box??=new T.Box3();anim.part=d.part;
+     if(id==='c-06'&&anim.label==='Deck elevators'){
+       // buildShip merges each platform followed by its two fixed posts.
+       // Only the first box of each triple travels with the lift.
+       const boxVertices=36,point=new T.Vector3();
+       for(const offset of [0,3*boxVertices]){
+         const start=d.start+offset;
+         link(anim,start*3,boxVertices);
+         for(let i=start;i<start+boxVertices;i++)anim.box.expandByPoint(point.fromBufferAttribute(pos,i))
+       }
+     }else{
+       link(anim,d.start*3,d.g.attributes.position.count);
+       anim.box.union(d.box)
+     }
    }
    if(id==='l-03')truckWheels(T,d,pos,active,link)
  }
@@ -661,7 +673,7 @@ export function tracks(T,id,src,geo,sampling=false){
  if(attr)geo.setAttribute('movingID',attr);
  if(sampling)result.bodies=active;
 
- const separate=presentation(id)==='Exploded view'||labels.has('Section detail');
+ const separate=presentation(id)==='Exploded view'||labels.has('Section detail')||labels.has('Glide body');
  if(separate)result.framing=[];
  // Preserve child assemblies when their parent is isolated. For instance,
  // a tilting nacelle carries both the hub and the independently spinning blades.

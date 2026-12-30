@@ -35,7 +35,6 @@ export function folio(ctx,art,options,get,tools,home,panelButton){
  panelButton.setAttribute('aria-controls','v3dDock');
  panelButton.setAttribute('aria-label','Show or hide model tools');
  panelButton.title='More views, lighting and model controls';
- panel.querySelector('.pg-switch button').textContent='Feature';
  rail.append(focus);
  const guideButton=document.createElement('button');
  guideButton.className='fl-follow';guideButton.textContent='Resume camera';

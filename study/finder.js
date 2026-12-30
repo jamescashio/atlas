@@ -54,7 +54,7 @@ export function finder(catalog,initial='',home=false){
    data=Object.entries(catalog).map(([id,item])=>{
      const [parts=[],specs=[],facts=[]]=index?.[id]||[],f=library[id];
      const film='?study=museum&room=feature&intro=1';
-     const fields=[['Exhibit',[id,item.name,item.subject,item.origin].filter(Boolean).join(' · '),film],
+     const fields=[['Exhibit',[id,item.name,item.subject,item.origin].filter(Boolean).join(' · '),''],
        ...parts.map(label=>['Component',label,'?study=museum&room=engineer&at=6.4&director=engineering&focus=m%3A'+encodeURIComponent(label)+'&joint='+encodeURIComponent(label)+'&track=1']),
        ...specs.filter(s=>s.includes(' · ')).map(s=>['Specification',s,'#specs']),...facts.filter(s=>!s.startsWith('Element · ')).map(s=>['Reference',s,'#accTab'])];
      if(f)fields.push(['Feature',f.title+' · '+f.cue,film],...f.lines.map(s=>['Technology',s,film]));

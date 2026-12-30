@@ -41,8 +41,8 @@ html.pg-home #hall .hl-figs small{font:480 13px/1.2 var(--pg-h-font);color:#a9b8
 html.pg-home #hall .hl-figs b{font:580 clamp(14px,1.12vw,19px)/1.15 var(--pg-h-font);letter-spacing:-.025em;font-variant-numeric:tabular-nums}
 html.pg-home #hall .hl-go{margin:0;gap:7px;max-width:435px}
 html.pg-home #hall .hl-go a{min-height:44px;border-radius:30px;padding:7px 11px;gap:7px;background:#ffffff0c;color:#e6ecfa;border:1px solid #ffffff30;font:540 15px/1.2 var(--pg-h-font);text-align:center}
-html.pg-home #hall .hl-go a.hl-demo{color:white;background:#3465dc;border-color:#6191ff}
-html.pg-home #hall .hl-go a.as-hall{background:transparent;color:#afc9ff;min-height:36px;border-color:transparent}
+html.pg-home #hall .hl-go a.hl-open{color:white;background:#3060ce;border-color:#6191ff;padding-inline:18px}
+html.pg-home #hall .hl-go a.hl-open b{display:none}
 html.pg-home #hall .hl-go a:hover{background:#4578ea;color:white}
 html.pg-home #hall .hl-pick,html.pg-home #hall .pg-cycle{display:flex;flex-wrap:nowrap;pointer-events:auto;align-items:center;gap:4px;max-width:100%;background:#121723d6;backdrop-filter:blur(20px) saturate(135%);border:1px solid var(--ph-line);padding:5px;border-radius:22px;box-shadow:0 7px 26px #0003}
 html.pg-home #hall .hl-pick{width:max-content;min-width:0;margin:20px auto 0;grid-row:2;overflow-x:auto}
@@ -108,8 +108,8 @@ html.pg-home #hall .hl-cap{width:42%}
 }
 @media(max-width:995px){
 html.pg-home.w96 body main.wrap{width:95%}
-html.pg-home.w96 body main.wrap>#hall{display:flex;flex-direction:column;border-radius:22px;margin-bottom:26px!important}
-html.pg-home #hall .hl-stage{position:relative;top:auto;bottom:auto;height:clamp(238px,64vw,375px);width:100%}
+html.pg-home.w96 body main.wrap>#hall{display:flex;flex-direction:column;border-radius:22px;margin-bottom:26px!important;min-height:min(760px,100svh - 140px)}
+html.pg-home #hall .hl-stage{position:relative;top:auto;bottom:auto;height:clamp(238px,64vw,375px);width:100%;flex-grow:1}
 html.pg-home #hall.v6-front .hl-stage:after{background:linear-gradient(0deg,#090e18,transparent 22%,transparent 74%,#090e18bb)}
 html.pg-home #hall .hl-in{padding:0 14px 14px;display:flex;flex-direction:column;min-height:0;position:static;width:100%}
 html.pg-home #hall .hl-cap{display:flex;flex-direction:column;max-width:580px;width:100%;align-self:center}
@@ -131,7 +131,7 @@ html.pg-home #hall .hl-pick svg{height:31px;margin:0}
 }
 @media(max-width:900px){
 html.pg-home .w6-tabs>button{border-radius:14px;padding:6px 9px;font-size:12px}
-html.pg-home .w6-dk{background:#0d121ccf!important;border-color:var(--ph-line)!important;backdrop-filter:blur(22px)}
+html.pg-home .w6-dk{background:#0d121c!important;border-color:var(--ph-line)!important}
 html.pg-home .w6-dk button[aria-current]{color:var(--ph-blue)!important}
 html.pg-home .w6-bar{top:auto}
 html.pg-home body #topnav{min-height:60px!important;gap:5px}
@@ -200,14 +200,14 @@ html.pg-home .atlas-lobby .as-visits .as-more button {justify-content:start;whit
 html.pg-home #hall .hl-lab {clip-path:inset(0 0 22% 43%);pointer-events:none}
 html.pg-home #hall .hl-tag {max-width:40%;white-space:normal}
 html.pg-home .card .shot .w76-chip {left:10px;right:auto;top:10px}
-html.pg-home #agiOrb.w95-orb {position:fixed;bottom:1.25rem;right:1.25rem;z-index:70;width:44px}
+html.pg-home #agiOrb.w95-orb {position:relative;inset:auto;flex:none;width:44px}
 html.pg-home #agiOrb.w95-orb .core {width:42px;height:42px}
 html.pg-home #agiOrb .lab {position:absolute;right:100%;width:max-content}
 html.pg-home #agiPanel {top:auto;bottom:5rem;right:1rem}
 html.pg-home .phead h2 .fxg::after {content:none}
 @media(max-width:900px){
  html.pg-home #hall .hl-lab {clip-path:inset(18% 0 12% 0)}
- html.pg-home #agiOrb.w95-orb {bottom:5rem;right:.9rem}
+ html.pg-home #agiOrb.w95-orb .core {width:30px;height:30px}
  html.pg-home #agiPanel {bottom:8.5rem}
  html.pg-home .atlas-lobby .as-visits {display:grid;grid-template-columns:1fr 1fr}
  html.pg-home .atlas-lobby .as-visits > button {min-width:0;white-space:normal;justify-content:center}

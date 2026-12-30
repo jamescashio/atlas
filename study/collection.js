@@ -105,7 +105,7 @@ export function assembly(T,k,spec,expected,source=window){
    if(o.userData.sheetFairing||skip.has(o)||(!o.visible&&o!==obj&&!motionParts.has(o)))return;
    const m=Array.isArray(o.material)?o.material[0]:o.material;
    if(o.isMesh&&m&&o.geometry.attributes.position&&m.visible&&m.opacity>=.21&&!m.wireframe&&!m.isShaderMaterial&&!m.isShadowMaterial
-     &&m.blending!==T.AdditiveBlending&&!(o.userData.noMeasure&&o.userData.noShadow)&&!o.userData.w44&&!(landing&&m.side===T.BackSide&&m.polygonOffset)){
+     &&(m.blending!==T.AdditiveBlending||(k==='a-20'&&motionParts.has(o)))&&!(o.userData.noMeasure&&o.userData.noShadow)&&!o.userData.w44&&!(landing&&m.side===T.BackSide&&m.polygonOffset)){
      const g=o.geometry;
      for(let j=0;j<(o.isInstancedMesh?o.count:1);j++){
        const mt=change.clone();

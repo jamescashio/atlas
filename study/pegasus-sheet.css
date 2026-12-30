@@ -35,7 +35,8 @@ html.pg-sheet #app #v3dPanel.pg-lab .ax-links button{background:#ffffff0b!import
 html.pg-sheet #app #v3dPanel.pg-lab .ax-links .pg-panel-toggle{padding:0!important;width:42px}
 html.pg-sheet #app #v3dPanel.pg-lab :is(.pg-art,.pg-switch,.ax-bar,.ax-links) button:hover{background:#ffffff18!important}
 html.pg-sheet #app #v3dPanel.pg-lab :is(.pg-dock,.pg-switch,.ax-bar) button[aria-pressed=true]{background:#f2f6ff!important;color:#101726!important}
-html.pg-sheet #app #v3dPanel.pg-lab .ax-links .ax-museum,html.pg-sheet #app #v3dPanel.pg-lab .pg-art .pg-watch{background:#3569e6!important;border-color:#618ef9!important;color:white!important}
+html.pg-sheet #app #v3dPanel.pg-lab .pg-switch [data-pg-mode=live][aria-pressed=true],html.pg-sheet #app #v3dPanel.pg-lab .pg-art .pg-watch{background:#3060ce!important;border-color:#618ef9!important;color:white!important}
+html.pg-sheet #app #v3dPanel.pg-lab .pg-switch [data-pg-mode=studio][aria-pressed=false]{color:#abb9cf!important}
 html.pg-sheet #app #v3dPanel.pg-lab #v3dStage{grid-row:2;grid-column:1;border:0!important;border-radius:0!important;box-shadow:none;overflow:hidden!important}
 html.pg-sheet #app #v3dPanel.pg-lab #v3dStage:not(:fullscreen):not(.kit-pfs){height:clamp(360px,calc(100svh - 184px),990px)!important}
 html.pg-sheet #app #v3dPanel.pg-lab #v3dStage:is(:fullscreen,.kit-pfs){border-radius:0!important}
@@ -116,7 +117,6 @@ html.pg-sheet #app #v3dPanel.pg-lab :is(.ax-links,.pg-switch) button{padding:0 1
 html.pg-sheet #app #v3dPanel.pg-lab .ax-links .ax-studio svg{display:none!important}
 #v3dPanel .pg-dock{left:6px;right:6px;bottom:10px;max-width:calc(100% - 12px);transform:none;width:max-content;margin:auto;box-sizing:border-box}
 #v3dPanel .pg-status{right:7px;top:8px}
-html.pg-sheet #app #v3dPanel.pg-lab #v3dStage .kit-fs{bottom:65px!important;right:10px!important}
 html.pg-sheet #app #v3dPanel.pg-lab #v3dStage .ax-bar{top:8px;left:6px;gap:0}
 html.pg-sheet #app #v3dPanel.pg-lab :is(.pg-art,.ax-bar) :is(button,label){padding:0 7px!important;font-size:12px!important;min-height:35px!important;height:35px!important}
 html.pg-sheet #app #v3dPanel.pg-lab .w96-f{padding:14px 0}
@@ -182,7 +182,7 @@ html.pg-sheet #app #v3dPanel.pg-lab .pg-status select{font-size:12px!important;p
    height:clamp(300px,47svh,540px)!important;
  }
  html.pg-sheet body #app #v3dPanel.fl-sheet .ax-links .pg-panel-toggle {display:inline-flex!important}
- html.pg-sheet body #app #v3dPanel.fl-sheet .pg-art .pg-dock {left:8px;transform:none;max-width:calc(100% - 65px)}
+ html.pg-sheet body #app #v3dPanel.fl-sheet .pg-art .pg-dock {left:8px;transform:none;box-sizing:border-box;max-width:calc(100% - 65px)}
  html.pg-sheet body #app #v3dPanel.fl-sheet .pg-art .pg-status {top:8px;right:8px}
  html.pg-sheet body #app #v3dPanel.fl-sheet .pg-art .fl-follow {top:8px;left:8px}
  html.pg-sheet body #app #v3dPanel.fl-sheet .w96-t .ax-links {flex-wrap:wrap;justify-content:end}
@@ -192,6 +192,9 @@ html.pg-sheet #app #v3dPanel.pg-lab .pg-status select{font-size:12px!important;p
 }
 
 @media screen and (max-width:650px){
+ html.pg-sheet body #app #v3dPanel.fl-sheet #v3dStage:not(:fullscreen):not(.kit-pfs):not(.px-wall) {height:clamp(300px,45svh,540px)!important}
+ html.pg-sheet body #app #v3dPanel.fl-sheet #v3dStage .kit-fs {bottom:65px!important;right:10px!important}
+ html.pg-sheet body #app #v3dPanel.fl-sheet .pg-art .pg-dock {left:6px;max-width:calc(100% - 12px)}
  html.pg-sheet body #app #v3dPanel.fl-sheet .w96-t .pg-switch {grid-column:1/-1!important;grid-row:3!important}
  html.pg-sheet body #app #v3dPanel.fl-sheet .w96-t .ax-links {grid-column:1/-1!important;grid-row:4!important;justify-content:start!important}
  html.pg-sheet body #app #v3dPanel.fl-sheet .w96-t .ax-links :is(button,a) {padding-inline:7px!important}

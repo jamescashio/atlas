@@ -13,14 +13,14 @@ export async function lobby({read,save,recent}){
  const ago=recent().find(k=>catalog[k]);
  const today=keys[Math.floor(Date.now()/86400000)%keys.length];
  const latest=[...document.querySelectorAll('#cardsTop .card[data-code]')].slice(0,4).map(e=>e.dataset.code.toLowerCase()).filter(k=>catalog[k]);
- const path=(k,room)=>'/atlas/'+k+'/?study=museum&room='+room;
+ const path=(k,room)=>'/atlas/'+k+'/'+(room?'?study=museum&room='+room:'');
  // Use the unlettered exhibit photographs. The social preview contains a second title.
  const covers=new Map([...document.querySelectorAll('#cardsTop .card[data-code]')].map(e=>{
    const img=e.querySelector('.shot img');
    return [e.dataset.code.toLowerCase(),img?.dataset.src||img?.getAttribute('src')]
  }));
  const cover=key=>covers.get(key)||'/atlas/og/'+key+'.jpg';
- const card=(key,kicker,tab='feature',detail=library[key].title)=>{
+ const card=(key,kicker,tab,detail=library[key].title)=>{
    const a=el('a',null,'lobby-tile'),figure=el('img'),copy=el('div');
    figure.alt='';figure.loading='lazy';figure.decoding='async';figure.src=cover(key);
    const art=el('div',null,'pg-cover');art.append(figure,el('small',key.toUpperCase()));
@@ -48,7 +48,7 @@ export async function lobby({read,save,recent}){
  const paused=read('last-film',null);
  const resume=ago&&paused?.id===ago&&Number.isFinite(paused.at)&&paused.at>0&&paused.at<(paused.film?60:paused.intro?24:16);
  if(resume)add(ago,'Resume at '+paused.at.toFixed(1)+' s','feature&at='+paused.at+(paused.film?'&film=1':paused.intro?'&intro=1':''));
- else if(ago)add(ago,'Continue exploring','view');else add('a-10','Start here · 60s film','feature&film=1');
+ else if(ago)add(ago,'Continue exploring');else add('a-10','Start here · Live scene');
  add(today,'Exhibit of the day');
  for(const k of latest)if(add(k,'Recently added'))break;
  for(const k of changed)if(row.children.length<4)add(k,'Updated exhibit');
@@ -103,7 +103,7 @@ export async function lobby({read,save,recent}){
      picks.append(el('span','Because you visited '+(catalog[last].subject||catalog[last].name)+'   '));
      const next=keys.filter(k=>!visited.includes(k)&&catalog[k].group===catalog[last].group)
        .sort((a,b)=>Number(library[b].kind===library[last].kind)-Number(library[a].kind===library[last].kind));
-     for(const k of next.slice(0,2)){const link=el('a',catalog[k].subject||catalog[k].name);link.href=path(k,'feature&intro=1');picks.append(link)}
+     for(const k of next.slice(0,2)){const link=el('a',catalog[k].subject||catalog[k].name);link.href=path(k);picks.append(link)}
      if(!next.length)picks.replaceChildren()
    }
    for(const [tab,label] of [['map','Globe'],['quiz','Quiz'],['passport','Passport']]){
@@ -114,23 +114,23 @@ export async function lobby({read,save,recent}){
  document.addEventListener('click',e=>{if(e.target.closest('.as-recent button'))setTimeout(suggest,0)},true);
  const register=el('h2','All exhibits','pg-register');
  lobby.append(top,panel,finder(catalog,'',true),shelf,row,picks,more);
- if(buttons)top.after(buttons);
+ if(buttons){
+   buttons.querySelector(':scope > button:first-child span').textContent='Browse all '+keys.length;
+   top.after(buttons)
+ }
  lobby.append(register,topics);bar.before(lobby);
- const strip=el('div',null,'lobby-strip'),enter=el('a','Walk the museum   ↗'),play=el('a','▶   Signature feature');
- play.className='lobby-play';strip.append(play,enter);
- const actions=q('.hl-go'),visit=q('.as-museum');
- if(actions&&visit){
-   const study=q('.as-hall:not(.as-museum)');actions.replaceChild(play,visit);
-   actions.replaceChild(enter,study);enter.className='as-hall as-museum';play.className='as-hall lobby-play';
-   // Keep the original link state in sync for the compact register too.
-   const syncLinks=()=>{
-     const k=q('.hl-open')?.pathname.split('/')[2]||'a-01';
+ const actions=q('.hl-go'),live=q('.hl-open');
+ if(actions&&live){
+   actions.querySelectorAll('.as-hall').forEach(a=>a.remove());
+   // The hall updates the existing link and its code as exhibits rotate.
+   live.firstChild.textContent='Open live scene ';
+   actions.prepend(live);
+   const syncCaption=()=>{
+     const k=live.pathname.split('/')[2];
      if(!catalog[k])return;
-     play.href=path(k,'feature');enter.href=path(k,'hall');
-     play.title=library[k].title;play.ariaLabel='Play signature feature · '+library[k].title;
      const lead=q('.hl-line');if(lead){lead.textContent=library[k].lines[0];lead.title=library[k].title}
    };
-   syncLinks();new MutationObserver(syncLinks).observe(q('.hl-open'),{attributes:true,attributeFilter:['href']});
+   syncCaption();new MutationObserver(syncCaption).observe(live,{attributes:true,attributeFilter:['href']});
  }
  const opts=[...hall.querySelectorAll('.hl-pick button[data-k]')];
  // Reuse the hall controls so deep links, rotation and keyboard selection agree.
