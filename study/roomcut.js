@@ -1,6 +1,6 @@
 // Local, on-demand interior illustrations. Coordinates are composition units,
 // not engineering dimensions. All views use the same world-space geometry.
-import {graphics} from './view.js?v=20';
+import {graphics} from './view.js?v=22';
 import {fixtures,panelTexture} from './fixtures.js?v=20';
 import {cabins,windshield} from './cabins.js?v=20';
 import {annex} from './annex.js?v=20';

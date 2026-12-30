@@ -15,7 +15,7 @@ const assert=require('node:assert/strict'),path=require('node:path');
      await routes(page);
      await page.goto('http://localhost/atlas/a-10/?calm',{waitUntil:'domcontentloaded'});
      await page.addStyleTag({url:'/atlas/study/hangar.css?v=20'});
-     const open=async id=>page.evaluate(async id=>(await import('/atlas/study/hangar.js?v=21')).enter({id}),id);
+     const open=async id=>page.evaluate(async id=>(await import('/atlas/study/hangar.js?v=22')).enter({id}),id);
      const dialog=page.locator('#pg-hangar'),bays=dialog.locator('.hg-bays button');
      async function ready(){
        await page.waitForFunction(()=>document.querySelector('#pg-hangar[aria-busy=false]'),null,{timeout:16000});
@@ -93,7 +93,7 @@ const assert=require('node:assert/strict'),path=require('node:path');
        assert.equal(await dialog.locator('.hg-level').getAttribute('data-level'),'compact');
        await checksum();
        await page.keyboard.press('Escape');await dialog.waitFor({state:'detached'});
-       await page.evaluate(async url=>(await import(url)).enter({id:'a-10',read:(key,fallback)=>key==='museum-quality'?'light':fallback}),'/atlas/study/hangar.js?v=21');
+       await page.evaluate(async url=>(await import(url)).enter({id:'a-10',read:(key,fallback)=>key==='museum-quality'?'light':fallback}),'/atlas/study/hangar.js?v=22');
        await ready();await page.waitForTimeout(350);
        assert.equal(await dialog.locator('.hg-level').getAttribute('data-level'),'compact');
        await page.keyboard.press('Escape');await dialog.waitFor({state:'detached'})

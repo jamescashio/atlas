@@ -1,0 +1,80 @@
+/* Technical sheets. Keep the illustration, transport and its plate in
+   ordinary document flow. Full Studio controls open only on request. */
+@media screen {
+html.pg-sheet body #app #v3dPanel.fl-sheet .v3d{gap:0 14px!important}
+html.pg-sheet body #app #v3dPanel.fl-sheet.pg-studio.pg-wide .v3d{grid-template-columns:minmax(0,1fr)!important}
+html.pg-sheet body #app #v3dPanel.fl-sheet.pg-studio.pg-wide #v3dDock{display:none!important}
+html.pg-sheet body #app #v3dPanel.fl-sheet.pg-studio:not(.pg-wide) #v3dDock{display:block!important}
+html.pg-sheet body #app #v3dPanel.fl-sheet .w96-t{padding:2px 2px 14px!important}
+html.pg-sheet body #app #v3dPanel.fl-sheet .w96-t h1.hero-h1,
+html.pg-sheet body #app #v3dPanel.fl-sheet .w96-t h1.hero-h1 .ln{font-size:clamp(24px,2.6vw,42px)!important}
+html.pg-sheet body #app #v3dPanel.fl-sheet .w96-t h1.hero-h1 .ln2{font-size:clamp(14px,1.2vw,18px)!important;line-height:1.23!important;color:#b1bfd0!important}
+html.pg-sheet body #app #v3dPanel.fl-sheet .ax-links .pg-panel-toggle{width:auto!important;min-width:70px!important}
+html.pg-sheet body #app #v3dPanel.fl-sheet .ax-links .fl-print{font:600 14px/1.1 var(--pg-font);color:#bcd9ff!important;text-decoration:none!important;background:#3466bd21!important;border:1px solid #8fb6ff52!important;display:inline-flex!important;align-items:center;padding:0 16px!important;min-height:40px;border-radius:24px;white-space:nowrap}
+html.pg-sheet body #app #v3dPanel.fl-sheet .ax-links .fl-print:hover{background:#316dd44a!important}
+html.pg-sheet body #app #v3dPanel.fl-sheet.pg-studio.pg-wide .ax-links :is(.ax-studio,.ax-museum),
+html.pg-sheet body #app #v3dPanel.fl-sheet.pg-studio.pg-wide .pg-art :is(.pg-tools,.pg-dock,.pg-watch,.pg-status),
+html.pg-sheet body #app #v3dPanel.fl-sheet.pg-studio.pg-wide #v3dStage>.ax-bar :not(.ax-full){display:none!important}
+html.pg-sheet body #app #v3dPanel.fl-sheet.pg-lab.pg-studio #v3dStage:not(:fullscreen):not(.kit-pfs):not(.px-wall){
+ height:clamp(320px,46svh,760px)!important;border-radius:15px 15px 0 0!important}
+html.pg-sheet body #app #v3dPanel.fl-sheet.pg-studio .px-clock{display:grid;grid-template-columns:minmax(0,1fr);margin:0 0 6px;overflow:hidden;border-radius:0 0 15px 15px;background:#101823;border:1px solid #253348;border-top:0}
+html.pg-sheet body #app #v3dPanel.fl-sheet.pg-studio .px-clock .pt-motion{border:0!important;border-bottom:1px solid #253348!important;border-radius:0;background:#0e1520;padding:7px 14px!important;box-sizing:border-box}
+html.pg-sheet body #app #v3dPanel.fl-sheet.pg-studio .px-clock .pt-motion header strong{display:none!important}
+html.pg-sheet body #app #v3dPanel.fl-sheet .px-clock .pt-play{min-width:78px}
+#v3dPanel .fl-story{display:flex;gap:20px;align-items:baseline;padding:13px 20px 15px;font:400 15px/1.45 var(--pg-font);text-transform:none;letter-spacing:0;color:#cad6e5}
+#v3dPanel .fl-story strong{font:600 clamp(16px,1.2vw,21px)/1.25 var(--pg-font);color:#f6f9ff;flex-shrink:0;max-width:36%}
+#v3dPanel .fl-story:has(strong:empty){display:none}
+#v3dPanel .fl-zoom,#v3dPanel .fl-follow{position:absolute;display:flex;align-items:center;z-index:7;background:#080e19de;border-radius:26px;border:1px solid #b8d4fb4d;backdrop-filter:blur(10px);pointer-events:auto}
+#v3dPanel .fl-zoom{bottom:14px;right:70px;padding:2px}
+html.pg-sheet body #app #v3dPanel.fl-sheet .pg-art .fl-follow{left:14px;bottom:14px;background:#080e19de!important;border:1px solid #b8d4fb4d!important}
+html.pg-sheet body #app #v3dPanel.fl-sheet .pg-art .fl-follow[hidden],html.pg-sheet body #app #v3dPanel.fl-sheet:not(.pg-wide) :is(.fl-follow,.fl-zoom){display:none!important}
+html.pg-sheet body #app #v3dPanel.fl-sheet .pg-art .fl-zoom button{min-width:40px;padding:0 9px!important;font-size:20px!important;color:#f1f6ff!important}
+html.pg-sheet body #app #v3dPanel.fl-sheet .pg-art .fl-zoom button:nth-child(2){font-size:14px!important}
+#app .fl-plate{scroll-margin-top:132px!important}
+html.pg-sheet body #app .fl-values{display:flex!important;align-items:flex-start;justify-content:space-evenly;gap:12px;text-align:center;font:500 clamp(14px,1.5vw,22px)/1.4 var(--pg-font);padding:15px 0 24px;color:#deebff}
+html.pg-sheet body #app .fl-values>*{display:grid;gap:5px;flex:1;min-width:0}
+#app .fl-values small{display:block;color:#b4c6da;font-size:14px}
+html.pg-sheet body #app:has(.fl-sheet) nav.w96-nav{margin:8px 0 12px!important}
+@media(max-width:900px){
+ #v3dPanel .fl-story{display:grid;gap:4px;padding:12px 15px;font-size:14px}
+ #v3dPanel .fl-story strong{max-width:100%}
+ html.pg-sheet body #app #v3dPanel.fl-sheet.pg-lab.pg-studio #v3dStage:not(:fullscreen):not(.kit-pfs):not(.px-wall){height:clamp(295px,43svh,530px)!important}
+ html.pg-sheet body #app #v3dPanel.fl-sheet .w96-t{gap:8px 4px!important}
+}
+@media(max-width:650px){
+ html.pg-sheet body #app #v3dPanel.fl-sheet .w96-t{display:grid!important;grid-template-columns:auto minmax(0,1fr)!important;padding:4px 0 9px!important}
+ html.pg-sheet body #app #v3dPanel.fl-sheet .w96-t :is(.w96-sub,.w96-k,h1.hero-h1){grid-column:1/-1!important;overflow-wrap:anywhere}
+ html.pg-sheet body #app #v3dPanel.fl-sheet .w96-t .pg-switch{grid-column:1!important;grid-row:3!important;display:flex!important}
+ html.pg-sheet body #app #v3dPanel.fl-sheet .w96-t .ax-links{grid-column:2!important;grid-row:3!important;display:flex!important;justify-content:flex-end;flex-wrap:wrap}
+ html.pg-sheet body #app #v3dPanel.fl-sheet .w96-t :is(.ax-links,.pg-switch) :is(button,a){font-size:13px!important;min-width:0!important;padding:0 8px!important;min-height:36px!important}
+ html.pg-sheet body #app #v3dPanel.fl-sheet .w96-t .ax-links button.pg-panel-toggle{width:auto!important}
+ html.pg-sheet body #app #v3dPanel.fl-sheet.pg-lab.pg-studio #v3dStage:not(:fullscreen):not(.kit-pfs):not(.px-wall){min-height:0!important;height:clamp(235px,35svh,425px)!important}
+ #v3dPanel .fl-zoom{bottom:9px;right:52px}
+ html.pg-sheet body #app #v3dPanel.fl-sheet .pg-art .fl-follow{font-size:12px!important;left:7px;bottom:9px;padding:0 9px!important}
+ #v3dPanel .fl-story{min-height:96px;font-size:14px}
+ html.pg-sheet body #app #v3dPanel.fl-sheet.pg-studio .px-clock .pt-motion{display:flex!important;gap:7px;padding:5px 7px!important}
+ html.pg-sheet body #app #v3dPanel.fl-sheet.pg-studio .px-clock .pt-motion .pt-row{display:flex;flex:none;width:auto}
+ html.pg-sheet body #app #v3dPanel.fl-sheet.pg-studio .px-clock .pt-motion .pt-row button:not(.pt-play){display:none!important}
+ html.pg-sheet body #app #v3dPanel.fl-sheet.pg-studio .px-clock .pt-motion .pt-row .pt-play{min-width:63px!important;padding:0 9px!important}
+ html.pg-sheet body #app #v3dPanel.fl-sheet.pg-studio .px-clock select{max-width:72px!important;padding:0 3px!important}
+ #app .fl-plate{scroll-margin-top:126px!important}
+ html.pg-sheet body #app .fl-values{gap:4px;flex-wrap:wrap;font-size:14px;overflow-wrap:anywhere}
+}
+}
+@media screen {
+ html.pg-sheet body #app #v3dPanel.fl-sheet .w96-t .ax-links button.pg-panel-toggle{display:inline-flex!important}
+ html.pg-sheet body #app #v3dPanel.fl-sheet .w96-t h1.hero-h1 .ln2{letter-spacing:-.015em!important;font-weight:450!important}
+ html.pg-sheet body #app:has(.fl-sheet){row-gap:12px!important}
+ html.pg-sheet body #app:has(.fl-sheet) nav.w96-nav{margin:0!important}
+ html.pg-sheet body #app #v3dPanel.fl-sheet .pg-art .fl-zoom{z-index:18}
+ html.pg-sheet body #app #v3dPanel.fl-sheet .pg-art{min-height:0!important}
+}
+@media screen and (max-width:650px){
+ html.pg-sheet body #app #v3dPanel.fl-sheet .w96-t .pg-switch{padding:2px!important}
+ html.pg-sheet body #app #v3dPanel.fl-sheet .w96-t .ax-links{gap:3px!important}
+ html.pg-sheet body #app #v3dPanel.fl-sheet.pg-studio .v3d{grid-template-rows:auto auto auto auto!important}
+ html.pg-sheet body #app #v3dPanel.fl-sheet .pg-art .fl-zoom{bottom:12px;right:10px}
+ html.pg-sheet body #app #v3dPanel.fl-sheet #v3dStage:not(:fullscreen)>.ax-bar{bottom:12px!important;right:auto!important;left:10px!important}
+ html.pg-sheet body #app #v3dPanel.fl-sheet .pg-art .fl-follow{top:10px;bottom:auto}
+ html.pg-sheet body #app #v3dPanel.fl-sheet .w96-t .ax-links .fl-print{padding:0 6px!important}
+}

@@ -1,5 +1,5 @@
 /* Compact, dimensioned meshes for orthographic studies. Metres throughout. */
-import {plateMarker} from './linked.js?v=20';
+import {plateMarker} from './linked.js?v=22';
 import {reference,divider,gallery} from './display.js?v=5';
 const models=new Map();
 export async function getModel(key){

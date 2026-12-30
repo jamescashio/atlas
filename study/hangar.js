@@ -1,6 +1,6 @@
 // Each compact mesh is in metres. Keep its authored bounds and put its lowest
 // point on the floor. Only the camera moves when visiting another bay.
-import {getModel,graphics,surface} from './view.js?v=20';
+import {getModel,graphics,surface} from './view.js?v=22';
 import {project} from './project.js?v=20';
 
 const sets={
@@ -320,7 +320,7 @@ function createHall({renderer,T},models,{width,depth,span,unit},{enhance,report,
      let geo,mesh;
      try{
        report('loading',m);
-       const [{loadScene},{decode}]=await Promise.all([import('./scenes.js?v=21'),import('./bundle.js?v=21')]);
+       const [{loadScene},{decode}]=await Promise.all([import('./scenes.js?v=22'),import('./bundle.js?v=21')]);
        if(signal.aborted)return;
        const {source}=await loadScene(m.key,signal);
        if(signal.aborted)return;

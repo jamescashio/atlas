@@ -1,4 +1,4 @@
-import {el,button} from './guide.js?v=20';
+import {el,button} from './guide.js?v=22';
 
 import {project} from './project.js?v=20';
 
@@ -49,7 +49,7 @@ export function linked(id,item,session,jump){
    if(!panel.open||started)return draw();
    started=true;
    try{
-     const {getModel}=await import('./view.js?v=20');
+     const {getModel}=await import('./view.js?v=22');
      const m=await getModel(id),[l,h,d]=m.extent;
      for(const [i,c] of [...strip.querySelectorAll('canvas')].entries()){
        const g=c.getContext('2d'),f=Math.min(530/l,190/(i?h:d));

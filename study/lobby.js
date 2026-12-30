@@ -1,9 +1,9 @@
 import {tours} from './galleries.js?v=20';
-import {finder} from './finder.js?v=20';
-import {features,el,button} from './guide.js?v=20';
+import {finder} from './finder.js?v=22';
+import {features,el,button} from './guide.js?v=22';
 import {ambientMusic} from './soundstage.js?v=20';
 import {roomtone} from './roomtone.js?v=20';
-import {lobbyCheck} from './calibrate.js?v=20';
+import {lobbyCheck} from './calibrate.js?v=22';
 
 export async function lobby({read,save,recent}){
  const hall=document.querySelector('#hall'),bar=document.querySelector('.w6-bar'),buttons=document.querySelector('.as-visits');

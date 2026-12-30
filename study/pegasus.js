@@ -1,7 +1,8 @@
 // One inspector, two views. The sheet retains its original scene, narration
 // and transport. The isolated model uses the same renderer as the museum.
+import {folio} from './folio.js?v=22';
 import {companion} from './companion.js?v=20';
-import {studioTools} from './studio.js?v=21';
+import {studioTools} from './studio.js?v=22';
 const q=s=>document.querySelector(s);
 function button(label,fn,parent){
  const b=document.createElement('button');b.type='button';b.textContent=label;
@@ -9,6 +10,19 @@ function button(label,fn,parent){
 }
 export function install(ctx){
  const {id,read,save,session,stage,panel,query,open}=ctx;
+ // The original scene uses a separate, pre-existing mesh. Close the
+ // same two joins there without editing or replacing its animation rig.
+ let bridge;
+ async function originalFairings(){
+   if(bridge||id!=='a-23')return;
+   const {quesst}=await import('./quesst.js?v=22');
+   for(let n=0;n<100&&!window.W104?.view;n++)await new Promise(r=>setTimeout(r,120));
+   const model=[window.W104?.scenes].flat()[0]?.children?.[5];
+   if(!model?.userData.wing2||bridge)return;
+   const T=window.W104.view.THREE||await import('three');
+   bridge=quesst(T,model,new Set(),true);
+   if(bridge)model.add(bridge)
+ }
  if(window.top!==window||panel.querySelector('.pg-switch'))return;
  const title=panel.querySelector('.w96-t'),links=title.querySelector('.ax-links');
  const readings=title.querySelector('.w96-f'),grid=stage.parentElement;
@@ -17,14 +31,14 @@ export function install(ctx){
  const switcher=document.createElement('div');switcher.className='pg-switch';
  switcher.setAttribute('role','group');switcher.ariaLabel='Model setting';
  title.append(switcher);
- const studio=button('Studio',()=>select(true),switcher);
+ const studio=button('Studio',()=>{if(requested)sheet.resume();else select(true)},switcher);
  const scene=button('Live scene',()=>select(false),switcher);
  const art=document.createElement('section');art.className='pg-art';art.hidden=true;
  art.innerHTML='<canvas tabindex="0" aria-label="Rotate the 3D model with the arrow keys. Use plus and minus to zoom."></canvas><div class="pg-status"><span></span><select aria-label="Studio graphics quality"><option value="auto">Auto</option><option value="fine">High</option><option value="ultra">Ultra</option><option value="light">Light</option></select></div><div class="pg-selection" hidden><span></span></div><div class="pg-dock" role="group" aria-label="Studio views"></div>';
  const canvas=art.querySelector('canvas'),dock=art.querySelector('.pg-dock'),info=art.querySelector('.pg-status span'),quality=art.querySelector('select'),picked=art.querySelector('.pg-selection');
  const hide=button('Panel',()=>{
    const hidden=panel.classList.toggle('pg-wide');
-   hide.ariaPressed=String(!hidden);hide.title=hidden?'Show controls':'Hide controls';
+   hide.ariaPressed=hide.ariaExpanded=String(!hidden);hide.title=hidden?'Show controls':'Hide controls';
 
    requestAnimationFrame(()=>window.dispatchEvent(new Event('resize')))
  },links);
@@ -62,6 +76,7 @@ export function install(ctx){
  }
  const tools=studioTools(ctx,art,options,()=>engine);
  const extra=companion(ctx,art,options,()=>engine,tools);
+ const sheet=folio(ctx,art,options,()=>engine,tools,home,hide);
  const nameFeature=()=>{feature.ariaLabel=feature.textContent=small.matches?'Watch 60s film':'Watch feature'};
  nameFeature();small.addEventListener('change',nameFeature);
  let restoreInspection;
@@ -78,6 +93,7 @@ export function install(ctx){
    const saved=restoreInspection&&session.v7Inspection!==restoreInspection?session.v7Inspection:null;
    restoreInspection=null;
    if(back||saved){
+     sheet.free();
      const p=back||saved.pose||{};
      const delta={spin:false};
      for(const k of ['az','alt','zoom','panX','panY'])if(Number.isFinite(p[k]))delta[k]=p[k];
@@ -89,7 +105,7 @@ export function install(ctx){
    }
  }
  function state(s){
-   tools.status(s);
+   tools.status(s);sheet.status(s);
    info.textContent=s.full?'Detailed 3D':s.pending?'Refining':'Compact 3D';
    rotate.ariaPressed=String(s.pose.spin);
    const part=s.parts.find(([k])=>k===s.pose.part);
@@ -99,6 +115,7 @@ export function install(ctx){
  }
  function sync(){
    const show=requested&&!failed;
+   if(!show&&visible&&id==='a-23'&&!bridge)originalFairings().catch(()=>{});
    if(!show||q('#atlas-study[open]'))extra.stop();
    studio.ariaPressed=String(show);scene.ariaPressed=String(!show);
    panel.classList.toggle('pg-studio',show);art.hidden=!show;update();
@@ -120,18 +137,27 @@ export function install(ctx){
      q('#tourBtn')?.click()
    }
    if(on&&!requested&&q('#mPlay')?.getAttribute('aria-pressed')==='true')q('#mPlay').click();
+   if(!on)sheet.free();
+   if(requested!==on){
+     if(requested)options.wide=panel.classList.contains('pg-wide');
+     const wide=on&&(options.wide??true);
+     panel.classList.toggle('pg-wide',wide);
+     hide.ariaPressed=hide.ariaExpanded=String(!wide)
+   }
    requested=on;sync()
  }
  async function start(){
    starting=true;info.textContent='Opening';
    try{
-     const [{lens},catalog]=await Promise.all([import('./lens.js?v=21'),fetch('/atlas/study/catalog.json?v=20').then(r=>r.json())]);
+     const [{lens},catalog]=await Promise.all([import('./lens.js?v=22'),fetch('/atlas/study/catalog.json?v=20').then(r=>r.json())]);
      if(!requested||!visible||q('#atlas-study[open]'))return;
      const item=catalog[id];extra.settings(item);
      if(id==='a-02')Object.assign(home,{az:.47,alt:.56,panX:.073,zoom:1.08});
      if(id==='a-10')Object.assign(home,{az:.56,alt:.32,zoom:1.12,panX:.03});
      if(['su','sh'].includes(item.group))Object.assign(home,{az:.52,alt:.27,zoom:.99});
      if(['ms','de'].includes(item.group))Object.assign(home,{az:.4,alt:.26,zoom:1});
+     await sheet.setup(item).catch(e=>console.warn('Feature caption unavailable',e));
+     if(!requested||!visible||q('#atlas-study[open]'))return;
      engine=await lens(ctx,item,canvas,options,state);
      engine.set(home);
      if(query.has('hangar')&&requested)tools.hangar();
@@ -142,7 +168,7 @@ export function install(ctx){
  }
  // Do not let studio gestures reach the original camera or shortcut keys.
  for(const type of ['click','pointerdown','pointermove','pointerup','wheel','dblclick','touchstart','touchmove','keydown'])art.addEventListener(type,e=>e.stopPropagation());
- function useLive(){if(requested){requested=false;sync()}}
+ function useLive(){if(requested)select(false)}
  window.addEventListener('keydown',e=>{
    if(!requested||!visible||e.altKey||e.ctrlKey||e.metaKey||document.querySelector('dialog[open]')||
       e.target.closest?.('input,textarea,select,button,a,[contenteditable]')||stage.classList.contains('px-wall'))return;
@@ -165,6 +191,7 @@ export function install(ctx){
  }).observe(document.documentElement,{attributes:true,attributeFilter:['class']});
  document.addEventListener('visibilitychange',sync);
  new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;sync()}).observe(stage);
- requested=!['part','demo','chapter','scene','tour','play'].some(k=>query.has(k))&&!location.hash;
+ requested=!['part','demo','chapter','scene','tour','play'].some(k=>query.has(k))&&(!location.hash||location.hash==='#v3dPanel'||location.hash===panel.parentElement.querySelector('.fl-print')?.hash);
+ if(!requested){panel.classList.remove('pg-wide');hide.ariaPressed=hide.ariaExpanded='true'}
  sync();
 }

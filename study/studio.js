@@ -49,6 +49,7 @@ export function studioTools(ctx,art,options,get){
  }
  sync();
  function pause(){
+   if(options.preview)options.preview.running=false;
    clock.release(pause);cancelAnimationFrame(timer);timer=0;last=null;
    play.textContent=+timeline.value===360?'Replay':'Play'
  }
@@ -70,7 +71,7 @@ export function studioTools(ctx,art,options,get){
  async function hangar(){
    stop();show('');const b=$('[data-tool=bay]');
    if(b.disabled)return;b.disabled=true;
-   try{const m=await import('./hangar.js?v=21');b.disabled=false;await m.enter(ctx)}
+   try{const m=await import('./hangar.js?v=22');b.disabled=false;await m.enter(ctx)}
    catch{show('more');msg.textContent='Hangar unavailable. Reconnect and try again.'}
    finally{b.disabled=false}
  }
@@ -88,7 +89,7 @@ export function studioTools(ctx,art,options,get){
    const frame=Math.max(0,Math.min(360,value));
    timeline.value=Math.round(frame);stamp.value=(frame/30).toFixed(2)+' s';
    options.frame=frame/360;options.onTime?.(options.frame);
-   if(animated)engine.redraw();
+   if(animated||options.preview)engine.redraw();
    else engine.set({spin:false,az:startAz+Math.PI*2*options.frame});
    if(!timer)pause()
  }
@@ -103,7 +104,7 @@ export function studioTools(ctx,art,options,get){
    if(timer)return pause();
    stop();
    if(options.frame>=1)seek(0);
-   clock.take(pause);play.textContent='Pause';timer=requestAnimationFrame(tick)
+   clock.take(pause);if(options.preview)options.preview.running=true;play.textContent='Pause';timer=requestAnimationFrame(tick)
  };
  timeline.oninput=()=>{pause();seek(+timeline.value)};
  for(const [selector,step] of [['Previous',-1],['Next',1]])$('[aria-label="'+selector+' frame"]').onclick=()=>{pause();seek(+timeline.value+step)};
@@ -132,7 +133,7 @@ export function studioTools(ctx,art,options,get){
    const b=e.currentTarget;if(b.disabled)return;
    stop();b.disabled=true;
    try{
-     const [ar,view,catalog]=await Promise.all([import('./ar.js?v=20'),import('./view.js?v=20'),fetch('/atlas/study/catalog.json?v=20').then(r=>r.json())]);
+     const [ar,view,catalog]=await Promise.all([import('./ar.js?v=20'),import('./view.js?v=22'),fetch('/atlas/study/catalog.json?v=20').then(r=>r.json())]);
      const data=await view.getModel(id),metric=read('metric',false);
      const units=x=>+(metric?x:x/.3048).toFixed(2)+(metric?' m':' ft');
      ar.openAR(document.body,data,catalog[id],units,view.surface,b)

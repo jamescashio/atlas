@@ -25,6 +25,12 @@ async function check(){
  const combo=(el,value)=>{el.value=value;el.dispatchEvent(new Event('change',{bubbles:true}))};
  const time=q('.pt-motion input'),speed=q('.pt-motion select'),side=q('.px-side'),readyMs=Math.round(performance.now());
  const seek=n=>{time.value=n;time.dispatchEvent(new Event('input',{bubbles:true}))};
+ const plate=q('.fl-plate'),more=q('.pg-panel-toggle');
+ require(plate&&plate.previousElementSibling.matches('nav.w96-nav')&&plate.querySelector('.scroller svg,.scroller canvas,svg[viewBox]:not(button svg)'),'no inline blueprint');
+ require(!q('#atlas-study[open]')&&side.clientWidth===0&&more.ariaExpanded==='false','expected an unobstructed feature');
+ require(q('.fl-story strong')?.textContent&&q('.fl-print')?.hash,'feature title and plate link');
+ q('.fl-zoom button:nth-child(2)').click();
+ more.click();await frame();
  require(document.querySelectorAll('.pt-motion').length===1&&side.clientWidth>0,'no rail');
  q('.px-collapse').click();require(!q('.px-body').clientHeight,'collapse');q('.px-collapse').click();
  const live=()=>q('.pg-art').hidden;

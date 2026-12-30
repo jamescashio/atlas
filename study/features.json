@@ -612,10 +612,10 @@
  "a-23": {
   "beat": 3,
   "kind": "glass",
-  "title": "A cockpit without a windshield",
+  "title": "Seeing past the long nose",
   "lines": [
-   "The X-59 has an unusually long nose and no conventional forward windshield.",
-   "A camera and cockpit display give the pilot a forward view while preserving the aircraft’s slender outline."
+   "The long nose of the X-59 blocks the pilot’s view straight ahead. Look for the camera just ahead of the canopy.",
+   "Instead of a forward windshield, the pilot uses a cockpit display that combines views from two external cameras."
   ],
   "cue": "Canopy, no windshield"
  },

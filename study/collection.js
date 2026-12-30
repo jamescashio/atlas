@@ -3,6 +3,7 @@
 import {partNames} from './parts.js?v=20';
 import {liftSection,solarPanel,galleryDetails} from './interiors.js?v=20';
 import {detailCraft,fitLiftRim} from './craft.js?v=21';
+import {quesst,quesstPaint} from './quesst.js?v=22';
 import {edgeDetails} from './panels.js?v=21';
 const flight=['ac','dr'];
 const names={
@@ -30,6 +31,26 @@ export function family(key,item){
  return names[key]||partNames(key)||(['su','sh'].includes(item.group)?['Hull','Upper outline','Port features','Starboard features','Aft details','Lower outline','Forward details']:
  flight.includes(item.group)?['Main body','Upper details','Port side','Starboard side','Aft details','Lower fittings','Forward details']:
  ['Main body','Upper layer','Far side','Near side','Left end','Lower layer','Right end']);
+}
+// Split only explicit material ranges, preserving original triangle order
+// and every texture coordinate. Using material zero for all six faces
+// erased the artwork on the four-sided arrays and instrument housings.
+function paintedFaces(T,g,materials){
+ const regions=[];
+ for(const {start,count,materialIndex} of g.groups){
+   const m=materials[materialIndex];if(!m||!m.visible||!count)continue;
+   const face=new T.BufferGeometry(),indices=g.index?.array;
+   for(const [name,src] of Object.entries(g.attributes)){
+     const width=src.itemSize,data=new Float32Array(count*width);
+     for(let j=0;j<count;j++)for(let i=0;i<width;i++){
+       const v=indices?indices[start+j]:start+j;
+       data[j*width+i]=src.getComponent(v,i)
+     }
+     face.setAttribute(name,new T.BufferAttribute(data,width))
+   }
+   regions.push([face,m])
+ }
+ return regions
 }
 export function assembly(T,k,spec,expected,source=window){
  const w=source.W104;
@@ -72,9 +93,10 @@ export function assembly(T,k,spec,expected,source=window){
    const edge=g.children[2];
    if(edge?.geometry?.type==='BoxGeometry'&&Math.abs(edge.position.y-.03)<.0001)skip.add(edge)
  }
+ const shell=k==='a-23'?quesst(T,obj,skip):null;
  function visit(o,n){
    if(spec.carrier&&(o.userData.noBox||o.userData.decal))return;
-   if(skip.has(o)||(!o.visible&&o!==obj&&!motionParts.has(o)))return;
+   if(o.userData.sheetFairing||skip.has(o)||(!o.visible&&o!==obj&&!motionParts.has(o)))return;
    const m=Array.isArray(o.material)?o.material[0]:o.material;
    if(o.isMesh&&m&&o.geometry.attributes.position&&m.visible&&m.opacity>=.21&&!m.wireframe&&!m.isShaderMaterial&&!m.isShadowMaterial
      &&m.blending!==T.AdditiveBlending&&!(o.userData.noMeasure&&o.userData.noShadow)&&!o.userData.w44&&!(landing&&m.side===T.BackSide&&m.polygonOffset)){
@@ -98,13 +120,19 @@ export function assembly(T,k,spec,expected,source=window){
        if(!o.userData.gallery)full.union(box);
        const color=m.color?.clone()||new T.Color(0x798798);
        if(o.instanceColor){o.getColorAt(j,vColor);color.multiply(vColor)}
-       list.push({n,node:o,instance:j,name:o.name,mt,g,m,color,box:box.clone()});
+       const part={n,node:o,instance:j,name:o.name,mt,g,m,color,box:box.clone()};
+       if(Array.isArray(o.material)&&g.groups.length>1&&['BoxGeometry','RoundedBoxGeometry'].includes(g.type)){
+         for(const [face,mat] of paintedFaces(T,g,o.material)){
+           list.push({...part,g:face,m:mat,color:mat.color?.clone()||color.clone(),mt:mt.clone(),box:box.clone()})
+         }
+       }else list.push(part);
      }
    }
    o.children.forEach((ch,i)=>visit(ch,o===obj?i:n));
  }
  const vColor=new T.Color();
  visit(obj,0);
+ if(shell)visit(shell,-1);
  const interior=k==='a-10'?liftSection(T,obj):null;
  if(interior)visit(interior,42);
  const gallery=galleryDetails(T,k,obj);
@@ -147,6 +175,7 @@ export function assembly(T,k,spec,expected,source=window){
      d.glass=true;d.color.setHex(0x27435a);d.part=1
    }
    if(k==='s-05'&&[34,41,48].includes(d.n)&&d.m.map)d.color.setHex(0x24303c);
+   if(shell)quesstPaint(T,d);
    d.tiles=k==='x-04'&&!!d.g.attributes.aT;
    // Tractor and trailer tyres are white materials carrying a dark
    // procedural tread texture, separate from the matching metal rims.

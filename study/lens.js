@@ -1,19 +1,50 @@
-import {finishes} from './finish.js?v=21';
+import {finishes} from './finish.js?v=22';
 import {smoothParts} from './curves.js?v=21';
 import {presentation} from './exhibit-motion.js?v=21';
-import {getModel} from './view.js?v=20';
+import {getModel} from './view.js?v=22';
 import {project} from './project.js?v=20';
-import {assembly,compact,displacement,family} from './collection.js?v=21';
+import {assembly,compact,displacement,family} from './collection.js?v=22';
 import {refine} from './refine.js?v=20';
 import {drawStudy,wipe} from './dynamics.js?v=20';
 import {tracks,cinematicMotion} from './motion.js?v=21';
-import {coat,sky,applyLayer} from './light.js?v=21';
+import {coat,sky,applyLayer} from './light.js?v=22';
 
 const clamp=(x,l,h)=>Math.max(l,Math.min(h,x)),PI=Math.PI;
 const deg=a=>a*PI/180;
+// Preserve the underlying paint when a repeated texture cannot fit the
+// standalone atlas. Sample the original UVs instead of painting the entire
+// part the same stock grey. Do this once per source map during assembly.
+function fallbackPaint(T,d,cache){
+ const map=d.m.map,src=map?.image;
+ if(!map?.isCanvasTexture||!src||!d.g.attributes.uv||d.glass||d.inside||d.mark||
+    d.tiles||d.m.vertexColors||d.m.transparent||d.exteriorTint||d.m.alphaTest>0)return null;
+ if(!cache.has(src)){
+   try{
+     const c=document.createElement('canvas');c.width=Math.min(src.width,192);c.height=Math.min(src.height,192);
+     const pen=c.getContext('2d');pen.imageSmoothingQuality='high';pen.drawImage(src,0,0,c.width,c.height);
+     cache.set(src,pen.getImageData(0,0,c.width,c.height))
+   }catch{cache.set(src,null)}
+ }
+ const image=cache.get(src);if(!image)return null;
+ const {width:w,height:h,data}=image,point=new T.Vector2();
+ const tx=new T.Matrix3().setUvTransform(map.offset.x,map.offset.y,map.repeat.x,map.repeat.y,map.rotation,map.center.x,map.center.y);
+ function unit(x,mode){
+   const p=Math.floor(x);
+   if(mode===T.MirroredRepeatWrapping)return p%2?1-(x-p):x-p;
+   return mode===T.RepeatWrapping?x-p:clamp(x,0,1)
+ }
+ return (uv,i,out,albedo)=>{
+   point.fromBufferAttribute(uv,i).applyMatrix3(tx);
+   const u=unit(point.x,map.wrapS),v=unit(point.y,map.wrapT);
+   const j=4*(Math.min(w-1,Math.floor(u*w))+w*Math.min(h-1,Math.floor((map.flipY?1-v:v)*h)));
+   if(!(data[j+3]>=240))return false;
+   for(let k=0;k<3;k++)out.push(albedo[k]*data[j+k]/255);
+   return true
+ }
+}
 export function prepare(T,id,list){
  smoothParts(T,list);
- const finishMaps=finishes(T,list);
+ const finishMaps=finishes(T,list),swatches=new Map();
  const pos=[],pigment=[],props=[],shift=[],tag=[],normal=[],index=[],inner=[],bins=new Map();
  const coord=new T.Vector3(),norm=new T.Vector3(),nm=new T.Matrix3(),tint=new T.Color();
  for(const node of list){
@@ -22,6 +53,7 @@ export function prepare(T,id,list){
    const a=g.attributes.position,n=g.attributes.normal,uv=g.attributes.uv,tile=g.attributes.aT;
    let paint=null;
    if(mark&&!finishMaps?.paints.has(node)){const t=m.map.image;try{paint=t.getContext('2d').getImageData(0,0,t.width,t.height)}catch{}}
+   const swatch=!finishMaps?.paints.has(node)&&fallbackPaint(T,node,swatches);
    const wind=mt.determinant()<0? -1:1,base=pos.length/3,delta=displacement(id,part);
    nm.getNormalMatrix(mt);
    const box=bins.get(part)||new T.Box3();bins.set(part,box);
@@ -43,6 +75,8 @@ export function prepare(T,id,list){
      else if(colors){
        tint.fromBufferAttribute(colors,i).multiply(color).convertLinearToSRGB();
        pigment.push(tint.r,tint.g,tint.b);
+     }else if(swatch&&swatch(uv,i,pigment,albedo)){
+       // The sampled pigment is already in the sheet's display space.
      }else if((m.map||id==='p-17')&&Math.min(...albedo)>.96&&id!=='x-04')pigment.push(.49,.55,.60);
      else pigment.push(...albedo);
      props.push(glass?1:0,shine,tiles?1:0);shift.push(...delta);tag.push(part);
@@ -234,8 +268,8 @@ function grounded(g,stage,bundle,store){
 export async function lens(ctx,item,canvas,options,changed){
  const contacts={};
  const {id}=ctx,raw=await getModel(id),model=accent(raw,options.region),chunks=compact(model),shadow=footprint(model);
- const guide=options.guide, zone=guide?.zone;
- const ambient=guide?null:{studio:true,layer:'surface',weather:'auto'};
+ const guide=options.guide||options.preview, zone=guide?.zone;
+ const ambient=options.preview||(guide?null:{studio:true,layer:'surface',weather:'auto'});
  const studyType=presentation(id);
  let featureVertices=[];
  const folding=studyType==='Surface study'||studyType==='Exploded view'||['a-07','a-09','a-12','a-14','a-15','l-04','l-06','p-32'].includes(id);
@@ -317,7 +351,7 @@ export async function lens(ctx,item,canvas,options,changed){
    g.font='600 '+(14*u)+'px monospace';g.fillStyle='#c5ebff';g.textAlign='center';
    g.fillText(format(model.extent[0])+'   ×   '+format(model.extent[2])+'    /    MODEL',x,y+b+43*u);
  }
- function paint(g,w,h,snapshot=false,guide=options.guide,pose=livePose){
+ function paint(g,w,h,snapshot=false,guide=options.guide||(options.preview?.enabled?options.preview:null),pose=livePose){
    // Keep the original time and configuration but reproject it when the
    // visitor changes the viewing angle. One cached frame, no second context.
    if(!snapshot&&guide?.reference&&guide.matchAngle&&guide.baseline){
@@ -348,7 +382,7 @@ export async function lens(ctx,item,canvas,options,changed){
    }
    if(mesh){mesh.position.set(0,0,0);mesh.rotation.set(0,0,0)}
    const motion=bundle?.animate?.(clock,guide?.drive);
-   if(!guide&&options.onRegions&&options.knownRig!==bundle&&bundle){
+   if(!options.guide&&options.onRegions&&options.knownRig!==bundle&&bundle){
      options.knownRig=bundle;
      // A rigid exhibit has no joint to track. Follow the authored section
      // centres in model space as the entire body turns or separates.
@@ -357,7 +391,7 @@ export async function lens(ctx,item,canvas,options,changed){
      options.onRegions(sections||motion?.regions||[],motion?.interval)
    }
    mesh?.updateMatrixWorld(true);
-   const daylight=guide?.daylight||options.daylight||defaultLight,exposure=guide?.exposure||options.exposure||defaultExposure;
+   const daylight=(!options.preview&&guide?.daylight)||options.daylight||defaultLight,exposure=guide?.exposure||options.exposure||defaultExposure;
    const sliceAxis=guide?.sliceAxis||0,sliceReverse=!!guide?.sliceReverse;
    if(guide){guide.interval=motion?.interval;guide.clock=clock}
    const [length,height,span]=motion?.framing||s;
@@ -447,7 +481,13 @@ export async function lens(ctx,item,canvas,options,changed){
    }
    const floor=folding&&['ground','runway','hangar'].includes(kind)?cast(bundle,motion,guide?.time??options.frame??0,s,shadow):shadow;
    const ultra=quality==='ultra',fine=quality==='fine'||ultra||quality==='auto'&&inspect&&slow<2;
-   if(ambient)Object.assign(ambient,{time:clock,anchors:motion?.anchors,articulated:motion?.labels||[],moving:motion?.moving,daylight});
+   // The inline camera shares its effects object with manual orbit.
+   // A surface study owns its vertex anchors even when its motion track
+   // has no named joints. Retain them through every seek and mode switch.
+   if(ambient){
+     Object.assign(ambient,{time:clock,articulated:motion?.labels||[],moving:motion?.moving,daylight});
+     if(!options.preview||motion?.anchors)ambient.anchors=motion?.anchors
+   }
    const stage={ambient,finish,daylight,exposure,w,h,f,x,y,az,pitch,eye,distance,inspect:inspect||solo||!!tracking,xray,spread,shadow:floor,size,extent:s,id,guide,model,groundOffset,still:snapshot||reduce.matches,light:!fine&&(mobile||slow>1||quality==='light'),ultra,peel};
    // High and Ultra use the posed underside, viewed from below the floor.
    // Auto uses the compact underside when moving and on constrained devices.
@@ -611,11 +651,11 @@ export async function lens(ctx,item,canvas,options,changed){
    options.onFrame?.(elapsed,{now,id,redraw,budget,measured,gap,w,h,pending,quality:options.quality,web:!!gl,full:!!detail&&detail===bundle,
      paused:pose.blue>0||canvas.style.visibility==='hidden',reduced:slow>1&&options.quality==='auto'});
    if(tween||pose.spin&&!reduce.matches)redraw();
-   else if(!guide&&!reduce.matches&&['runway','orbit','sea','underwater','sky','ground'].includes(options.kind)&&!pose.blue&&!disposed&&!slow){clearTimeout(resizing);resizing=setTimeout(redraw,125)}
+   else if(!options.guide&&!options.preview?.enabled&&!reduce.matches&&['runway','orbit','sea','underwater','sky','ground'].includes(options.kind)&&!pose.blue&&!disposed&&!slow){clearTimeout(resizing);resizing=setTimeout(redraw,125)}
  }
  function qualityDpr(){
    if(options.quality==='ultra')return gl?clamp(devicePixelRatio*1.35,2,2.65):1.5;
-   return options.quality==='light'?.85:options.quality==='fine'?clamp(devicePixelRatio,1.45,2.2):Math.max(.7,budget*Math.min(devicePixelRatio,mobile?1.1:pose.inspect?1.9:1.55))
+   return options.quality==='light'?.85:options.quality==='fine'?clamp(devicePixelRatio,1.45,2.2):Math.max(mobile?.78:.93,budget*Math.min(Math.max(devicePixelRatio,mobile?1:pose.inspect?1.48:1.26),mobile?1.25:pose.inspect?1.9:1.65))
  }
  function redraw(){if(!frame&&!disposed)frame=requestAnimationFrame(draw)}
  function set(d,animate=false){

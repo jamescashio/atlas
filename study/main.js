@@ -1,5 +1,5 @@
 /* The study dialog is lazy. No WebGL context, comparison mesh or extra Three.js copy on page load. */
-import {viewer,trace} from './view.js?v=20';
+import {viewer,trace} from './view.js?v=22';
 import {entries,choose,calls} from './exhibit.js?v=20';
 let files;
 const root=new URL('./',import.meta.url).href;
@@ -334,7 +334,7 @@ export async function open(ctx,page){
      if(fromModel){
        overlay.hidden=true;surface.replaceChildren();note.textContent='Preparing model views…';
        try{
-         const {plate}=await import('./plate.js?v=20');
+         const {plate}=await import('./plate.js?v=22');
          if(ticket!==seq)return;
          const drawing=await plate(ctx,self,()=>seq===ticket);
          if(ticket!==seq)return;
@@ -424,7 +424,7 @@ export async function open(ctx,page){
    if(mode==='tour')transcript();
    if(mode==='library')explore();
    if(mode==='museum'){
-     import('./museum.js?v=21').then(m=>{
+     import('./museum.js?v=22').then(m=>{
        if(seq===turn&&dialog.open)done=m.museum(ctx,content,catalog,show);
      }).catch(e=>{if(seq===turn){console.warn('Museum',e);content.textContent='Museum unavailable. Open 3D studio to inspect the model.'}});
    }

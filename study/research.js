@@ -1,5 +1,5 @@
-import {features,el,button,chapter} from './guide.js?v=20';
-import {getModel} from './view.js?v=20';
+import {features,el,button,chapter} from './guide.js?v=22';
+import {getModel} from './view.js?v=22';
 import {project} from './project.js?v=20';
 let cache;
 const history=()=>cache??=fetch('/atlas/study/milestones.json?v=20').then(r=>{if(!r.ok)throw Error();return r.json()}).catch(e=>{cache=null;throw e});

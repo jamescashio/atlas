@@ -1,5 +1,5 @@
-import {el,button,features,report} from './guide.js?v=20';
-import {surface,graphics,getModel} from './view.js?v=20';
+import {el,button,features,report} from './guide.js?v=22';
+import {surface,graphics,getModel} from './view.js?v=22';
 import {ambientMusic} from './soundstage.js?v=20';
 import {roomtone} from './roomtone.js?v=20';
 const clip=(x,a,b)=>Math.max(a,Math.min(b,x));

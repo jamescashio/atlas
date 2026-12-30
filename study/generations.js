@@ -1,5 +1,5 @@
-import {el,button,features} from './guide.js?v=20';
-import {getModel} from './view.js?v=20';
+import {el,button,features} from './guide.js?v=22';
+import {getModel} from './view.js?v=22';
 import {project} from './project.js?v=20';
 
 // A themed pair is a visual comparison. Dates and projections are drawn from

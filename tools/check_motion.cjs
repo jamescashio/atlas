@@ -36,9 +36,9 @@ const ids=args.includes('--all')?Object.keys(catalog):args.length?args:Object.ke
 async function sample({id,item}){
  const T=window.W104.view.THREE||await import('three');
  const {tracks}=await import('/atlas/study/motion.js?v=21');
- const {assembly}=await import('/atlas/study/collection.js?v=21');
- const {prepare}=await import('/atlas/study/lens.js?v=21');
- const {getModel}=await import('/atlas/study/view.js?v=20');
+ const {assembly}=await import('/atlas/study/collection.js?v=22');
+ const {prepare}=await import('/atlas/study/lens.js?v=22');
+ const {getModel}=await import('/atlas/study/view.js?v=22');
  const src=assembly(T,id,item.extract,(await getModel(id)).extent);
  if(!src)throw Error('Missing full geometry');
  if(id==='l-05'&&src.extent.some((n,i)=>Math.abs(n-[6.94,3.28,2.44][i])>.01))

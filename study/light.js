@@ -385,7 +385,7 @@ export function coat(T,ctx){
       float wear=(1.-smoothstep(.013,.042+spacing,margin))*(chan-.44);
       // Large hulls have welded plate seams rather than rows of scale-
       // defying fasteners. Keep recessed detail on machinery and aircraft.
-      float fastener=(finish==7.||finish==8.||W.z>1.5)?0.:finish==2.?.046:.23;
+      float fastener=(finish==7.||finish==8.||W.z>1.5)?0.:finish==2.?.046:.115;
       col*=1.+enabled*(wear*.15-pin*fastener);
       if(finish==3.&&core<.5&&tag<3.){
         // Broad sawtooth panel breaks on the illustrated airframe. Fade
@@ -521,6 +521,16 @@ export function coat(T,ctx){
     }
     // Grade only the material. Keep the section keyline, heat overlays,
     // selection tint and x-ray annotations legible at any exposure.
+    // A cool floor bounce reveals joins on dark undersides. Keep
+    // the sky and studio broad lights from clipping light paint to white.
+    if(skin&&W.x<.5&&timeOfDay!=6.){
+      vec3 albedo=W.z>1.5?texture2D(deck,deckUV).rgb:C;
+      float down=smoothstep(.03,.93,-n.y);
+      float direct=daylight==3.?.29:1.;
+      col+=albedo*vec3(.092,.123,.171)*down*direct;
+      float white=smoothstep(.64,.96,max(max(albedo.r,albedo.g),albedo.b));
+      col*=1.-white*(.047+.078*hi);
+    }
     col=max(col,vec3(0.))*exposure;
     float edge=smoothstep(.08,.48,length(fwidth(n)));
     float alpha=W.x>.5?clamp((finish==2.?.59:.43)+.48*rim+.16*strip+.19*glint,.43,.95):1.;
@@ -564,7 +574,7 @@ export function coat(T,ctx){
        }
        float trace=(1.-smoothstep(.018,.075,abs(d-.87)));
        float intro=1.-smoothstep(.17,.42,progress);
-       float strength=.21+.24*intro;
+       float strength=.14+.19*intro;
        if(table>.5&&layer==0.&&picked<0.){
          // Soft raking light moves along the actual hull. A thin edge response
          // reveals changes in curvature even on an axially symmetric model.

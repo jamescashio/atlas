@@ -10,7 +10,7 @@ export function finishes(T,list){
  if(!ref)return;
  for(const d of list){
    const {m,g,glass,tiles,box}=d,map=m.map,a=g.attributes.uv;
-   if(!map?.isCanvasTexture||!a||glass||tiles||m.vertexColors||!box||a.count>22000)continue;
+   if(!map?.isCanvasTexture||!a||glass||tiles||m.vertexColors||!box||a.count>48000)continue;
    const canvas=map.image;
    if(!canvas||Math.max(canvas.width,canvas.height)<160||canvas.width*canvas.height<1200)continue;
    const decal=m.alphaTest>0,area=box.getSize(size).length()/ref;
@@ -52,10 +52,10 @@ export function finishes(T,list){
    // positional lookup share the original texture coordinates.
    const length=canvas.width*sx,height=canvas.height*sy;
    const max=Math.max(length,height);
-   const wanted=decal?Math.min(384,144+area*1200):Math.max(72,area*750);
+   const wanted=decal?Math.min(440,164+area*1400):Math.max(96,area*900);
    let res=Math.min(max,wanted,chosen.length?512:768);
    const total=row.links.reduce((n,r)=>n+r.a.count,0);
-   if(points+total>32000)continue;
+   if(points+total>58000)continue;
    let tw,th,ok=false;
    for(;res>=54;res*=.68){
      tw=Math.max(min,Math.round(res*length/max));th=Math.max(min,Math.round(res*height/max));

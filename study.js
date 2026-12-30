@@ -76,7 +76,7 @@ html body .as-notice{position:fixed;left:50%;bottom:75px;transform:translateX(-5
  document.documentElement.classList.add(id?'pg-sheet':'pg-home');
  const pegasus=file=>{
    const item=document.createElement('link');
-   item.rel='stylesheet';item.href='/atlas/study/'+file+'.css?v=20';
+   item.rel='stylesheet';item.href='/atlas/study/'+file+'.css?v='+(file==='folio'?22:20);
    document.head.append(item)
  };
  pegasus('pegasus');
@@ -85,7 +85,7 @@ html body .as-notice{position:fixed;left:50%;bottom:75px;transform:translateX(-5
  if(id){
    const css=document.createElement('link');css.rel='stylesheet';css.href='/atlas/study/exhibit.css?v=20';
    document.head.append(css);
-   pegasus('pegasus-sheet');pegasus('hangar');pegasus('studio');pegasus('companion');
+   pegasus('folio');pegasus('pegasus-sheet');pegasus('hangar');pegasus('studio');pegasus('companion');
  }
  function notice(t){
    const x=document.createElement('div');x.className='as-notice';x.setAttribute('role','status');x.textContent=t;
@@ -238,7 +238,7 @@ html body .as-notice{position:fixed;left:50%;bottom:75px;transform:translateX(-5
    if(loading)return;
    loading=true;
    try{
-     const study=await import('/atlas/study/main.js?v=21');
+     const study=await import('/atlas/study/main.js?v=22');
      await study.open({id,read,save,chapters,recent,jump,notice,goDirect,session,favorites,favorite,bookmark},session.tab);
    }catch(err){console.warn('Atlas study',err);notice('Could not open Study. The sheet is still available.')}
    finally{loading=false}
@@ -323,17 +323,17 @@ html body .as-notice{position:fixed;left:50%;bottom:75px;transform:translateX(-5
      for(const key of ['pointerdown','mousedown','touchstart','click','dblclick'])bar.addEventListener(key,e=>e.stopPropagation());
      stage.append(bar);
      // The sheet can construct its toolbar after DOMContentLoaded.
-     import('/atlas/study/guide.js?v=20').then(m=>m.installCue({id,session,open})).catch(()=>{});
+     import('/atlas/study/guide.js?v=22').then(m=>m.installCue({id,session,open})).catch(()=>{});
    }
    panel.classList.add('ax-exhibit');measure();
-   import('/atlas/study/pegasus.js?v=21').then(m=>m.install({id,read,save,open,session,stage,panel,query})).catch(e=>console.warn('Studio preview unavailable',e));
+   import('/atlas/study/pegasus.js?v=22').then(m=>m.install({id,read,save,open,session,stage,panel,query})).catch(e=>console.warn('Studio preview unavailable',e));
  }
 
  function init(){
    if(!id){
      register();
      const css=document.createElement('link');css.rel='stylesheet';css.href='/atlas/study/lobby.css?v=20';const finder=css.cloneNode();finder.href='/atlas/study/finder.css?v=20';document.head.append(css,finder);pegasus('pegasus-home');
-     import('/atlas/study/lobby.js?v=20').then(m=>m.lobby({read,save,recent})).catch(e=>console.warn('Museum lobby',e));return
+     import('/atlas/study/lobby.js?v=22').then(m=>m.lobby({read,save,recent})).catch(e=>console.warn('Museum lobby',e));return
    }
    addEventListener('atlas-units',e=>{if(e.detail?.mode)save('metric',e.detail.mode==='met')});
    session.visit(query.get('room'));
@@ -352,7 +352,12 @@ html body .as-notice{position:fixed;left:50%;bottom:75px;transform:translateX(-5
    }
    if(!insert()){let n=0;const t=setInterval(()=>{if(insert()||++n>80)clearInterval(t)},100)}
    addEventListener('click',onJump,true);
-   if(query.has('study'))open();
+   // A plain feature link opens the complete sheet. Keep explicit film,
+   // chapter, camera, workshop and shared-time links in their own players.
+   const inline=query.get('study')==='museum'&&query.get('room')==='feature'&&
+     [...query.keys()].every(k=>['study','room','rev','calm','source'].includes(k)||k.startsWith('utm_'));
+   if(inline)session.tab=null;
+   else if(query.has('study'))open();
    addEventListener('keydown',e=>{
      if(e.defaultPrevented||e.ctrlKey||e.altKey||e.metaKey||e.shiftKey||e.key!=='/'||e.target.closest?.('input,textarea,select,[contenteditable=true]')||$('dialog[open]')||chapters()?.on)return;
      e.preventDefault();e.stopImmediatePropagation();session.tab='library';session.search=true;open();

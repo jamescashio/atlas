@@ -1,6 +1,6 @@
 // Compare a projected mesh with an SVG at its native scale and origin.
 // A same-source CAD or profile check only measures consistency between views.
-import {getModel,planCenter,drawingScale} from './view.js?v=20';
+import {getModel,planCenter,drawingScale} from './view.js?v=22';
 
 // The review threshold is an editorial triage rule, not a tolerance on
 // physical dimensions. The separate 3-point drop is the existing build gate.
