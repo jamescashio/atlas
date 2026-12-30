@@ -55,7 +55,13 @@ See [Phase III comparisons, measurements and verification](docs/phase-iii.md).
 - **Graphics check** measures rendered frames, then recommends Light, Auto, High or Ultra. The recommendation stays in the browser for up to seven days. **Apply** changes the preference. No benchmark is uploaded.
 - **[Evidence → Drawing review](https://cashio.us/atlas/l-04/?study=museum&room=sources&review=1)** compares model silhouettes with registered Atlas drawings. An overlap below 90% is flagged for review. A drop exceeding three percentage points from its baseline fails the visual check. Unmatched exhibits have no score. The comparison measures agreement between illustrations.
 
-Detailed WebGL motion is available on 92 models. The other 22 keep their original rigid surfaces, with animated cameras and feature overlays. Software and compact modes use simplified sections. Surface detail, interiors, movement and timing are schematic. A network connection is needed for uncached exhibits and the soundtrack.
+All 114 detailed exhibits have time-based 3D motion. Of the 22 formerly static models, the [EagleEye headset](https://cashio.us/atlas/e-03/?study=museum&room=feature&at=7.2&director=engineering) and seven exterior studies separate parts for illustration. One exhibit shows the movement of the optics, three show hull or mooring motion and ten rotate as complete objects under a moving light. These are schematic views. Exploded spacing is illustrative. Software and compact modes use simplified sections. A network connection is needed for uncached exhibits and the soundtrack.
+
+### Drawing registration
+
+The review measures agreement between two Atlas illustrations. The scale, pixel thresholds and overlap calculation are unchanged. Schematic projections use the same illustrated root for A-22 surfaces and the same parked rotor orientation for L-04. A-04 excludes a clipped inset from the main silhouette. Its exterior ellipses and the appropriate rectangles and blade layers on A-05, S-13, P-12 and L-04 count toward the drawing.
+
+The plan overlays for A-17, P-06, P-11 and P-12 use the center of the visible extents relative to each drawing origin, as do the S-13 side and front views. The plan-only offsets for P-16 and P-17 account for the aft fairings. P-18's deck elevators put the center of its visible envelope four metres to one side of the deck datum. These offsets preserve the drawing scale. The 71 registered comparisons have baselines. The remaining 43 have no matched silhouette and stay unscored.
 
 ## Watch and Inspect · Phase VII
 

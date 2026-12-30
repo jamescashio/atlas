@@ -1,14 +1,14 @@
-import {lens} from './lens.js?v=10';
-import {routePanel,places,records,archive} from './visit.js?v=10';
+import {lens} from './lens.js?v=11';
+import {routePanel,places,records,archive} from './visit.js?v=11';
 
-import {hall} from './hall.js?v=10';
-import {curator,evolution,scale} from './research.js?v=10';
-import {duet} from './duet.js?v=10';
-import {documentary} from './documentary.js?v=10';
-import {calibrate} from './calibrate.js?v=10';
-import {film} from './feature.js?v=10';
-import {report,features} from './guide.js?v=10';
-import {partNames,partNote} from './parts.js?v=10';
+import {hall} from './hall.js?v=11';
+import {curator,evolution,scale} from './research.js?v=11';
+import {duet} from './duet.js?v=11';
+import {documentary} from './documentary.js?v=11';
+import {calibrate} from './calibrate.js?v=11';
+import {film} from './feature.js?v=11';
+import {report,features} from './guide.js?v=11';
+import {partNames,partNote} from './parts.js?v=11';
 const make=(tag,text,cls)=>{const e=document.createElement(tag);if(text)e.textContent=text;if(cls)e.className=cls;return e};
 const btn=(text,fn)=>{const b=make('button',text);b.type='button';b.onclick=fn;return b};
 const defaults={kind:'hangar',quality:'auto'};

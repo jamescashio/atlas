@@ -1,8 +1,17 @@
-import {el,button} from './guide.js?v=10';
-import {partNote} from './parts.js?v=10';
+import {el,button} from './guide.js?v=11';
+import {partNote} from './parts.js?v=11';
 
 // Short interpretive labels for the parts actually present on a given model.
 const notes=[
+ [/^(Wing|Fin) outline$/,'The illustration moves exterior surfaces apart so you can trace their outlines. The gap is for viewing only.'],
+ [/Helmet shell/,'The shell rises in this exploded illustration, revealing the space above the display.'],
+ [/Front camera bar/,'The bar sits above the glasses. Watch the two layers separate in the exploded view.'],
+ [/Rear pack/,'Turn to the side to see the rear pack separate from the back of the helmet.'],
+ [/Display glasses/,'The lenses move below the camera bar in the illustration so you can see their shape.'],
+ [/Hull motion/,'Watch the hull move against the waterline. The angle and height of each wave are illustrative.'],
+ [/Mooring sway/,'The sensor body rocks around its attachment point. The motion is illustrative.'],
+ [/Roof housings/,'The housing carries the optical head as it turns on the illustrated mount.'],
+ [/Optical heads/,'Compare the angle of the optical head with the housing beneath it.'],
  [/^Lift fan$/,'Behind the cockpit, the fan pushes air downward. The rear nozzle turns so the two ends of the aircraft share the lift.'],
  [/^Driveshaft$/,'This shaft connects the engine to the lift fan behind the cockpit. The moving cutaway shows their relationship.'],
  [/Swiveling nozzle/,'Watch the exhaust turn downward as the lift fan starts. Both ends of the aircraft now contribute to lift.'],
@@ -66,7 +75,7 @@ export function controls({id,art,canvas,open,get,choose,pause,session}){
    select.value=item?.key||'';solo.disabled=!item;
    solo.ariaPressed=String(!!engine.pose.solo);solo.textContent=engine.pose.solo?'Restore':'Isolate';
    if(!item){
-     note.textContent=g.regions?.length?'Select a numbered part, then play to follow its motion.':'Select a section to examine it from any angle.';
+     note.textContent=state.status?.presentation==='Surface study'?'Play to see the model turn. Follow the light across its contours.':g.regions?.length?'Select a numbered part, then play to follow its motion.':'Select a section to examine it from any angle.';
    }else{
      const help=item.moving?notes.find(([pattern])=>pattern.test(item.label))?.[1]:partNote(id,item.part,state.entry);
      note.textContent=help||state.entry.lines[0]

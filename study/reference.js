@@ -1,6 +1,6 @@
 // Compare an actual projected mesh with the filled exterior of an independently
 // drawn SVG, at its original scale and origin. Never optimize for a closer fit.
-import {getModel} from './view.js?v=10';
+import {getModel,planCenter} from './view.js?v=11';
 
 // The review threshold is an editorial triage rule, not a tolerance on
 // physical dimensions. The separate 3-point drop is the existing build gate.
@@ -40,13 +40,29 @@ function differenceArea(data,bounds,res){
  const n=counts.indexOf(peak);
  return ['upper left','top center','upper right','middle left','center','middle right','lower left','bottom center','lower right'][n]
 }
+// These plates also draw exterior parts using SVG primitives and named
+// layers. Do not include dimensions, transparent discs or enlarged insets.
+const exterior={
+ 'a-04':'ellipse.gal.fill2',
+ 'a-05':'rect.gal.mis:not(.hid)',
+ 'l-04':'path.gal.blade',
+ 's-13':'rect.gal.fill,rect.gal.fill2',
+ 'p-12':'rect.gal.fill,rect.gal.fill2'
+};
+function outline(node,rect){
+ if(node.localName==='path')return new Path2D(node.getAttribute('d'));
+ const p=new Path2D(),{x,y,width:w,height:h}=rect;
+ if(node.localName==='ellipse')p.ellipse(x+w/2,y+h/2,w/2,h/2,0,0,Math.PI*2);
+ else p.rect(x,y,w,h);
+ return p
+}
 export async function compareDrawing(doc,k,subject){
  const key=subject.reg==='ft'||subject.reg==='elev'?'plan':subject.drawing||'ga';
  const svg=doc.getElementById(key);if(!svg?.dataset.mpu)return null;
  const {extent:[L,H,W],pos,indices}=await getModel(k);
  let scale=(subject.viewScale||1)/Number(svg.dataset.mpu);
  const b=svg.viewBox.baseVal,legacy=subject.reg==='ft';
- let [cx,cy,dir]=subject.views?.[0]||[660,300];
+ let [cx,cy,dir]=subject.views?.[0]||planCenter(subject,scale);
  const up=k==='a-02'||dir==='up',isLeft=k==='x-04'||dir==='left'||dir==='side-left',side=dir==='side'||dir==='side-left';
  if(k==='p-07'){cx=470+.69*scale;cy=530}
  if(k==='c-01'){cx=360;cy=420}
@@ -66,17 +82,18 @@ export async function compareDrawing(doc,k,subject){
    mesh.closePath();mesh.fill()
  }
  const origin=svg.getCTM();if(!origin)return null;
- const paths=legacy?[svg.querySelector('path.hull')]:svg.querySelectorAll('path.gal.fill,path.gal.fill2');
+ const selector=['path.gal.fill','path.gal.fill2',exterior[k]].filter(Boolean).join(',');
+ const paths=legacy?[svg.querySelector('path.hull')]:svg.querySelectorAll(selector);
  let used=0;
  for(const path of paths){
-   if(!path?.getAttribute('d')||path.closest('defs,clipPath,symbol,mask'))continue;
+   if(!path||path.closest('defs,clipPath,symbol,mask')||k==='a-04'&&path.closest('[clip-path]'))continue;
    const matrix=path.getCTM();if(!matrix)continue;
    const tr=origin.inverse().multiply(matrix),rect=path.getBBox();
    const x=tr.a*(rect.x+rect.width/2)+tr.e,y=tr.d*(rect.y+rect.height/2)+tr.f;
    if(Math.abs(x-cx)>scale*(up?W:L)*.55||Math.abs(y-cy)>scale*(up?L:side?H:W)*.55)continue;
    drawing.setTransform(ratio,0,0,ratio,res/2-cx*ratio,res/2-cy*ratio);
    drawing.transform(tr.a,tr.b,tr.c,tr.d,tr.e,tr.f);
-   drawing.fill(new Path2D(path.getAttribute('d')));used++;
+   drawing.fill(outline(path,rect));used++;
  }
  if(!used)return null;
  const a=mesh.getImageData(0,0,res,res).data,d=drawing.getImageData(0,0,res,res).data;

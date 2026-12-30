@@ -39,8 +39,8 @@ async function pack(){
    console.debug('Assembling',id);
    const T=window.W104.view.THREE||await import('three');
    const [{assembly},{prepare},{getModel},{encode,decode},catalog]=await Promise.all([
-     import('/atlas/study/collection.js?v=10'),import('/atlas/study/lens.js?v=10'),
-     import('/atlas/study/view.js?v=10'),import('/atlas/study/bundle.js?v=10'),
+     import('/atlas/study/collection.js?v=11'),import('/atlas/study/lens.js?v=11'),
+     import('/atlas/study/view.js?v=11'),import('/atlas/study/bundle.js?v=11'),
      fetch('/atlas/study/catalog.json').then(r=>r.json())]);
    const src=assembly(T,id,catalog[id].extract,(await getModel(id)).extent);
    if(!src?.list?.length)throw Error('No mesh');
@@ -50,10 +50,18 @@ async function pack(){
    const check=await decode(T,bytes);console.debug('Decoded',id);
    if(check.bins.size!==model.bins.size||check.geo.index.count!==model.geo.index.count||
       check.geo.attributes.position.count!==model.geo.attributes.position.count)throw Error('Geometry count changed');
-   for(const t of [0,.37,.89,1]){
-     check.animate?.(t);
-     if(!check.geo.attributes.position.array.every(Number.isFinite))throw Error('Invalid vertex');
+   if(!check.animate)throw Error('Missing exhibit animation');
+   const pos=check.geo.attributes.position.array;
+   let first,changed=false;
+   for(const t of [0,.17,.37,.58,.89,1]){
+     check.animate(t);
+     if(!pos.every(Number.isFinite))throw Error('Invalid vertex');
+     if(!first)first=pos.slice();
+     else if(!changed)changed=pos.some((v,i)=>v!==first[i])
    }
+   if(!changed)throw Error('Frozen exhibit animation');
+   check.animate(0);
+   if(!pos.every((v,i)=>v===first[i]))throw Error('Scene did not return to the first pose');
    const res=await fetch('/publish/'+id,{method:'POST',body:bytes});
    if(!res.ok)throw Error('Writing public data failed');
    const next=await res.text();if(next)location.replace('/atlas/'+next+'/?calm')

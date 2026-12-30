@@ -5267,11 +5267,11 @@ function planMV(g,X,Z,beta,o={}){const cls=o.cls||'gal';
   // proprotor gearboxes and discs
   const b=beta/DG;for(const s of [1,-1]){const zc=s*N2.z;
     if(beta>80){E('circle',{cx:X(P2.x),cy:Z(zc),r:.57*o.k,class:cls+' fill'},g);E('circle',{cx:X(P2.x),cy:Z(zc),r:.47*o.k,class:cls+' thin'},g);
-      if(!o.noDisc){E('circle',{cx:X(P2.x),cy:Z(zc),r:R2.R*o.k,class:'disc'},g);for(let k2=0;k2<3;k2++){const a=k2*2*Math.PI/3,dx=Math.cos(a),dz=-Math.sin(a);E('path',{d:bladePath(X,Z,P2.x,zc,dx,dz,o.k),class:cls+' blade'},g);}}}
+      if(!o.noDisc){E('circle',{cx:X(P2.x),cy:Z(zc),r:R2.R*o.k,class:'disc'},g);for(let k2=0;k2<3;k2++){const a=k2*2*Math.PI/3+s*Math.PI/2,dx=Math.cos(a),dz=-Math.sin(a);E('path',{d:bladePath(X,Z,P2.x,zc,dx,dz,o.k,s),class:cls+' blade'},g);}}}
     else{const hx=P2.x-P2.hub*Math.cos(b),pr=P2.prof;const up=pr.map(([r,y])=>[X(P2.x-y*Math.cos(b)),Z(zc-r)]),dn=pr.slice().reverse().map(([r,y])=>[X(P2.x-y*Math.cos(b)),Z(zc+r)]);E('path',{d:pth(up.concat([[X(P2.x-(P2.hub+P2.spin)*Math.cos(b)),Z(zc)]],dn)),class:cls+' fill'},g);
       if(!o.noDisc){const hw=R2.R*Math.sin(b);E('path',{d:pth([[X(hx)-hw*o.k*0+(-.06)*o.k,Z(zc-R2.R)],[X(hx)+.06*o.k,Z(zc-R2.R)],[X(hx)+.06*o.k,Z(zc+R2.R)],[X(hx)-.06*o.k,Z(zc+R2.R)]]),class:cls+' blade'},g);E('line',{x1:X(hx),y1:Z(zc-R2.R),x2:X(hx),y2:Z(zc+R2.R),class:'disc'},g);}}}
   E('line',{x1:X(-.8),x2:X(16.2),y1:Z(0),y2:Z(0),class:'cl'},g);}
-function bladePath(X,Z,hx,hz,dx,dz,k){const nx=-dz,nz=dx,pts=[];const c=r=>R2.c0+(R2.c1-R2.c0)*(r-R2.cut)/(R2.R-R2.cut);
+function bladePath(X,Z,hx,hz,dx,dz,k,s){const nx=s*dz,nz=-s*dx,pts=[];const c=r=>R2.c0+(R2.c1-R2.c0)*(r-R2.cut)/(R2.R-R2.cut);
   for(const r of [R2.cut,R2.R*.5,R2.R])pts.push([hx+dx*r+nx*c(r)*.25,hz+dz*r+nz*c(r)*.25]);for(const r of [R2.R,R2.R*.5,R2.cut])pts.push([hx+dx*r-nx*c(r)*.75,hz+dz*r-nz*c(r)*.75]);return pth(pts.map(([x,z])=>[X(x),Z(z)]));}
 function sideMV(g,X,Y,beta,o={}){const cls=o.cls||'gal',b=beta/DG;if(o.onlyPyl)return pylSide(g,X,Y,beta,o,cls);
   if(o.tip){wingSide(g,X,Y,cls);nacSide(g,X,Y,cls);return pylSide(g,X,Y,beta,o,cls);}

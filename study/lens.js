@@ -1,8 +1,9 @@
-import {getModel} from './view.js?v=10';
+import {presentation} from './exhibit-motion.js?v=11';
+import {getModel} from './view.js?v=11';
 import {project} from './project.js?v=4';
-import {assembly,compact,displacement,family} from './collection.js?v=10';
-import {tracks} from './motion.js?v=10';
-import {coat,sky,applyLayer} from './light.js?v=10';
+import {assembly,compact,displacement,family} from './collection.js?v=11';
+import {tracks} from './motion.js?v=11';
+import {coat,sky,applyLayer} from './light.js?v=11';
 
 const clamp=(x,l,h)=>Math.max(l,Math.min(h,x)),PI=Math.PI;
 const deg=a=>a*PI/180;
@@ -167,7 +168,7 @@ function footprint(data,width=420){
 // A fixed copy of the spread wing casts a second, disconnected silhouette
 // as the wing folds. Update the contact mask only on large posture changes.
 function cast(bundle,motion,time,extent,original){
- if(!motion||!motion.labels.length)return original;
+ if(!motion||!motion.labels.length&&!motion.turn)return original;
  const key=Math.round(time*18);
  if(key!==bundle.shadowFrame){
    const {attributes,index}=bundle.geo;
@@ -191,18 +192,22 @@ function accent(data,region){
 export async function lens(ctx,item,canvas,options,changed){
  const {id}=ctx,raw=await getModel(id),model=accent(raw,options.region),chunks=compact(model),shadow=footprint(model);
  const guide=options.guide, zone=guide?.zone;
- const folding=['a-07','a-09','a-12','a-14','a-15','l-04','l-06','p-32'].includes(id);
+ const studyType=presentation(id);
+ let featureVertices=[];
+ const folding=studyType==='Surface study'||studyType==='Exploded view'||['a-07','a-09','a-12','a-14','a-15','l-04','l-06','p-32'].includes(id);
  function attach(p,s){
    const [a,b,c]=guide.desired||zone;
    guide.desired??=zone.slice();
    const pair=['fins','tip','wing','rotor','jet','wheel'].includes(guide.kind);
+   featureVertices=[];
    guide.anchors=(pair?[-1,1]:[1]).map(side=>{
-     let best=Infinity,hit=[a,b,c*side];
+     let best=Infinity,hit=[a,b,c*side],index=-1;
      for(let i=0;i<p.length;i+=3){
        const x=p[i]/s[0],y=p[i+1]/s[1],z=p[i+2]/s[2];
        const d=(x-a)**2+(y-b)**2*.38+(z-side*c)**2;
-       if(d<best){best=d;hit=[x,y,z]}
+       if(d<best){best=d;hit=[x,y,z];index=i}
      }
+     featureVertices.push(index);
      return hit
    });
    const near=guide.anchors.at(-1);
@@ -240,7 +245,7 @@ export async function lens(ctx,item,canvas,options,changed){
    return keys.sort((a,b)=>a-b).map(i=>[i,activeNames[i]||'Section '+i]);
  }
  function status(){
-   changed({requestedMode,parts:parts(),partBounds,full:!!detail&&bundle===detail,web:!!gl,pending,tri:bundle?bundle.geo.index.count/3:model.indices.length/3,pose,extent});
+   changed({presentation:bundle===detail&&detail?.animate?presentation(id):'',requestedMode,parts:parts(),partBounds,full:!!detail&&bundle===detail,web:!!gl,pending,tri:bundle?bundle.geo.index.count/3:model.indices.length/3,pose,extent});
  }
  function paper(g,w,h,f,x,y){
    const u=Math.max(1,Math.min(h/580,w/900)),step=26*u;
@@ -278,6 +283,7 @@ export async function lens(ctx,item,canvas,options,changed){
    if(movingPick)motion.select(guide.movingLabel);
    const meas=inspect&&((movingPick&&motion.measure(guide.movingLabel))||bundle?.bins.get(part));
    let center=meas?meas.getCenter(new T.Vector3()):null;
+   if(center&&motion?.turn)center.applyMatrix4(motion.turn);
    if(meas){
      const radius=Math.max(...meas.getSize(new T.Vector3()).toArray());
      f=Math.min(f*(movingPick?80:5),.78*Math.min(w,h)/Math.max(.001,radius))*Math.min(zoom,1.4);
@@ -298,7 +304,17 @@ export async function lens(ctx,item,canvas,options,changed){
    if(guide){
      guide.articulated=motion?.labels||[];
      guide.moving=motion?.moving;
-     if(motion?.anchors){
+     if(studyType&&motion&&featureVertices.length){
+       // Keep the feature brackets on the same exterior vertices as the
+       // model turns or the parts separate. Never integrate screen offsets.
+       const p=bundle.geo.attributes.position.array;
+       featureVertices.forEach((i,n)=>{
+         if(i<0)return;
+         for(let j=0;j<3;j++)guide.anchors[n][j]=p[i+j]/s[j]
+       });
+       const target=guide.anchors.at(-1);
+       zone[0]=target[0];zone[1]=target[1];zone[2]=Math.abs(target[2])
+     }else if(motion?.anchors){
        guide.anchors=motion.anchors;
        const [x,y,z]=guide.anchors[0];zone[0]=x;zone[1]=y;zone[2]=Math.abs(z)
      }
@@ -321,7 +337,7 @@ export async function lens(ctx,item,canvas,options,changed){
        camera.position.copy(focus).addScaledVector(dir,dist);
      }
      camera.up.set(-sa*Math.sin(pitch),Math.cos(pitch),-ca*Math.sin(pitch));camera.lookAt(focus);camera.updateProjectionMatrix();
-     shader.render(scene,camera,{id,kind,xray,solo,peel,ultra,fine,movingPick,occlude:fine||quality==='auto'&&!mobile&&!slow,part,spread,size,style:bundle===detail||finish>=6?finish:0,inspect,guide,extent:s});
+     shader.render(scene,camera,{id,kind,table:!!motion?.turn,xray,solo,peel,ultra,fine,movingPick,occlude:fine||quality==='auto'&&!mobile&&!slow,part,spread,size,style:bundle===detail||finish>=6?finish:0,inspect,guide,extent:s});
      g.drawImage(gl.domElement,0,0);
    }else if(blue<1){
      const ratio=1-.94*(guide?.cut||0);
@@ -481,7 +497,7 @@ export async function lens(ctx,item,canvas,options,changed){
      const source=typeof options.source==='function'?await options.source():options.source||window;
      if(!source||disposed)return;
      if(source.bytes){
-       const {decode}=await import('./bundle.js?v=10');
+       const {decode}=await import('./bundle.js?v=11');
        if(disposed)return;
        const loaded=await decode(T,source.bytes);
        if(disposed||!gl||loaded.bins.size<2){loaded.geo.dispose();return}

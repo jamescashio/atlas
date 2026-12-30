@@ -1,9 +1,9 @@
-import {calibrate} from './calibrate.js?v=10';
-import {controls} from './director.js?v=10';
-import {soundstage} from './soundstage.js?v=10';
-import {direction,environment,hasCockpit,demonstration,closePose} from './cinema.js?v=10';
-import {lens} from './lens.js?v=10';
-import {button,el,chapter,features,featureUrl,report} from './guide.js?v=10';
+import {calibrate} from './calibrate.js?v=11';
+import {controls} from './director.js?v=11';
+import {soundstage} from './soundstage.js?v=11';
+import {direction,environment,hasCockpit,demonstration,closePose} from './cinema.js?v=11';
+import {lens} from './lens.js?v=11';
+import {button,el,chapter,features,featureUrl,report} from './guide.js?v=11';
 // Each area is a fraction of the displayed model envelope, symmetric across z.
 // Camera, lighting and highlight share the same clock and projection.
 const zones={
@@ -106,6 +106,8 @@ export function film(ctx,host,catalog,open){
    if(view==='pilot')info.push('Illustrative cockpit view.');
    else if(guide?.cut>0)info.push('Section through the display model. Interior shapes are illustrative.');
    else if(guide&&['heat','flow','energy'].includes(guide.layer))info.push('Illustrative '+layers.selectedOptions[0].text.toLowerCase()+' overlay. No measured values.');
+   if(status?.presentation==='Exploded view')info.push('Illustrated separation shows the parts more clearly. The spacing is for display only.');
+   if(status?.presentation==='Surface study'&&guide.layer==='surface')info.push('The whole model turns under a moving light. Pause to inspect the contour.');
    if(status&&!status.full&&!status.pending)info.push(status.web?'Compact model. High detail adds moving parts where available.':'Software view. Detailed motion needs WebGL.');
    notice.textContent=info.join(' ');notice.hidden=!info.length
  }
@@ -115,7 +117,7 @@ export function film(ctx,host,catalog,open){
    if(unit!==sig){
      unit=sig;pick.length=1;
      for(const [i,title] of state.parts)pick.add(new Option(title,i));
-     still.textContent=(item.estimate?'Estimated outline   ·   ':'')+(state.pending?'Loading details':state.full?'Detailed 3D':state.web?'Compact 3D':'Software 3D');showNote()
+     still.textContent=(item.estimate?'Estimated outline   ·   ':'')+(state.pending?'Loading details':state.full?'Detailed 3D'+(state.presentation?' · '+state.presentation:''):state.web?'Compact 3D':'Software 3D');showNote()
    }
    if(pick.value!==String(state.pose.part)){
      pick.value=String(state.pose.part);readPart.textContent=state.pose.part>=0?(pick.selectedOptions[0]?.text||'Selected section'):'';
@@ -133,7 +135,7 @@ export function film(ctx,host,catalog,open){
    if(key==='pilot'){
      layers.disabled=cut.disabled=pick.disabled=true;
      try{
-       const {cockpit}=await import('./cockpit.js?v=10');if(closed||view!=='pilot')return;
+       const {cockpit}=await import('./cockpit.js?v=11');if(closed||view!=='pilot')return;
        pilot.hidden=false;inside=cockpit(pilot,id);inside.draw(t);canvas.style.visibility='hidden'
      }catch{clearInside();camera.value=view='director';stat.textContent='Cockpit unavailable. Showing the exterior.'}
    }

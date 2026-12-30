@@ -28,6 +28,13 @@ export async function getModel(key){
 }
 
 // Only trace drawings with an authored scale. Never stretch a mesh to fit the ink.
+// Plans are drawn around a designer's datum. The mesh is centered on its
+// exterior bounds, which also include the aft fairings or deck elevators.
+// These plate offsets are in metres and never move the elevation.
+export function planCenter(registration,scale){
+ const [x,y]=registration?.planOffset||[0,0];
+ return [660+x*scale,300+y*scale]
+}
 export async function trace({id,registration},svg,paper,active){
  const {pos,indices,extent}=await getModel(id);
  if(!active())return;
@@ -41,7 +48,7 @@ export async function trace({id,registration},svg,paper,active){
  const [length,height,span]=extent;
  // Registration points are in the original SVG coordinate system. All plates use
  // metres per SVG unit, including the legacy drawings laid out in feet.
- let views=[[660,plan?300:320,plan]];
+ let views=[plan?[...planCenter(registration,k),true]:[660,320,false]];
  if(registration?.views){
    if(registration.drawingScale&&Math.abs(k-registration.drawingScale)>.02)throw Error('Drawing variant has a different scale');
    views=registration.views.map(([x,y,mode='plan'])=>[x,y,!['side','side-left','front'].includes(mode),mode==='front',mode==='up',mode==='left'||mode==='side-left']);
@@ -592,7 +599,7 @@ export async function viewer(ctx,host,catalog,alive,openPlate,openDrawing){
  act('ar').onclick=async()=>{
    const model=group[0]?.data,k=a.value;if(!model)return;
    try{
-     const {openAR}=await import('./ar.js?v=10');
+     const {openAR}=await import('./ar.js?v=11');
      if(!disposed&&model===group[0]?.data) dismissAR=openAR(host,model,catalog[k],len,surface,act('ar'));
    }catch{q('.as-saved').textContent='Unable to load the AR preview.'}
  };

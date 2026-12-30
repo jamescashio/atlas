@@ -174,8 +174,8 @@
   "kind": "body",
   "title": "The long profile of the AIM-174B",
   "lines": [
-   "A single object on an empty stage can be hard to judge.",
-   "The original lineup places this long airframe beside related designs at a common scale."
+   "Look along the centerline. The long, narrow body fills most of the silhouette.",
+   "The side view makes the proportions easier to judge. Open the original lineup to compare three designs at the same scale."
   ],
   "cue": "The lineup"
  },
@@ -342,10 +342,10 @@
  "s-13": {
   "beat": 4,
   "kind": "body",
-  "title": "A listening array that unfolds",
+  "title": "A suspended listening instrument",
   "lines": [
-   "The exhibit starts with a compact seabed instrument.",
-   "A lightweight extendable structure carries the listening array far beyond the body shown here."
+   "The listening instrument hangs from a tether. Watch how the compact body sits relative to its attachment point.",
+   "The original exhibit shows the much longer structure that carries the listening array beyond the body seen here."
   ],
   "cue": "Sea Spear array"
  },
@@ -364,8 +364,8 @@
   "kind": "body",
   "title": "A proposed network of defenses",
   "lines": [
-   "The profile here represents one element of a proposed defense network.",
-   "Open the original overview to see how the exhibit moves from an individual object to a system of systems."
+   "This profile represents one proposed element of a much larger defense network.",
+   "The curved surface comes into view as the angle changes. The original overview shows how the illustrated elements fit together."
   ],
   "cue": "Four layers"
  },
@@ -384,8 +384,8 @@
   "kind": "body",
   "title": "A sectional illustration",
   "lines": [
-   "The simple exterior keeps the divisions between major sections hard to see.",
-   "The original museum view separates those shapes for comparison. The interior illustration is schematic."
+   "A nearly continuous outer curve hides the boundaries between sections. Look for changes in the outline.",
+   "The original museum illustration separates the sections. Its view of the interior is schematic."
   ],
   "cue": "The stack apart"
  },
@@ -394,8 +394,8 @@
   "kind": "body",
   "title": "A cylindrical envelope",
   "lines": [
-   "The exhibit moves between a submarine and the much smaller object it carries.",
-   "Compare the proportions in the original scene to see the space constraints of the host vessel."
+   "Follow the reflection along the cylindrical body. Notice how the silhouette stays nearly constant through the middle.",
+   "Open the original scene to compare the size of the object with the submarine that carries it."
   ],
   "cue": "The missile"
  },
@@ -404,8 +404,8 @@
   "kind": "air",
   "title": "Two paths through the sky",
   "lines": [
-   "The display pairs a compact shape with a much larger illustration of its flight.",
-   "The original comparison contrasts the shape of a glide path with a familiar ballistic arc. Both paths are schematic."
+   "Look at the transition between the taper and the long main body. A change of angle makes that join easier to see.",
+   "The original illustration compares two flight paths. Both curves are schematic."
   ],
   "cue": "Glide against ballistic"
  },
@@ -464,8 +464,8 @@
   "kind": "body",
   "title": "From one object to a whole system",
   "lines": [
-   "The museum model isolates one component of a much larger exhibit.",
-   "The original overview switches scale to show the vehicles and equipment that surround it."
+   "The museum view isolates a single object. From the side you can see how little its width changes along its length.",
+   "The original overview pulls back to show the surrounding vehicles and equipment."
   ],
   "cue": "Build it"
  },
@@ -474,8 +474,8 @@
   "kind": "nose",
   "title": "A distinct upper section",
   "lines": [
-   "The long lower body and smaller upper section have very different proportions.",
-   "The original exhibit separates their silhouettes. Internal details in this model are illustrative."
+   "Look for the point where the long lower body narrows into the upper section.",
+   "The two silhouettes are easier to compare from the side. The original exhibit also includes an illustrated section view."
   ],
   "cue": "The interceptor"
  },
@@ -524,8 +524,8 @@
   "kind": "wing",
   "title": "A wing hidden in the body",
   "lines": [
-   "The aircraft shown here is an example of a compact flying platform.",
-   "The original exhibit draws attention to how its wings change position between storage and flight."
+   "Watch the outer edge of the wing as the viewing angle changes. From the side, the wing nearly merges with the body.",
+   "The original exhibit shows the difference between the stored and extended wing positions."
   ],
   "cue": "Folding wing"
  },
@@ -544,8 +544,8 @@
   "kind": "glass",
   "title": "A display you look through",
   "lines": [
-   "The glasses sit directly in front of the wearer’s eyes.",
-   "The original scene layers digital information over a view of the surrounding landscape."
+   "Look for the glasses below the camera bar. The detailed view separates them from the helmet shell.",
+   "The lenses sit just in front of the eyes. The original scene shows how a digital image overlays the surrounding landscape."
   ],
   "cue": "Augmented glasses"
  },
@@ -574,8 +574,8 @@
   "kind": "body",
   "title": "A concept drawing in three dimensions",
   "lines": [
-   "The form shown here represents a program requirement rather than a specific manufacturer’s product.",
-   "Use the original illustration to distinguish published information from artistic interpretation."
+   "Compare the upper and lower contours. Changing the viewpoint brings the outline of the housing into focus.",
+   "This drawing interprets a program requirement. The final shape could differ from the illustrated form."
   ],
   "cue": "Launcher"
  },
@@ -594,8 +594,8 @@
   "kind": "body",
   "title": "Longitudinal ridges",
   "lines": [
-   "Trace the narrow raised surfaces along the sides of the body.",
-   "Viewed from an angle, these shallow ridges become much easier to distinguish from the tail."
+   "Trace the narrow ridges along the body. Look for the separate surfaces near the tail.",
+   "The exploded illustration draws the outlines apart. Watch how the ridges remain part of the body."
   ],
   "cue": "Body strakes"
  },
@@ -664,8 +664,8 @@
   "kind": "body",
   "title": "A study in uncertainty",
   "lines": [
-   "The elongated shape is a reconstruction of a design with limited public detail.",
-   "The exhibit marks the cruise body as notional. Treat the silhouette as an illustration."
+   "The elongated silhouette is a reconstruction from limited public detail.",
+   "The separated outlines help distinguish the wing and tail shapes. Their exact form remains uncertain."
   ],
   "cue": "Cruise body"
  },
@@ -684,8 +684,8 @@
   "kind": "top",
   "title": "An engine above the body",
   "lines": [
-   "The raised engine breaks the otherwise straight upper profile.",
-   "From the side, the separate propulsion pod stands out clearly from the wing."
+   "Look at the raised engine above the body. Compare the curved housing with the flatter wing.",
+   "As the wing outlines return, the housing still stands above the upper profile."
   ],
   "cue": "Turbojet on top"
  },
@@ -724,8 +724,8 @@
   "kind": "nose",
   "title": "The glider’s distinctive outline",
   "lines": [
-   "Look at the transition from the long cylindrical body to the upper shape.",
-   "The original exhibit identifies the separate glide vehicle and illustrates its outline."
+   "Follow the upper outline from the cylindrical body to the flatter shape at the end.",
+   "The changing angle reveals the width of the upper section. Open the original exhibit to compare its outline with the other illustrations."
   ],
   "cue": "DF-ZF glide vehicle"
  },
@@ -794,8 +794,8 @@
   "kind": "deck",
   "title": "A floating test site",
   "lines": [
-   "JS Asuka is a trials ship. Its purpose is to carry equipment under evaluation.",
-   "The open deck gives the vessel a different appearance from a ship designed for a fixed equipment fit."
+   "JS Asuka carries equipment for evaluation. Look along the open deck as the ship moves against the waterline.",
+   "The broad working space gives this trials vessel a different profile from a ship with permanently fitted equipment."
   ],
   "cue": "JS Asuka"
  },
@@ -812,10 +812,10 @@
  "p-03": {
   "beat": 1,
   "kind": "body",
-  "title": "A shelter as an exhibit",
+  "title": "A closer look at the roof optics",
   "lines": [
-   "The compact shelter is the subject of this museum model.",
-   "The larger scene puts the shelter in context alongside the optical equipment shown in the exhibit."
+   "The roof housings stand above the rectangular shelter. Look for the round optical heads inside them.",
+   "In the detailed view the housings turn together. The optical heads tilt independently within their mounts."
   ],
   "cue": "Shelter"
  },
@@ -1014,8 +1014,8 @@
   "kind": "body",
   "title": "The proposed intake profile",
   "lines": [
-   "The illustrated intake is one of the few features that interrupts the smooth body.",
-   "Its exact shape is unknown. The original chapter explains why it appears in the illustration."
+   "An illustrated intake interrupts the smooth body. Its exact shape is unknown.",
+   "The exploded illustration separates the outer surfaces so you can follow the lower contour back to the tail."
   ],
   "cue": "Air intake"
  },
@@ -1034,8 +1034,8 @@
   "kind": "body",
   "title": "A layered concept model",
   "lines": [
-   "The long body in this exhibit represents a project still in development.",
-   "The original illustration separates the major sections. Their exact dimensions remain uncertain."
+   "This long profile represents a project still in development. Its exact dimensions remain uncertain.",
+   "Follow the outer surfaces as they come back together in the illustration. The original scene compares the larger sections."
   ],
   "cue": "Two stage booster"
  },
@@ -1084,8 +1084,8 @@
   "kind": "top",
   "title": "A separate engine pod",
   "lines": [
-   "Follow the long upper surface to the small housing that sits proud of the body.",
-   "The raised turbojet pod gives the Ruta model a distinctive side profile."
+   "Look for the small raised housing above the main body. The exploded view separates the wing outlines.",
+   "The raised pod remains distinct even when the wings blend back into the side profile."
   ],
   "cue": "Turbojet pod"
  },
@@ -1094,8 +1094,8 @@
   "kind": "body",
   "title": "An illustrated intake",
   "lines": [
-   "Look for the air intake along the otherwise continuous body.",
-   "The project is still under development. This view illustrates the idea without assuming the final shape is known."
+   "Look for the intake that interrupts the smooth lower contour. This illustrated shape may change as the project develops.",
+   "Watch the tail outline return to the body in the exploded illustration. The shallow angle brings the intake back into view."
   ],
   "cue": "Ramjet intake"
  },

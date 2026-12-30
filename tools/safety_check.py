@@ -41,7 +41,7 @@ def check_study(sheets, faults):
                 "study/feature.js", "study/guide.js", "study/features.json", "study/milestones.json",
                 "study/lobby.js", "study/lobby.css", "study/research.js", "study/hall.js", "study/roomtone.js",
                 "study/cinema.js", "study/cockpit.js", "study/environment.js", "study/motion.js",
-                "tools/build_scenes.cjs", "study/recording.js", "study/bundle.js",
+                "tools/build_scenes.cjs", "study/exhibit-motion.js", "study/recording.js", "study/bundle.js",
                 "study/director.js", "study/director.css", "study/interiors.js", "study/scenes.js",
                 "study/calibrate.js", "study/calibrate.css", "study/documentary.js", "study/documentary.css",
                 "study/duet.js", "study/duet.css",

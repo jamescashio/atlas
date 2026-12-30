@@ -1,7 +1,7 @@
 // Build-time animation capture for standalone exhibits. Only the animated
 // local transforms cross the wire. Keeping the parent and bind transforms
 // separate lets a blade spin about its own hub while its nacelle tilts.
-import {tracks,applyPoses} from './motion.js?v=10';
+import {tracks,applyPoses} from './motion.js?v=11';
 
 const round=n=>Math.round(n*1e7)/1e7;
 function ranges(body){
@@ -98,7 +98,7 @@ export function record(T,id,src,geo){
    }
  });
  for(const key of fields)meta[key]=simplify(T,meta[key],key==='height'?1:key==='anchors'?6:3,.00005);
- return {steps,labels,meta,pool,parts}
+ return {steps,labels,meta,pool,parts,turn:first.turn?true:undefined}
 }
 
 // Binary search permits reverse playback, scrubbing and cut-to-cut seeks
@@ -140,6 +140,7 @@ export function replay(T,data,geo){
  if(meta.moving)result.moving=[];
  if(meta.anchors)result.anchors=[[],[]];
  if(meta.framing)result.framing=[];
+ if(data.turn)result.turn=active[0].matrix;
  const v=new T.Vector3(),q=new T.Quaternion(),next=new T.Quaternion(),s=new T.Vector3(),tmp=[];
  let prev;
  return t=>{

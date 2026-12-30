@@ -1,3 +1,4 @@
+import {displayTurn,exhibitMotion,presentation} from './exhibit-motion.js?v=11';
 // The film uses the original exhibit's pivots and axes. Only the museum
 // copy of the vertex buffers is posed. Seeking never changes the live sheet.
 const eased=(t,a,b)=>{const s=Math.max(0,Math.min(1,(t-a)/(b-a)));return s*s*(3-2*s)};
@@ -11,6 +12,7 @@ const runningGear=(id,object)=>!vehicle(id)?null:id==='l-02'?object.userData:obj
 const transition=t=>Math.PI*.5*eased(t,.18,.75);
 function rig(id,object,track,extent,interior){
  const U=object.userData,child=object.children;
+ exhibitMotion(id,object,track,extent);
  const turn=(node,label,axis,value)=>track(node,label,(t,p,r)=>{r[axis]=value(t)});
  if(id==='a-10'){
    const door=t=>eased(t,.13,.47),swivel=t=>eased(t,.31,.64);
@@ -449,6 +451,10 @@ export function tracks(T,id,src,geo,sampling=false){
    })
  }
  const height=rig(id,object,track,src.extent,src.interior);
+ // Use a display-space matrix even for an unparented illustration. It is
+ // deliberately absent from the list of independently selectable parts.
+ const table=!entries.size&&displayTurn(T,id);
+ if(table)entries.set(object,table);
  // The track links are instanced in the source model. Sample their existing
  // closed path and carry each link to its next pose independently.
  const belts=new Map();
@@ -479,7 +485,7 @@ export function tracks(T,id,src,geo,sampling=false){
  function link(anim,start,count){
    const end=start+3*count;
    anim.ranges.push(sampling?{start,end}:{start,end,p:pos.array.slice(start,end),n:norm.array.slice(start,end)});
-   labels.add(anim.label)
+   if(anim.label)labels.add(anim.label)
  }
  for(const d of list){
    const anim=belts.get(d.node)?.[d.instance]||nearest(d.node);
@@ -507,6 +513,9 @@ export function tracks(T,id,src,geo,sampling=false){
  const attr=ids&&new T.BufferAttribute(ids,1);
  if(attr)geo.setAttribute('movingID',attr);
  if(sampling)result.bodies=active;
+ if(table){result.turn=table.matrix;result.framing=[]}
+ const separate=presentation(id)==='Exploded view';
+ if(separate)result.framing=[];
  // Preserve child assemblies when their parent is isolated. For instance,
  // a tilting nacelle carries both the hub and the independently spinning blades.
  let selectedLabel,selectedLinks=[];
@@ -576,6 +585,20 @@ export function tracks(T,id,src,geo,sampling=false){
    }
    if(!active.length)return result;
    for(const d of active)d.update(t);
+   if(table){
+     const [l,h,w]=src.extent,m=table.matrix.elements;
+     for(let i=0;i<3;i++)result.framing[i]=Math.abs(m[i])*l+Math.abs(m[4+i])*h+Math.abs(m[8+i])*w
+   }
+   if(separate){
+     // When an illustrated part is lifted clear, keep its outermost corner
+     // inside the frame. The same envelope is saved for chapter playback.
+     for(let i=0;i<3;i++)result.framing[i]=src.extent[i];
+     for(const d of active)if(d.box){
+       bounds.copy(d.box).applyMatrix4(d.matrix);
+       for(let i=0;i<3;i++)result.framing[i]=Math.max(result.framing[i],
+         -2*bounds.min.getComponent(i),2*bounds.max.getComponent(i))
+     }
+   }
    if(!sampling)applyPoses(geo,active,v);
    for(const update of pins)update();
    return result

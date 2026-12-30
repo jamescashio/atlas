@@ -3,6 +3,10 @@
 const {chromium}=require('playwright'),assert=require('node:assert/strict');
 const {routes}=require('./inspect.cjs'),catalog=require('../study/catalog.json');
 const required={
+ 's-06':['Hull motion'],'s-13':['Mooring sway'],'p-01':['Hull motion'],
+ 'e-03':['Front camera bar','Display glasses','Rear pack','Helmet shell'],
+ 'p-03':['Roof housings','Optical heads'],'r-08':['Wing outline','Fin outline'],'r-10':['Wing outline'],
+ 'p-31':['Wing outline'],'a-22':['Fin outline'],'p-22':['Fin outline'],'p-23':['Fin outline'],'p-28':['Fin outline'],
  'a-10':['Lift fan door','Lift fan','Swiveling nozzle','Driveshaft'],
  'a-02':['Elevons','Split tip surfaces'],
  'l-04':['Tilting proprotors','Rotor blades'],
@@ -23,15 +27,16 @@ const required={
  's-11':['Rotor','Bow planes'],
  'c-08':['Hip joints','Knees']
 };
+const tables=new Set('a-16 x-02 n-01 l-01 n-02 l-07 l-08 e-01 i-02 c-04'.split(' '));
 const args=process.argv.slice(2);
 const ids=args.includes('--all')?Object.keys(catalog):args.length?args:Object.keys(required);
 
 async function sample({id,item}){
  const T=window.W104.view.THREE||await import('three');
- const {tracks}=await import('/atlas/study/motion.js?v=10');
- const {assembly}=await import('/atlas/study/collection.js?v=10');
- const {prepare}=await import('/atlas/study/lens.js?v=10');
- const {getModel}=await import('/atlas/study/view.js?v=10');
+ const {tracks}=await import('/atlas/study/motion.js?v=11');
+ const {assembly}=await import('/atlas/study/collection.js?v=11');
+ const {prepare}=await import('/atlas/study/lens.js?v=11');
+ const {getModel}=await import('/atlas/study/view.js?v=11');
  const src=assembly(T,id,item.extract,(await getModel(id)).extent);
  if(!src)throw Error('Missing full geometry');
  const {geo}=prepare(T,id,src.list);
@@ -66,7 +71,7 @@ async function sample({id,item}){
    }
  }
  if(src.list.some((d,i)=>!d.node.matrixWorld.equals(live[i])))throw Error('Modified the original live scene');
- return {labels,frames:frames.size,pins:new Set(pins).size}
+ return {turn:!!pose(0).turn,labels,frames:frames.size,pins:new Set(pins).size}
 }
 
 (async()=>{
@@ -80,14 +85,17 @@ async function sample({id,item}){
      try{
        await page.goto('http://localhost/atlas/'+id+'/?calm',{waitUntil:'domcontentloaded',timeout:70000});
        await page.waitForFunction(()=>window.W104?.view&&!window.W103?.held,null,{timeout:45000});
-       const {labels,frames,pins}=await page.evaluate(sample,{id,item:catalog[id]});
+       const {turn,labels,frames,pins}=await page.evaluate(sample,{id,item:catalog[id]});
        for(const name of required[id]||[])assert.ok(labels.includes(name),'Missing '+name);
-       if(labels.length){assert.ok(frames>1,'Geometry stayed still');moving++}
+       assert.equal(!!turn,tables.has(id),'Unexpected presentation on '+id);
+       assert.ok(frames>1,'Geometry stayed still on '+id);
+       if(turn)assert.equal(labels.length,0,'Rigid body must not advertise articulated parts');
+       else{assert.ok(labels.length,'Missing component motion');moving++}
        if(['l-04','a-14','s-05','p-18'].includes(id))assert.ok(pins>1,'Moving anchor stayed still');
-       console.log(id,frames,labels.join(', ')||'rigid');tested++
+       console.log(id,frames,labels.join(', ')||'surface study');tested++
      }catch(e){console.error(id,e.message);process.exitCode=1}
    }
  }
- try{await Promise.all([run(),run()]);console.log('Checked',tested,'of',count,'including',moving,'articulated exhibits')}
+ try{await Promise.all([run(),run()]);console.log('Checked',tested,'of',count,'including',moving,'with assembly or wave motion and',tested-moving,'rigid surface studies')}
  finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});

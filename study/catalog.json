@@ -77,7 +77,7 @@
    1,
    true
   ],
-  "referenceOverlap": 0.85
+  "referenceOverlap": 0.9459
  },
  "a-05": {
   "name": "CCA Vengeance and Fury",
@@ -100,7 +100,7 @@
     193.6
    ]
   ],
-  "referenceOverlap": 0.885
+  "referenceOverlap": 0.9491
  },
  "a-06": {
   "name": "EA-18G Growler",
@@ -356,7 +356,7 @@
   "reg": "views",
   "views": [
    [
-    519.5,
+    510.884,
     560
    ]
   ],
@@ -364,7 +364,7 @@
   "extract": [
    5
   ],
-  "referenceOverlap": 0.877
+  "referenceOverlap": 0.9671
  },
  "a-18": {
   "name": "Talon-A Hypersonic Test Aircraft",
@@ -690,16 +690,16 @@
   "views": [
    [
     494,
-    320,
+    316.6,
     "side"
    ],
    [
     1040,
-    320,
+    316.6,
     "front"
    ]
   ],
-  "referenceOverlap": 0.894
+  "referenceOverlap": 0.944
  },
  "x-01": {
   "name": "ASM-135 ASAT",
@@ -876,7 +876,7 @@
     "left"
    ]
   ],
-  "referenceOverlap": 0.874
+  "referenceOverlap": 0.9518
  },
  "l-05": {
   "name": "PrSM Precision Strike Missile",
@@ -1132,7 +1132,7 @@
   "extract": [
    5
   ],
-  "referenceOverlap": 0.87
+  "referenceOverlap": 0.9066
  },
  "s-15": {
   "name": "Constellation class and FF(X) frigates",
@@ -1661,7 +1661,7 @@
   "reg": "views",
   "views": [
    [
-    492.5,
+    482.474,
     560
    ]
   ],
@@ -1669,7 +1669,7 @@
   "extract": [
    5
   ],
-  "referenceOverlap": 0.871
+  "referenceOverlap": 0.9566
  },
  "p-17": {
   "name": "TAI KAAN",
@@ -1682,7 +1682,11 @@
   "extract": [
    5
   ],
-  "referenceOverlap": 0.893
+  "referenceOverlap": 0.9394,
+  "planOffset": [
+   -0.18494,
+   0
+  ]
  },
  "p-32": {
   "name": "Bayraktar TB3",
@@ -1738,7 +1742,7 @@
   "reg": "views",
   "views": [
    [
-    502,
+    491.8674,
     575
    ]
   ],
@@ -1746,7 +1750,7 @@
   "extract": [
    5
   ],
-  "referenceOverlap": 0.861
+  "referenceOverlap": 0.9538
  },
  "p-21": {
   "name": "South Korean nuclear attack submarine",
@@ -1789,7 +1793,7 @@
   "reg": "views",
   "views": [
    [
-    560,
+    601.1,
     730
    ]
   ],
@@ -1798,7 +1802,7 @@
    "path": "5.0",
    "level": true
   },
-  "referenceOverlap": 0.883
+  "referenceOverlap": 0.973
  },
  "ir-01": {
   "name": "Aria Robot Vehicle",
@@ -1858,7 +1862,11 @@
   "extract": [
    5
   ],
-  "referenceOverlap": 0.873
+  "referenceOverlap": 0.9632,
+  "planOffset": [
+   0,
+   4
+  ]
  },
  "p-19": {
   "name": "SNLE 3G L’Invincible class",
@@ -1897,7 +1905,11 @@
   "extract": [
    5
   ],
-  "referenceOverlap": 0.873
+  "referenceOverlap": 0.9386,
+  "planOffset": [
+   -0.21274,
+   0
+  ]
  },
  "p-22": {
   "name": "HYDIS Aquila interceptor",

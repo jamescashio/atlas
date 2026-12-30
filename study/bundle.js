@@ -1,6 +1,6 @@
 // Prepared exhibit for remote views. Shares the original sheet's vertex
 // order so the recorded moving ranges work on the decoded geometry.
-import {record,replay} from './recording.js?v=10';
+import {record,replay} from './recording.js?v=11';
 const fail=()=>{throw Error('Invalid Atlas scene bundle')};
 const byte=v=>Math.max(0,Math.min(255,Math.round(v*255)));
 async function convert(parts,encoder){

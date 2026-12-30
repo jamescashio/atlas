@@ -1,12 +1,12 @@
-import {features,el,button} from './guide.js?v=10';
-import {ambientMusic} from './soundstage.js?v=10';
-import {roomtone} from './roomtone.js?v=10';
-import {lobbyCheck} from './calibrate.js?v=10';
+import {features,el,button} from './guide.js?v=11';
+import {ambientMusic} from './soundstage.js?v=11';
+import {roomtone} from './roomtone.js?v=11';
+import {lobbyCheck} from './calibrate.js?v=11';
 
 export async function lobby({read,save,recent}){
  const hall=document.querySelector('#hall'),bar=document.querySelector('.w6-bar'),buttons=document.querySelector('.as-visits');
  if(!hall||!bar||document.querySelector('.atlas-lobby'))return;
- const [catalog,library]=await Promise.all([fetch('/atlas/study/catalog.json?v=10').then(r=>r.json()),features()]);
+ const [catalog,library]=await Promise.all([fetch('/atlas/study/catalog.json?v=11').then(r=>r.json()),features()]);
  const keys=Object.keys(catalog),q=s=>hall.querySelector(s),motion=matchMedia('(prefers-reduced-motion:reduce)');
  const ago=recent().find(k=>catalog[k]);
  const today=keys[Math.floor(Date.now()/86400000)%keys.length];

@@ -18,8 +18,8 @@
 #atlas-study .dy-stage canvas{position:absolute;inset:0;display:block;width:100%;height:100%;pointer-events:none}
 #atlas-study .dy-stage span{position:absolute;bottom:13px;background:#061525d9;color:#daf0ff;padding:6px 9px;border-radius:4px;font:500 11px/1.25 monospace;pointer-events:none}
 #atlas-study .dy-stage span:empty{display:none}
-#atlas-study .dy-stage .dy-info{right:12px}
-#atlas-study .dy-stage .dy-shot{left:12px;color:#ffda97}
+#atlas-study .dy-stage .dy-info{right:12px;max-width:57%;text-align:right}
+#atlas-study .dy-stage .dy-shot{left:12px;max-width:calc(43% - 30px);color:#ffda97}
 #atlas-study .dy-caption{padding:14px 18px 10px;min-height:136px}
 #atlas-study .dy-caption h2{font:650 clamp(18px,1.45vw,24px)/1.2 system-ui;color:#ebf7ff;letter-spacing:-.02em;margin:0 0 7px}
 #atlas-study .dy-caption p{font:450 15px/1.4 system-ui;color:#c4d8e7;margin:0;text-wrap:pretty}

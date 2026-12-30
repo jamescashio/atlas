@@ -1,8 +1,8 @@
-import {button,el,features,featureUrl} from './guide.js?v=10';
-import {lens} from './lens.js?v=10';
-import {environment,direction,demonstration} from './cinema.js?v=10';
-import {zoneFor} from './feature.js?v=10';
-import {loadScene} from './scenes.js?v=10';
+import {button,el,features,featureUrl} from './guide.js?v=11';
+import {lens} from './lens.js?v=11';
+import {environment,direction,demonstration} from './cinema.js?v=11';
+import {zoneFor} from './feature.js?v=11';
+import {loadScene} from './scenes.js?v=11';
 
 const bound=(n,min,max)=>Math.max(min,Math.min(max,n));
 const cameraViews={side:[0,.04],front:[Math.PI/2,.04],rear:[-Math.PI/2,.04],plan:[0,1.54],under:[0,-1.54],three:[.58,.37]};
@@ -159,7 +159,7 @@ export function duet(ctx,host,catalog,open){
      const engine=await lens({...ctx,id:key},item,canvas,options,state=>{
        if(!stillHere())return;
        guide.web=state.web;pending=state.pending;
-       const info=(item.estimate?'Est. · ':'')+(state.full?'Detailed 3D':pending?'Loading detail…':state.web?'Compact 3D':'Software 3D');
+       const info=(item.estimate?'Est. · ':'')+(state.full?'Detailed 3D'+(state.presentation?' · '+state.presentation:''):pending?'Loading detail…':state.web?'Compact 3D':'Software 3D');
        if(side.info.textContent!==info)side.info.textContent=info
      });
      if(!stillHere()){engine.destroy();return}

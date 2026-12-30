@@ -1,9 +1,9 @@
-import {button,el,features,featureUrl} from './guide.js?v=10';
-import {direction,environment,demonstration} from './cinema.js?v=10';
-import {zoneFor} from './feature.js?v=10';
-import {lens} from './lens.js?v=10';
-import {soundstage} from './soundstage.js?v=10';
-import {loadScene} from './scenes.js?v=10';
+import {button,el,features,featureUrl} from './guide.js?v=11';
+import {direction,environment,demonstration} from './cinema.js?v=11';
+import {zoneFor} from './feature.js?v=11';
+import {lens} from './lens.js?v=11';
+import {soundstage} from './soundstage.js?v=11';
+import {loadScene} from './scenes.js?v=11';
 
 const flagships=['a-10','a-02','l-04','x-04','s-05'];
 const pad=n=>String(n).padStart(2,'0');
@@ -182,7 +182,7 @@ export function documentary(ctx,host,catalog,open){
    const changed=state=>{
      if(nonce!==epoch||closed)return;
      guide.web=state.web;guide.detailed=state.full;pending=state.pending;
-     const text=(item.estimate?'Estimated outline · ':'')+(state.full?'Detailed 3D':state.web?'Compact 3D':'Software 3D');
+     const text=(item.estimate?'Estimated outline · ':'')+(state.full?'Detailed 3D'+(state.presentation?' · '+state.presentation:''):state.web?'Compact 3D':'Software 3D');
      if(grade.textContent!==text)grade.textContent=text
    };
    try{

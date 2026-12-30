@@ -6305,9 +6305,11 @@ const _w63ol=outlines;outlines=function(){const o=_w63ol();if(F.fam!=='msl'||!F.
   if(s.wing2){const w=s.wing2,c=w.c,ct=w.ct??c*.7,sw=w.sw??.3,h=w.h,y=(w.y??0)*r,x0=x+w.x;
    for(const z of [1,-1])o.plan.push([[x0,0],[x0-c*sw,z*h],[x0-c*sw-ct,z*h],[x0-c,0]]);o.side.push(rect(x0-c,x0,y-.025,y+.025));o.front.push([[-h,y-.02],[h,y-.02],[h,y+.02],[-h,y+.02]]);}
   for(const f of [s.fin2,s.fin3].filter(Boolean)){const x0=x+(f.x||0);for(const a of f.angs){const dy=-Math.sin(a),dz=Math.cos(a),pts=k=>[[x0+f.c,0],[x0+f.c*(f.lt??.4),k],[x0,k],[x0,0]];
-    if(Math.abs(dy)>.25){const k=Math.sign(dy);o.side.push(pts(1).map(([px,py])=>[px,py?k*(r+f.h*Math.abs(dy)):k*r]));}
-    if(Math.abs(dz)>.25){const k=Math.sign(dz);o.plan.push(pts(1).map(([px,py])=>[px,py?k*(r+f.h*Math.abs(dz)):k*r]));}
-    o.front.push([[dz*r,dy*r],[dz*(r+f.h),dy*(r+f.h)]]);}}
+    // Orthographic projections share the illustrated root and tip with the mesh.
+    const root=r*(f.rr??.96),tip=root+f.h;
+    if(Math.abs(dy)>.25)o.side.push(pts(1).map(([px,py])=>[px,dy*(root+py*f.h)]));
+    if(Math.abs(dz)>.25)o.plan.push(pts(1).map(([px,py])=>[px,dz*(root+py*f.h)]));
+    o.front.push([[dz*root,dy*root],[dz*tip,dy*tip]]);}}
   if(s.ht){const t=s.ht,c=t.c,ct=t.ct??c*.75,sw=t.sw??.2,y=(t.y??0)*r,x0=x+t.x;for(const z of [1,-1])o.plan.push([[x0,0],[x0-c*sw,z*t.h],[x0-c*sw-ct,z*t.h],[x0-c,0]]);o.side.push(rect(x0-c,x0,y-.02,y+.02));o.front.push([[-t.h,y-.015],[t.h,y-.015],[t.h,y+.015],[-t.h,y+.015]]);
    if(t.ep){const xe=x0-c*sw-ct;o.side.push([[xe,y],[xe+ct*1.05,y],[xe+ct*.55,y+t.ep],[xe,y+t.ep],[xe,y-t.ep*(t.epd??.45)],[xe+ct*.55,y-t.ep*(t.epd??.45)],[xe+ct*1.05,y]]);for(const z of [1,-1])o.front.push([[z*t.h,y+t.ep],[z*t.h,y-t.ep*(t.epd??.45)]]);}}
   if(s.vt){const t=s.vt,x1=x+t.x,x0=x1-t.c,h=t.h,sw=t.sw??.55,ct=t.ct??t.c*.45;o.side.push([[x0,r*.9],[x1,r*.9],[x1-sw*t.c,r*.9+h],[x1-sw*t.c-ct,r*.9+h]]);o.front.push([[0,r*.9],[0,r*.9+h]]);}

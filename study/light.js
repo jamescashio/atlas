@@ -1,4 +1,4 @@
-export {sky} from './environment.js?v=10';
+export {sky} from './environment.js?v=11';
 // Mirror the same illustrative regions in the software renderer. Cache a
 // separate color buffer to avoid both mesh mutation and per-frame allocation.
 const previews=new WeakMap();
@@ -23,7 +23,7 @@ export function applyLayer(model,guide){
 }
 export function coat(T,ctx){
  const uniforms={
-   split:{value:0},mode:{value:0},timeOfDay:{value:0},span:{value:1},movingPick:{value:0},picked:{value:-1},finish:{value:0},focus:{value:0},cue:{value:new T.Vector3()},reach:{value:new T.Vector3()},progress:{value:-1},motion:{value:0},
+   split:{value:0},mode:{value:0},timeOfDay:{value:0},span:{value:1},movingPick:{value:0},picked:{value:-1},finish:{value:0},focus:{value:0},cue:{value:new T.Vector3()},reach:{value:new T.Vector3()},progress:{value:-1},table:{value:0},motion:{value:0},
    layer:{value:0},section:{value:0},envelope:{value:new T.Vector3()},floatLine:{value:-1},
    peel:{value:0},axis:{value:new T.Vector3()},ghost:{value:0},solo:{value:0},detail:{value:0},deck:{value:null}
  };
@@ -46,7 +46,7 @@ export function coat(T,ctx){
     N=normalMatrix*normal;V=-world.xyz;
     gl_Position=projectionMatrix*world;
  }`,fragmentShader:`
- uniform float mode,timeOfDay,picked,finish,focus,split,progress,motion;
+ uniform float mode,timeOfDay,picked,finish,focus,split,progress,motion,table;
  uniform float layer,section,floatLine,peel,ghost,solo,detail;
  uniform vec3 cue,reach,envelope,axis;
  uniform sampler2D deck;
@@ -246,7 +246,17 @@ export function coat(T,ctx){
        float trace=(1.-smoothstep(.018,.075,abs(d-.87)));
        float intro=1.-smoothstep(.17,.42,progress);
        float strength=.21+.24*intro;
-       if(layer>=0.){
+       if(table>.5&&layer==0.&&picked<0.){
+         // Soft raking light moves along the actual hull. A thin edge response
+         // reveals changes in curvature even on an axially symmetric model.
+         float position=P.x/max(.0001,envelope.x)+.14*P.y;
+         float delta=abs(position-mix(-.65,.65,smoothstep(.035,.965,progress)));
+         float wash=1.-smoothstep(.006,.145,delta);
+         float hairline=1.-smoothstep(.001,.003+fwidth(position),delta);
+         col=mix(col,col*vec3(1.03,1.17,1.24)+vec3(.08,.14,.16),wash);
+         col+=vec3(.40,.76,.90)*(hairline*(.24+.33*rim)+wash*edge*.20);
+         col+=gold*local*(.085+.11*trace);
+       }else if(layer>=0.){
          col=mix(col*(.89+.08*local),mix(col,gold,strength),local);
          col+=gold*(.26*trace+(.24*sweep+.15*band)*local);
        }
@@ -342,6 +352,7 @@ export function coat(T,ctx){
    axis.multiplyScalar(1/(Math.abs(axis.x)+Math.abs(axis.y)+Math.abs(axis.z)));
    uniforms.split.value=spread;uniforms.span.value=size;uniforms.mode.value=xray?1:0;uniforms.timeOfDay.value=['hangar','day','night','orbit','runway','sea','underwater','sky','ground'].indexOf(kind);
    uniforms.progress.value=opts.guide?.time??-1;
+   uniforms.table.value=opts.table?1:0;
    if(kind==='orbit'&&opts.id==='x-04'&&uniforms.progress.value>.685)uniforms.timeOfDay.value=4;
    uniforms.envelope.value.set(...opts.extent.map(n=>n/size));
    uniforms.layer.value=['surface','flow','heat','energy'].indexOf(opts.guide?.layer);
