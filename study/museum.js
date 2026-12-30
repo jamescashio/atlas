@@ -2,7 +2,7 @@ import {lens} from './lens.js?v=12';
 import {routePanel,places,records,archive} from './visit.js?v=12';
 
 import {hall} from './hall.js?v=12';
-import {curator,evolution,scale} from './research.js?v=12';
+import {curator,evolution,scale} from './research.js?v=13';
 import {duet} from './duet.js?v=12';
 import {documentary} from './documentary.js?v=12';
 import {calibrate} from './calibrate.js?v=12';

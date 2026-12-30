@@ -60,7 +60,10 @@ export function curator(ctx,host,catalog,open){
    if(/\b(accuracy|accurate|certain|reliable|estimate[ds]?|confidence|uncertain|trust)\b/i.test(query)){
      const score=item.referenceOverlap;
      const basis=item.estimate?'The Atlas outline is an estimate. ':'This is an illustrated reconstruction. ';
-     show('Drawing review',basis+(Number.isFinite(score)?'The model silhouette overlaps its matched Atlas drawing by '+(score*100).toFixed(1)+'%. This compares two illustrations. It cannot verify real dimensions.':'There is no matched drawing for a percentage comparison. Check individual dimensions in the exhibit record.'),link('Review outline',k,'sources&review=1'),evidence());
+     const ref=item.referenceSource==='cad'?'a projection of the same CAD geometry':item.referenceSource==='profile'?'a drawing based on the same profile':'the matched Atlas drawing';
+     const flag=score<.90?' This falls below the 90% review threshold.':'';
+     const answer=Number.isFinite(score)?'The model silhouette overlaps '+ref+' by '+(score*100).toFixed(1)+'%.'+flag+' This measures consistency within Atlas. Check the cited dimensions separately.':'No suitable outline is available for comparison. Check individual dimensions in the exhibit record.';
+     show('Drawing review',basis+answer,link('Review outline',k,'sources&review=1'),evidence());
      related(1,5);return
    }
    if(/\b(dimensions|size|how big|how large)\b/i.test(query)){

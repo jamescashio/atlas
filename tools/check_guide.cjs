@@ -6,7 +6,7 @@ const catalog=require('../study/catalog.json'),features=require('../study/featur
  try{
    const p=await browser.newPage({viewport:{width:390,height:844}}),errors=[];
    await routes(p);p.on('pageerror',e=>errors.push(e.message));p.setDefaultTimeout(45000);
-   const ids=process.argv.includes('--all')?Object.keys(catalog):['a-10','a-02','l-04','x-04','s-05','s-13','e-03','p-17'];
+   const ids=process.argv.includes('--all')?Object.keys(catalog):['a-10','a-02','l-04','x-04','s-05','s-13','e-03','p-17','a-14',...Object.keys(catalog).filter(k=>catalog[k].referenceSource==='profile')];
    for(const k of ids){
      await p.goto('http://localhost/atlas/'+k+'/?study=museum&room=curator',{waitUntil:'domcontentloaded'});
      const input=p.locator('.fx-query input'),answer=p.locator('.fx-answer');
@@ -17,6 +17,13 @@ const catalog=require('../study/catalog.json'),features=require('../study/featur
      for(const [topic,match] of [['Dimensions','Model bounds'],['Accuracy','Drawing review'],['History','Milestone'],['Sources','Sheet bibliography']]){
        await p.locator('.fx-research article > .ix-guides').getByText(topic,{exact:true}).click();
        await p.waitForFunction(s=>document.querySelector('.fx-response')?.textContent.includes(s),match);
+       if(topic==='Accuracy'){
+         const result=await answer.innerText(),item=catalog[k];
+         if(item.referenceSource==='cad')assert.match(result,/same CAD geometry/);
+         if(item.referenceSource==='profile')assert.match(result,/same profile/);
+         if(item.referenceOverlap&&item.referenceOverlap<.90)assert.match(result,/below the 90%/);
+         if(!item.referenceOverlap)assert.match(result,/No suitable outline/);
+       }
        assert.ok(await p.evaluate(()=>[...document.querySelectorAll('.fx-research,.mx-page,.fx-answer')].every(e=>e.scrollWidth<=e.clientWidth+2)),k+' layout '+topic)
      }
      console.log('PASS',k)

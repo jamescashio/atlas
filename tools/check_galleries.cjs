@@ -7,7 +7,12 @@ const flags=['a-10','a-02','l-04','x-04','s-05'];
  const b=await chromium.launch({channel:'chrome',args:['--mute-audio','--disable-background-timer-throttling',...(cpu?['--disable-webgl']:[])]});
  try{
  const p=await b.newPage({viewport:{width:1170,height:804},reducedMotion:'reduce'});await routes(p);
- const errors=[];p.on('pageerror',e=>errors.push(String(e)));p.on('console',m=>{if(/shader error|uncaught|invalid_operation|gallery unavailable|WebGL.*error/i.test(m.text()))errors.push(m.text().slice(0,100))});
+ const errors=[];p.on('pageerror',e=>errors.push(String(e)));p.on('console',m=>{
+   // Each legacy sheet probes Three.js in a try/catch. Chrome emits this
+   // specific diagnostic when we start it with --disable-webgl.
+   if(cpu&&/^(?:THREE\.WebGLRenderer: ){1,2}Error creating WebGL context\.$/.test(m.text()))return;
+   if(/shader error|uncaught|invalid_operation|gallery unavailable|WebGL.*error/i.test(m.text()))errors.push(m.text().slice(0,100))
+ });
  p.setDefaultTimeout(45000);
  const one=s=>p.locator(s).first(),start=(id,path)=>p.goto('http://localhost/atlas/'+id+'/?study=museum&room='+path,{waitUntil:'domcontentloaded',timeout:80000});
  const click=s=>one(s).click();
