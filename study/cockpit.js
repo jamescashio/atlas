@@ -1,6 +1,6 @@
 // Schematic forward view. Project the rim, coaming, dash and glazing
 // from a common eye point. All indications below are animation cues.
-import {sky} from './environment.js?v=14';
+import {sky} from './environment.js?v=15';
 const TAU=2*Math.PI;
 const smooth=t=>{const x=Math.max(0,Math.min(1,t));return x*x*(3-2*x)};
 const mint='#97ffdd',ice='#a5e6fa',amber='#ffc880';
@@ -22,6 +22,12 @@ function text(g,label,x,y,size,color=ice,align='center'){
 }
 function strip(g,pts,a,b,color){
  for(let i=1;i<pts.length;i++)panel(g,[a(pts[i-1]),a(pts[i]),b(pts[i]),b(pts[i-1])],color)
+}
+function glassFlare(g,cx,cy,r,warm){
+ if(r<1)return;
+ const k=g.createRadialGradient(cx,cy,0,cx,cy,r),color=warm?'#ffda8f':'#ace7fc';
+ k.addColorStop(0,color+'c0');k.addColorStop(.19,color+'63');k.addColorStop(1,color+'00');
+ g.fillStyle=k;g.fillRect(cx-r,cy-r,r*2,r*2)
 }
 function forward(g,w,h,t,id,bank,skyScene){
  const ground=id==='a-10'||id==='l-04',hover=id==='a-10';
@@ -53,6 +59,7 @@ function forward(g,w,h,t,id,bank,skyScene){
      panel(g,[p(s*.49,65),p(s*.51,65),p(s*.51,.08),p(s*.49,.08)],'#dde1d4cc');
      for(let j=0;j<40;j++){
        const z=.2+((40+j-speed)%40)*.38,[x,y]=p(s*.532,z);
+       if(z<3.4&&y<h*.57)glassFlare(g,x,y,Math.min(.027*h,7/z),j%3===0);
        g.fillStyle=j%3?'#b6d7ff':'#ffee9f';g.fillRect(x,y,2+2/z,1+1/z)
      }
    }
@@ -61,6 +68,22 @@ function forward(g,w,h,t,id,bank,skyScene){
      panel(g,[p(-.009,z),p(.009,z),p(.009,z+.27),p(-.009,z+.27)],'#f1ebe0da')
    }
    g.fillStyle=shade(g,0,h*.115,'#ffd8a955','#ffd8a900');g.fillRect(-unit,0,2*unit,h*.12)
+ }else if(id==='a-23'){
+   // Keep the external-vision illustration readable against a bright sky.
+   // The same rolling terrain is visible in the feed and side windows.
+   g.fillStyle=shade(g,-h*.59,h*.04,'#1d445f','#85bad1','#ffe0b5');
+   g.fillRect(-unit,-unit,2*unit,2*unit);
+   glassFlare(g,w*.167,-h*.129,.105*h,true);
+   for(let j=0;j<5;j++){
+     g.beginPath();g.moveTo(-unit,unit);
+     for(let i=-80;i<=80;i++){
+       const z=i*.096+6*j+t*(.36+j*.48),x=i*unit/80;
+       const y=h*(-.074+j*.065+.044*Math.sin(z)+.019*Math.sin(3.15*z)+.009*Math.cos(7*z));
+       g.lineTo(x,y)
+     }
+     g.lineTo(unit,unit);g.closePath();
+     g.fillStyle=['#92a7a9','#738e96','#597782','#395766','#243b4b'][j];g.fill()
+   }
  }else{
    g.translate(-ww*.5,-hh*.52);
    skyScene.draw(g,{w:ww,h:hh,extent:[1,1,1],x:ww*.5,y:hh*.5,f:h,az:t*.84,pitch:.44+.065*Math.sin(TAU*t),size:1,id,guide:{time:t}})
@@ -69,14 +92,19 @@ function forward(g,w,h,t,id,bank,skyScene){
 }
 function radial(g,cx,cy,r,t,tilt){
  g.save();g.translate(cx,cy);g.beginPath();g.arc(0,0,r,0,TAU);g.clip();g.rotate(-tilt);
- g.fillStyle='#254f6a';g.fillRect(-r,-r,2*r,2*r);g.fillStyle='#60513a';
- g.fillRect(-r,0,2*r,2*r);line(g,[-r,0],[r,0],'#d5eff3',1.2);
+ g.translate(0,r*.118*Math.sin(t*TAU*1.5));
+ g.fillStyle=shade(g,-r,0,'#14364f','#36779a');g.fillRect(-r,-1.2*r,2*r,1.2*r);
+ g.fillStyle=shade(g,0,r,'#896940','#453629');g.fillRect(-r,0,2*r,1.2*r);
+ line(g,[-r,0],[r,0],'#d5eff3',1.2);
  for(let j=-4;j<=4;j++)if(j)line(g,[-r*.25,j*r*.205],[r*.25,j*r*.205],'#d9e5e4',1);
  g.restore();g.beginPath();g.arc(cx,cy,r,0,TAU);g.strokeStyle='#85ccda';g.lineWidth=1;g.stroke();
  for(let j=-9;j<=9;j++){
    const a=j*.16,dir=[Math.sin(a),-Math.cos(a)],q=j%3?.89:.82;
    line(g,[cx+dir[0]*r,cy+dir[1]*r],[cx+dir[0]*r*q,cy+dir[1]*r*q],ice)
  }
+ const pointer=tilt+.078*Math.sin(t*TAU);
+ g.save();g.translate(cx,cy);g.rotate(pointer);
+ panel(g,[[-r*.071,-r*.813],[0,-r*.973],[r*.071,-r*.813]],amber);g.restore();
  line(g,[cx-r*.68,cy],[cx-r*.23,cy],amber,2);line(g,[cx+r*.23,cy],[cx+r*.68,cy],amber,2)
 }
 function indicators(g,x,y,w,h,t,id,bank){
@@ -138,6 +166,14 @@ export function cockpit(canvas,id){
    strip(g,arc,at(.52,.977),at(.518,.983),'#79818a');
    for(const a of arc.filter((_,j)=>j%3===0)){const [x,y]=at(.522,.922)(a);g.fillStyle='#55616a';g.beginPath();g.arc(x,y,h*.0025,0,TAU);g.fill()}
    g.fillStyle=shade(g,0,h*.72,'#05182f61','#26415d11','#baded200','#2453743a');g.fillRect(0,0,w,h*.72);
+   // A pair of highlights tracks the glass, while the outside scenery rolls.
+   g.save();g.beginPath();
+   for(const a of arc)g.lineTo(...at(.515,.99)(a));
+   g.closePath();g.clip();
+   const sxGlass=w*(.69+.09*Math.cos(t*TAU));
+   const band=g.createLinearGradient(sxGlass-h*.09,0,sxGlass+h*.14,h*.168);
+   for(const [pos,color] of [[0,'#d6f8ff00'],[.4,'#ecfaff0e'],[.457,'#fffdfa34'],[.46,'#f2f7ff06'],[.62,'#e0f5fd16'],[1,'#d6f8ff00']])band.addColorStop(pos,color);
+   g.fillStyle=band;g.fillRect(0,0,w,h*.71);g.restore();
    const cx=point(0,0,.82)[0],base=point(0,.17,.82)[1],r=Math.min(w*.35,h*.37);
    const dash=shade(g,base-8,h,'#364554','#131d2a','#040914');
    if(remote){
@@ -147,6 +183,11 @@ export function cockpit(canvas,id){
      g.fillStyle='#050f16';g.fillRect(cx-q,top,q*2,h*.427);
      const aa=q*.932,wide=aa*2,dy=top+h*.056,high=h*.347;
      g.drawImage(outside,(w-wide)*.5,h*.21,wide,high,cx-aa,dy,wide,high);
+     for(const s of [-1,1])for(const b of [-1,1]){
+       const x=cx+s*aa*.92,y=dy+high*(b===1?.89:.11);
+       line(g,[x-s*aa*.082,y],[x,y],'#e3fff0',1.4);
+       line(g,[x,y],[x,y-b*high*.069],'#e3fff0',1.4)
+     }
      text(g,'X-59   /   EXTERNAL VISION',cx,top+.029*h,Math.max(8,.021*h),ice);
      g.strokeStyle='#9ad8c4';g.strokeRect(cx-aa,dy,wide,high)
    }else{
@@ -154,6 +195,15 @@ export function cockpit(canvas,id){
      const low=point(.19,.145,.82);
      panel(g,[left,right,low,point(-.19,.145,.82)],'#103c5450','#b2d8d973');
      const center=point(0,.006,.78);
+     const span=Math.min(w*.177,h*.191);
+     const stripY=left[1]+.036*h;
+     for(let j=-9;j<=9;j++){
+       const dx=span*(j/9+.16*sense);
+       if(Math.abs(dx)>span)continue;
+       const top=stripY+(j%3?.011:.018)*h;
+       line(g,[center[0]+dx,stripY],[center[0]+dx,top],'#ceffe2b8',1.1)
+     }
+     panel(g,[[center[0],stripY+.014*h],[center[0]-.008*h,stripY+.027*h],[center[0]+.008*h,stripY+.027*h]],'#dfffe9');
      g.save();g.translate(...center);g.rotate(-bank);
      for(let j=-2;j<=2;j++)for(const s of [-1,1]){
        const u=j===0?.131:.077;
@@ -175,7 +225,12 @@ export function cockpit(canvas,id){
          g.fillStyle='#08101a';g.fillRect(left-1,top,rad*2+2,rad*1.9);
          g.fillStyle=j===row&&row%2===0?'#d2a463':'#3b4c5a';
          g.fillRect(left,top,rad*2,rad*1.27);
-         line(g,[left,top],[left+rad*2,top],j===row?'#f4dd9e':'#8193a1')
+         line(g,[left,top],[left+rad*2,top],j===row?'#f4dd9e':'#8193a1');
+         if(j===0||j===5){
+           const glow=.74+.21*Math.sin(t*TAU*1.4+row*.42);
+           g.save();g.globalAlpha=glow;g.fillStyle=j===0?mint:amber;
+           g.fillRect(left+rad*.35,top+rad*.41,rad*1.29,Math.max(1,rad*.24));g.restore()
+         }
        }
      }
    }
@@ -187,6 +242,9 @@ export function cockpit(canvas,id){
    g.fillStyle='#030912';g.fillRect(cx-r*.88,base+.013*h,r*1.76,d+h*.053);
    const sw=r*1.46;
    indicators(g,cx-sw/2,y,sw,d,t,id,bank);
+   const glare=g.createLinearGradient(cx-sw/2,y,cx+sw/2,y+d);
+   glare.addColorStop(0,'#c6f4ff1c');glare.addColorStop(.29,'#c6f4ff06');glare.addColorStop(.3,'#c6f4ff18');glare.addColorStop(.58,'#92cced00');
+   g.fillStyle=glare;g.fillRect(cx-sw/2,y,sw,d);
    g.strokeStyle='#445361';g.lineWidth=1.2;g.strokeRect(cx-sw/2-1,y-1,sw+2,d+2);
    for(const s of [-1,1]){
      const x=cx+r*.803*s;

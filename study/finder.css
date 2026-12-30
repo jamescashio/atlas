@@ -1,0 +1,18 @@
+.xi-library{grid-column:1/-1;width:100%;min-width:0;box-sizing:border-box;padding:clamp(12px,4vw,50px);height:100%;overflow:auto;background:linear-gradient(153deg,#102b40,#050e1c)}
+.xi-find{margin:12px auto 16px;max-width:1000px;min-width:0;color:#d5eafa;font:500 14px/1.45 system-ui}
+.xi-find label{display:flex;gap:14px;align-items:center;color:#ffd493}
+.xi-find input[type=search],#atlas-study .xi-find input[type=search]{flex:1;box-sizing:border-box;padding:11px 15px;background:#081726;color:#e3f1f8;min-width:0;max-width:100%;font:500 16px/1.4 system-ui;border:1px solid #43627a;border-radius:7px}
+.xi-find input::placeholder{color:#91abbc}
+.xi-find input:focus-visible{outline:2px solid #ffd78e}
+.xi-find small{display:block;font:600 12px/1.5 system-ui;letter-spacing:.04em;color:#93c9d8;padding-top:9px}
+.xi-find [hidden]{display:none}
+.xi-hits{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr));gap:8px}
+.xi-hits a,#atlas-study .xi-hits a{display:block;border:1px solid #35516a;background:#0a2034;padding:6px 14px 14px;color:#f1f7fc;text-decoration:none;overflow-wrap:anywhere;border-radius:7px;min-width:0}
+.xi-hits a:hover,#atlas-study .xi-hits a:hover{border-color:#ffc77c;background:#153149}
+.xi-hits a small{color:#ffd083}
+.xi-hits strong{font:650 17px/1.45 system-ui;display:block;margin:3px 0}
+.xi-hits span{color:#bed4e3}
+.xi-find button,.xi-recent a,#atlas-study .xi-find button{cursor:pointer;display:inline-block;padding:9px 12px;margin:6px 6px 0 0;text-decoration:none;border-radius:6px;background:#10273b;border:1px solid #38617a;color:#d2eafb;font:600 13px/1.4 system-ui}
+.xi-recent{margin-bottom:14px;color:#e8ba7a;font:600 13px/1.4 system-ui}
+.xi-recent a:hover,.xi-find button:hover{color:#fff;border-color:#ffd083}
+@media(max-width:550px){.xi-find label{display:grid;gap:5px}.xi-library{height:auto}}

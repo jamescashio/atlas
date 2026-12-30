@@ -1,6 +1,7 @@
 // Atlas environments. Camera and contact cues share one model-space origin.
 // Generated textures stay local and are reused as the visitor rotates.
-import {project} from './project.js?v=14';
+import {presentation} from './exhibit-motion.js?v=15';
+import {project} from './project.js?v=15';
 const TAU=2*Math.PI, sat=n=>Math.max(0,Math.min(1,n));
 const smooth=n=>sat(n)**2*(3-2*sat(n));
 function random(seed){return ()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)>>>8)/16777216}
@@ -275,18 +276,28 @@ function orbit(g,o,t){
  const {w,h,az,pitch}=o;
  gradient(g,0,h,'#010611','#05132c','#123258');g.fillRect(0,0,w,h);
  image(g,'stars',-w*(.2+.16*Math.sin(az)),0,w*1.4,h);
- const R=Math.max(w,h)*2.25,cx=w*(.5+.28*Math.sin(az+t*.014)),cy=R+h*(.47-.21*pitch+.07*Math.cos(.06*t));
+ const descent=o.guide?fade(o.guide.time,.14,.675):0;
+ const R=Math.max(w,h)*(o.guide?1.56+2.35*descent:2.25);
+ const cx=w*(.5+.28*Math.sin(az+t*.014)),cy=R+h*(.47-.21*pitch+.07*Math.cos(.06*t)-.21*descent);
  const air=g.createRadialGradient(cx,cy,R*.94,cx,cy,R*1.048);
  for(const [n,c] of [[0,'#1c507f'],[.3,'#307fbd'],[.46,'#5caff2'],[.51,'#c1f3ff'],[.54,'#6ccfff'],[.58,'#3482d4a2'],[.74,'#2254a449'],[1,'#14285c00']])air.addColorStop(n,c);
  g.fillStyle=air;g.fillRect(0,0,w,h);
  airglow(g,o,t,R,cx,cy);
  g.save();g.beginPath();g.arc(cx,cy,R*.995,0,TAU);g.clip();
  gradient(g,cy-R,h,'#79c2eb','#2f628f','#0e2e59','#071b38');g.fillRect(0,cy-R,w,h);
- const u=w*(.12*Math.sin(az)+.13*Math.cos(.08*t));
+ const u=w*(.12*Math.sin(az)+.13*Math.cos(.08*t)-.19*descent);
  image(g,'clouds',u-w*.32,cy-R,w*1.75,h*.72,.57);
  image(g,'clouds',u-w*.2,cy-R,w*1.65,h*.26,.48);
  const shade=g.createLinearGradient(0,h,w*.83,h*.2);shade.addColorStop(0,'#020519df');shade.addColorStop(.62,'#061a344b');shade.addColorStop(1,'#07163400');
  g.fillStyle=shade;g.fillRect(0,0,w,h);g.restore();
+ if(o.guide){
+   g.save();g.globalAlpha=.56*(1-.8*descent);
+   g.strokeStyle='#b9efff';g.lineWidth=Math.max(.8,h*.0028);
+   g.beginPath();g.arc(cx,cy,R*.996,Math.PI,TAU);g.stroke();
+   g.globalAlpha=descent*.69;
+   gradient(g,0,h,'#387bb7cc','#7cb6e1aa','#aadcf277');g.fillRect(0,0,w,h);
+   g.restore()
+ }
  glow(g,w*.78,cy-R+12,h*.38,'#6ec6ff55');sunrise(g,o,R,cx,cy)
 }
 function underwater(g,o,t){
@@ -450,6 +461,28 @@ function wake(g,o,floor,t){
  g.save();g.translate(x,floor);g.scale(f,f*Math.max(.055,Math.sin(pitch)));g.rotate(az);g.scale(l,l);
  const b=d/l,k=o.id==='s-05'||o.id==='c-06'||o.id==='p-18'||o.id==='c-02'?.24:.45;
  const rnd=random(517);
+ // Two streams of churned water separate behind the transom. Render
+ // expanding patches in ship coordinates so their width follows the
+ // beam at any heading instead of stretching across the screen.
+ const wash=random(731),broad=Math.max(.027,Math.min(.085,b*k));
+ const energy=o.guide?.weather==='rain'?1.15:.94;
+ for(const sign of [-1,1]){
+   const count=o.light?16:41;
+   for(let i=0;i<count;i++){
+     const q=(i/count+t*.081)%1;
+     const width=broad*(.34+1.36*q);
+     const center=sign*(broad*(.44+.89*q)+.013*Math.sin(17*q-1.4*t));
+     g.save();g.translate(-.466-q*.95,center);g.scale(2.3,1);
+     g.globalAlpha=energy*.48*(1-q)**1.54;
+     glow(g,0,0,width,'#a5ebeebc');g.restore()
+   }
+   if(!o.light)for(let i=0;i<(o.ultra?220:110);i++){
+     const q=(wash()+t*(.07+.017*wash()))%1,swirl=wash()-.5;
+     const x=-.455-.87*q,z=sign*broad*(.47+.74*q+swirl*(1+2.2*q));
+     const strength=energy*(1-q)**1.5*(.16+.64*wash());
+     line(g,x,z,x-.004-.022*wash(),z-.001+wash()*.003,'rgba(225,255,255,'+strength+')',.0009+.0024*wash())
+   }
+ }
  for(const side of [-1,1]){
    g.save();g.scale(1,side);
    // Soft, widening ribbons of foam break into separate crests at the stern.
@@ -546,6 +579,182 @@ function contact(g,o,floor,store,sea){
  g.drawImage(store.shadow,-d*.5,-d*.5,d,d);g.restore()
 }
 
+
+// The same orthographic projection as the mesh. Coordinates are metres,
+// including the current roll of the airframe or ship.
+function projector(o,roll=0){
+ const ca=Math.cos(o.az),sa=Math.sin(o.az),se=Math.sin(o.pitch),ce=Math.cos(o.pitch);
+ const sr=Math.sin(roll),cr=Math.cos(roll);
+ return (x,y,z)=>{
+   const b=cr*y-sr*z,c=sr*y+cr*z;
+   return [o.x+o.f*(ca*x-sa*c),o.y+o.f*(se*(sa*x+ca*c)-ce*b)]
+ }
+}
+// Refract only the air between the nozzle and the ground. A single
+// bounded canvas copy avoids reading pixels back from the GPU each frame.
+function heatShimmer(g,o,t,store){
+ const {guide,size,f,w,h}=o;
+ if(o.light||o.still||o.eye||!guide||guide.drive||guide.layer!=='surface')return;
+ const at=projector(o),u=guide.time,vertical=fade(u,.31,.64);
+ const open=guide.intro,fadeout=open?1-.9*fade(u,.935,1):1;
+ const height=.5*o.extent[1]+(open?.19*size*(1-fade(u,.58,.94)):o.groundOffset||0);
+ const a=at(-size*(.475-.073*vertical),-.29-.95*vertical,0);
+ const b=at(-size*(.823-.405*vertical),-.34-(height-.34)*vertical,0);
+ const dx=b[0]-a[0],dy=b[1]-a[1],len=Math.hypot(dx,dy);
+ if(len<7)return;
+ const radius=Math.min(.1*h,size*f*.06),r=radius/len;
+ const x=Math.max(0,Math.floor(Math.min(a[0],b[0])-radius-3));
+ const y=Math.max(0,Math.floor(Math.min(a[1],b[1])-radius-3));
+ const width=Math.min(w-x,Math.ceil(Math.abs(dx)+2*radius+6)),heightPx=Math.min(h-y,Math.ceil(Math.abs(dy)+2*radius+6));
+ if(width<=0||heightPx<=0)return;
+ const scratch=store.heat??=surface(384,256);
+ scratch.drawImage(g.canvas,x,y,width,heightPx,0,0,384,256);
+ const verticalFlow=Math.abs(dy)>Math.abs(dx);
+ g.save();g.beginPath();
+ for(const k of [-.28,.28])g.lineTo(a[0]+dy*r*k,a[1]-dx*r*k);
+ for(const k of [1,-1])g.lineTo(b[0]+dy*r*k,b[1]-dx*r*k);
+ g.closePath();g.clip();
+ const bands=o.ultra?44:28;
+ for(let i=0;i<bands;i++){
+   const v=i/bands,turbulence=Math.sin(v*19+t*23)+.47*Math.sin(39*v-t*32);
+   const shift=Math.min(2.7,.0026*w)*turbulence;
+   g.globalAlpha=fadeout*(.31+.31*Math.sin(v*Math.PI));
+   if(verticalFlow)g.drawImage(scratch.canvas,0,256*v,384,256/bands,x+shift,y+heightPx*v,width,heightPx/bands+.45);
+   else g.drawImage(scratch.canvas,384*v,0,384/bands,256,x+width*v,y+shift,width/bands+.45,heightPx)
+ }
+ g.restore()
+}
+// Each stream starts at the flexed tip and curls behind the aircraft.
+// Dry air and the light renderer suppress the extra condensation.
+function condensation(g,o,t){
+ const {guide,extent:[l,,d]}=o;
+ if(o.still||guide.weather==='clear'||!guide.flex)return;
+ const u=guide.clock??guide.time,k=fade(u,.37,.6)*(1-fade(u,.77,.95));
+ if(!k)return;
+ const project=projector(o,guide.bank),width=Math.max(.6,o.f*d*.0021);
+ const moisture=guide.weather==='mist'||guide.weather==='rain'?1:.76;
+ g.save();g.lineCap='round';
+ for(const s of [-1,1]){
+   for(let j=0;j<(o.light?2:4);j++){
+     const length=l*(.74-.055*j);
+     let prev;
+     for(let i=0;i<=25;i++){
+       const q=i/25,phase=q*13-t*3+s+j*1.57;
+       const curl=.045+q*.31;
+       const p=project(-.39*l-length*q,-.19+(guide.flex||0)+curl*Math.sin(phase)-.49*q*q,
+         s*(.494*d+curl*Math.cos(phase)+.27*q));
+       if(prev){
+         g.globalAlpha=.38*moisture*k*(1-q)**1.26;
+         if(!j)line(g,prev[0],prev[1]+width,p[0],p[1]+width,'#56748a68',width*(2+q*4));
+         line(g,...prev,...p,'#f7fdff',width*(1.28+q*2.7))
+       }
+       prev=p
+     }
+   }
+ }
+ g.restore()
+}
+// Modelled blade tips leave short arcs in humid air. Both the normal of
+// the disc and its hub position follow the actual nacelle rather than
+// an assumed camera angle.
+function bladeMist(g,o,t){
+ const {guide,extent}=o;
+ if(o.still||!guide.anchors||!guide.rotorAxis||!guide.rotorTips||guide.weather==='clear')return;
+ const [cx,cy]=guide.rotorAxis,show=(.15+.85*cy)*(guide.weather==='auto'?.59:1);
+ const project=projector(o),count=guide.anchors.length;
+ g.save();
+ for(let j=0;j<count;j++){
+   const [x,y,z]=guide.anchors[j].map((n,i)=>n*extent[i]);
+   const s=Math.sign(z);
+   for(const {side,point} of guide.rotorTips){
+     if(side!==s)continue;
+     const [a,b,c]=point;
+     const phase=Math.atan2(c-z,cy*(a-x)-cx*(b-y));
+     let last=project(...point);
+     for(let i=1;i<=16;i++){
+       const q=i/16,a=phase+s*q*1.73;
+       const dx=5.31*Math.cos(a),dz=5.31*Math.sin(a),aft=.16-q*.75;
+       const p=project(x+cy*dx+cx*aft,y-cx*dx+cy*aft,z+dz);
+       if(last){
+         g.globalAlpha=show*.65*(1-q);
+         line(g,...last,...p,'#f8ffff',Math.max(1,.054*o.f))
+       }
+       last=p
+     }
+   }
+ }
+ g.restore()
+}
+// Light pressure arcs at the bow, and short, breaking crosswaves in the
+// stern wash. Foam changes sides in step with the carrier's slow roll.
+function breakingWake(g,o,floor,t){
+ if(o.light||o.pitch<=0||o.eye)return;
+ const {extent:[l,,d],az,x,f}=o;
+ const sn=Math.sin(az),cs=Math.cos(az),depth=Math.sin(o.pitch),roll=o.guide?.roll||0;
+ const rough=o.guide?.weather==='rain'?1.25:.92;
+ const water=(a,b,crest)=>[x+f*(cs*a-sn*b),floor+f*(depth*(sn*a+cs*b)-crest)];
+ g.save();g.lineCap='round';
+ for(const side of [-1,1]){
+   for(let j=0;j<11;j++){
+     const u=(j/11+t*.108)%1,foam=rough*(1+side*roll*15)*Math.sin(Math.PI*u);
+     const beam=d*(['s-05','c-02','c-06','p-18'].includes(o.id)?.226:.398);
+     let last;
+     for(let i=0;i<=16;i++){
+       const q=i/16,k=.015*Math.sin(i*1.7+15*u+t);
+       const a=l*(-.437-.68*u-.094*q*q+k*.22);
+       const b=side*(.41*beam+l*(.076*u+(.055+.094*u)*q));
+       const p=water(a,b,.002*l*(1+Math.cos(5*q+12*u)));
+       if(last){
+         g.globalAlpha=Math.min(.44,foam*(.16+.1*Math.sin(i+j+t*2))*Math.sin(Math.PI*q));
+         line(g,...last,...p,'#c3f4ff',Math.max(.8,f*l*.0021))
+       }
+       last=p
+     }
+   }
+ }
+ g.restore()
+}
+// Disturbed particles follow visible wheels, track links and marine rotors.
+// Rigid exhibits never acquire a wheel trail, prop wash or a moving part.
+function particles(g,o,kind,t){
+ const {guide,extent:[l,h,d],f}=o;
+ if(o.still||o.light||!guide?.intro||!guide.articulated?.length)return;
+ const water=kind==='underwater',rain=guide.weather==='rain';
+ const moving=water?/^(Rotor|Propellers|Pod propellers)$/:/^(Wheels|Road wheels|Track links|Tractor wheels)$/;
+ if(!guide.articulated.some(label=>moving.test(label)))return;
+ const u=guide.time,power=fade(u,.06,.22)*(1-fade(u,.82,.94));if(!power)return;
+ const point=projector(o),rnd=random(water?1437:2119);
+ g.save();
+ for(let i=0;i<(o.ultra?94:44);i++){
+   const phase=(rnd()+t*(.19+.15*rnd()))%1;
+   const side=i%2?1:-1,a=phase*5.1+i+t*.21;
+   const x=l*(water?-.461-phase*.375:-.362-phase*.287);
+   const y=water?h*(.13*Math.cos(a)+.074*phase):h*(-.49+phase*(.08+.21*rnd()));
+   const z=water?d*(.09+.14*phase)*Math.sin(a):side*d*(.391+phase*.109);
+   const [px,py]=point(x,y,z),strength=power*Math.sin(Math.PI*phase)*(1-phase);
+   if(water){
+     g.globalAlpha=.39*strength;
+     const tail=point(x-l*.022,y+.004*h,z+.02*d*Math.cos(a));
+     line(g,px,py,...tail,'#c9fbff',Math.max(.65,l*f*.0011))
+   }else{
+     g.globalAlpha=.23*strength;
+     glow(g,px,py,l*f*(.015+phase*.085),rain?'#d7e4e9ad':'#f2cf9fbd')
+   }
+ }
+ g.restore()
+}
+function sweepLight(g,o,kind){
+ const {guide,w,h}=o,u=guide.time;
+ const focus=.5-.44*Math.cos(Math.PI*2*u);
+ // Show the outline against a moving softbox. The body remains an
+ // intact exterior on its display axis for the entire study.
+ const at=o.x+w*(focus-.5)*.94;
+ g.save();g.globalAlpha=.35+.5*fade(u,.44,.58)*(1-fade(u,.61,.76));
+ g.translate(at,o.y);g.scale(.6,1);
+ glow(g,0,0,h*.71,kind==='ground'?'#ffe7b271':'#9fdfff8f');
+ g.restore()
+}
+
 function atmosphericPass(g,o,t){
  const {x,y,az,pitch,size,f}=o,r=size*f;
  const strength=smooth((t-.21)/.20)*(1-smooth((t-.53)/.15));
@@ -555,6 +764,31 @@ function atmosphericPass(g,o,t){
  g.globalAlpha=.67*strength;g.scale(1,.5);
  glow(g,.12*rr,0,.56*r,'#ff8354df');
  g.scale(1,2);g.globalAlpha=strength*.66;
+ // The leading bow of the heated layer curves around the nose and opens
+ // downstream. Both the bow and the wake travel with the line of flight.
+ if(!o.light){
+   g.globalCompositeOperation='lighter';
+   const plume=g.createLinearGradient(.53*rr,0,-.56*rr,0);
+   plume.addColorStop(0,'#ffdfaea1');plume.addColorStop(.17,'#ff843d6a');
+   plume.addColorStop(.58,'#ed674321');plume.addColorStop(1,'#fb8b4300');
+   g.lineCap='round';
+   for(const side of [-1,1]){
+     const base=g.globalAlpha;
+     for(const [width,alpha] of [[.089,.09],[.061,.13],[.033,.19],[.015,.29],[.005,.38]]){
+       g.beginPath();g.moveTo(.517*rr,0);
+       g.bezierCurveTo(.517*rr,side*.108*r,.105*rr,side*.15*r,-.61*rr,side*.373*r);
+       g.globalAlpha=base*alpha;g.strokeStyle=plume;g.lineWidth=Math.max(.75,r*width);g.stroke()
+     }
+     for(let i=0;i<23;i++){
+       const q=(t*5+i/23)%1;
+       const a=.5-q*1.03;
+       g.globalAlpha=base*(1-q);
+       glow(g,a*rr,side*(.016+.282*Math.sqrt(q))*r,r*(.039+.074*q),'#ff884647')
+     }
+     g.globalAlpha=base
+   }
+   g.globalCompositeOperation='source-over'
+ }
  const rnd=random(249);
  for(let i=0;i<26;i++){
    const d=(rnd()+t*6)%1,j=(rnd()-.5)*.29*r;
@@ -686,7 +920,7 @@ function downwash(g,o,t,floor){
  if(o.light||o.still)return;
  const {w,h,x,f,pitch,az,extent,guide}=o,cs=Math.cos(az),sn=Math.sin(az);
  const rotor=o.id==='l-04',a=guide.time;
- const amount=rotor?(1-fade(a,.25,.68)):(fade(a,.49,.67)*(1-fade(a,.91,1)));
+ const amount=rotor?(1-fade(a,.25,.68)):fade(a,.48,.67)*(guide.intro?1-fade(a,.945,1):.88);
  if(!amount)return;
  const points=rotor?guide.anchors||[]:[[.077,0,0],[-.406,0,0]];
  const rnd=random(9824);
@@ -694,6 +928,15 @@ function downwash(g,o,t,floor){
    const vx=x+f*(cs*u*extent[0]-sn*z*extent[2]);
    const vy=floor+f*Math.sin(pitch)*(sn*u*extent[0]+cs*z*extent[2]);
    const unit=f*o.size,ring=rotor?.26:.19,life=rotor?.69:1.04;
+   // Expanding eddies resolve into loose streaks as they meet the deck.
+   if(o.pitch>0)for(let j=0;j<3;j++){
+     const u=(j/3+.81*t)%1,r=unit*(.037+ring*u);
+     const tilt=Math.max(.08,Math.sin(pitch)),wind=unit*.074*u*u;
+     g.save();g.globalAlpha=.16*amount*Math.sin(u*Math.PI);
+     g.strokeStyle=rotor?'#e9fbff':guide.weather==='rain'?'#dfefff':'#ffe3bb';
+     g.lineWidth=Math.max(.65,.006*unit*(1-u));g.beginPath();
+     g.ellipse(vx-wind,vy,r,r*tilt,0,t*.63+j,t*.63+j+2.9);g.stroke();g.restore()
+   }
    g.save();g.globalAlpha=.25*amount;
    for(let i=0;i<(o.ultra?53:27);i++){
      const q=(rnd()+t*life)%1,r=unit*(.035+ring*q),ang=rnd()*TAU;
@@ -781,6 +1024,14 @@ export function sky(kind){
        mirror(g,o,floor,store,sea)
      }
      contact(g,o,floor,store,sea);
+     if(guide?.intro&&id==='a-10'&&groundOffset<1&&!o.inspect&&!o.eye&&pitch>0){
+       const project=projector(o);
+       for(const [x,z,s] of [[4.35,0,.42],[-1.7,1.6,.56],[-1.7,-1.6,.56]]){
+         const p=project(x,-o.extent[1]*.5-groundOffset,z);
+         g.save();g.translate(...p);g.scale(1,Math.max(.19,Math.sin(pitch)));
+         g.globalAlpha=.89*fade(guide.time,.82,.94);glow(g,0,0,f*s,'#01050bfa');g.restore()
+       }
+     }
      if(hull&&!o.inspect&&!o.xray&&!o.spread&&pitch>0&&!o.eye)wake(g,o,floor,t)
    }
    if(arrival>0&&arrival<1){
@@ -795,6 +1046,10 @@ export function sky(kind){
      g.fillRect(0,0,w,h)
    }
    if(!o.inspect&&!o.spread&&!o.xray){
+     if(guide&&presentation(id)==='Surface study')sweepLight(g,o,actual);
+     if(guide&&id==='a-02'&&actual==='sky')condensation(g,o,t);
+     if(guide&&hull)breakingWake(g,o,floor,t);
+     if(actual==='ground'||actual==='underwater')particles(g,o,actual,t);
      haze(g,o,t,hz,actual);
      if(airState(o,actual).rain)drops(g,o,o.still?0:t,true,actual,hz)
    }
@@ -805,6 +1060,16 @@ export function sky(kind){
    const {w,h}=o,t=elapsed(o),actual=setting(kind,o);
    const {humidity,rain}=airState(o,actual);
    if(o.guide?.intro)cameraFinish(g,o,actual,t);
+   if(o.guide){
+     if(o.id==='a-10'&&actual==='runway'){
+       heatShimmer(g,o,t,store);
+       if(!o.guide.intro)downwash(g,o,t,o.y+o.f*Math.cos(o.pitch)*(.5*o.extent[1]+(o.groundOffset||0)))
+     }
+     if(o.id==='l-04'&&actual==='sky'){
+       if(!o.guide.intro)downwash(g,o,t,o.y+.31*o.size*o.f*Math.cos(o.pitch));
+       bladeMist(g,o,t)
+     }
+   }
    if(actual==='sea'&&(o.id==='s-05'||o.id==='p-18'))deckVapor(g,o);
    if(humidity>.25&&actual!=='orbit'){
      g.save();g.globalAlpha=(humidity-.25)*.28;

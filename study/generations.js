@@ -1,6 +1,6 @@
-import {el,button,features} from './guide.js?v=14';
-import {getModel} from './view.js?v=14';
-import {project} from './project.js?v=14';
+import {el,button,features} from './guide.js?v=15';
+import {getModel} from './view.js?v=15';
+import {project} from './project.js?v=15';
 
 // A themed pair is a visual comparison. Dates and projections are drawn from
 // the individual exhibit records, never inferred from the order of the cards.
@@ -47,7 +47,7 @@ export function enter(ctx,host,catalog){
  root.append(head,reason,buttons,main,el('h3','Shared timeline'),note,strip,rail);host.append(root);
  let common=true,top=1,rev=0,models=[],events=[];
  const exact=(x,y)=>threads.findIndex(t=>t[0]===x&&t[1]===y||t[0]===y&&t[1]===x);
- const db=Promise.all([features(),fetch('/atlas/study/milestones.json?v=14').then(r=>r.json())]);
+ const db=Promise.all([features(),fetch('/atlas/study/milestones.json?v=15').then(r=>r.json())]);
  function view(value){
    top=value;side.ariaPressed=String(!top);plan.ariaPressed=String(!!top);size.ariaPressed=String(common);
    const scales=models.map(m=>Math.min(752/m.extent[0],270/m.extent[top?2:1]));

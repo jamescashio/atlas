@@ -66,6 +66,18 @@ export function liftSection(T,airframe){
    const a=(i+.5)*Math.PI/8;
    add(root,socket,6.5+.668*Math.cos(a),.568,.668*Math.sin(a),dark)
  }
+ // The forward rim has a lip and a second, narrower inner wall. Keep
+ // both outside the discs, so the open fan remains readable from above.
+ for(const [radius,width,y] of [[.695,.007,.549],[.688,.005,.562],[.691,.007,-.65]]){
+   add(root,new T.TorusGeometry(radius,width,6,64).rotateX(Math.PI*.5),6.5,y,0,dark)
+ }
+ const cap=new T.CylinderGeometry(.014,.014,.012,6).rotateZ(-Math.PI/2);
+ for(const [x,radius] of [[7.354,.141],[8.274,.146],[9.378,.456]]){
+   for(let i=0;i<8;i++){
+     const a=(i+.5)*Math.PI/4;
+     add(root,cap,x,.05+radius*Math.cos(a),radius*Math.sin(a),i%2?dark:steel)
+   }
+ }
  for(let i=0;i<8;i++){
    const a=i*Math.PI/4,y=.05+.478*Math.cos(a),z=.478*Math.sin(a);
    const rail=add(root,new T.BoxGeometry(3.23,.017,.058),11.02,y,z,steel);
@@ -103,6 +115,13 @@ export function galleryDetails(T,id,craft){
    const mesh=box(...mid.toArray(),l,d,d,color,part,inside);
    mesh.quaternion.setFromUnitVectors(new T.Vector3(1,0,0),b.sub(a).normalize())
  }
+ const puck=new T.CylinderGeometry(1,.94,1,8);
+ function collar(x,y,z,r,part){
+   for(const [offset,size,color] of [[0,1,gasket],[.14,.67,aluminum]]){
+     const m=place(puck,x,y+offset*r,z,color,part);
+     m.scale.set(r*size,r*.211,r*size)
+   }
+ }
  // Native F-35B seats face local -X. B-21 coordinates are in feet, +X
  // forward. Mirror the seat via its offsets, not a negative scale.
  function chair(x,y,z,k,part){
@@ -117,6 +136,8 @@ export function galleryDetails(T,id,craft){
      pad(.067,.306,side*.103,.014,.39,.035,tape).rotation.z=-.12*Math.sign(k);
      pad(.045,.20,side*.183,.28,.048,.034,edge);
      pad(.132,.484,side*.178,.083,.053,.024,aluminum)
+     pad(.057,.248,side*.102,.016,.042,.049,edge);
+     pad(.049,.248,side*.102,.015,.019,.023,gasket)
    }
  }
  if(id==='a-10'){
@@ -128,6 +149,12 @@ export function galleryDetails(T,id,craft){
      box(3.956,.604,side*.282,.64,.059,.076,graphite,1);
      box(3.85,.637,side*.282,.33,.01,.062,edge,1);
      box(3.407,.552,side*.129,.019,.077,.228,ink,1)
+     for(let j=0;j<6;j++){
+       collar(3.735+j*.047,.645,side*.282,.011,1);
+       box(3.419,.535+j*.008,side*.12,.005,.002,.084+j*.009,j===3?0x88d3cd:0x27718b,1)
+     }
+     box(4.157,.69,side*.104,.038,.036,.058,edge,1);
+     box(4.138,.69,side*.104,.014,.021,.037,gasket,1)
    }
    box(4.524,.891,0,.03,.095,.186,gasket,1)
  }else if(id==='a-02'){
@@ -138,9 +165,15 @@ export function galleryDetails(T,id,craft){
      chair(15.9,10.14,side*1.30,-3.28,1);
      box(18.28,10.56,side*1.30,.75,1.63,2.2,graphite,1);
      box(17.884,10.91,side*1.30,.05,.59,1.86,ink,1);
+     for(let j=0;j<8;j++){
+       box(17.848,10.79+j*.041,side*1.59,.016,.014,.15+(j%4)*.084,0x4a989b,1);
+       collar(15.18+j*.237,10.539,side*2.58,.048,1)
+     }
+     box(17.842,10.91,side*1.21,.018,.57,.04,slate,1);
      box(16.2,10.21,side*2.58,2.7,.63,.31,edge,1)
    }
    box(17.45,10.06,0,2.5,.72,.42,graphite,1)
+   for(let i=0;i<6;i++)box(16.36+i*.208,10.437,0,.114,.036,.336,i===3?aluminum:slate,1)
  }else if(id==='l-04'){
    // Cabin footprint and seat positions follow L-04. Only the original
    // seat bases remain in the source. Both rows face the center aisle.
@@ -150,6 +183,7 @@ export function galleryDetails(T,id,craft){
      box(1.74,1.707,s*.39,.30,.56,.57,graphite,6);
      box(1.9,1.87,s*.39,.02,.173,.46,ink,6);
      box(5.20,.916,s*.313,4.11,.018,.04,aluminum,0);
+     for(let j=0;j<12;j++)collar(3.292+j*.328,.926,s*.313,.014,0);
      for(let i=0;i<4;i++){
        const x=4+i*.55;
        box(x,1.685,s*.765,.39,.67,.083,canvas,0);
@@ -199,6 +233,8 @@ export function galleryDetails(T,id,craft){
        box(x,.19,z,.028,.36,.025,edge,4);
        box(x,.37,z,.053,.027,.06,gasket,4);
        box(x,.458,.708*sign,.064,.013,.085,aluminum,4)
+       collar(x,.465,.708*sign,.019,4);
+       box(x,.207,z,.039,.064,.038,slate,4)
      }
    }
    for(const child of craft.userData.well?.children||[]){
@@ -219,9 +255,12 @@ export function galleryDetails(T,id,craft){
        const A=at(0),B=at(1),C=at(2),D=at(5);
        const m=Math.max(1,Math.round(A.distanceTo(B)/1.4));
        for(let k=0;k<=m;k++){
-         beam(A.clone().lerp(B,k/m).toArray(),D.clone().lerp(C,k/m).toArray(),.095,edge,1,false)
+         const a=A.clone().lerp(B,k/m),b=D.clone().lerp(C,k/m);
+         beam(a.toArray(),b.toArray(),.095,edge,1,false);
+         if(!(k%3))box(a.x,a.y,a.z,.16,.083,.16,aluminum,1,false)
        }
        beam(...[A,B].map(v=>v.toArray()),.1,aluminum,1,false)
+       beam(...[D,C].map(v=>v.toArray()),.092,slate,1,false)
      }
    }
    // Recess frames behind the existing lateral elevator platforms.

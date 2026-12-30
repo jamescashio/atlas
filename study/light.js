@@ -1,4 +1,4 @@
-export {sky} from './environment.js?v=14';
+export {sky} from './environment.js?v=15';
 // Mirror the same illustrative regions in the software renderer. Cache a
 // separate color buffer to avoid both mesh mutation and per-frame allocation.
 const previews=new WeakMap();
@@ -25,7 +25,7 @@ export function coat(T,ctx){
  const uniforms={
    split:{value:0},mode:{value:0},timeOfDay:{value:0},span:{value:1},movingPick:{value:0},picked:{value:-1},finish:{value:0},focus:{value:0},cue:{value:new T.Vector3()},reach:{value:new T.Vector3()},progress:{value:-1},table:{value:0},motion:{value:0},
    layer:{value:0},section:{value:0},envelope:{value:new T.Vector3()},floatLine:{value:-1},
-   cutVector:{value:new T.Vector3(1,0,0)},daylight:{value:0},exposure:{value:1},
+   cutVector:{value:new T.Vector3(1,0,0)},daylight:{value:0},exposure:{value:1},raking:{value:0},nav:{value:0},
    peel:{value:0},axis:{value:new T.Vector3()},ghost:{value:0},solo:{value:0},detail:{value:0},deck:{value:null}
  };
  // A single program for all materials, including vertex-painted glass,
@@ -48,7 +48,7 @@ export function coat(T,ctx){
     N=normalMatrix*normal;V=-world.xyz;
     gl_Position=projectionMatrix*world;
  }`,fragmentShader:`
- uniform float mode,timeOfDay,picked,finish,focus,split,progress,motion,table;
+ uniform float mode,timeOfDay,picked,finish,focus,split,progress,motion,table,raking,nav;
  uniform float layer,section,floatLine,peel,ghost,solo,detail,daylight,exposure;
  uniform vec3 cue,reach,envelope,axis,cutVector;
  uniform sampler2D deck;
@@ -178,6 +178,16 @@ export function coat(T,ctx){
       col*=1.+weather*abrasion;
       roughness+=.21*abrasion;
       spec*=1.-.32*abrasion;
+      // Broad, irregular polishing marks visible at inspection distance.
+      // Keep high-contrast deck markings and dark rubber out of this pass.
+      if(focus>.5&&tile<.1&&W.z<1.5&&rubber<.5){
+        vec2 drag=vec2(p.x,p.y+.09*p.x+.012*wash);
+        float resolvedScratch=1.-smoothstep(.00045,.0024,fwidth(drag.y));
+        float trail=smoothstep(.29,.44,patina(drag*vec2(87.,1120.)));
+        float scuffed=trail*resolvedScratch*smoothstep(-.28,.3,striae+.27*wash);
+        spec+=vec3(.152,.157,.155)*scuffed*(.27+metal)*key;
+        roughness+=scuffed*.09;
+      }
     }
     roughness=clamp(roughness,.24,.91);
     vec3 h=normalize(l+e);
@@ -230,6 +240,23 @@ export function coat(T,ctx){
       float glossy=smoothstep(.47,.84,metal);
       float brushed=exp(-pow(abs(dot(r-l,vec3(.13,.92,.37))),2.)*19.);
       spec+=lamp*glossy*brushed*(.07+.105*key)*(.55+.45*resolved);
+      // Overhead strip with a blurred shoulder, interrupted by rafters.
+      if(daylight==0.&&timeOfDay==0.){
+        float distanceToBox=abs(r.y+.083*r.x-.55);
+        float glare=1.-smoothstep(.025,.059+roughness*.39,distanceToBox);
+        float beam=1.-smoothstep(.01,.042+roughness*.07,abs(fract(2.6*r.x+.4*r.z)-.5));
+        spec+=glossy*glare*(1.-.6*beam)*vec3(.11,.15,.185);
+      }
+    }
+    if(raking>0.&&mode==0.&&progress>=0.){
+      // On a rigid turntable sweep a narrow backlight around the exhibit.
+      // It follows normalized film time, including when scrubbing backwards.
+      float phase=progress*6.2831853;
+      vec3 rail=normalize(vec3(-cos(phase),.43+.68*sin(phase),-.58));
+      float edgeLift=pow(max(.0,dot(n,rail)),2.)*pow(max(0.,1.-nv),2.);
+      float gleam=pow(max(.0,dot(r,rail)),mix(18.,98.,metal));
+      spec+=raking*mix(vec3(.37,.82,1.),vec3(1.,.73,.45),.5+.5*sin(phase))
+        *(edgeLift*.92+gleam*(.17+.39*metal));
     }
     // The orbiter's pale ceramic surfaces scatter the highlights that
     // roll sharply off its exposed hardware. Keep the tile joints visible.
@@ -355,7 +382,20 @@ export function coat(T,ctx){
         if(finish==7.)pane=mix(pane,C,.33);
       }
       float fresnel=.045+.955*pow(1.-min(nv,1.),5.);
+      float haze=1.-smoothstep(.008,.28,abs(r.y-.063));
+      pane+=lamp*haze*(.047+.11*fresnel);
       col=mix(pane,col,.15)+lamp*(.4*fresnel+(daylight==0.?.24:.065)*strip+.61*glint);
+    }
+    if(nav>.5&&mode==0.){
+      // Retain the port/starboard lamp colors authored in the F-35B
+      // and MV-75 sheets. Never infer lighting from unrelated red paint.
+      float port=distance(C,vec3(1.,.23137,.18824));
+      float starboard=distance(C,vec3(.20392,1.,.41569));
+      if(min(port,starboard)<.008){
+        float beat=.75+.25*sin(max(progress,0.)*12.566);
+        float lightLevel=(daylight==3.||timeOfDay==2.)?.54:.23;
+        col=C*(.95+lightLevel*beat)+vec3(.14)*beat*(1.-rim);
+      }
     }
     // Grade only the material. Keep the section keyline, heat overlays,
     // selection tint and x-ray annotations legible at any exposure.
@@ -494,14 +534,18 @@ export function coat(T,ctx){
  float Z(vec2 p){float z=texture2D(depth,p).x;return planes.z>.5?mix(planes.x,planes.y,z):(planes.x*planes.y)/(planes.y-z*(planes.y-planes.x));}
  void main(){
    vec4 color=texture2D(image,v);if(color.a<.01){gl_FragColor=color;return;}
-   float center=Z(v),occ=0.;
+   float center=Z(v),occ=0.,contact=0.;
    for(int j=0;j<12;j++){
      float a=float(j)*2.39996;
      vec2 d=vec2(cos(a),sin(a))*pixel*(1.5+.62*float(j));
      float delta=(center-Z(v+d))/planes.y;
-     occ+=smoothstep(.00035,.0025,delta)*(1.-smoothstep(.004,.014,delta));
+     float blocked=smoothstep(.00035,.0025,delta)*(1.-smoothstep(.004,.014,delta));
+     occ+=blocked;
+     // A short directional contact shadow beneath lips and raised parts.
+     contact+=blocked*max(.0,sin(a)*.83-cos(a)*.47);
    }
-   gl_FragColor=vec4(color.rgb*(1.-occ*.043),color.a);
+   float occlusion=min(.5,occ*.037+contact*.031);
+   gl_FragColor=vec4(color.rgb*(vec3(1.)-occlusion*vec3(1.,.94,.84)),color.a);
  }`});
  const pass=new T.Mesh(quad,post);
  // Its vertices are clip coordinates, independent of the inspection camera.
@@ -518,9 +562,13 @@ export function coat(T,ctx){
    uniforms.split.value=spread;uniforms.span.value=size;uniforms.mode.value=xray?1:0;uniforms.timeOfDay.value=['hangar','day','night','orbit','runway','sea','underwater','sky','ground'].indexOf(kind);
    uniforms.progress.value=opts.guide?.time??-1;
    uniforms.table.value=opts.table?1:0;
+   uniforms.raking.value=opts.table?Math.min(1,Math.max(0,opts.raking??.75)):0;
+   uniforms.nav.value=opts.id==='a-10'||opts.id==='l-04'?1:0;
    if(kind==='orbit'&&opts.id==='x-04'&&uniforms.progress.value>.685)uniforms.timeOfDay.value=4;
    uniforms.envelope.value.set(...opts.extent.map(n=>n/size));
-   uniforms.layer.value=['surface','flow','heat','energy'].indexOf(opts.guide?.layer);
+   // Opening films already direct the eye with movement and lighting.
+   // Keep their base surface free of the instructional amber locator.
+   uniforms.layer.value=opts.guide?.intro&&opts.guide.layer==='surface'?-1:['surface','flow','heat','energy'].indexOf(opts.guide?.layer);
    uniforms.section.value=Math.min(1,Math.max(0,opts.guide?.cut||0));
    const cut=opts.sliceAxis===1||opts.sliceAxis===2?opts.sliceAxis:0;
    uniforms.cutVector.value.set(0,0,0).setComponent(cut,opts.sliceReverse?-1:1);

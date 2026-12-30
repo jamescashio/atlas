@@ -1,4 +1,4 @@
-import {presentation} from './exhibit-motion.js?v=14';
+import {presentation,surfaceShots} from './exhibit-motion.js?v=15';
 // Camera direction and sequence markers for Atlas films.
 // Each shot shares the mechanism clock. Angles are radians, t is normalized.
 const shows={
@@ -41,9 +41,22 @@ const openings={
    [.34,'Flight deck',.03,.68,1.025,0,.02],[.56,'Deck run',-.54,.89,1.035,0,0],
    [.77,'Departure',-1.02,.39,.95,.015,.007],[.91,'Climb',-.54,.21,.76,0,.025],[1,'Underway',-.17,.146,.63,0,.045]]
 };
-export const openingShots=id=>openings[id]||shows[id];
+const overview=[[0,'Arrival',.45,.23],[.22,'Approach',.6,.3],[.48,'Feature',.35,.45],[.71,'Detail',-.26,.32],[.9,'Profile',-.13,.16],[1,'Overview',0,.16]];
+export const openingShots=(id,fallback)=>openings[id]||shows[id]||fallback||surfaceShots(id)||overview;
 export function openingPose(id,t,pose){
- const marks=openings[id];if(!marks)return pose;
+ const marks=openings[id];
+ if(!marks){
+   // Breathe into the authored feature view, retaining its subject-specific
+   // centre and elevation. End with a wider shot for the next dissolve.
+   const ease=(start,end)=>{const u=clamp((t-start)/(end-start),0,1);return u*u*(3-2*u)};
+   const enter=1-ease(0,.34),exit=ease(.74,1);
+   const table=presentation(id)==='Surface study';
+   const side=Number(id.slice(-1))%2?-1:1;
+   const zoom=pose.zoom*(1-.21*enter-.17*exit+.026*Math.sin(Math.PI*t)**2);
+   return {...pose,zoom,az:pose.az+(table?.19:.5)*side*(enter-.7*exit),
+     alt:pose.alt+(table?.095:.14)*enter+.066*exit,
+     panX:pose.panX+.073*side*(enter-exit),panY:pose.panY+.042*(enter-exit)}
+ }
  const read=track(marks,t);
  return {...pose,az:read(2),alt:read(3),zoom:read(4),panX:read(5),panY:read(6)}
 }
@@ -79,7 +92,7 @@ export function direction(id,entry,env,zone){
  const [u,v,z,dx,dy,dz,az,alt]=zone;
  const angle=b=>ground?Math.max(b,.11):b;
  const study=presentation(id);
- const staged=study==='Surface study'?[[0,'Profile',.06,.15],[.22,'Contour',.63,.25],[.47,'Surface',.19,.18],[.72,'Far side',-.44,.33],[.92,'Outline',-.12,.1],[1,'Profile',.06,.15]]:
+ const staged=study==='Surface study'?surfaceShots(id):
    study==='Exploded view'?[[0,'Profile',.16,.19],[.2,'Silhouette',.41,.37],[.43,'Outlines',.14,.82],[.64,'Shape',-.32,.47],[.87,'Return',-.46,.21],[1,'Profile',.09,.17]]:null;
  const shots=shows[id]||staged||[[0,'Overview',start,.24],[.24,'Approach',start+(az-start)*.44,angle(.19+alt*.28)],[.51,'Feature',az,angle(alt)],[.76,'Detail',az+(az>0?-.27:.27),angle(alt*.67+.12)],[1,'Profile',-.04,ship?.23:.13]];
  return {shots,at(t,continuous=false){

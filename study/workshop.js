@@ -1,4 +1,4 @@
-import {el,button} from './guide.js?v=14';
+import {el,button} from './guide.js?v=15';
 
 const flagship={
  'a-10':['From flight to hover','Forward flight','Hover','Lift fan door','Watch the upper door uncover the fan as the rear nozzle turns down.'],
@@ -27,7 +27,7 @@ export function workshop(ctx,art,opts,read,manual,pause,seek,focus,overlay,cut,s
  const {id,session}=ctx,q=saved?new URLSearchParams(saved):session.query;
  const story=flagship[id]||['Motion study','First frame','Last frame','','Drag to study the motion. The controls follow the geometry available for this exhibit.'];
  const panel=el('details',null,'xl-lab'),title=el('summary','Engineering lab'),body=el('div',null,'xl-tools');
- panel.append(title,body);body.inert=true;panel.open=q.get('lab')==='1'||q.has('joint');
+ panel.append(title,body);body.inert=true;panel.open=q.get('lab')==='1'||q.has('joint')||q.has('field')||q.has('track');
  const drive=range('Coordinated motion',1000),stage=el('div',null,'xl-ends');
  stage.append(el('span',story[1]),el('span',story[2]));
  const parts=select('Moving assembly',{}),travel=range('Assembly travel',1000),pct=el('output');
@@ -40,10 +40,38 @@ export function workshop(ctx,art,opts,read,manual,pause,seek,focus,overlay,cut,s
  const state=el('small',null,'xl-info');
  body.append(el('h3',story[0]),drive,stage,explainer);
  if(id==='a-02')body.append(action);
- body.append(single,state);
+ const follow=button('Track assembly',()=>{
+   const {guide,engine}=read();manual();guide.follow=!guide.follow;
+   if(guide.follow){guide.trailLabel=parts.value;focus('m:'+parts.value)}
+   pressed(follow,guide.follow);engine.redraw()
+ });
+ single.append(follow);
+ const field=select('Engineering visualization',{'':'Off',wind:['sh','su'].includes(opts.group)?'Water tunnel':'Wind tunnel',thermal:'Thermal',forces:'Forces'});
+ const note=el('small','Illustrative diagrams only. Pressure, temperature and forces are not measured.');
+ field.onchange=()=>{
+   const {guide,engine}=read();manual();guide.study=field.value;
+   if(guide.study)overlay('clean');
+   engine.redraw()
+ };
+ const split=range('Before and after divider',100),divider=range('Compare configurations',100);
+ split.value=divider.value=50;divider.className='xi-divider';divider.hidden=true;art.append(divider);
+ const changeSplit=e=>{const {guide,engine}=read();split.value=divider.value=e.target.value;guide.divider=+split.value/100;engine.redraw()};
+ split.oninput=divider.oninput=changeSplit;
+ const hold=button('Save before view',()=>{
+   const {guide,engine}=read();manual();
+   if(guide.reference){releaseSplit();return}
+   guide.reference=engine.capture();guide.divider=.5;split.value=divider.value=50;
+   divider.hidden=splitBox.hidden=false;hold.textContent='Clear comparison';pressed(hold,true);engine.redraw()
+ });
+ const splitBox=label('Before / after',split);splitBox.hidden=true;
+ function releaseSplit(){
+   const {guide,engine}=read();guide.reference=null;
+   divider.hidden=splitBox.hidden=true;hold.textContent='Save before view';pressed(hold,false);engine.redraw()
+ }
+ body.append(single,state,label('Diagram',field),note,hold,splitBox,el('small','Freeze this angle, move the film or a part, then drag the divider. The image stays in this tab.'));
  const spread=range('Exploded spacing'),space=el('output'),axis=select('Section axis',{0:'Length',1:'Height',2:'Width'}),reverse=button('Reverse',()=>{const {guide,engine}=read();pause();guide.sliceReverse=!guide.sliceReverse;pressed(reverse,guide.sliceReverse);engine.redraw()});
  const slice=range('Cutaway depth'),marker=el('output');
- const reset=button('Reassemble',()=>{pause();const {engine,guide}=read();spread.value=0;slice.value=cut.value=0;guide.cut=0;guide.sliceReverse=false;pressed(reverse,false);guide.drive=null;guide.trails=false;pressed(trails,false);guide.sliceAxis=0;axis.value='0';focus('');engine.set({spread:0,part:-1,solo:false,inspect:false},true)});
+ const reset=button('Reassemble',()=>{pause();const {engine,guide}=read();spread.value=0;slice.value=cut.value=0;guide.cut=0;guide.sliceReverse=false;pressed(reverse,false);guide.drive=null;guide.follow=false;pressed(follow,false);releaseSplit();guide.study=field.value='';guide.trails=false;pressed(trails,false);guide.sliceAxis=0;axis.value='0';focus('');engine.set({spread:0,part:-1,solo:false,inspect:false},true)});
  body.append(el('h3','Structure'),row(label('Spacing',spread),space),row(label('Cut plane',axis),reverse),row(slice,marker),reset,el('small','Separation and section positions are illustrative.'));
  const light=select('Time of day',lightNames),exposure=range('Light level',150,50),level=el('output');
  const save=button('Save clean 4K',async()=>{
@@ -61,6 +89,7 @@ export function workshop(ctx,art,opts,read,manual,pause,seek,focus,overlay,cut,s
  body.append(el('h3','Photography'),label('Lighting',light),row(label('Level',exposure),level),row(clean,save),status,stats);
  const initial=()=>{const {guide,engine}=read();if(!engine)return;
    body.inert=false;
+   field.value=q.get('field')||'';guide.study=field.value;guide.follow=q.get('track')==='1';pressed(follow,guide.follow);
    const lighting=q.get('sun')||ctx.read('x-daylight','studio');
    guide.daylight=light.value=Object.hasOwn(lightNames,lighting)?lighting:'studio';
    guide.exposure=val(q.get('exposure')||ctx.read('x-exposure',1),1,.5,1.5);
@@ -94,9 +123,10 @@ export function workshop(ctx,art,opts,read,manual,pause,seek,focus,overlay,cut,s
    if(!last||info.now-last>450){since=info.now;count=0}last=info.now;count++;
    if(info.now-since>=550||count===1){
      const fps=count>1?Math.round(1000*(count-1)/(info.now-since))+' fps':'Still';
-     stats.textContent=info.w+' × '+info.h+'   /   '+fps+'   /   '+(info.quality==='auto'?Math.round(100*info.budget)+'% auto':info.quality);
+     stats.textContent=info.w+' × '+info.h+'   /   '+fps+'   /   '+(info.quality==='auto'?Math.round(100*info.budget)+'% auto'+(info.measured?' · '+info.measured+' ms median':''):info.quality);
      since=info.now;count=1
    }
+   hold.disabled=field.disabled=view==='pilot';pressed(follow,guide.follow);
    drive.value=Math.round(1000*guide.time);drive.setAttribute('aria-valuetext',Math.round(guide.time*100)+'%');
    const labels=guide.interval?(guide.regions||[]).map(x=>x.label):[];
    const sig=quality?.full+'|'+labels.join('|');
@@ -133,6 +163,8 @@ export function workshop(ctx,art,opts,read,manual,pause,seek,focus,overlay,cut,s
    const {guide:g,engine}=read(),p=new URLSearchParams();
    if(!g||!engine)return '';
    if(panel.open||g.drive||g.trails)p.set('lab','1');
+   if(g.study)p.set('field',g.study);
+   if(g.follow){p.set('track','1');if(g.trailLabel)p.set('joint',g.trailLabel)}
    if(g.drive){p.set('joint',g.drive.label);p.set('jointAt',g.drive.value.toFixed(5))}
    if(g.trails)p.set('ghost','1');
    if(g.clean)p.set('clean','1');

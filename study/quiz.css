@@ -1,0 +1,59 @@
+/* Museum quiz. Keep answer states legible without relying on color alone. */
+#atlas-study .mx .mq {
+ width:min(100%,1080px);margin:0 auto;display:grid;gap:16px;align-content:start;
+ grid-template-columns:minmax(0,1fr);font:500 15px/1.45 system-ui
+}
+#atlas-study .mx .mq small {color:#bcd4e5;font:500 13px/1.4 system-ui}
+#atlas-study .mx .mq p {margin:0;color:#cedfea}
+#atlas-study .mx .mq h2:focus {outline:none}
+#atlas-study .mx .mq button {white-space:normal;line-height:1.3}
+#atlas-study .mq-topics,#atlas-study .mq-grid {display:grid;gap:14px;grid-template-columns:repeat(2,minmax(0,1fr))}
+#atlas-study .mx .mq-topics button,#atlas-study .mx .mq-review button {
+ text-align:left;display:flex;align-items:center;justify-content:flex-start;gap:15px;
+ padding:12px;background:#102638;border:1px solid #315671;border-radius:12px;overflow:hidden
+}
+#atlas-study .mx .mq-topics button:hover,#atlas-study .mx .mq-review button:hover {background:#16324a;border-color:#ffd081}
+#atlas-study .mq img {display:block;height:auto;width:100%;object-fit:cover}
+#atlas-study .mq-topics img,#atlas-study .mq-review img {width:34%;max-width:165px;aspect-ratio:1.75;border-radius:6px}
+#atlas-study .mq .mq-review img {width:72px}
+#atlas-study .mq .mq-review b {color:#ffda91;margin-left:auto;white-space:nowrap}
+#atlas-study .mq strong {display:block;font-size:16px;margin-bottom:3px}
+#atlas-study .mq h3 {margin-top:6px}
+#atlas-study .mq-awards {display:grid;gap:10px;grid-template-columns:repeat(4,minmax(0,1fr))}
+#atlas-study .mq-awards>div {background:#0a1927;border:1px dashed #466075;border-radius:9px;padding:14px}
+#atlas-study .mq-awards [data-earned=true] {
+ border:1px solid #cda465;color:#ffe3a8;background:linear-gradient(120deg,#3d3224,#0c2031)
+}
+#atlas-study .mq-progress {display:flex;gap:6px}
+#atlas-study .mq-progress i {height:5px;flex:1;background:#355670;border-radius:10px}
+#atlas-study .mq-progress i.active {background:#ffcf78}
+#atlas-study .mq-progress i.right {background:#85e3c0}
+#atlas-study .mq-progress i.wrong {background:#f49081}
+#atlas-study .mq-grid {gap:26px;align-items:start}
+#atlas-study .mq-grid>div {min-width:0;display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+#atlas-study .mx .mq-grid h2 {font-size:clamp(20px,2vw,27px)}
+#atlas-study .mq-stage {
+ position:relative;border:1px solid #34647d;border-radius:10px;overflow:hidden;
+ background:linear-gradient(#6ac9ff12 1px,transparent 1px),linear-gradient(90deg,#6ac9ff12 1px,transparent 1px),radial-gradient(ellipse at 51% 48%,#184665,#091725);
+ background-size:28px 28px,28px 28px,100% 100%
+}
+#atlas-study .mq-stage canvas {width:100%;height:auto;display:block}
+#atlas-study .mq-stage small {position:absolute;inset:48% 0 auto;text-align:center}
+#atlas-study .mq-angles {display:flex;justify-content:center;gap:8px}
+#atlas-study .mq-clue summary {cursor:pointer;color:#f2d08f}
+#atlas-study .mq-answers,#atlas-study .mq-review {display:grid;gap:8px}
+#atlas-study .mx .mq-answers button {min-height:48px;justify-content:flex-start;text-align:left;font-size:15px;padding:10px 14px}
+#atlas-study .mx .mq-answers button[data-result=correct] {background:#153936;color:#a7f0ce;border-color:#61bba1;opacity:1}
+#atlas-study .mx .mq-answers button[data-result=wrong] {color:#ffe2dc;background:#422d30;border-color:#c67b6e;opacity:1}
+#atlas-study .mq-answers button[data-result=correct]::before {content:'✓';margin-right:6px}
+#atlas-study .mq-answers button[data-result=wrong]::before {content:'×';margin-right:6px}
+#atlas-study .mq-feedback:empty {display:none}
+@media(max-width:790px){
+ #atlas-study .mq .mq-awards {grid-template-columns:repeat(2,minmax(0,1fr))}
+ #atlas-study .mq .mq-grid,#atlas-study .mq .mq-topics {grid-template-columns:minmax(0,1fr);gap:12px}
+ #atlas-study .mx .mq-topics button {padding:9px;gap:11px}
+ #atlas-study .mq-grid .mq-stage canvas {max-height:28dvh;object-fit:contain}
+ #atlas-study .mx .mq-answers button {min-height:44px}
+ #atlas-study .mq .mq-grid>div {gap:8px}
+ #atlas-study .mq .mq-awards>div {padding:10px}
+}

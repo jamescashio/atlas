@@ -1,14 +1,15 @@
-import {lens} from './lens.js?v=14';
-import {routePanel,places,records,archive} from './visit.js?v=14';
+import {enter as search} from './finder.js?v=15';
+import {lens} from './lens.js?v=15';
+import {routePanel,places,records,archive} from './visit.js?v=15';
 
-import {hall} from './hall.js?v=14';
-import {curator,evolution,scale} from './research.js?v=14';
-import {duet} from './duet.js?v=14';
-import {documentary} from './documentary.js?v=14';
-import {calibrate} from './calibrate.js?v=14';
-import {film} from './feature.js?v=14';
-import {report,features} from './guide.js?v=14';
-import {partNames,partNote} from './parts.js?v=14';
+import {hall} from './hall.js?v=15';
+import {curator,evolution,scale} from './research.js?v=15';
+import {duet} from './duet.js?v=15';
+import {documentary} from './documentary.js?v=15';
+import {calibrate} from './calibrate.js?v=15';
+import {film} from './feature.js?v=15';
+import {report,features} from './guide.js?v=15';
+import {partNames,partNote} from './parts.js?v=15';
 const make=(tag,text,cls)=>{const e=document.createElement(tag);if(text)e.textContent=text;if(cls)e.className=cls;return e};
 const btn=(text,fn)=>{const b=make('button',text);b.type='button';b.onclick=fn;return b};
 const defaults={kind:'hangar',quality:'auto'};
@@ -23,28 +24,43 @@ const descriptions={
 const generic=['This is the largest connected form in the display.','Look down from above to see the upper contours.','Inspect the far side independently from the main outline.','Compare this side with the opposite face.','Follow the silhouette at this end of the model.','Rotate the model to see details in the lower layer.','Inspect the protruding surfaces at the other end.'];
 export function museum(ctx,host,catalog,show){
  const tab=ctx.session.room,section=make('section',null,'mx v7-room'),body=make('div',null,'mx-page');
- body.dataset.room=tab;section.append(body);host.append(section);
+ body.dataset.room=tab==='engineer'?'feature':tab;section.append(body);host.append(section);
  const open=room=>show('museum',room);
  const goto=(k,room='view')=>k===ctx.id?open(room):ctx.goDirect('/atlas/'+k+'/?study=museum&room='+room);
  let clear;
  switch(tab){
    case 'duet':clear=duet(ctx,body,catalog,open);break;
    case 'documentary':clear=documentary(ctx,body,catalog,open);break;
+   case 'engineer':
    case 'feature':clear=film(ctx,body,catalog,open,show);break;
+   case 'search':search(ctx,body,catalog);break;
+   case 'quiz':
    case 'passport':
    case 'generations':
    case 'inside':
    case 'floor':{
      let disposed=false,leave;
+     if(tab==='inside'&&ctx.session.insideEntry){
+       const {image}=ctx.session.insideEntry;
+       image.className='xi-cross';image.ariaHidden='true';body.append(image);
+       body.addEventListener('atlas:inside-ready',()=>{
+         if(disposed)return;
+         body.append(image);image.animate([{opacity:1},{opacity:0}],{duration:530,fill:'forwards'}).finished.then(()=>image.remove(),()=>image.remove())
+       },{once:true});
+       setTimeout(()=>image.remove(),3200)
+     }
+     if(tab==='quiz'&&!document.querySelector('link[data-atlas-quiz]')){
+       const sheet=document.createElement('link');sheet.rel='stylesheet';sheet.dataset.atlasQuiz='';sheet.href='/atlas/study/quiz.css?v=15';document.head.append(sheet)
+     }
      if(tab==='passport'&&!document.querySelector('link[data-atlas-passport]')){
-       const sheet=document.createElement('link');sheet.rel='stylesheet';sheet.dataset.atlasPassport='';sheet.href='/atlas/study/passport.css?v=14';document.head.append(sheet)
+       const sheet=document.createElement('link');sheet.rel='stylesheet';sheet.dataset.atlasPassport='';sheet.href='/atlas/study/passport.css?v=15';document.head.append(sheet)
      }
      if(tab==='floor'&&!document.querySelector('link[data-atlas-floor]')){
-       const sheet=document.createElement('link');sheet.rel='stylesheet';sheet.dataset.atlasFloor='';sheet.href='/atlas/study/floor.css?v=14';document.head.append(sheet)
+       const sheet=document.createElement('link');sheet.rel='stylesheet';sheet.dataset.atlasFloor='';sheet.href='/atlas/study/floor.css?v=15';document.head.append(sheet)
      }
-     const load=tab==='passport'?import('./passport.js?v=14'):tab==='generations'?import('./generations.js?v=14'):tab==='inside'?import('./inside.js?v=14'):import('./floor.js?v=14');
+     const load=tab==='quiz'?import('./quiz.js?v=15'):tab==='passport'?import('./passport.js?v=15'):tab==='generations'?import('./generations.js?v=15'):tab==='inside'?import('./inside.js?v=15'):import('./floor.js?v=15');
      load.then(m=>{if(!disposed)leave=m.enter(ctx,body,catalog,open,goto)}).catch(e=>{console.warn('Gallery',e);if(!disposed)body.textContent='Reconnect to load this gallery.'});
-     clear=()=>{disposed=true;leave?.()};break
+     clear=()=>{disposed=true;if(tab==='inside')delete ctx.session.insideEntry;leave?.()};break
    }
    case 'hall':clear=hall(ctx,body,catalog,open);break;
    case 'scale':clear=scale(ctx,body,catalog,show);break;

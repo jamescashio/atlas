@@ -39,10 +39,12 @@ async function pack(){
    console.debug('Assembling',id);
    const T=window.W104.view.THREE||await import('three');
    const [{assembly},{prepare},{getModel},{encode,decode},catalog]=await Promise.all([
-     import('/atlas/study/collection.js?v=14'),import('/atlas/study/lens.js?v=14'),
-     import('/atlas/study/view.js?v=14'),import('/atlas/study/bundle.js?v=14'),
+     import('/atlas/study/collection.js?v=15'),import('/atlas/study/lens.js?v=15'),
+     import('/atlas/study/view.js?v=15'),import('/atlas/study/bundle.js?v=15'),
      fetch('/atlas/study/catalog.json').then(r=>r.json())]);
-   const src=assembly(T,id,catalog[id].extract,(await getModel(id)).extent);
+   const extent=(await getModel(id)).extent;
+   if(id==='s-05')document.dispatchEvent(new Event('atlas:place-rider'));
+   const src=assembly(T,id,catalog[id].extract,extent);
    if(!src?.list?.length)throw Error('No mesh');
    const model=prepare(T,id,src.list);
    const bytes=await encode(T,id,src,model);console.debug('Encoded',id,bytes.length);
@@ -60,7 +62,12 @@ async function pack(){
      else if(!changed)changed=pos.some((v,i)=>v!==first[i])
    }
    if(!changed)throw Error('Frozen exhibit animation');
-   check.animate(0);
+   const labels=check.animate(0)?.labels||[];
+   if(id==='s-05'&&!labels.includes('Deck elevator'))throw Error('Missing elevator motion');
+   const rows=selector=>Array.from(document.querySelectorAll(selector+' tr'),row=>
+     Array.from(row.cells,cell=>cell.textContent.trim().replace(/\s+/g,' ')).filter(Boolean).join(' · ').slice(0,230)).filter(Boolean);
+   const index=await fetch('/search/'+id,{method:'POST',body:JSON.stringify([labels,rows('#specs'),rows('#accTab')])});
+   if(!index.ok)throw Error('Search index failed');
    if(!pos.every((v,i)=>v===first[i]))throw Error('Scene did not return to the first pose');
    const res=await fetch('/publish/'+id,{method:'POST',body:bytes});
    if(!res.ok)throw Error('Writing public data failed');
@@ -84,11 +91,20 @@ function take(){
  if(id)active.add(id);
  return id||''
 }
+const records=new Map();
 const server=http.createServer(async(req,res)=>{
  try{
    if('http://'+req.headers.host!==origin){res.writeHead(403).end();return}
    const p=new URL(req.url,origin).pathname;
    if(process.env.DEBUG_SCENES&&(!p.includes('vendor')||p.endsWith('/')))console.log(req.method,p);
+   const search=/^\/search\/([a-z]{1,2}-\d\d)$/.exec(p);
+   if(search&&req.method==='POST'&&req.headers.origin===origin&&active.has(search[1])){
+     const chunks=[];let size=0;
+     for await(const part of req){size+=part.length;if(size>65536)throw Error('Oversize index');chunks.push(part)}
+     const entry=JSON.parse(Buffer.concat(chunks).toString());
+     if(entry.length!==3||!entry.every(a=>Array.isArray(a)&&a.every(x=>typeof x==='string')))throw Error('Invalid index');
+     records.set(search[1],entry);res.end('ok');return
+   }
    const dest=/^\/(publish|failure)\/([a-z]{1,2}-\d\d)$/.exec(p);
    if(dest&&req.method==='POST'&&req.headers.origin===origin&&active.has(dest[2])){
      const id=dest[2],chunks=[];let length=0;
@@ -101,7 +117,15 @@ const server=http.createServer(async(req,res)=>{
      fs.writeFileSync(out,bytes);byteCount+=bytes.length;finished++;
      console.log('Scene',finished+'/'+ids.length,id,bytes.length);
      res.end(take());
-     if(finished===ids.length){console.log('Validated',finished,'standalone models',Math.round(byteCount/1048576)+' MB');end()}
+     if(finished===ids.length){
+       if(records.size!==ids.length)throw Error('Search index incomplete');
+       if(ids.length===all.length){
+         const out=path.join(folder,'search.json');
+         if(fs.existsSync(out)&&fs.lstatSync(out).isSymbolicLink())throw Error('Unexpected link');
+         fs.writeFileSync(out,JSON.stringify(Object.fromEntries(all.map(k=>[k,records.get(k)]))));
+         console.log('Indexed',records.size,'exhibits')
+       }
+       console.log('Validated',finished,'standalone models',Math.round(byteCount/1048576)+' MB');end()}
      return
    }
    if(req.method!=='GET'||!p.startsWith('/atlas/')){res.writeHead(404).end();return}
@@ -113,6 +137,9 @@ const server=http.createServer(async(req,res)=>{
    if(ext==='.html'){
      const html=fs.readFileSync(full,'utf8')
        .replace(/if\(!\(([pt]c)\.getContext\('webgl2'\)\|\|\1\.getContext\('webgl'\)\)\)throw 0;/g,'')
+       // The no-draw surface never starts the ship's live loop. Ask its own
+       // elevator routine to position the rider before exporting the scene.
+       .replace('shipG.add(JET.lift);',"shipG.add(JET.lift);document.addEventListener('atlas:place-rider',()=>setElev(0,0),{once:true});")
        .replace('new THREE.WebGLRenderer(',()=> 'new ('+SceneSurface.toString()+')(')
        .replaceAll('new THREE.PMREMGenerator(', 'new (class {fromScene(){return {texture:new THREE.Texture(),dispose(){}}}dispose(){}compileCubemapShader(){}})(');
      res.end(html.replace(/<\/body>/i,()=>'<script type="module">('+pack.toString()+')()</script></body>'));

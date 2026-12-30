@@ -30,7 +30,8 @@ function intensity(id,t){
  }
 }
 const ambient={ac:[['jet_flyby',.38]],dr:[['runup',.06]],sh:[['ship_speed',0]],su:[['sub_dive',.12]],la:[['hyd',.29]],so:[],el:[]};
-const spaceFor=(id,group)=>id==='x-04'?'space':id==='l-04'||id==='a-14'?'rotor':group;
+const spaceFor=(id,group)=>id==='x-04'?'space':id==='x-03'?'sh':id==='l-04'||id==='a-14'?'rotor':group;
+const ramp=(t,a,b)=>{const u=Math.max(0,Math.min(1,(t-a)/(b-a)));return u*u*(3-2*u)};
 // Project each emitter into listener space before the shared distance
 // filter and room return. The moving aircraft can cross the deck while
 // the ship and camera remain almost stationary.
@@ -43,7 +44,8 @@ function bearing(name,id,t,at,angle,opening){
  }
  if(name==='cat_launch')return Math.min(.68,(t-.59)*2.24)*side;
  if(name==='ship_speed'||name==='sub_dive')return -.28*side;
- if(name==='heli')return .31*along*Math.cos(t*16.5);
+ if(name==='heli')return .28*along*Math.cos(t*16.5)+side*.26*ramp(t,.22,.78);
+ if(name==='touchdown')return .13*side;
  if(name==='lift'&&id==='a-10')return (.19-.46*bump(t,.66,.18))*side;
  if(name==='runup')return -.41*side;
  if(name==='hangar_door')return -.49*along;
@@ -57,7 +59,7 @@ function levels(){
 export function soundstage(id='',group=''){
  let ac,master,bus,pan,filter,noise,rotor,score,music,running=false,voicing=false,disposed=false,active=false;
  let direct,reflection,echo,air,wobble,bed,fadeTimer,paused=false,requests;
- let horizon,diffuse,returnTone,farWall;
+ let horizon,diffuse,returnTone,farWall,wallTone;
  let clock=0,speed=1,heading=0,distance=1,last=-1,revision=0;
  let exhibit=id,exhibitGroup=group,intro=false,weather='auto',shower,detail,windBand;
  const saved=levels(),vol={music:.27,effects:.4,voice:1},loaded=new Map(),live=new Set();
@@ -89,7 +91,7 @@ export function soundstage(id='',group=''){
      pan=ac.createStereoPanner();direct.connect(pan).connect(bus);
      reflection=ac.createStereoPanner();echo=ac.createGain();echo.gain.value=0;
      const delay=ac.createDelay(.2);delay.delayTime.value=.071;
-     const wall=ac.createBiquadFilter();wall.type='lowpass';wall.frequency.value=1550;
+     const wall=wallTone=ac.createBiquadFilter();wall.type='lowpass';wall.frequency.value=1550;
      direct.connect(wall).connect(delay).connect(reflection).connect(echo).connect(bus);
      air=ac.createStereoPanner();air.connect(bus);
      // A second, darker reflection behind the listener gives the hangar
@@ -173,10 +175,10 @@ export function soundstage(id='',group=''){
    if(enabled.effects)loadEffects()
  }
  function sync(t,angle=0,zoom=1,rate=1,opening=intro,conditions=weather){
-   const title=!!opening&&!!arrivals[exhibit];
+   const title=!!opening;
    if(title!==intro){
      intro=title;requests?.abort();requests=null;loaded.clear();stopSamples();
-     list=intro?arrivals[exhibit]:samples[exhibit]||ambient[exhibitGroup]||[];
+     list=(intro&&arrivals[exhibit])||samples[exhibit]||ambient[exhibitGroup]||[];
      if(enabled.effects)loadEffects()
    }
    weather=conditions||'auto';
@@ -188,29 +190,39 @@ export function soundstage(id='',group=''){
    }
    const sweep=(t-.5)*2,fly=scene==='ac'||scene==='dr',wind=Math.sin(t*Math.PI);
    const dry=scene==='space'||scene==='su',sea=scene==='sh';
-   const position=Math.max(-.84,Math.min(.84,Math.sin(angle)*.52+(fly?sweep*.33:sea?Math.max(0,t-.38)*.9:0)));
-   smooth(pan.pan,position,.055);smooth(reflection.pan,-position*.85,.12);
+   // Use the same envelopes as the illustrations. The runway return
+   // grows as the nozzle descends. Forward flight shifts rotor energy
+   // toward the nose, while the low surf return follows the ship's roll.
+   const hover=exhibit==='a-10'?ramp(t,.48,.65)*(intro?1-ramp(t,.94,1):1):0;
+   const ground=hover*(intro?ramp(t,.58,.94):1-ramp(t,.56,.86));
+   const conversion=scene==='rotor'?ramp(t,.22,.78):0;
+   const roll=sea?.5*Math.sin(12.4*t)+.22*Math.sin(19.2*t+.55):0;
+   const lateral=fly?sweep*.33:sea?.16*roll:scene==='rotor'?.21*conversion:0;
+   const position=Math.max(-.84,Math.min(.84,Math.sin(angle)*.52+lateral));
+   smooth(pan.pan,position,.055);smooth(reflection.pan,-position*.76-.17*ground*Math.cos(angle),.12);
    const enclosed=intro&&exhibit==='a-02'&&t<.27;
    const interior=enclosed?Math.min(1,(.27-t)/.115):scene==='so'||scene==='ms'?.56:0;
-   const tide=.5+.5*Math.cos(17.2*t+Math.sin(8*t));
+   const tide=.5+.5*Math.cos(12.4*t+.31*Math.sin(6.8*t));
    const rain=weather==='rain'&&scene!=='su'&&(scene!=='space'||t>.685);
    const impact=intensity(exhibit,t),mist=weather==='mist';
-   smooth(echo.gain,interior?.09+.21*interior:dry?.012:sea?.07:fly?.085:.145);
+   smooth(wallTone.frequency,scene==='su'?540:sea?1030+580*tide:interior?1210:1530+1350*ground);
+   smooth(echo.gain,interior?.09+.21*interior:dry?.012:sea?.07:fly?.085+.14*ground:.145);
    smooth(farWall.gain,.107*interior,.15);
-   smooth(horizon.pan,-.59*Math.cos(angle-.8*Math.sin(7*t)),.13);
+   smooth(horizon.pan,-.56*Math.cos(angle-.8*Math.sin(7*t))+.3*roll-.14*hover,.13);
    smooth(returnTone.frequency,scene==='su'?132+81*tide:sea?810+1700*tide:scene==='rotor'?240+120*wind:590+690*impact);
-   smooth(diffuse.gain,scene==='space'&&t<.39?0:sea?.041+.073*tide:scene==='su'?.122:scene==='rotor'?.081:rain?.061:.021,.16);
+   const broad=scene==='space'&&t<.39?0:sea?.041+.073*tide:scene==='su'?.122:scene==='rotor'?.086-.031*conversion:rain?.061:.021;
+   smooth(diffuse.gain,(broad+.052*hover+.039*ground)*(1-.19*interior),.16);
    for(const src of live)smooth(src.emitter.pan,bearing(src.label,exhibit,t,src.cue,angle,intro),.061);
    smooth(shower.gain,rain?(enclosed?.24:.85):0,.17);
    const airTone=sea?1550:scene==='su'?380:scene==='space'?690:scene==='rotor'?1040:fly?1720:720;
    smooth(windBand.frequency,airTone*(.7+.7*impact+.11*Math.sin(7*t)));
    const space=scene==='space'&&t<.32;
    smooth(detail.gain,space?0:(rain?.09:.014)+impact*(intro?.11:.061),.09);
-   smooth(air.pan,Math.sin(12*t-angle)*.15-position*.2+.19*Math.cos(angle),.13);
+   smooth(air.pan,Math.sin(12*t-angle)*.15-position*.2+(.19+.21*hover)*Math.cos(angle)-.19*roll,.13);
    smooth(direct.frequency,Math.min(19000,(scene==='su'?1450:enclosed?5300:mist?9500:18000)/(distance*distance)));
    const hz=scene==='space'?(t<.39?31:180+900*wind):scene==='su'?152:sea?450+Math.sin(12*t)*125:fly?310+880*wind:scene==='rotor'?660:320;
-   smooth(wobble.gain,scene==='rotor'?.25:scene==='la'?.14:sea?.052:0);
-   smooth(rotor.frequency,scene==='rotor'?15+6*wind:sea?.26:36);
+   smooth(wobble.gain,scene==='rotor'?.25-.068*conversion:scene==='la'?.14:sea?.052:.077*ground);
+   smooth(rotor.frequency,scene==='rotor'?15+6*wind:sea?.26:hover?8+9*hover:36);
    smooth(bed.gain,scene==='space'&&t<.39?0:dry?.22:sea?.51:.37);
    smooth(filter.frequency,hz*(mist?.78:1)*(intro?.86+impact*.39:1));adjust();
    if(last>t||Math.abs(last-t)>.07)stopSamples();

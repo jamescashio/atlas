@@ -1,9 +1,11 @@
-import {presentation} from './exhibit-motion.js?v=14';
-import {getModel} from './view.js?v=14';
-import {project} from './project.js?v=14';
-import {assembly,compact,displacement,family} from './collection.js?v=14';
-import {tracks} from './motion.js?v=14';
-import {coat,sky,applyLayer} from './light.js?v=14';
+import {presentation} from './exhibit-motion.js?v=15';
+import {getModel} from './view.js?v=15';
+import {project} from './project.js?v=15';
+import {assembly,compact,displacement,family} from './collection.js?v=15';
+import {refine} from './refine.js?v=15';
+import {drawStudy,wipe} from './dynamics.js?v=15';
+import {tracks,cinematicMotion} from './motion.js?v=15';
+import {coat,sky,applyLayer} from './light.js?v=15';
 
 const clamp=(x,l,h)=>Math.max(l,Math.min(h,x)),PI=Math.PI;
 const deg=a=>a*PI/180;
@@ -221,9 +223,18 @@ export async function lens(ctx,item,canvas,options,changed){
  let budget=1,streak=0,late=0,priorFrame=0,frameCost=0;
  const defaultLight=ctx.read?.('x-daylight','studio')||'studio',defaultExposure=+ctx.read?.('x-exposure',1)||1;
  let bg,skyId,bundle,quickMesh,detail,mesh,scene,camera,T,gl,shader,frame,disposed=false,resizing,angleAt,spinFrame,lastInput=0,tween,slow=0;
+ let macro,macroKey;
  let requestedMode='model',pickFrame,anchor;
  const pose={az:.57,alt:.35,zoom:1,part:-1,inspect:false,solo:false,peel:0,eye:false,blue:0,spread:0,xray:false,spin:false,panX:0,panY:0};
  const mobile=matchMedia('(pointer:coarse),(max-width:720px)').matches||navigator.deviceMemory<4;
+ // Sample real interaction frames only. Warm-start the next view with a
+ // median, never a persistent override of the visitor's graphics choice.
+ const autoKey='atlas.auto11.'+(mobile?'touch':'large');
+ let probe=[],measured=0;
+ if(options.quality==='auto')try{
+   const saved=+sessionStorage.getItem(autoKey);
+   if(saved>=.68&&saved<=1)budget=saved
+ }catch{}
  const styles={'a-01':1,'a-02':2,'a-10':3,'p-17':4,'x-04':5,
    'a-13':6,'x-01':6,'x-03':7,'l-03':9,'l-05':9,'l-10':9,'p-02':9,'l-11':9};
  const finish=styles[id]||({ac:6,dr:6,sh:7,su:8,la:9,el:10,so:10,ms:11,de:11})[item.group]||0;
@@ -274,7 +285,12 @@ export async function lens(ctx,item,canvas,options,changed){
    // The same pixels per metre drive the camera, shadow and drawing.
    const at=guide?.time??options.frame??0;
    const clock=guide?.intro&&id==='a-02'?Math.max(0,(at-.27)/.73):at;
+   if(bundle?.animate&&!bundle.cinematic){
+     bundle.animate=cinematicMotion(T,id,bundle,guide,mesh);bundle.cinematic=true
+   }
+   if(mesh){mesh.position.set(0,0,0);mesh.rotation.set(0,0,0)}
    const motion=bundle?.animate?.(clock,guide?.drive);
+   mesh?.updateMatrixWorld(true);
    const daylight=guide?.daylight||options.daylight||defaultLight,exposure=guide?.exposure||options.exposure||defaultExposure;
    const sliceAxis=guide?.sliceAxis||0,sliceReverse=!!guide?.sliceReverse;
    if(guide){guide.interval=motion?.interval;guide.clock=clock}
@@ -298,6 +314,15 @@ export async function lens(ctx,item,canvas,options,changed){
      f=Math.min(f*(movingPick?80:5),.78*Math.min(w,h)/Math.max(.001,radius))*Math.min(zoom,1.4);
      center.addScaledVector(new T.Vector3(...displacement(bundle===detail?id:'',part)),size*spread);
    }
+   if(guide?.follow&&!meas&&motion?.regions?.length){
+     const region=motion.regions.find(p=>p.label===(guide.drive?.label||guide.movingLabel||guide.trailLabel));
+     if(region){
+       const offset=displacement(bundle===detail?id:'',region.part);
+       center=new T.Vector3(...region.point.map((n,i)=>n*s[i]+offset[i]*size*spread));
+       x=w/2;y=h/2;f*=1.48
+     }
+   }
+   if(center)center.applyMatrix4(mesh.matrixWorld);
    const selected=!gl&&inspect&&chunks.find(c=>c.part===part);
    let shift=[0,0,0];
    if(selected){
@@ -347,7 +372,17 @@ export async function lens(ctx,item,canvas,options,changed){
      }
      camera.up.set(-sa*Math.sin(pitch),Math.cos(pitch),-ca*Math.sin(pitch));camera.lookAt(focus);camera.updateProjectionMatrix();
      const renderOptions={daylight,exposure,sliceAxis,sliceReverse,id,kind,table:!!motion?.turn,xray,solo,peel,ultra,fine,movingPick,occlude:fine||quality==='auto'&&!mobile&&!slow,part,spread,size,style:bundle===detail||finish>=6?finish:0,inspect,guide,extent:s};
-     shader.render(scene,camera,renderOptions);
+     if(inspect&&fine&&bundle===detail&&!guide?.trails){
+       const key=part+':'+movingPick;
+       if(key!==macroKey){
+         macro?.geometry.dispose();macroKey=key;macro=refine(T,bundle.geo,part,movingPick)
+       }else if(motion)macro?.update();
+       if(macro)mesh.geometry=macro.geometry
+     }else if(macroKey){
+       macro?.geometry.dispose();macro=macroKey=null
+     }
+     try{shader.render(scene,camera,renderOptions)}
+     finally{mesh.geometry=bundle.geo}
      g.drawImage(gl.domElement,0,0);
      // Repose the real assembly in the same camera. Always restore the exact
      // mesh, normal buffers and projected anchors before hit-testing.
@@ -394,13 +429,15 @@ export async function lens(ctx,item,canvas,options,changed){
      const screen=({label,part,point})=>{
        const d=displacement(bundle===detail?id:'',part);
        const [a,b,c]=point.map((n,i)=>n*s[i]+d[i]*size*spread-shift[i]);
-       const v=gl&&camera?new T.Vector3(a,b,c).project(camera):null;
+       const v=gl&&camera?new T.Vector3(a,b,c).applyMatrix4(mesh.matrixWorld).project(camera):null;
        return {part,label,point,x:v?(1+v.x)*w*.5:x+f*(ca*a-sa*c),y:v?(1-v.y)*h*.5:y+f*(se*(sa*a+ca*c)-ce*b)}
      };
      guide.regions=(motion?.regions||[]).map(screen);
      anchor??=surfacePins(id,partBounds,s,bundle,model,chunks);
      guide.hotspots=parts().map(([part,label])=>screen({part,label,point:anchor(part)}));
-     guide.paint(g,{x,y,sa,ca,se,ce,f,w,h,extent:s},guide)
+     guide.paint(g,{x,y,sa,ca,se,ce,f,w,h,extent:s},guide);
+     if(guide.study||guide.follow)drawStudy(g,stage,item.group,screen,bundle?.geo.attributes.position.array||model.pos);
+     if(!snapshot&&guide.reference)wipe(g,w,h,guide)
    }
    if(snapshot&&snapshot!=='clean'){
      const m=w/1920;g.save();g.scale(m,m);g.fillStyle='rgba(4,15,26,.83)';g.fillRect(0,1004,1920,76);
@@ -432,6 +469,14 @@ export async function lens(ctx,item,canvas,options,changed){
      if(!gap||gap>220){frameCost=late=streak=0}
      else if(!guide?.trails||guide.running){
        const cost=Math.max(elapsed,gap);
+       if(!measured&&gap>0&&gap<160&&!tween&&elapsed<160){
+         probe.push(cost);
+         if(probe.length===15){
+           measured=Math.round(probe.sort((a,b)=>a-b)[7]);
+           budget=Math.min(budget,measured>=66?.68:measured>=42?.84:1);
+           try{sessionStorage.setItem(autoKey,String(Math.max(.68,budget)))}catch{}
+         }
+       }
        frameCost=frameCost?.84*frameCost+.16*cost:cost;
        late=frameCost>39?late+1:Math.max(0,late-1);
        streak=frameCost<25&&elapsed<19?streak+1:0;
@@ -440,7 +485,7 @@ export async function lens(ctx,item,canvas,options,changed){
        slow=budget<.83?2:budget<1?1:0
      }
    }
-   options.onFrame?.(elapsed,{now,id,redraw,budget,gap,w,h,pending,quality:options.quality,web:!!gl,full:!!detail&&detail===bundle,
+   options.onFrame?.(elapsed,{now,id,redraw,budget,measured,gap,w,h,pending,quality:options.quality,web:!!gl,full:!!detail&&detail===bundle,
      paused:pose.blue>0||canvas.style.visibility==='hidden',reduced:slow>1&&options.quality==='auto'});
    if(tween||pose.spin&&!reduce.matches)redraw();
    else if(!guide&&!reduce.matches&&['runway','orbit','sea','underwater','sky','ground'].includes(options.kind)&&!pose.blue&&!disposed&&!slow){clearTimeout(resizing);resizing=setTimeout(redraw,125)}
@@ -467,6 +512,11 @@ export async function lens(ctx,item,canvas,options,changed){
    else if(m==='eye')set({...reset,eye:true,az:.35,alt:0});
    else if(m==='explode'||m==='xray')set({...reset,az:.42,alt:.35,xray:m==='xray',spread:m==='explode'?.85:0},true);
    else set({...reset,az:.57,alt:.35},true)
+ }
+ function capture(){
+   const c=document.createElement('canvas'),ratio=Math.min(1,2100/Math.max(canvas.width,canvas.height));
+   c.width=Math.round(canvas.width*ratio);c.height=Math.round(canvas.height*ratio);
+   paint(c.getContext('2d'),c.width,c.height,'clean');redraw();return c
  }
  function photo(clean=false){
    const c=document.createElement('canvas');c.width=3840;c.height=2160;
@@ -543,7 +593,7 @@ export async function lens(ctx,item,canvas,options,changed){
      const source=typeof options.source==='function'?await options.source():options.source||window;
      if(!source||disposed)return;
      if(source.bytes){
-       const {decode}=await import('./bundle.js?v=14');
+       const {decode}=await import('./bundle.js?v=15');
        if(disposed)return;
        const loaded=await decode(T,source.bytes);
        if(disposed||!gl||loaded.bins.size<2){loaded.geo.dispose();return}
@@ -573,11 +623,11 @@ export async function lens(ctx,item,canvas,options,changed){
      status();redraw();upgrade()
    }catch(e){console.warn('Using software projections',e);gl?.dispose();gl=null;status();redraw()}
  }
- function change(){frameCost=late=slow=streak=0;budget=1;chooseMesh();status();redraw();if(gl)upgrade()}
+ function change(){frameCost=late=slow=streak=0;budget=1;measured=0;probe=[];chooseMesh();status();redraw();if(gl)upgrade()}
  function destroy(){
    disposed=true;clearTimeout(resizing);cancelAnimationFrame(frame);observer.disconnect();abort.abort();
-   quickMesh?.geo.dispose();detail?.geo.dispose();shader?.dispose();gl?.dispose();gl?.forceContextLoss()
+   macro?.geometry.dispose();detail?.animate?.dispose?.();quickMesh?.geo.dispose();detail?.geo.dispose();shader?.dispose();gl?.dispose();gl?.forceContextLoss()
  }
  redraw();status();boot();
- return {pose,mode,change,set,photo,zoom,destroy,redraw};
+ return {pose,mode,change,set,capture,photo,zoom,destroy,redraw};
 }

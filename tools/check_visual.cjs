@@ -46,8 +46,8 @@ async function page(){
    await send({models});
    const keys=Object.keys(models);
    const summary={count:0,labels:0,compared:0,overlays:0,sheets:0,flagged:[]};
-   const {trace,drawingScale}=await import('/atlas/study/view.js?v=14');
-   const {compareDrawing,rankOutlines,assessOutline}=await import('/atlas/study/reference.js?v=14');
+   const {trace,drawingScale}=await import('/atlas/study/view.js?v=15');
+   const {compareDrawing,rankOutlines,assessOutline,dimensionCheck}=await import('/atlas/study/reference.js?v=15');
    const scores={};
    const catalog=await (await fetch('/atlas/study/catalog.json')).json();
    const f=document.createElement('iframe');f.width=1280;f.height=840;
@@ -81,6 +81,9 @@ async function page(){
      }
      if(!entry.referenceOverlap){
        const guide=entry.outlineGuide;
+       const check=await dimensionCheck(k);
+       if(['x-03','e-02','l-05'].includes(k)&&!(check?.model>0&&check.reference>0&&check.source))
+         throw Error(k+' missing published dimension check');
        if(!guide?.note||!guide.title||!win.document.getElementById(guide.drawing)?.matches('.panel .scroller svg'))
          throw Error(k+' missing comparison guidance or alternative drawing')
      }
@@ -89,6 +92,10 @@ async function page(){
        if(!fit||!Number.isFinite(fit.score+fit.modelOnly+fit.drawingOnly)||Math.abs(fit.score+fit.modelOnly+fit.drawingOnly-1)>1e-6)
          throw Error(k+' missing or inconsistent silhouette areas');
        if(fit.area&&!(fit.share>0&&fit.share<=1))throw Error(k+' invalid difference region');
+       if(['a-14','a-16','c-04','l-11'].includes(k)&&!(fit.dimension?.reference>0&&fit.dimension.model>0))
+         throw Error(k+' missing projected dimension comparison');
+       if(['a-16','c-04','l-11'].includes(k)&&!(fit.photoGuide?.href.startsWith('https://')&&fit.photoGuide.label&&fit.photoGuide.note))
+         throw Error(k+' missing photo guidance');
        if(entry.referenceOverlap<.90){
          for(const layer of ['model','drawing','both']){
            fit.paint(layer,layer==='both');

@@ -1,0 +1,16 @@
+#atlas-study .fx-screen input.xi-divider{appearance:none;position:absolute;left:0;bottom:26%;background:transparent;width:100%;height:36px;padding:0;margin:0;border:none;cursor:ew-resize;z-index:5;touch-action:pan-y}
+#atlas-study .fx-screen input.xi-divider::-webkit-slider-thumb{appearance:none;width:35px;height:35px;border-radius:50%;border:2px solid #ffdc90;background:linear-gradient(90deg,#102638 35%,#ffdc90 36% 40%,#102638 41% 59%,#ffdc90 60% 64%,#102638 65%)}
+#atlas-study .fx-screen input.xi-divider::-moz-range-thumb{width:30px;height:30px;border-radius:50%;border:2px solid #ffdc90;background:#102638}
+#atlas-study.xi-cinema[open]{position:fixed;inset:0;margin:0;width:100vw;height:100dvh;max-width:none;max-height:none;border:0;border-radius:0;background:#010610;display:block}
+#atlas-study.xi-cinema :is(.v7-nav,.fx-panel),#atlas-study.xi-cinema .fx-screen>:not(canvas,.xi-transport,.xi-words,.xi-divider){display:none}
+#atlas-study.xi-cinema .as-content,#atlas-study.xi-cinema .mx,#atlas-study.xi-cinema .mx-page,#atlas-study.xi-cinema .fx-screen{display:block;position:absolute;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:0;overflow:hidden}
+#atlas-study.xi-cinema .xi-transport{display:flex;align-items:center;gap:9px;box-sizing:border-box;position:absolute;bottom:max(14px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);width:min(94%,710px);padding:8px;background:#031421ef;border:1px solid #36516b;border-radius:10px;z-index:9;visibility:visible;pointer-events:auto}
+#atlas-study .xi-transport input{flex:1;min-width:0;accent-color:#ffc978;height:30px}
+#atlas-study .xi-transport button{background:#142e41;color:#ffda97;border:1px solid #577185;border-radius:6px;font:600 14px system-ui;padding:11px;white-space:nowrap}
+#atlas-study .xi-words{position:absolute;bottom:85px;left:50%;transform:translateX(-50%);width:max-content;max-width:88%;padding:6px 14px;color:white;background:#030a12c7;text-align:center;font:500 clamp(14px,1.6vw,22px)/1.45 system-ui;pointer-events:none}
+#atlas-study.xi-idle .xi-transport{opacity:0;pointer-events:none}
+#atlas-study.xi-idle .xi-words{bottom:max(12px,env(safe-area-inset-bottom))}
+#atlas-study.xi-idle .fx-screen canvas{cursor:none}
+#atlas-study .xi-cross{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:10;object-fit:cover}
+#atlas-study .mx-page:has(>.xi-cross){position:relative}
+@media(prefers-reduced-motion:no-preference){#atlas-study .xi-transport{transition:opacity .3s}}

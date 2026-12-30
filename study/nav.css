@@ -1,4 +1,4 @@
-/* Five destinations. Keep the most useful tools for this view within reach. */
+/* Four destinations. Keep the most useful tools for this view within reach. */
 #atlas-study .mx-pages.v7-nav{display:block;min-width:0;overflow:visible;padding:0;background:#0b1f30}
 #atlas-study .v7-nav .as-head{padding:9px 14px;border-bottom:0;gap:10px}
 #atlas-study .v7-nav .as-head nav{display:flex;gap:3px;min-width:0;overflow:visible}
@@ -40,7 +40,7 @@
 }
 @media(max-width:760px){
  #atlas-study .v7-nav .as-head{padding:6px 8px;gap:5px}
- #atlas-study .v7-nav .as-head nav{gap:1px;display:grid;grid-template-columns:repeat(5,minmax(0,1fr))}
+ #atlas-study .v7-nav .as-head nav{gap:1px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
  #atlas-study .v7-nav .as-head nav button{min-height:37px;padding:7px 0;font-size:clamp(11px,3.3vw,13px)}
  #atlas-study .v7-ribbon{padding-inline:9px;gap:10px}
  #atlas-study #v7-tools{gap:6px;scrollbar-width:none;scroll-snap-type:x proximity}

@@ -33,13 +33,47 @@ const ids=args.includes('--all')?Object.keys(catalog):args.length?args:Object.ke
 
 async function sample({id,item}){
  const T=window.W104.view.THREE||await import('three');
- const {tracks}=await import('/atlas/study/motion.js?v=14');
- const {assembly}=await import('/atlas/study/collection.js?v=14');
- const {prepare}=await import('/atlas/study/lens.js?v=14');
- const {getModel}=await import('/atlas/study/view.js?v=14');
+ const {tracks}=await import('/atlas/study/motion.js?v=15');
+ const {assembly}=await import('/atlas/study/collection.js?v=15');
+ const {prepare}=await import('/atlas/study/lens.js?v=15');
+ const {getModel}=await import('/atlas/study/view.js?v=15');
  const src=assembly(T,id,item.extract,(await getModel(id)).extent);
  if(!src)throw Error('Missing full geometry');
  const {geo}=prepare(T,id,src.list);
+ const span=Math.max(...src.extent),pin=new T.Vector3(),home=new Map();
+ // A coarse geometric regression check, not a claim of physical contact.
+ // Check projected bounds from the fixed profile and plan cameras and
+ // compare the moving part to its own measured box, never a static label.
+ function audit(state,t){
+   for(const {point,label} of state.regions){
+     const box=state.measure(label);
+     if(!box)throw Error('No geometry for '+label);
+     pin.set(...point.map((p,i)=>p*src.extent[i]));
+     const delta=box.distanceToPoint(pin)/span;
+     if(delta>.036)throw Error('Marker left its assembly '+[label,t,delta]);
+     const rest=home.get(label);
+     if(!rest)home.set(label,box.clone());
+     else if(rest.distanceToPoint(box.getCenter(new T.Vector3()))>span*.65&&!/aircraft|elevator/i.test(label))
+       throw Error('Detached assembly '+[label,t]);
+   }
+   // Two crews launch an aircraft out of shot. Only the departing
+   // aircraft may leave the frame, never its carrier or elevator.
+   const departing=state.labels.includes('Deck aircraft');
+   if(departing)state.select('Deck aircraft');
+   const extent=state.framing||src.extent;
+   for(const [az,el,aspect] of [[0,.045,1.5],[.57,.35,1.2],[0,1.53,.94]]){
+     const a=Math.cos(az),b=Math.sin(az),c=Math.cos(el),d=Math.sin(el);
+     const fit=Math.min(.868*aspect/(a*extent[0]+b*extent[2]),.784/(d*(b*extent[0]+a*extent[2])+c*extent[1]));
+     const stride=Math.max(1,Math.floor(position.count/6000));
+     let edge=0;
+     for(let i=0;i<position.count;i+=stride){
+       if(departing&&geo.attributes.movingID.getX(i))continue;
+       const x=position.getX(i),y=position.getY(i),z=position.getZ(i);
+       if(Math.abs((a*x-b*z)*fit)>.5*aspect||Math.abs((d*(b*x+a*z)-c*y)*fit)>.5)edge++
+     }
+     if(edge>Math.max(3,position.count/stride*.015))throw Error('Full-object camera cropped model '+[az,t,edge])
+   }
+ }
  const {position,normal,pigment}=geo.attributes;
  const live=src.list.map(d=>d.node.matrixWorld.clone());
  const pose=tracks(T,id,src,geo);
@@ -49,6 +83,7 @@ async function sample({id,item}){
  for(const t of [0,.161,.353,.582,.764,.913,1,0]){
    const state=pose(t);
    labels=state.labels;
+   audit(state,t);
    for(const {label,part,point} of state.regions){
      if(!labels.includes(label)||!Number.isInteger(part)||point.length!==3||!point.every(Number.isFinite))
        throw Error('Invalid component anchor '+label)

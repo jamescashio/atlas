@@ -1,6 +1,6 @@
 // Compare a projected mesh with an SVG at its native scale and origin.
 // A same-source CAD or profile check only measures consistency between views.
-import {getModel,planCenter,drawingScale} from './view.js?v=14';
+import {getModel,planCenter,drawingScale} from './view.js?v=15';
 
 // The review threshold is an editorial triage rule, not a tolerance on
 // physical dimensions. The separate 3-point drop is the existing build gate.
@@ -22,6 +22,69 @@ export function rankOutlines(catalog,measured){
  rows.sort((a,b)=>(a.score??2)-(b.score??2)||a.id.localeCompare(b.id));
  return rows.map((row,i)=>({...row,rank:row.score===null?null:i+1}))
 }
+
+// Published dimensions in each exhibit's own references. A single
+// measurement cannot establish an exterior silhouette.
+const sheetDimensions={
+ 'x-03':['Ship length',0,509.5,'509.5 ft','Navy fact file'],
+ 'l-05':['Carrier length',0,22+9/12,'22 ft 9 in','Singapore Army'],
+ 'e-02':['Tower height',1,33,'33 ft','Shephard and FedScoop']
+};
+export async function dimensionCheck(id){
+ const entry=sheetDimensions[id];
+ if(!entry)return null;
+ const [label,index,feet,original,source]=entry;
+ const {extent}=await getModel(id);
+ return {label,model:extent[index],reference:feet*.3048,source:source+' · '+original}
+}
+
+// These outside sources illustrate pose and appearance. Perspective photos
+// never feed the alignment, projected extents or silhouette scores.
+export const photoGuides={
+ 'a-14':{
+   href:'https://www.bellflight.com/innovation/hsvtol',
+   label:'Bell · X-76 concept imagery',
+   note:'Compare the two wingtip nacelles in the manufacturer’s concept art. Rotor positions vary with the illustrated phase of flight.'
+ },
+ 'l-06':{
+   href:'https://www.anduril.com/bolt',
+   label:'Anduril · Bolt family product views',
+   note:'Look for the Bolt-M image and compare the folded and spread outlines. The blade lines in the drawing have no measurable surface area.'
+ },
+ 'e-03':{
+   href:'https://www.anduril.com/news/anduril-s-eagleeye-puts-mission-command-and-ai-directly-into-the-warfighter-s-helmet',
+   label:'Anduril · EagleEye photos',
+   note:'Compare the outline of the display and the helmet in the manufacturer’s images. The photographs do not establish a scale.'
+ },
+ 'c-08':{
+   href:'https://www.globaltimes.cn/page/202612/1375547.shtml',
+   label:'Zhuhai exhibition · robot wolf family',
+   note:'The photo shows related quadruped designs. Compare the stance and leg outlines only. The exact variant and dimensions are unconfirmed.'
+ },
+ 'a-16':{
+   href:'https://theaviationist.com/2024/07/08/aim-174b-aim-120-size-comparison/',
+   label:'The Aviationist · RIMPAC photos',
+   note:'The larger item under the wing is a DATM-174B training round. Look at how the fins overlap from this angle. The photo cannot verify fin span.'
+ },
+ 'c-04':{
+   href:'https://missilethreat.csis.org/missile/df-17/',
+   label:'CSIS · Beijing parade photos',
+   note:'Follow the transition from the cylindrical body to the tapered nose in the 2019 photos. CSIS gives an approximate overall length of 11 m. That figure does not establish the side profile.'
+ },
+ 'l-11':{
+   href:'https://investors.leidos.com/node/33776/pdf#page=1',
+   label:'Leidos · launcher photo (PDF, page 1)',
+   note:'Compare the raised magazine and the base in the hangar photo. Both the viewing angle and the tilt of the magazine affect the apparent height.'
+ }
+};
+
+// Measure the visible shapes on the same axis in each projection.
+const checkAxis={
+ 'a-14':['Rotor span in plan','Height in side view'],
+ 'a-16':['Fin span in side view'],
+ 'l-11':['Height with magazine raised'],
+ 'c-04':['Height in side view']
+};
 
 // Locate the greatest concentration of unmatched pixels in the displayed
 // projection. Divide the occupied rectangle, not the empty canvas margins.
@@ -116,7 +179,8 @@ export async function compareDrawing(doc,k,subject,view=0){
  const origin=svg.getCTM();if(!origin)return null;
  const selector=layers(k,subject);
  const paths=legacy?[svg.querySelector('path.hull')]:svg.querySelectorAll(selector);
- let used=0;
+ const measure=checkAxis[k]?.[view];
+ let used=0,top=Infinity,bottom=-Infinity,aligned=true;
  for(const path of paths){
    if(!path||path.closest('defs,clipPath,symbol,mask')||(subject.referenceSource||k==='a-04')&&path.closest('[clip-path]'))continue;
    const matrix=path.getCTM();if(!matrix)continue;
@@ -125,6 +189,12 @@ export async function compareDrawing(doc,k,subject,view=0){
    const tr=k==='n-01'?new DOMMatrix():origin.inverse().multiply(matrix),rect=path.getBBox();
    const {x,y}=new DOMPoint(rect.x+rect.width/2,rect.y+rect.height/2).matrixTransform(tr);
    if(Math.abs(x-cx)>scale*(up?W:L)*.55||Math.abs(y-cy)>scale*(up?L:side?H:W)*.55)continue;
+   if(measure){
+     // A rotated SVG bounding box would overstate the path's vertical extent.
+     if(Math.abs(tr.b)>1e-6)aligned=false;
+     const half=Math.abs(tr.d)*rect.height/2;
+     top=Math.min(top,y-half);bottom=Math.max(bottom,y+half)
+   }
    drawing.setTransform(ratio,0,0,ratio,res/2-cx*ratio,res/2-cy*ratio);
    drawing.transform(tr.a,tr.b,tr.c,tr.d,tr.e,tr.f);
    drawing.fill(outline(path,rect),subject.referenceSource&&path.getAttribute('fill-rule')==='evenodd'?'evenodd':'nonzero');used++;
@@ -166,5 +236,6 @@ export async function compareDrawing(doc,k,subject,view=0){
    g.putImageData(out,6,6)
  }
  g.putImageData(image,0,0);
- return {score:both/union,canvas,key,area:region?.name,share:region?.share,paint,modelOnly:(union-ink)/union,drawingOnly:(ink-both)/union}
+ const dimension=measure&&aligned&&bottom>top?{label:measure,model:side?H:W,reference:(bottom-top)/scale}:null;
+ return {score:both/union,canvas,key,dimension,photoGuide:photoGuides[k],area:region?.name,share:region?.share,paint,modelOnly:(union-ink)/union,drawingOnly:(ink-both)/union}
 }

@@ -1,0 +1,63 @@
+/* Origin explorer and dimension checks */
+#atlas-study .mx-page .mx-dimension {
+ margin:12px 0;padding:10px 12px;border-radius:7px;border:1px solid #335168;
+ background:#0e2436;font-size:14px;line-height:1.45;color:#ecf7ff
+}
+#atlas-study .mx-page .mx-dimension div {font-weight:600;color:#ffda98;margin:3px 0}
+#atlas-study .mx-page .mx-dimension small {color:#bdd4e1;display:block}
+#atlas-study .mx-page .mx-origins {margin-top:12px;align-items:start}
+#atlas-study .mx-origins>div {min-width:0}
+#atlas-study .mx-origins [hidden] {display:none}
+#atlas-study .mx-place-tools {
+ display:flex;align-items:center;flex-wrap:wrap;gap:6px;padding-bottom:10px
+}
+#atlas-study .mx-place-tools small {margin-left:auto;color:#b6d8eb}
+#atlas-study .mx-place-filters {margin:12px 0 9px}
+#atlas-study .mx-place-filters select {min-width:0;flex:1 1 175px}
+#atlas-study .mx .mx-place-source {display:block;color:#a6c2d3;line-height:1.45}
+#atlas-study .mx-sphere-stage {
+ position:relative;overflow:hidden;border:1px solid #2c4d63;border-radius:12px;
+ background:radial-gradient(ellipse at 48% 46%,#153b54 0%,#081c2e 59%,#061321 100%)
+}
+#atlas-study canvas.mx-sphere {
+ display:block;width:100%;height:clamp(275px,45dvh,535px);touch-action:none;
+ user-select:none;cursor:grab;outline-offset:-4px
+}
+#atlas-study canvas.mx-sphere:focus-visible {outline:2px solid #ffda91}
+#atlas-study .mx-sphere-tools {position:absolute;top:10px;left:10px;display:flex;gap:5px}
+#atlas-study .mx .mx-sphere-tools button {
+ border-radius:7px;background:#071a2ce6;min-height:36px;min-width:36px;padding:5px 8px;font-size:13px
+}
+#atlas-study .mx .mx-sphere-tools button:nth-child(-n+2) {font-size:20px;line-height:1}
+#atlas-study .mx .mx-sphere-tools button:disabled {opacity:.55}
+#atlas-study .mx .mx-sphere-tools button:hover:enabled {border-color:#a8e1ff}
+#atlas-study .mx-sphere-menu {
+ position:absolute;display:flex;flex-flow:column;min-width:180px;max-width:96%;max-height:92%;
+ gap:6px;top:50%;left:50%;transform:translate(-50%,-50%);overflow:auto;
+ background:#081c2dfc;border:1px solid #507995;padding:14px;
+ border-radius:10px;box-shadow:0 10px 32px #04101be0;color:#e4f5ff;font-size:14px
+}
+#atlas-study .mx .mx-sphere-menu button {justify-content:start;text-align:left;white-space:normal}
+#atlas-study .mx .mx-sphere-hint {
+ display:block;padding:6px;text-align:center;font-size:12px;line-height:1.45;color:#b8dae9;
+ background:#0c2133;border-top:1px solid #264254
+}
+#atlas-study .mx-sphere-status {position:absolute;clip-path:inset(50%);height:1px;width:1px;overflow:hidden}
+#atlas-study .mx-place-list {display:flex;flex-direction:column;padding:8px 0;max-height:calc(45dvh + 172px)}
+#atlas-study .mx .mx-place-list h3 {padding:0 0 10px;color:#f7d592}
+#atlas-study .mx .mx-place-note {color:#bad5e7;font-size:14px;line-height:1.45;margin:0 0 8px}
+#atlas-study .mx-place-results {overflow:auto;overscroll-behavior:contain;border-top:1px solid #325067}
+@media(max-width:965px) {
+ #atlas-study .mx .mx-origins {grid-template-columns:minmax(0,1fr);gap:12px}
+ #atlas-study .mx-place-list {max-height:none}
+ #atlas-study .mx-place-results {overflow:visible}
+ #atlas-study canvas.mx-sphere {height:clamp(235px,37dvh,430px)}
+}
+@media(max-width:530px) {
+ #atlas-study canvas.mx-sphere {height:min(80vw,355px)}
+ #atlas-study .mx-sphere-tools {position:static;justify-content:center;padding:4px 0 9px}
+ #atlas-study .mx .mx-place-tools button {padding-inline:8px}
+ #atlas-study .mx .mx-place-tools small {font-size:12px}
+ #atlas-study .mx-place-filters {gap:6px;margin:8px 0}
+ #atlas-study .mx-place-filters select {min-width:0;width:100%}
+}

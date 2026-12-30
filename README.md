@@ -43,6 +43,21 @@ In **Drawings**, select an original drawing or the dimensioned model views. Use 
 
 See [Phase III comparisons, measurements and verification](docs/phase-iii.md).
 
+## Living Machines · Phase XI
+
+Start with the [F-35B arrival](https://cashio.us/atlas/a-10/?study=museum&room=feature&intro=1) or [follow its lift fan door](https://cashio.us/atlas/a-10/?study=museum&room=engineer&at=6.4&joint=Lift+fan+door&track=1). The four main study modes are **Explore**, **Watch**, **Engineer** and **Compare**. The second row opens Search, drawings, evidence, tours and the rest of the collection.
+
+- **Watch** offers a 24-second opening for every exhibit. The five featured films add landing, wing and rotor motion, atmospheric reentry or deck activity. The other prologues use the individual feature scripts and camera paths. **Cinema** fills the window, requests fullscreen where available and hides controls after inactivity. Move the pointer or tap to bring them back. **Narrated ½×** uses the browser voice and holds the film at a passage boundary until speech finishes. Music and effects remain opt-in.
+- **Engineer** offers illustrative flow, thermal and force diagrams. The colors and arrows are teaching aids. They do not represent measured values or a simulation. **Track assembly** follows a moving part in the detailed model. **Save before view** captures a temporary image in memory. Move the film, drag the comparison divider, then choose **Clear comparison**. Changing the camera changes the right side only.
+- **Explore** retains the original dimensions and source geometry. Close inspection refines rounded faces on supported detailed meshes within a vertex budget. The Auto setting samples real frames during activity and can reuse a conservative starting resolution for this browser session. Explicit graphics choices take priority.
+- Eleven illustrated galleries are available from **Inside**. The original five are joined by the X-59, C-130J, landing ship bow, frigate hangar, F-110 and EagleEye headset. Other subjects open sectional models. Interiors and moving details are interpretive.
+- [Search](https://cashio.us/atlas/a-10/?study=museum&room=search&q=lift%20fan) includes the component and table index generated with the scenes. [Origins](https://cashio.us/atlas/a-10/?study=museum&room=map) offers a globe and flat map. [Quiz](https://cashio.us/atlas/a-10/?study=museum&room=quiz) includes local achievements. Suggestions use the recent history on this device.
+- The four low-overlap comparisons keep their original flags and show measured extents and photographic context. Of six exhibits without matched silhouettes, three have a one-dimensional cross-check. The other three link to visual references. Perspective photos never count as measured projections.
+
+### Verification
+
+Build the scenes with `node tools/build_scenes.cjs`. Run `node tools/check_living.cjs` for the featured WebGL exhibits and add `--all` for the 114 software views. `node tools/check_motion.cjs --all` checks moving centers against assembly bounds, large disconnects, sampled full-view clipping and exact rewind. The departing deck aircraft can leave the shot. These checks screen for visible regressions and cannot certify every contact or viewing angle. Run the companion tests in `tools/` for the flight effects, interiors, finder, globe and quiz, followed by `python -B tools/safety_check.py --visual`.
+
 ## Engineering in Motion · Phase X
 
 Start with the [F-35B engineering lab](https://cashio.us/atlas/a-10/?study=museum&room=feature&lab=1&at=6.4). **Watch → Engineering lab** opens the same controls on any exhibit.

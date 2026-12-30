@@ -1,12 +1,13 @@
-import {workshop} from './workshop.js?v=14';
-import {calibrate} from './calibrate.js?v=14';
-import {controls} from './director.js?v=14';
-import {soundstage} from './soundstage.js?v=14';
-import {readMoment,momentUrl,openings} from './moment.js?v=14';
-import {linked} from './linked.js?v=14';
-import {openingPose,openingShots,direction,environment,hasCockpit,demonstration,closePose} from './cinema.js?v=14';
-import {lens} from './lens.js?v=14';
-import {button,el,chapter,features,report} from './guide.js?v=14';
+import {theater} from './theater.js?v=15';
+import {workshop} from './workshop.js?v=15';
+import {calibrate} from './calibrate.js?v=15';
+import {controls} from './director.js?v=15';
+import {soundstage} from './soundstage.js?v=15';
+import {readMoment,momentUrl,openings} from './moment.js?v=15';
+import {linked} from './linked.js?v=15';
+import {openingPose,openingShots,direction,environment,hasCockpit,demonstration,closePose} from './cinema.js?v=15';
+import {lens} from './lens.js?v=15';
+import {button,el,chapter,features,report} from './guide.js?v=15';
 // Each area is a fraction of the displayed model envelope, symmetric across z.
 // Camera, lighting and highlight share the same clock and projection.
 const zones={
@@ -62,13 +63,13 @@ export function film(ctx,host,catalog,open,show){
  tag.dataset.code=id.toUpperCase();
  const title=el('h2','Loading exhibit…'),words=el('p','','fx-words'),timeline=el('input'),row=el('div',null,'fx-controls'),readout=el('output'),stat=el('p','','fx-status');
  timeline.type='range';timeline.min=0;timeline.max=1000;timeline.step='any';timeline.ariaLabel='Feature timeline';
- const opts={quality:ctx.read('museum-quality','auto'),kind:environment(id,item)};
+ const opts={group:item.group,quality:ctx.read('museum-quality','auto'),kind:environment(id,item)};
  const sound=soundstage(id,item.group);
  const saved=session.v7Frame?.id===id?session.v7Frame:null;
  let engine,entry,guide,director,frame=0,t=0,prev=0,playing=false,closed=false,reader,voice=false,phase=-1,shown=-1,speed=saved?.speed||1,view='director',status,inside,manual=false,unit='',announce=-1;
  const q=session.query,resume=saved&&!!(session.v7From||session.v7Returning);
  const flag=Object.hasOwn(openings,id);
- let opening=flag&&(resume?!!saved.intro:q.get('intro')==='1'),duration=opening?24000:16000;
+ let opening=(resume?!!saved.intro:q.get('intro')==='1'),duration=opening?24000:16000;
  const restored=resume?saved.director:readMoment(q);
  if(!resume&&['0.125','0.25','0.5','1'].includes(q.get('rate')))speed=+q.get('rate');
  const plates=linked(id,item,session,()=>{pause();show('draw')});
@@ -151,7 +152,7 @@ export function film(ctx,host,catalog,open,show){
    if(key==='pilot'){
      layers.disabled=cut.disabled=pick.disabled=true;
      try{
-       const {cockpit}=await import('./cockpit.js?v=14');if(closed||view!=='pilot')return;
+       const {cockpit}=await import('./cockpit.js?v=15');if(closed||view!=='pilot')return;
        pilot.hidden=false;inside=cockpit(pilot,id);inside.draw(t);canvas.style.visibility='hidden'
      }catch{clearInside();camera.value=view='director';stat.textContent='Cockpit unavailable. Showing the exterior.'}
    }
@@ -199,22 +200,49 @@ export function film(ctx,host,catalog,open,show){
      }
    })
  }
+ const cinema=theater(art,main,timeline,words);
+ const slow=button('Narrated ½×',()=>{
+   pause();speedMenu.value='.5';speedMenu.onchange();
+   if(window.speechSynthesis){voice=true;say.textContent='Voice on';say.ariaPressed='true'}
+   play()
+ });
+ let dolly;
+ function enterInside(){
+   if(!engine||closed||dolly)return;
+   pause();clearInside();
+   if(reduced.matches){open('inside');return}
+   guide.follow=false;guide.drive=null;
+   const {az,alt,zoom}=engine.pose;
+   engine.set({az:az*.82,alt:alt*.54,zoom:Math.max(zoom,2.65),panX:-.13,panY:.1,spin:false,part:-1,inspect:false,solo:false},true);
+   dolly=setTimeout(()=>{
+     if(closed)return;
+     const {az,alt}=engine.pose;
+     session.insideEntry={az,alt,image:engine.capture()};open('inside')
+   },865)
+ }
  const extras=el('div',null,'ix-shortcuts');
  const intro=button('',()=>{pause();opening=!opening;duration=opening?24000:16000;guide.intro=opening;phase=-1;announce=-1;shown=-1;
    guide.drive=null;modes.reset();clearInside();camera.value=view='director';modes.cameraChanged(view);manual=false;guide.closeUp=false;
    populate();seek(0);if(!reduced.matches)play()
  });
- if(flag)extras.append(intro);
- if(flag)extras.append(button('Inside',()=>open('inside')));
+ const into=button('Inside',enterInside);
+ extras.append(intro,cinema.enter,into,slow);
  extras.append(button('Drawings',()=>{plates.panel.open=!plates.panel.open;if(plates.panel.open)plates.panel.scrollIntoView({block:'nearest'})}));
- const lines=()=>opening?openings[id].slice(1):entry.lines;
+ function prologue(){
+   if(flag)return openings[id];
+   const name=item.subject||item.name;
+   const lead=({sh:'Viewed from a distance, the deck and hull of',su:'Below the surface, the curves of',ac:'Against the sky, the contours of',dr:'Against the sky, the contours of',la:'At ground level, the proportions of'})[item.group];
+   const start=lead?lead+' '+name+' tell a story. ':'In the Atlas collection, '+name+' rewards a closer look. ';
+   return [name+'  /  '+entry.title,start+entry.lines[0],entry.lines[1]]
+ }
+ const lines=()=>opening?prologue().slice(1):entry.lines;
  function populate(){
    script();
-   title.textContent=opening?openings[id][0]:entry.title;
+   title.textContent=opening?prologue()[0]:entry.title;
    intro.textContent=opening?'Feature · 16s':'Opening · 24s';
    intro.title=opening?'Return to the feature film':'Play the cinematic opening';
    director=direction(id,entry,opts.kind,guide.zone);
-   if(opening)director.shots=openingShots(id);
+   if(opening)director.shots=openingShots(id,director.shots)||director.shots;
    stops.replaceChildren();
    for(const [time,text] of director.shots.slice(0,-1)){
      const go=button(text,()=>{pause();seek(time);main.textContent='Play'});
@@ -232,7 +260,7 @@ export function film(ctx,host,catalog,open,show){
  }
  function speak(n){
    if(!voice||reader||n>1||n<0)return;
-   const u=reader=new SpeechSynthesisUtterance(lines()[n].slice(lineStart));lineStart=0;u.rate=.95;u.lang='en-GB';u.volume=sound.volume;
+   const u=reader=new SpeechSynthesisUtterance(lines()[n].slice(lineStart));lineStart=0;u.rate=speed<1?.81:.95;u.lang='en-GB';u.volume=sound.volume;
    const voices=window.speechSynthesis.getVoices().filter(v=>v.localService&&v.lang.startsWith('en'));const v=voices.find(q=>q.lang==='en-GB')||voices[0];if(v)u.voice=v;
    sound.duck(true);
    u.onend=()=>{if(reader!==u)return;reader=null;sound.duck(false);if(playing&&!frame)frame=requestAnimationFrame(tick)};
@@ -263,10 +291,10 @@ export function film(ctx,host,catalog,open,show){
      const shot=opening&&view==='director'?openingPose(id,reduced.matches?.52:t,pose):pose;
      engine.set({...shot,spin:false})
    }
-   sound.sync(t,engine.pose.az,engine.pose.zoom,speed,guide.intro,guide.weather)
+   cinema.sync();sound.sync(t,engine.pose.az,engine.pose.zoom,speed,guide.intro,guide.weather)
  }
  function pause(){
-   playing=false;if(guide){guide.running=false;if(guide.trails)engine?.redraw()}main.textContent=t>=1?'Replay':'Play';cancelAnimationFrame(frame);frame=0;prev=0;cancelSentence();sound.playback(false)
+   playing=false;if(guide){guide.running=false;if(guide.trails)engine?.redraw()}main.textContent=t>=1?'Replay':'Play';cancelAnimationFrame(frame);frame=0;prev=0;cancelSentence();sound.playback(false);cinema.sync()
  }
  function tick(now){
    frame=0;if(!playing||closed)return;
@@ -280,7 +308,7 @@ export function film(ctx,host,catalog,open,show){
    if(!engine)return;
    guide.drive=null;guide.running=true;
    if(t>=1)seek(0);playing=true;main.textContent='Pause';prev=0;
-   sound.playback(true);if(voice)speak(phase);
+   sound.playback(true);cinema.sync();if(voice)speak(phase);
    if(!frame)frame=requestAnimationFrame(tick)
  }
  timeline.oninput=()=>{pause();seek(+timeline.value/1000);main.textContent=t>=1?'Replay':'Play'};
@@ -292,18 +320,20 @@ export function film(ctx,host,catalog,open,show){
    else if(e.key.startsWith('Arrow')||['+','-','='].includes(e.key))grab()
  });
  const visibility=()=>{if(document.hidden)pause()};document.addEventListener('visibilitychange',visibility);
- const buttons=[intro,weather,main,reset,say,share,source,timeline,back,forward,camera,cut,pick,layers,resetCut];
+ const buttons=[intro,cinema.enter,slow,into,weather,main,reset,say,share,source,timeline,back,forward,camera,cut,pick,layers,resetCut];
  for(const b of buttons)b.disabled=true;
  (async()=>{
    entry=(await features())[id];if(closed)return;
    const zone=zoneFor(id,entry);
    title.textContent=entry.title;
    director=direction(id,entry,opts.kind,zone);
-   guide=opts.guide={zone,linked:plates,intro:opening,weather:weather.value,kind:entry.kind,time:0,paint:(g,frame,info)=>{if(!guide.clean&&!engine?.pose.solo&&!info.movingLabel)demonstration(g,frame,info);modes.paint(g,frame,info)},layer:layers.value,cut:cut.value/100};
+   guide=opts.guide={zone,linked:plates,intro:opening,weather:weather.value,kind:entry.kind,time:0,paint:(g,frame,info)=>{if(!guide.clean&&!guide.study&&!engine?.pose.solo&&!info.movingLabel)demonstration(g,frame,info);modes.paint(g,frame,info)},layer:layers.value,cut:cut.value/100};
    const e=await lens(ctx,item,canvas,opts,changed);
    if(closed){e.destroy();return}
    engine=e;for(const b of buttons)b.disabled=false;say.disabled=!window.speechSynthesis;
-   populate();lab.initial();
+   if(session.room==='engineer')lab.panel.open=true;
+   else if(session.v7From==='feature'&&resume)lab.panel.open=false;
+   slow.disabled=!window.speechSynthesis;populate();lab.initial();
    const at=q.get('at'),linkedTime=at!==null&&Number.isFinite(+at)&&+at>=0&&+at<=duration/1000;
    modes.start(restored,q.get('director'));
    if(!resume&&q.has('camera')){
@@ -319,11 +349,12 @@ export function film(ctx,host,catalog,open,show){
    if(view==='pilot')choose(view);
    if(resume||linkedTime||lab.panel.open||reduced.matches||document.hidden||manual)pause();else play();
    showNote();
+   if(session.room==='engineer'&&side.scrollHeight>side.clientHeight)side.scrollTop=lab.panel.offsetTop-side.offsetTop-8;
    const issue=report(ctx,()=>({view:'feature',time:t,pose:engine.pose,light:opts.kind,detail:opts.quality,camera:view,cut:guide.cut,overlay:guide.layer}));
    issue.ontoggle=()=>{if(issue.open)pause()};side.append(issue)
  })().catch(err=>{if(!closed){console.warn('Feature player',err);stat.textContent='Reconnect to load this feature or open the saved model.';title.textContent=item.name}});
  return ()=>{
    if(engine)session.v7Frame={id,t,lab:lab.params(),intro:opening,weather:weather.value,plate:plates.panel.open,kind:opts.kind,pose:{...engine.pose,spin:false},cut:guide.cut,layer:layers.value,view,voice,speed,tools:settings.open,director:modes.save()};
-   closed=true;pause();clearInside();bench.destroy();sound.destroy();engine?.destroy();document.removeEventListener('visibilitychange',visibility)
+   closed=true;clearTimeout(dolly);cinema.destroy();pause();clearInside();bench.destroy();sound.destroy();engine?.destroy();document.removeEventListener('visibilitychange',visibility)
  }
 }

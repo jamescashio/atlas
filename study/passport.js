@@ -1,5 +1,5 @@
-import {el,button} from './guide.js?v=14';
-import {routes} from './visit.js?v=14';
+import {el,button} from './guide.js?v=15';
+import {routes} from './visit.js?v=15';
 
 // Match the order of the floor plan. Each seal has its own engraved motif.
 const wings=[
@@ -44,7 +44,7 @@ export function enter(ctx,host,catalog,open,goto){
    ctx.save('passport',{});wing='';find.value='';filter.value='all';refresh();
    notice.textContent=visits.size?'Unable to clear saved visits.':'Passport visits cleared.'
  });
- actions.append(el('small','Progress stays in this browser.'),notice,button('Museum floor',()=>open('floor')),reset);
+ actions.append(el('small','Progress stays in this browser.'),notice,button('Museum quiz',()=>open('quiz')),button('Museum floor',()=>open('floor')),reset);
  app.append(header,stamps,details,actions,toolbar,message,list);
  const visits=new Map(),films=new Set();
  let wing='';

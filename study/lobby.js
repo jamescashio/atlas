@@ -1,12 +1,13 @@
-import {features,el,button} from './guide.js?v=14';
-import {ambientMusic} from './soundstage.js?v=14';
-import {roomtone} from './roomtone.js?v=14';
-import {lobbyCheck} from './calibrate.js?v=14';
+import {finder} from './finder.js?v=15';
+import {features,el,button} from './guide.js?v=15';
+import {ambientMusic} from './soundstage.js?v=15';
+import {roomtone} from './roomtone.js?v=15';
+import {lobbyCheck} from './calibrate.js?v=15';
 
 export async function lobby({read,save,recent}){
  const hall=document.querySelector('#hall'),bar=document.querySelector('.w6-bar'),buttons=document.querySelector('.as-visits');
  if(!hall||!bar||document.querySelector('.atlas-lobby'))return;
- const [catalog,library]=await Promise.all([fetch('/atlas/study/catalog.json?v=14').then(r=>r.json()),features()]);
+ const [catalog,library]=await Promise.all([fetch('/atlas/study/catalog.json?v=15').then(r=>r.json()),features()]);
  const keys=Object.keys(catalog),q=s=>hall.querySelector(s),motion=matchMedia('(prefers-reduced-motion:reduce)');
  const ago=recent().find(k=>catalog[k]);
  const today=keys[Math.floor(Date.now()/86400000)%keys.length];
@@ -58,7 +59,23 @@ export async function lobby({read,save,recent}){
  type?.addEventListener('change',syncTopics);syncTopics();
  const more=el('details',null,'lobby-more');more.append(el('summary','New and updated exhibits'));
  const changes=el('div',null,'lobby-cards');for(const k of [...new Set([...latest,...changed])].slice(0,8))changes.append(card(k,latest.includes(k)?'New in the register':'Revised presentation'));more.append(changes);
- lobby.append(top,panel,row,more,topics);if(buttons)lobby.append(buttons);bar.before(lobby);
+ const picks=el('div',null,'xi-recent');
+ const suggest=()=>{
+   const visited=recent().filter(id=>catalog[id]),last=visited[0];picks.replaceChildren();
+   if(last){
+     picks.append(el('span','Because you visited '+(catalog[last].subject||catalog[last].name)+'   '));
+     const next=keys.filter(k=>!visited.includes(k)&&catalog[k].group===catalog[last].group)
+       .sort((a,b)=>Number(library[b].kind===library[last].kind)-Number(library[a].kind===library[last].kind));
+     for(const k of next.slice(0,2)){const link=el('a',catalog[k].subject||catalog[k].name);link.href=path(k,'feature&intro=1');picks.append(link)}
+     if(!next.length)picks.replaceChildren()
+   }
+   for(const [tab,label] of [['map','Globe'],['quiz','Quiz'],['passport','Passport']]){
+     const a=el('a',label);a.href=path(last||'a-10',tab);picks.append(a)
+   }
+ };
+ suggest();addEventListener('storage',suggest);
+ document.addEventListener('click',e=>{if(e.target.closest('.as-recent button'))setTimeout(suggest,0)},true);
+ lobby.append(top,panel,finder(catalog,'',true),row,picks,more,topics);if(buttons)lobby.append(buttons);bar.before(lobby);
  const strip=el('div',null,'lobby-strip'),enter=el('a','Walk the museum   ↗'),play=el('a','▶   Signature feature');
  play.className='lobby-play';strip.append(play,enter);
  const actions=q('.hl-go'),visit=q('.as-museum');

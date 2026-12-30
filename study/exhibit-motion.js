@@ -22,13 +22,23 @@ export function presentation(id){
  if(id==='p-03')return 'Optics';
  return ''
 }
+// Derive the viewing path from the range of the physical turntable.
+// Broad shapes reveal their top face. Thin outlines hold a low profile.
+export function surfaceShots(id){
+ const profile=profiles[id];if(!profile)return null;
+ const [yaw,roll]=profile,side=.29+.52*yaw;
+ return [[0,'Profile',.025,.102],[.19,'Near edge',side,.23+.23*roll],
+   [.4,'Upper contour',.12,.49+.58*roll],[.58,'Silhouette',-.04,.09],
+   [.79,'Far edge',-side,.26+.27*yaw],[.94,'Surface light',-.15,.143],[1,'Profile',.025,.102]]
+}
 export function displayTurn(T,id){
  if(!profiles[id])return null;
  const [yaw,roll]=profiles[id],matrix=new T.Matrix4(),normal=new T.Matrix3(),angle=new T.Euler(0,0,0,'YXZ');
  return {matrix,normal,ranges:[],update(t){
    // Linger in profile for the narrated midpoint, then show the far side.
-   const lift=reveal(t),turn=ease(t,.03,.34)-1.55*ease(t,.39,.78)+.55*ease(t,.79,.99);
-   angle.set(roll*lift,yaw*turn,0,'YXZ');matrix.makeRotationFromEuler(angle);normal.setFromMatrix4(matrix)
+   const lift=ease(t,.105,.4)-ease(t,.41,.59)-.45*(ease(t,.61,.78)-ease(t,.81,.99));
+   const turn=ease(t,.01,.23)-ease(t,.29,.58)-.96*(ease(t,.59,.8)-ease(t,.81,.99));
+   angle.set(roll*lift,-yaw*turn,0,'YXZ');matrix.makeRotationFromEuler(angle);normal.setFromMatrix4(matrix)
  }}
 }
 export function exhibitMotion(id,object,track,extent){

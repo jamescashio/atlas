@@ -1,6 +1,8 @@
 // Local, on-demand interior illustrations. Coordinates are composition units,
 // not engineering dimensions. All views use the same world-space geometry.
-import {graphics} from './view.js?v=14';
+import {graphics} from './view.js?v=15';
+import {fixtures,panelTexture} from './fixtures.js?v=15';
+import {annex} from './annex.js?v=15';
 
 const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
 const slate=0x415564,pale=0x9eafbb,ink=0x122130,panel=0x223744,steel=0x758999,gold=0xebb557,teal=0x54deee;
@@ -16,7 +18,8 @@ export async function room(host,id,quality){
  const palette=new Map(),textures=[],mat=(color,shine=false)=>{
    if(typeof color!=='number')return color;
    const k=color+':'+shine;
-   if(!palette.has(k))palette.set(k,shine?new T.MeshBasicMaterial({color}):new T.MeshStandardMaterial({color,roughness:color===steel?.37:.69,metalness:color===steel?.43:.14}));
+   const alloy=color===steel||color===pale;
+   if(!palette.has(k))palette.set(k,shine?new T.MeshBasicMaterial({color}):new T.MeshStandardMaterial({color,roughness:alloy?.32:.71,metalness:alloy?.51:.11}));
    return palette.get(k)
  };
  function obj(geo,m,x,y,z,parent=group){
@@ -30,65 +33,92 @@ export async function room(host,id,quality){
    const m=obj(rod,mat(c),ctr.x,ctr.y,ctr.z,p);m.scale.set(r,len,r);m.quaternion.setFromUnitVectors(mid,u.sub(v).normalize());return m
  }
  const lamp=(x,y,z,w,h,d,c=0xeaefe5,p=group)=>box(x,y,z,w,h,d,c,0,0,0,p,true);
- const glass=new T.MeshPhysicalMaterial({color:0x6dcbde,metalness:.15,roughness:.21,opacity:.16,transparent:true,side:T.DoubleSide,depthWrite:false});
+ const glass=new T.ShaderMaterial({transparent:true,side:T.DoubleSide,depthWrite:false,forceSinglePass:true,
+   vertexShader:`varying vec3 v,n;
+   void main(){vec4 q=modelViewMatrix*vec4(position,1.);v=-q.xyz;n=normalMatrix*normal;gl_Position=projectionMatrix*q;}`,
+   fragmentShader:`varying vec3 v,n;
+   void main(){
+     vec3 eye=normalize(v),u=normalize(n),r=reflect(-eye,u);
+     float edge=pow(max(0.,1.-abs(dot(eye,u))),3.);
+     float sheen=1.-smoothstep(.015,.115,abs(r.y+.15*r.x-.48));
+     vec3 reflected=mix(vec3(.09,.24,.31),vec3(.58,.83,.93),smoothstep(-.48,.83,r.y));
+     gl_FragColor=vec4(reflected+vec3(.26,.21,.12)*sheen,.11+.37*edge+.17*sheen);
+   }`});
+ const props=fixtures({T,group,box,line,lamp,obj,mat,light,textures});
+ const {contact,crew,tug}=props;
  const displays=[];
- function instrument(){
-   const c=document.createElement('canvas');c.width=768;c.height=372;
-   const g=c.getContext('2d'),map=new T.CanvasTexture(c);textures.push(map);map.colorSpace=T.SRGBColorSpace;
-   const screen=new T.MeshBasicMaterial({map});displays.push(screen);
-   g.fillStyle='#031820';g.fillRect(0,0,768,372);
-   for(let i=0;i<3;i++){
-     const x=i*256;
-     g.strokeStyle='#47717a';g.strokeRect(x+4,4,248,364);
-     g.fillStyle='#91d4d7';g.font='bold 17px monospace';g.fillText(['ENERGY','ATTITUDE','SYSTEMS'][i],x+16,32);
-     g.strokeStyle='#265159';g.lineWidth=1;
-     for(let j=1;j<10;j++){g.beginPath();g.moveTo(x+16,40+32*j);g.lineTo(x+240,40+32*j);g.stroke()}
-     if(i===1){
-       g.save();g.beginPath();g.arc(x+128,194,100,0,2*Math.PI);g.clip();g.fillStyle='#20576d';g.fillRect(x,40,256,156);g.fillStyle='#574639';g.fillRect(x,196,256,170);
-       for(let j=-5;j<=5;j++){g.fillStyle=j?'#d4f3eb':'#fff';g.fillRect(x+(j?96:0),194+j*18,j?64:256,2)}
-       g.fillStyle='#ffcc69';g.fillRect(x+48,189,53,7);g.fillRect(x+155,189,53,7);g.restore()
-     }else for(let j=0;j<6;j++){
-       const y=73+j*44;g.fillStyle='#113e4d';g.fillRect(x+20,y,213,15);
-       g.fillStyle=j===1?'#ffcc78':'#72e6dc';g.fillRect(x+20,y,84+(j*23+i*49)%117,15)
-     }
-   }
-   return screen
+ function display(mode){
+   const d=panelTexture(T,mode);displays.push(d);textures.push(d.map);return d.material
  }
- const ui=instrument();
+ let ui;
  function dash(x,w,z){
+   ui??=display('instruments');
+   box(x,.409,z-.049,.56,.835,.254,panel);
+   contact(x,z,1.28,.78);
    box(x,1.05,z,w,.66,.23,ink,-.18);
    const face=obj(new T.PlaneGeometry(w*.87,.47),ui,x,1.07,z+.124);face.rotation.x=-.18;
    box(x,1.392,z-.01,w+.06,.046,.5,panel,-.03);
-   for(let i=0;i<10;i++)box(x+w*(i-4.5)*.083,.758,z+.089,w*.041,.025,.015,i===8?gold:steel)
+   for(let i=0;i<10;i++)box(x+w*(i-4.5)*.083,.758,z+.065,w*.041,.025,.015,i===8?gold:steel,-.18);
+   for(const s of [-1,1]){
+     line([x+s*w*.479,.80,z+.069],[x+s*w*.479,.80,z+.107],.029,pale);
+     for(let j=0;j<7;j++){
+       const y=.891+.064*j,front=z+.105+(y-1.05)*.18;
+       box(x+s*w*.473,y,front+.017,.044,.042,.033,slate,-.18);
+       lamp(x+s*w*.473,y+.009,front+.034,.021,.006,.006,j===2?gold:teal)
+     }
+     for(let j=0;j<3;j++){
+       const q=x+s*w*(.414-.091*j);
+       line([q,1.416,z+.197],[q,1.421,z+.197],.009,steel)
+     }
+   }
  }
  function chair(x,z,rot=0,scale=1){
    const p=new T.Group();p.position.set(x,0,z);p.rotation.y=rot;p.scale.setScalar(scale);group.add(p);
+   contact(0,0,1.29,1.35,.009,p);
    box(0,.29,0,.47,.48,.49,panel,0,0,0,p);
    box(0,.56,-.04,.65,.16,.69,0x51635e,.09,0,0,p);
    box(0,.98,.25,.64,.93,.14,0x263a43,.15,0,0,p);
    box(0,1.53,.335,.47,.31,.23,0x405254,.15,0,0,p);
+   box(0,1.11,.349,.355,.575,.044,panel,.15,0,0,p);
+   for(let i=0;i<5;i++)box(0,1.014+i*.049,.36+i*.007,.202,.013,.017,ink,.15,0,0,p);
    for(let i=0;i<5;i++)box(0,.69+.145*i,.114+.023*i,.477,.129,.106,0x536761,.153,0,0,p);
    for(const s of [-1,1]){
      line([s*.32,.17,-.28],[s*.32,.17,.27],.045,steel,p);
+     line([s*.23,.56,.27],[s*.23,1.413,.398],.021,steel,p);
+     for(const y of [.64,.86,1.31])box(s*.23,y,.28+(y-.64)*.15,.058,.039,.065,ink,.15,0,0,p);
      box(s*.28,.94,.18,.084,.95,.21,0x293e44,.15,0,0,p);
      box(s*.14,1.018,.075,.066,.91,.022,0xb8ad86,.15,0,-s*.092,p);
      box(s*.139,.94,.036,.085,.082,.04,steel,.15,0,0,p);
      box(s*.36,.79,.015,.09,.1,.52,ink,0,0,0,p)
+     line([s*.235,.667,-.216],[s*.04,.688,-.129],.029,0xb8ad86,p);
+     box(s*.138,.944,.008,.055,.045,.012,ink,.15,0,0,p);
+     for(const z of [-.17,.17])line([s*.351,.16,z],[s*.38,.16,z],.029,steel,p);
+     if(!light)for(let j=0;j<6;j++)box(s*(.118+j*.009),.785+j*.095,.027+j*.014,.035,.005,.007,0xdbc995,.15,0,0,p)
    }
+   box(0,.685,-.132,.106,.044,.089,steel,0,0,0,p);
+   box(0,.708,-.132,.059,.013,.047,gold,0,0,0,p)
  }
  function rib(z,w,h,y,c){
-   const n=light?9:20;
+   const n=light?10:ultra?32:23;
    const pt=i=>[w*Math.cos(i*Math.PI/n),y+h*Math.sin(i*Math.PI/n),z];
-   for(let i=0;i<n;i++)line(pt(i),pt(i+1),.035,c)
+   for(let i=0;i<n;i++){
+     line(pt(i),pt(i+1),.035,c);
+     if(!light)props.ellipsoid(...pt(i),.069,.069,.069,c)
+   }
  }
  const views=[];let lift=null,doors=[];
  function cabin(){
-   const twin=id!=='a-10',transport=id==='l-04',w=twin?1.48:.9,end=transport?4.45:1.15;
+   const vision=id==='a-23',twin=id!=='a-10'&&!vision,transport=id==='l-04',w=twin?1.48:.9,end=transport?4.45:1.15;
    box(0,-.077,(end-2.15)*.5,2*w,.15,end+2.15,panel);
    for(const side of [-1,1]){
      box(side*(w-.05),.27,(end-2.15)*.5,.11,.55,end+2.15,slate);
      box(side*(w-.05),.56,(end-2.15)*.5,.13,.035,end+2.15,steel);
      box(side*(w-.21),.43,-.38,.28,.7,1.98,0x1a303f);
+     for(const z of [-1.27,-.69,-.1,.473]){
+       box(side*(w-.05),.288,z,.171,.565,.042,slate);
+       line([side*(w-.053),.565,z],[side*(w-.053),.59,z],.023,ink);
+       box(side*(w-.209),.784,z,.206,.011,.011,steel)
+     }
      for(let j=0;j<13;j++){
        const z=-1.19+j*.125;
        box(side*(w-.21),.796,z,.16,.028,.088,ink);
@@ -109,10 +139,21 @@ export async function room(host,id,quality){
      line([s*.55*w,1.91,-1.1],[s*.55*w,1.91,.71],.03,slate)
    }
    line([-.67*w,1.32,-1.99],[.67*w,1.32,-1.99],.038,steel);
+   if(vision){
+     // The X-59 uses a forward display in place of a windscreen.
+     box(0,1.643,-1.565,1.24,.586,.067,ink);
+     obj(new T.PlaneGeometry(1.113,.469),display('vision'),0,1.675,-1.529);
+     for(const s of [-1,1])line([s*.61,1.346,-1.565],[s*.51,1.905,-1.119],.035,slate)
+   }
    if(twin)line([0,1.32,-1.99],[0,2.09,-1.1],.035,panel);
    for(const s of twin?[-1,1]:[0]){
      const x=s*.626;chair(x,.03);dash(x,1.03,-1.37);
      for(const d of [-1,1])box(x+d*.16,.236,-.92,.184,.052,.29,steel,-.49)
+   }
+   if(!twin){
+     line([.51,.38,-.64],[.469,.928,-.591],.027,steel);
+     line([.469,.919,-.591],[.449,1.031,-.636],.046,ink);
+     lamp(.448,1.038,-.625,.038,.018,.031,gold)
    }
    if(twin){
      box(0,.406,-.6,.34,.8,1.7,ink);
@@ -131,7 +172,7 @@ export async function room(host,id,quality){
        lamp(0,2.15,z,.087,.03,.63)
      }
      views.push([[4.9,3.28,6.98],[0,.96,1.1]],[[.05,1.68,.61],[0,1.1,-1.43]],[[.06,1.54,4.82],[0,1,1.65]])
-   }else views.push([[twin?3.62:2.86,2.42,twin?3.54:2.95],[0,.94,-.39]],[[twin?-.625:0,1.64,-.16],[twin?-.625:0,1.13,-1.34]],[[twin?.14:1.54,2.1,twin?1.53:-1.82],[0,.93,twin?-.62:.035]])
+   }else views.push([[twin?3.62:2.86,2.42,twin?3.54:2.95],[0,.94,-.39]],[[twin?-.625:0,1.64,-.16],[twin?-.625:0,vision?1.414:1.13,-1.34]],vision?[[.135,1.71,-.556],[0,1.67,-1.54]]:[[twin?.14:1.54,2.1,twin?1.53:-1.82],[0,.93,twin?-.62:.035]])
  }
  function orbital(){
    box(0,.035,0,2.46,.092,5.3,ink);
@@ -146,7 +187,11 @@ export async function room(host,id,quality){
    }
    for(const s of [-1,1]){
      box(s*.822,.278,0,.068,.11,5.24,steel);box(s*1.16,1.102,0,.21,.1,5.28,pale);
-     for(let j=-4;j<=4;j++)box(s*.823,.352,j*.577,.14,.071,.19,slate);
+     for(let j=-4;j<=4;j++){
+       box(s*.823,.352,j*.577,.14,.071,.19,slate);
+       for(const a of [-1,1])line([s*.823,.388,j*.577+a*.054],[s*.823,.403,j*.577+a*.054],.021,pale);
+       box(s*.951,.249,j*.577,.128,.032,.042,steel)
+     }
      const pivot=new T.Group();pivot.position.set(1.2*s,1.1,0);pivot.userData.side=s;doors.push(pivot);group.add(pivot);
      for(let j=0;j<6;j++){
        const t=(j+.5)*Math.PI/12;
@@ -189,30 +234,49 @@ export async function room(host,id,quality){
      box(2.1,.214,-5.82+s*2.39,6.78,.033,.087,gold,0,0,0,lift);
      for(const z of [-8.28,-3.34])box(2.1+s*3.59,2.69,z,.115,5.38,.115,pale)
    }
-   box(2,.512,-5.45,1.71,.38,.84,0xe4a138,0,0,0,lift);
-   for(const s of [-1,1])for(const k of [-1,1])line([2+s*.63,.38,-5.45+k*.39],[2+s*.63,.38,-5.45+k*.54],.17,ink,lift);
+   tug(2.02,-5.56,-.23,lift,.206);
+   crew(-2.41,-3.15,.91,0xdeb93a);crew(4.98,1.17,-1.53,0x5d9b67);
+   tug(-4.69,1.41,Math.PI*.43);
+   for(let i=-4;i<=4;i++)for(const s of [-1,1])lamp(2.1+s*3.338,.23,-5.81+i*.5,.065,.035,.135,0xfee89d,lift);
    views.push([[.11,2.95,11.38],[0,2,-4]], [[-3.05,1.58,7],[1.44,1.59,-5]], [[-2,2.4,2.7],[1.98,2,-5.72]])
  }
- if(id==='x-04')orbital();else if(id==='s-05')hangar();else cabin();
+ let adjustAnnex;
+ if(id==='x-04')orbital();
+ else if(id==='s-05')hangar();
+ else if(['a-10','a-02','l-04','a-23'].includes(id))cabin();
+ else adjustAnnex=annex(id,{T,group,box,line,lamp,mat,obj,glass,values:{slate,pale,ink,panel,steel,gold,teal},views,display,light,props,rib});
  const geom=new Set(),materials=new Set();
  group.traverse(o=>{if(o.isMesh){geom.add(o.geometry);materials.add(o.material)}});
- // Reuse one draw call for repeated rails, cushions, braces and markings.
+ // Batch each independently moving assembly, including its local props.
+ // Fixed seats, vehicles and visitors share the main gallery draw calls.
+ if(lift)lift.userData.mobile=true;
+ for(const pivot of doors)pivot.userData.mobile=true;
+ group.updateMatrixWorld(true);
  const batches=new Map();
- for(const o of [...group.children])if(o.isMesh&&(o.geometry===cube||o.geometry===rod)&&!o.material.transparent){
-   const k=o.geometry.uuid+o.material.uuid;if(!batches.has(k))batches.set(k,[]);batches.get(k).push(o)
- }
- for(const arr of batches.values())if(arr.length>2){
+ group.traverse(o=>{
+   if(!o.isMesh||o.material.transparent||![cube,rod].includes(o.geometry)&&o.geometry.type!=='SphereGeometry')return;
+   let root=o.parent;
+   while(root!==group&&!root.userData.mobile)root=root.parent;
+   const k=root.uuid+o.geometry.uuid+o.material.uuid;
+   if(!batches.has(k))batches.set(k,{root,arr:[]});
+   batches.get(k).arr.push(o)
+ });
+ for(const {arr,root} of batches.values())if(arr.length>2){
    const mesh=new T.InstancedMesh(arr[0].geometry,arr[0].material,arr.length);
-   arr.forEach((o,i)=>{o.updateMatrix();mesh.setMatrixAt(i,o.matrix);group.remove(o)});group.add(mesh)
+   const inv=root.matrixWorld.clone().invert(),local=new T.Matrix4();
+   arr.forEach((o,i)=>{mesh.setMatrixAt(i,local.multiplyMatrices(inv,o.matrixWorld));o.removeFromParent()});root.add(mesh)
  }
  const target=new T.Vector3(),origin=new T.Vector3(),start=new T.Vector3(),finish=new T.Vector3(),aim=new T.Vector3();
- let seq=0,frame,then=0,drag,disposed=false;
+ let seq=0,frame,then=0,drag,disposed=false,lastW,lastH,lastR;
  host.append(canvas);canvas.tabIndex=0;canvas.ariaLabel='Interior view. Drag to orbit, scroll to zoom or use the arrow keys.';
  const render=()=>{
    const w=host.clientWidth,h=host.clientHeight;
    if(!h||!w||disposed)return;
    const ratio=Math.min(ultra?2:light?1:1.55,devicePixelRatio,2300/Math.max(w,h));
-   renderer.setPixelRatio(ratio);renderer.setSize(w,h,false);
+   if(w!==lastW||h!==lastH||ratio!==lastR){
+     renderer.setPixelRatio(ratio);renderer.setSize(w,h,false);
+     lastW=w;lastH=h;lastR=ratio
+   }
    camera.aspect=w/h;camera.fov=clamp(52/Math.min(1,w/h),52,84);camera.updateProjectionMatrix();camera.lookAt(target);renderer.render(scene,camera)
  };
  const draw=now=>{
@@ -224,7 +288,12 @@ export async function room(host,id,quality){
  function visit(i){
    const [a,b]=views[i];start.copy(camera.position);origin.copy(target);finish.set(...a);aim.set(...b);
    cancelAnimationFrame(frame);
-   if(!seq++||reduce.matches){then=0;camera.position.copy(finish);target.copy(aim);render()}
+   if(!seq++&&!reduce.matches){
+     origin.copy(aim);
+     start.copy(finish).sub(aim).multiplyScalar(1.17).add(aim);
+     camera.position.copy(start);target.copy(origin);render()
+   }
+   if(reduce.matches){then=0;camera.position.copy(finish);target.copy(aim);render()}
    else{then=performance.now();frame=requestAnimationFrame(draw)}
  }
  function turn(dx,dy,scale=1){
@@ -240,15 +309,35 @@ export async function room(host,id,quality){
  listen('wheel',e=>{e.preventDefault();turn(0,0,Math.exp(e.deltaY*.0014))});
  listen('keydown',e=>{const d={ArrowLeft:[-.15,0],ArrowRight:[.15,0],ArrowUp:[0,-.15],ArrowDown:[0,.15],'+':[0,0,.85],'-':[0,0,1.15]}[e.key];if(d){e.preventDefault();turn(...d)}});
  const observer=new ResizeObserver(render);observer.observe(host);
- return {visit,adjust(v){
+ // Idle galleries have no animation loop. Update display textures at a
+ // modest cadence and suspend them in background tabs or offscreen.
+ let ticking=displays.length>0&&!reduce.matches,elapsed=0,clock,previous,visible=true;
+ function schedule(){
+   clearTimeout(clock);
+   if(disposed||!ticking||!visible||document.hidden)return;
+   previous=performance.now();
+   clock=setTimeout(()=>{
+     if(disposed||!ticking||!visible||document.hidden)return;
+     elapsed+=performance.now()-previous;
+     for(const d of displays)d.draw(elapsed);
+     if(!then)render();
+     schedule()
+   },light?210:ultra?84:125)
+ }
+ const intersection=typeof IntersectionObserver==='function'?new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;schedule()}):null;
+ intersection?.observe(host);
+ document.addEventListener('visibilitychange',schedule,{signal:events.signal});
+ schedule();
+ return {visit,hasDisplays:!!displays.length,get live(){return ticking},toggle(){ticking=!ticking;schedule()},adjust(v){
    if(lift)lift.position.y=5.27*v;
    else if(doors.length)for(const p of doors)p.rotation.z=-p.userData.side*v*2.16;
+   else if(adjustAnnex)adjustAnnex(v);
    else{world.intensity=.43+v*2.09;key.intensity=.31+v*2.61;rim.intensity=.64+v*2.54}
    render()
  },destroy(){
-   disposed=true;observer.disconnect();events.abort();cancelAnimationFrame(frame);canvas.remove();
+   disposed=true;observer.disconnect();intersection?.disconnect();clearTimeout(clock);events.abort();cancelAnimationFrame(frame);canvas.remove();
    group.traverse(o=>{if(o.isInstancedMesh)o.dispose()});
-   for(const m of new Set([...geom,...materials,...textures,...displays,glass,rod,cube]))m.dispose();
+   for(const m of new Set([...geom,...materials,...textures,glass,rod,cube]))m.dispose();
    renderer.dispose();renderer.forceContextLoss()
  }}
 }

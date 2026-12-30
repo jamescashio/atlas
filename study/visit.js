@@ -1,9 +1,9 @@
-import {lens} from './lens.js?v=14';
-import {assessOutline,compareDrawing,rankOutlines} from './reference.js?v=14';
-import {features} from './guide.js?v=14';
-import {ambientMusic} from './soundstage.js?v=14';
-import {events} from './history.js?v=14';
-import {install,offline,installed,available,unpin} from './access.js?v=14';
+import {lens} from './lens.js?v=15';
+import {assessOutline,compareDrawing,dimensionCheck,rankOutlines,photoGuides} from './reference.js?v=15';
+import {features} from './guide.js?v=15';
+import {ambientMusic} from './soundstage.js?v=15';
+import {events} from './history.js?v=15';
+import {install,offline,installed,available,unpin} from './access.js?v=15';
 
 const el=(tag,text,cls)=>{const v=document.createElement(tag);if(cls)v.className=cls;if(text)v.textContent=text;return v};
 const button=(name,fn,cls)=>{const b=el('button',name,cls);b.type='button';b.onclick=fn;return b};
@@ -188,49 +188,95 @@ export function routePanel(ctx,host,catalog){
  return ()=>stop()
 }
 
-const placesByCode={
+export const placesByCode={
  us:['United States',-99,39],ru:['Russia',95,61],cn:['China',104,35],jp:['Japan',138,37],il:['Israel',35,31],gb:['United Kingdom',-3,54],
  au:['Australia',134,-25],tr:['Türkiye',35,39],kr:['South Korea',128,36],de:['Germany',10,51],ee:['Estonia',25,59],ir:['Iran',53,32],
  gcap:['GCAP partners',-3,54],fr:['France',2,47],in:['India',79,22],eu:['European consortium',7,49],se:['Sweden',16,62],br:['Brazil',-51,-12],tw:['Taiwan',121,23],
  nl:['Netherlands',5,52],nde:['Norway and Germany',9,60],ca:['Canada',-106,57],es:['Spain',-4,40]
 };
-const regions={gcap:['gb','jp','it'],nde:['no','de'],eu:['eu']};
+const regions={gcap:['gb','it','jp'],nde:['no','de']};
+const members={it:['Italy',12,42],no:['Norway',10,61]};
+const jointNotes={
+ gcap:'The United Kingdom, Italy and Japan share the Global Combat Air Programme. Atlas counts the exhibit once.',
+ nde:'Norway and Germany jointly develop the 3SM Tyrfing. Both markers open the same exhibit.',
+ eu:'HYDIS is a European consortium. The marker represents the region as a whole and does not identify a facility.',
+ gb:'Atlas groups SSN-AUKUS under the United Kingdom. The program involves Australia, the UK and the United States.'
+};
+function originGroup(key,count){
+ const title=placesByCode[key][0];
+ const points=(regions[key]||[key]).map(code=>{
+   const [name,lon,lat]=placesByCode[code]||members[code];
+   return {key:code,name,lon,lat}
+ });
+ return {key,title,members:points,count}
+}
 export function places(ctx,host,catalog){
  const ns='http://www.w3.org/2000/svg',svg=(tag,attrs)=>{const v=document.createElementNS(ns,tag);for(const [k,a] of Object.entries(attrs))v.setAttribute(k,a);return v};
- let current=ctx.session.origin||catalog[ctx.id].origin;
- const wrap=el('div',null,'mx-columns'),left=el('div'),right=el('div'),world=svg('svg',{viewBox:'0 0 1440 720',class:'mx-world','aria-label':'Program origins by country and partnership'}),select=el('select'),year=el('select'),bar=el('div',null,'mx-flex');
+ const {session}=ctx;
+ let current=session.origin||catalog[ctx.id].origin,earth=null,flat=!!session.flatMap,disposed=false,groups=[];
+ const wrap=el('div',null,'mx-columns mx-origins'),left=el('div'),right=el('div',null,'mx-place-list');
+ const world=svg('svg',{viewBox:'0 0 1440 720',class:'mx-world','aria-label':'Program origins by country and partnership'});
+ const select=el('select'),year=el('select'),bar=el('div',null,'mx-flex mx-place-filters');
+ const sky=el('div',null,'mx-sphere-stage'),sheet=el('div'),switcher=el('div',null,'mx-place-tools'),total=el('small');
+ const globeButton=button('Globe',()=>mode(false)),mapButton=button('Flat map',()=>mode(true));
+ function mode(map){
+   session.flatMap=flat=map;sheet.hidden=!map;sky.hidden=map;
+   globeButton.ariaPressed=String(!map);mapButton.ariaPressed=String(map);
+   earth?.update(groups,current,!map)
+ }
+ function fallback(){
+   globeButton.disabled=true;globeButton.title='Globe unavailable. Use the flat map.';
+   mode(true)
+ }
+ function choose(key){current=key;draw()}
  select.ariaLabel='Country or joint program';year.ariaLabel='Events through year';year.add(new Option('All exhibits','all'));
  for(const n of [1999,2010,2020,2023,2024,2025,2026])year.add(new Option('Milestones through '+n,n));
+ year.value=session.originYear||'all';
  for(const [k,[name]] of Object.entries(placesByCode).sort((a,b)=>a[1][0].localeCompare(b[1][0])))select.add(new Option(name,k));
  function draw(){
+   session.originYear=year.value;
    const cutoff=year.value==='all'?Infinity:+year.value;
    const list=events.filter(([n])=>n<=cutoff),codes=Object.keys(catalog).filter(k=>cutoff===Infinity||list.some(row=>row[1]===k));
-   const groups=Object.keys(placesByCode).filter(k=>codes.some(id=>catalog[id].origin===k));
-   if(!groups.includes(current))current=groups[0];
-   for(const o of select.options)o.disabled=!groups.includes(o.value);
-   select.value=current;ctx.session.origin=current;
+   const counts={};
+   for(const id of codes){const k=catalog[id].origin;counts[k]=(counts[k]||0)+1}
+   groups=Object.keys(placesByCode).filter(k=>counts[k]).map(k=>originGroup(k,counts[k]));
+   if(!counts[current])current=groups[0].key;
+   for(const o of select.options)o.disabled=!counts[o.value];
+   select.value=current;session.origin=current;
+   total.textContent=groups.length+(groups.length===1?' origin':' origins')+' · '+codes.length+(codes.length===1?' exhibit':' exhibits');
    world.replaceChildren(svg('image',{href:'/atlas/study/land.svg',width:1440,height:720}));
-   for(const k of groups.sort((a,b)=>Number(a===current)-Number(b===current))){
-     const [title,lon,lat]=placesByCode[k],g=svg('g',{role:'button',tabindex:0,'aria-label':title,'aria-pressed':String(current===k)});
+   for(const {key:k,title,members:targets} of groups.sort((a,b)=>Number(a.key===current)-Number(b.key===current))){
+     const g=svg('g',{role:'button',tabindex:0,'aria-label':title,'aria-pressed':String(current===k)});
      const c=svg('title',{});c.textContent=title;g.append(c);
-     const targets=regions[k]||[k];
-     for(const key of targets){
-       const [,lng,lt]=placesByCode[key]||(key==='it'?['Italy',12,42]:['Norway',10,61]);
-       const x=720+4*lng,y=360-4*lt;
+     for(const {lon,lat} of targets){
+       const x=720+4*lon,y=360-4*lat;
        g.append(svg('circle',{cx:x,cy:y,r:k===current?21:12,fill:k===current?'#ffcf76':'#8ed5f4',opacity:.24}),svg('circle',{cx:x,cy:y,r:k===current?9:6,fill:k===current?'#ffcf76':'#c4edff',stroke:'#051423','stroke-width':2}));
        if(current===k&&targets.length===1){const t=svg('text',{x:x+(x>1160?-17:17),y:y-14,'text-anchor':x>1160?'end':'start'});t.textContent=title;g.append(t)}
      }
-     g.onclick=()=>{current=k;draw()};g.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();g.onclick();select.focus()}};
+     g.onclick=()=>choose(k);g.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();choose(k);select.focus()}};
      world.append(g)
    }
    const matched=codes.filter(k=>catalog[k].origin===current);
-   right.replaceChildren(el('h3',placesByCode[current][0]+' · '+matched.length));
-   for(const k of matched){const history=list.filter(e=>e[1]===k).at(-1);right.append(row(k,catalog[k],history?history[0]+'  '+history[2]:'Open exhibit'))}
+   const heading=el('h3',placesByCode[current][0]+' · '+matched.length);
+   heading.setAttribute('aria-live','polite');right.replaceChildren(heading);
+   if(jointNotes[current]&&(current!=='gb'||matched.includes('p-20')))right.append(el('p',jointNotes[current],'mx-place-note'));
+   const results=el('div',null,'mx-place-results');right.append(results);
+   for(const k of matched){
+     const history=list.filter(e=>e[1]===k).at(-1);
+     const entry=row(k,catalog[k],history?history[0]+'  '+history[2]:'Open exhibit');
+     entry.querySelector('img').loading='lazy';results.append(entry)
+   }
+   mode(flat)
  }
- year.onchange=draw;select.onchange=()=>{current=select.value;draw()};bar.append(select,year);
- left.append(world,bar,el('p','Markers show countries and joint programs. Year filters use the 32 selected timeline events. A missing event does not date an exhibit.'),
-   el('small','Land outlines from Natural Earth. Locations are approximate and refer to programs, never deployment sites.'));
- wrap.append(left,right);host.append(el('h2','Design origins'),el('p','Choose an origin and a year to explore the collection.'),wrap);draw()
+ year.onchange=draw;select.onchange=()=>choose(select.value);bar.append(select,year);
+ sheet.append(world);switcher.append(globeButton,mapButton,total);
+ left.append(switcher,sky,sheet,bar,el('small','Markers show approximate design origins. Partnership links identify members. A year filter uses the '+events.length+' selected events and hides undated exhibits. Land outlines from Natural Earth.','mx-place-source'));
+ wrap.append(left,right);host.append(el('h2','Design origins'),wrap);draw();
+ import('./globe.js?v=15').then(({globe})=>{
+   if(disposed)return;
+   earth=globe(sky,choose,fallback);mode(flat)
+ }).catch(()=>{if(!disposed)fallback()});
+ return ()=>{disposed=true;earth?.dispose()}
 }
 
 // Keep exact citations. A basis that cannot be tied to a single source
@@ -348,6 +394,14 @@ export function records(ctx,host,catalog,show){
      ctx.session.ixMark=null;
      show('draw')
    });
+   function measurement(host,check){
+     if(!check)return;
+     const {label,model,reference,source}=check;
+     const format=n=>n.toFixed(2)+' m';
+     host.className='mx-dimension';host.setAttribute('data-metric','');host.replaceChildren(el('strong',label));
+     host.append(el('div','Model '+format(model)+' · '+(source?'Published ':'Drawing ')+format(reference)));
+     host.append(el('small',source?source+'. This compares one dimension only.':'Projected extents depend on pose and drawing style. They do not establish the real size.'))
+   }
    box.ontoggle=async()=>{
      if(!box.open||box.childElementCount>1)return;
      if(!current.rank){
@@ -355,7 +409,18 @@ export function records(ctx,host,catalog,show){
        const links=el('div');
        if(guide)links.append(drawingButton(guide.drawing,guide.title));
        links.append(button('Model views',()=>show('plate')));
-       box.append(el('p','This sheet has no registered silhouette pair for scoring. '+(guide?.note||'Review the drawings and dimensions directly.')),links,queue);
+       const check=el('section');
+       box.append(el('p','This sheet has no registered silhouette pair for scoring. '+(guide?.note||'Review the drawings and dimensions directly.')),check,links,queue);
+       try{
+         const dimension=await dimensionCheck(ctx.id);
+         const photo=photoGuides[ctx.id];
+         if(photo){
+           const context=el('p',photo.note+' ','mx-photo-guide');
+           context.append(makeLink(photo,photo.label+' ↗'));check.append(context)
+         }
+         if(dimension)measurement(check,dimension);
+         else check.append(el('small','The exhibit gives no independent size reference for this model.'))
+       }catch{check.textContent='Model dimensions are unavailable.'}
        return
      }
      const note=el('p','Projecting the model…');box.append(note);
@@ -363,7 +428,7 @@ export function records(ctx,host,catalog,show){
        const fit=await compareDrawing(document,ctx.id,subject);
        if(!fit)throw Error('Drawing unavailable');
        const side=subject.sideOverlap?await compareDrawing(document,ctx.id,subject,1):null;
-       const legend=el('div'),layers=el('div'),actions=el('div'),readout=el('small');
+       const legend=el('div'),layers=el('div'),actions=el('div'),readout=el('small'),check=el('section');
        layers.setAttribute('role','group');layers.ariaLabel='Silhouette layers';
        layers.style.cssText='justify-content:center;gap:6px;margin:10px 0';
        readout.setAttribute('role','status');readout.style.display='block';
@@ -385,6 +450,7 @@ export function records(ctx,host,catalog,show){
          const detail=active.area?percent(active.share)+' of differing pixels are in the '+active.area+' region.':'The outlines coincide in this view.';
          const view=side?(active===fit?'Plan view. ':'Side view. '):'';
          readout.textContent=view+(zoom?'Enlarged detail. ':'')+detail+(side||zoom?' The whole outline has '+pct+'.':'');
+         measurement(check,active.dimension);
          active.paint(layer,zoom);
          active.canvas.setAttribute('role','img');
          active.canvas.ariaLabel=view+label+'. '+pct+'. '+detail;
@@ -399,9 +465,14 @@ export function records(ctx,host,catalog,show){
        if(side)actions.append(toggle);
        actions.append(drawingButton(fit.key,'Open overlay'));
        display();
-       const source=subject.referenceSource==='cad'?'The CAD outline comes from this exhibit’s 3D geometry. This checks how much detail the compact model retains. ':subject.referenceSource==='profile'?'The model and drawing use the same profile. This checks consistency between the two views. ':'The compact model and drawing share a scale and origin. ';
+       const source=subject.referenceSource==='cad'?'The CAD outline comes from this exhibit’s own 3D geometry. There is no independent outline for this view. ':subject.referenceSource==='profile'?'The model and drawing use a single profile. This measures agreement between views. There is no independent outline. ':'The compact model and drawing share a scale and origin. ';
        const how=el('small',source+'Overlap divides shared area by combined area. We compare nine regions. Zooming and changing layers leave the score unchanged. Use the cited sources for real dimensions.');
-       box.append(legend,layers,fit.canvas,readout,actions,how)
+       box.append(legend,layers,fit.canvas,readout,actions,check,how);
+       if(fit.photoGuide){
+         const guide=fit.photoGuide,context=el('p',guide.note+' ','mx-photo-guide');
+         context.append(makeLink(guide,guide.label+' ↗'));
+         box.append(context)
+       }
      }catch{note.textContent='The drawing could not be compared. Reopen this exhibit to try again.'}
      box.append(queue)
    };

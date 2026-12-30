@@ -1,5 +1,5 @@
-import {el,button} from './guide.js?v=14';
-import {partNote} from './parts.js?v=14';
+import {el,button} from './guide.js?v=15';
+import {partNote} from './parts.js?v=15';
 
 // Short interpretive labels for the parts actually present on a given model.
 const notes=[
