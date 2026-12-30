@@ -1,4 +1,4 @@
-export {sky} from './environment.js?v=17';
+export {sky} from './environment.js?v=18';
 // Mirror the same illustrative regions in the software renderer. Cache a
 // separate color buffer to avoid both mesh mutation and per-frame allocation.
 const previews=new WeakMap();
@@ -66,6 +66,25 @@ export function coat(T,ctx){
     return mix(mix(v.x,v.y,f.x),mix(v.z,v.w,f.x),f.y)-.5;
  }
  float line(float k){float d=fwidth(k);return (1.-smoothstep(.0,max(.0001,d*1.2),abs(fract(k+.5)-.5)))*(1.-smoothstep(.04,.32,d));}
+ // Analytic rectangular studio lights. Sample in reflected direction, widening
+ // the lobe with roughness. No cubemap, texture downloads or extra samplers.
+ float panel(vec2 p,vec2 span,float blur){
+    vec2 m=abs(p)-span;
+    vec2 falloff=1.-smoothstep(vec2(-blur),vec2(blur),m);
+    return falloff.x*falloff.y;
+ }
+ vec3 room(vec3 ray,float blur){
+    vec3 a=abs(ray);
+    vec2 roof=ray.xz/max(.12,ray.y);
+    float top=panel(roof,vec2(1.07,.18),blur)*smoothstep(.22,.62,ray.y);
+    vec2 wall=vec2(ray.x,ray.y)/max(.12,a.z);
+    float soft=panel(wall-vec2(0.,.74),vec2(1.29,.038),blur);
+    float bounce=panel(wall-vec2(.08,.15),vec2(.86,.061),blur);
+    vec2 side=ray.zy/max(.12,a.x);
+    float end=panel(side-vec2(0.,.29),vec2(.31,.083),blur);
+    return vec3(1.,.97,.93)*top+vec3(.85,.935,1.)*(soft*1.4+.37*bounce)
+      +mix(vec3(.60,.79,1.),vec3(1.,.87,.71),smoothstep(-.1,.1,ray.x))*end;
+ }
  void main(){
     float pick=1.-step(.25,abs(tag-picked)),tile=W.z>1.5?0.:W.z;
     if(solo>.5&&pick<.5)discard;
@@ -81,7 +100,7 @@ export function coat(T,ctx){
     float reveal=depth-(.5-peel*.86),sealed=max(core,pick);
     bool exposed=sealed<.5&&(mode==1.||(peel>0.&&reveal>0.));
     if((ghost>.5)!=exposed)discard;
-    vec3 n=normalize(N);vec3 e=normalize(V);if(dot(n,e)<0.)n=-n;
+    vec3 n=normalize(N);vec3 e=isOrthographic?vec3(0.,0.,1.):normalize(V);if(dot(n,e)<0.)n=-n;
     vec3 r=reflect(-e,n);float rim=pow(max(0.,1.-abs(dot(e,n))),3.);
     vec3 l=normalize(vec3(-.51,.86,.63));
     vec3 b=normalize(vec3(.66,.46,-.73));
@@ -248,6 +267,29 @@ export function coat(T,ctx){
         spec+=glossy*glare*(1.-.6*beam)*vec3(.11,.15,.185);
       }
     }
+    // Preserve the object's authored paint. The polished clear layer picks up
+    // the overhead strip and two side banks while soot, rubber and thermal
+    // blankets scatter their light. Use room-space directions so reflections
+    // travel across a panel as the camera orbits.
+    bool studio=timeOfDay==0.&&daylight==0.;
+    vec3 banks=vec3(0.);
+    if(mode==0.&&studio){
+      vec3 ray=r*mat3(viewMatrix);
+      float blur=W.x>.5?.041:.039+.49*roughness*roughness;
+      banks=room(ray,blur);
+      float lacquer=(finish==2.?.47:finish==7.?.65:finish==9.?.51:1.);
+      float coating=clamp((.35+.65*metal)*lacquer,.12,.92);
+      float silhouette=pow(1.-clamp(nv,0.,1.),2.);
+      float wrap=smoothstep(-.45,.85,dot(n,normalize(vec3(-.2,.92,.55))));
+      light=.315+.24*wrap+.61*key+.27*back;
+      lightColor=mix(vec3(.61,.76,.96),vec3(1.07,1.04,1.),wrap);
+      spec*=.61;
+      spec+=banks*(.26+silhouette*.29)*coating;
+      spec+=vec3(.35,.54,.84)*silhouette*(.20+.74*back);
+      spec+=vec3(1.,.9,.75)*pow(max(0.,dot(n,normalize(vec3(-.91,.26,-.48)))),5.)*.16;
+      // Subtle warm/cool shift on the edges of lacquered panels.
+      spec+=vec3(.08,.115,.17)*coating*smoothstep(.46,.98,ray.y);
+    }
     if(raking>0.&&mode==0.&&progress>=0.){
       // On a rigid turntable sweep a narrow backlight around the exhibit.
       // It follows normalized film time, including when scrubbing backwards.
@@ -382,6 +424,10 @@ export function coat(T,ctx){
         if(finish==7.)pane=mix(pane,C,.33);
       }
       float fresnel=.045+.955*pow(1.-min(nv,1.),5.);
+      if(studio){
+        pane=mix(pane,C*.44,.36)+banks*(.47+.38*fresnel);
+        if(coated)pane+=vec3(.21,.089,.013)*(1.-fresnel);
+      }
       float haze=1.-smoothstep(.008,.28,abs(r.y-.063));
       pane+=lamp*haze*(.047+.11*fresnel);
       col=mix(pane,col,.15)+lamp*(.4*fresnel+(daylight==0.?.24:.065)*strip+.61*glint);

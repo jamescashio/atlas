@@ -1,15 +1,15 @@
-import {enter as search} from './finder.js?v=17';
-import {lens} from './lens.js?v=17';
-import {routePanel,places,records,archive} from './visit.js?v=17';
+import {enter as search} from './finder.js?v=18';
+import {lens} from './lens.js?v=18';
+import {routePanel,places,records,archive} from './visit.js?v=18';
 
-import {hall} from './hall.js?v=17';
-import {curator,evolution,scale} from './research.js?v=17';
-import {duet} from './duet.js?v=17';
-import {documentary} from './documentary.js?v=17';
-import {calibrate} from './calibrate.js?v=17';
-import {film} from './feature.js?v=17';
-import {report,features} from './guide.js?v=17';
-import {partNames,partNote} from './parts.js?v=17';
+import {hall} from './hall.js?v=18';
+import {curator,evolution,scale} from './research.js?v=18';
+import {duet} from './duet.js?v=18';
+import {documentary} from './documentary.js?v=18';
+import {calibrate} from './calibrate.js?v=18';
+import {film} from './feature.js?v=18';
+import {report,features} from './guide.js?v=18';
+import {partNames,partNote} from './parts.js?v=18';
 const make=(tag,text,cls)=>{const e=document.createElement(tag);if(text)e.textContent=text;if(cls)e.className=cls;return e};
 const btn=(text,fn)=>{const b=make('button',text);b.type='button';b.onclick=fn;return b};
 const defaults={kind:'hangar',quality:'auto'};
@@ -50,15 +50,15 @@ export function museum(ctx,host,catalog,show){
        setTimeout(()=>image.remove(),3200)
      }
      if(tab==='quiz'&&!document.querySelector('link[data-atlas-quiz]')){
-       const sheet=document.createElement('link');sheet.rel='stylesheet';sheet.dataset.atlasQuiz='';sheet.href='/atlas/study/quiz.css?v=17';document.head.append(sheet)
+       const sheet=document.createElement('link');sheet.rel='stylesheet';sheet.dataset.atlasQuiz='';sheet.href='/atlas/study/quiz.css?v=18';document.head.append(sheet)
      }
      if(tab==='passport'&&!document.querySelector('link[data-atlas-passport]')){
-       const sheet=document.createElement('link');sheet.rel='stylesheet';sheet.dataset.atlasPassport='';sheet.href='/atlas/study/passport.css?v=17';document.head.append(sheet)
+       const sheet=document.createElement('link');sheet.rel='stylesheet';sheet.dataset.atlasPassport='';sheet.href='/atlas/study/passport.css?v=18';document.head.append(sheet)
      }
      if(tab==='floor'&&!document.querySelector('link[data-atlas-floor]')){
-       const sheet=document.createElement('link');sheet.rel='stylesheet';sheet.dataset.atlasFloor='';sheet.href='/atlas/study/floor.css?v=17';document.head.append(sheet)
+       const sheet=document.createElement('link');sheet.rel='stylesheet';sheet.dataset.atlasFloor='';sheet.href='/atlas/study/floor.css?v=18';document.head.append(sheet)
      }
-     const load=tab==='quiz'?import('./quiz.js?v=17'):tab==='passport'?import('./passport.js?v=17'):tab==='generations'?import('./generations.js?v=17'):tab==='inside'?import('./inside.js?v=17'):import('./floor.js?v=17');
+     const load=tab==='quiz'?import('./quiz.js?v=18'):tab==='passport'?import('./passport.js?v=18'):tab==='generations'?import('./generations.js?v=18'):tab==='inside'?import('./inside.js?v=18'):import('./floor.js?v=18');
      load.then(m=>{if(!disposed)leave=m.enter(ctx,body,catalog,open,goto)}).catch(e=>{console.warn('Gallery',e);if(!disposed)body.textContent='Reconnect to load this gallery.'});
      clear=()=>{disposed=true;if(tab==='inside')delete ctx.session.insideEntry;leave?.()};break
    }
@@ -88,7 +88,7 @@ function exhibit(ctx,host,catalog,show,open){
  '<div class="mx-cap"><b></b><small role="status">Preparing model…</small></div><div class="mx-move"><button data-v="minus" aria-label="Zoom out">−</button><button data-v="reset">Fit</button><button data-v="plus" aria-label="Zoom in">+</button><button data-v="spin">Orbit</button></div>'+
  '<div class="mx-kioskbar"><button data-v="prev">‹ Previous</button><button data-v="hold">Pause</button><button data-v="next">Next ›</button><button data-v="exit">Exit</button></div>';
  const side=make('aside',null,'mx-inspect');
- side.innerHTML='<div class="mx-caption">VIEW</div><div class="mx-modes"></div><label class="mx-spread">Separation<input type="range" min="0" max="100" value="0" aria-label="Separation"></label>'+
+ side.innerHTML='<div class="mx-caption">Model view</div><div class="mx-modes"></div><label class="mx-spread">Separation<input type="range" min="0" max="100" value="0" aria-label="Separation"></label>'+
  '<div class="mx-section"><label>Inspect a layer<select class="mx-layers"></select></label><p class="mx-about"></p>'+
  '<div class="mx-row"><button data-v="zoom">Magnify</button><button data-v="drawing">Drawing</button></div></div>'+
  '<div class="mx-section mx-pair"><label>Lighting<select class="mx-light"><option value="hangar">Hangar</option><option value="day">Daylight</option><option value="night">Night</option><option value="orbit">Orbit</option><option value="runway">Runway</option><option value="sea">Sea</option><option value="sky">Clouds</option><option value="ground">Terrain</option><option value="underwater">Underwater</option></select></label>'+
@@ -127,7 +127,7 @@ function exhibit(ctx,host,catalog,show,open){
    const {parts,full,web,pending,tri,pose,requestedMode}=frame,entry=entries?.[shown];
    if(active!==requestedMode&&!kiosk){active=requestedMode;sync()}
    const sheet=catalog[shown],metric=ctx.read('metric',false);
-   q('.mx-cap b').textContent=shown.toUpperCase()+'   /   '+(sheet.subject||sheet.name);
+   q('.mx-cap b').textContent=(kiosk?shown.toUpperCase()+'   /   ':'')+(sheet.subject||sheet.name);
    q('.mx-cap small').textContent=(pending?'Loading detail':full?'Detailed':web?'Compact':'Software')+'   ·   '+tri.toLocaleString('en-US')+' triangles'+(sheet.estimate?'   ·   Estimated':'');
    const key=shown+JSON.stringify(parts);
    if(last!==key){last=key;layers.replaceChildren(new Option('All layers','-1'));for(const [k,label] of parts)layers.add(new Option(partNames(shown)?.[k]||label,k))}

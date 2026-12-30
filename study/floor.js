@@ -1,6 +1,6 @@
-import {el,button,features} from './guide.js?v=17';
-import {getModel} from './view.js?v=17';
-import {project} from './project.js?v=17';
+import {el,button,features} from './guide.js?v=18';
+import {getModel} from './view.js?v=18';
+import {project} from './project.js?v=18';
 
 // Wing signs use projections of actual Atlas exhibits. Nine compact meshes,
 // never 114 scenes, and no extra WebGL contexts while choosing a gallery.

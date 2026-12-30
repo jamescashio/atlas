@@ -1,9 +1,9 @@
-import {button,el,features,featureUrl} from './guide.js?v=17';
-import {direction,environment,demonstration} from './cinema.js?v=17';
-import {zoneFor} from './feature.js?v=17';
-import {lens} from './lens.js?v=17';
-import {soundstage} from './soundstage.js?v=17';
-import {loadScene} from './scenes.js?v=17';
+import {button,el,features,featureUrl} from './guide.js?v=18';
+import {direction,environment,demonstration} from './cinema.js?v=18';
+import {zoneFor} from './feature.js?v=18';
+import {lens} from './lens.js?v=18';
+import {soundstage} from './soundstage.js?v=18';
+import {loadScene} from './scenes.js?v=18';
 
 const flagships=['a-10','a-02','l-04','x-04','s-05'];
 const pad=n=>String(n).padStart(2,'0');
@@ -326,7 +326,7 @@ export function documentary(ctx,host,catalog,open){
  chapter.onchange=()=>jump(chapter.selectedIndex);
  controls();sound.hold(!play);status.textContent='Loading documentary…';
  const lookup=new AbortController();
- const records=fetch('/atlas/study/milestones.json?v=17',{signal:lookup.signal}).then(r=>r.ok?r.json():{}).catch(()=>({}));
+ const records=fetch('/atlas/study/milestones.json?v=18',{signal:lookup.signal}).then(r=>r.ok?r.json():{}).catch(()=>({}));
  Promise.all([features(),records]).then(([data,events])=>{
    if(closed)return;
    programmes=collections(catalog,events,reel);

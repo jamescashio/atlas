@@ -1,15 +1,15 @@
 /* The study dialog is lazy. No WebGL context, comparison mesh or extra Three.js copy on page load. */
-import {viewer,trace} from './view.js?v=17';
-import {entries,choose,calls} from './exhibit.js?v=17';
+import {viewer,trace} from './view.js?v=18';
+import {entries,choose,calls} from './exhibit.js?v=18';
 let files;
 const root=new URL('./',import.meta.url).href;
 function library(){
  if(files)return files;
- const styles=['study.css','nav.css','documentary.css','director.css','calibrate.css','duet.css','museum9.css','phase10.css','phase11.css','phase12.css','evidence.css','globe.css','finder.css'].map(file=>{
-   const link=document.createElement('link');link.rel='stylesheet';link.href=root+file+'?v=17';return link
+ const styles=['study.css','nav.css','documentary.css','director.css','calibrate.css','duet.css','museum9.css','phase10.css','phase11.css','phase12.css','evidence.css','globe.css','finder.css','pegasus-museum.css'].map(file=>{
+   const link=document.createElement('link');link.rel='stylesheet';link.href=root+file+'?v=18';return link
  });
  const ready=styles.map(link=>new Promise((ok,no)=>{link.onload=ok;link.onerror=no;document.head.append(link)}));
- return files=Promise.all([fetch(root+'catalog.json?v=17').then(r=>r.json()),...ready]).then(r=>r[0]).catch(e=>{files=null;styles.forEach(link=>link.remove());throw e});
+ return files=Promise.all([fetch(root+'catalog.json?v=18').then(r=>r.json()),...ready]).then(r=>r[0]).catch(e=>{files=null;styles.forEach(link=>link.remove());throw e});
 }
 const node=(tag,cls,text)=>{
  const n=document.createElement(tag);if(cls)n.className=cls;if(text!=null)n.textContent=text;return n;
@@ -30,8 +30,27 @@ export async function open(ctx,page){
  const dialog=node('dialog');dialog.id='atlas-study';dialog.setAttribute('aria-labelledby','as-title');
  dialog.innerHTML='<header class="mx-pages v7-nav"><div class="as-head"><div class="as-name"><b></b><strong id="as-title"></strong></div><nav aria-label="Study tools"></nav><button class="as-close" type="button" aria-label="Close study" title="Close study · Escape">×</button></div><div class="v7-ribbon"><nav aria-label="More study tools" id="v7-tools"></nav></div></header><div class="as-content"></div>';
  const q=s=>dialog.querySelector(s),head=q('nav'),content=q('.as-content');
- q('.as-name b').textContent=id.toUpperCase()+'  /  STUDY';
+ const brand=node('a','pg-atlas');
+ brand.href='/atlas/';brand.title='Atlas home';brand.ariaLabel='Atlas home';
+ brand.innerHTML='<img src="/atlas/study/pegasus-wordmark.svg" alt=""><span>Atlas</span>';
+ q('.as-head').prepend(brand);
+ q('.as-name b').textContent=id.toUpperCase();
  q('#as-title').textContent=self.name;
+ q('#as-title').title=self.name;
+ const symbol=path=>{
+   const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
+   svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('aria-hidden','true');
+   const line=document.createElementNS(svg.namespaceURI,'path');
+   line.setAttribute('d',path);svg.append(line);return svg
+ };
+ const panel=btn('',()=>setWide(!dialog.classList.contains('pg-wide')),'pg-panel-toggle');
+ panel.append(symbol('M5 3.5h14q2 0 2 2v13q0 2-2 2H5q-2 0-2-2v-13q0-2 2-2ZM15 4v16'));
+ function setWide(wide){
+   dialog.classList.toggle('pg-wide',wide);
+   panel.ariaExpanded=String(!wide);
+   panel.ariaLabel=panel.title=wide?'Show inspector':'Hide inspector'
+ }
+ q('.as-close').before(panel);
  const star=btn('',()=>{
    if(!ctx.favorite(id)){star.title='Browser storage is unavailable';return}
    mark();
@@ -66,11 +85,19 @@ export async function open(ctx,page){
    if(room)b.dataset.room=key;else b.dataset.tab=key;
    parent.append(b);return b
  }
- for(const key of Object.keys(sections))control(key,head);
+ const glyphs={
+   view:'M12 2 3 7v10l9 5 9-5V7ZM3 7l9 5 9-5M12 12v10',
+   feature:'M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0ZM10 8l6 4-6 4Z',
+   engineer:'M2 7h4m4 0h12M2 17h12m4 0h4M6 4h4v6H6zM14 14h4v6h-4z',
+   compare:'M3 5h6v14H3zM15 5h6v14h-6zM12 2v20'
+ };
+ for(const key of Object.keys(sections))control(key,head).prepend(symbol(glyphs[key]));
  const shortcuts=['search','library','tours','map','quiz','passport','documentary','duet','draw','tour','timeline','scale','hall','curator','evolution','sources','shelf','inside','floor','generations'];
  const buttons=Object.fromEntries(shortcuts.map(k=>[k,control(k,tools)]));
  function syncNav(mode,room){
    const current=room||mode,focus=document.activeElement;
+   const stage=['view','feature','engineer','inside'].includes(current);
+   panel.hidden=!stage;dialog.classList.toggle('pg-stage',stage);setWide(false);
    const restore=tools.contains(focus)||focus===previous;
    const active=sections[current]?current:({inside:'view',draw:'view',tour:'feature',duet:'compare',documentary:'feature',scale:'compare',sources:'view',evolution:'compare',generations:'compare',passport:'view',curator:'view'})[current]||'view';
    for(const b of head.children)b.ariaPressed=String((b.dataset.tab||b.dataset.room)===active);
@@ -307,7 +334,7 @@ export async function open(ctx,page){
      if(fromModel){
        overlay.hidden=true;surface.replaceChildren();note.textContent='Preparing model views…';
        try{
-         const {plate}=await import('./plate.js?v=17');
+         const {plate}=await import('./plate.js?v=18');
          if(ticket!==seq)return;
          const drawing=await plate(ctx,self,()=>seq===ticket);
          if(ticket!==seq)return;
@@ -397,12 +424,12 @@ export async function open(ctx,page){
    if(mode==='tour')transcript();
    if(mode==='library')explore();
    if(mode==='museum'){
-     import('./museum.js?v=17').then(m=>{
+     import('./museum.js?v=18').then(m=>{
        if(seq===turn&&dialog.open)done=m.museum(ctx,content,catalog,show);
      }).catch(e=>{if(seq===turn){console.warn('Museum',e);content.textContent='Museum unavailable. Open 3D studio to inspect the model.'}});
    }
    if(mode==='timeline'){
-     import('./history.js?v=17').then(m=>{
+     import('./history.js?v=18').then(m=>{
        if(seq===turn&&dialog.open)m.history(ctx,catalog,content);
      }).catch(()=>{if(seq===turn)content.textContent='Timeline unavailable. Open Explore to browse the collection.'});
    }

@@ -1,0 +1,3 @@
+@font-face{font-family:Figtree;src:url("./figtree-latin.woff2") format("woff2");font-weight:300 900;font-display:swap}
+:root{--pg-font:Figtree,"Segoe UI Variable Display","Segoe UI",system-ui,sans-serif;--pg-blue:#759fff;--pg-action:#3769e2;--pg-ground:#080b11;--pg-glass:rgba(18,23,33,.92);--pg-line:#ffffff21;--pg-muted:#adb5c3;--pg-white:#f3f5f8}
+@media screen{html.pg-home,html.pg-sheet{color-scheme:dark;-webkit-font-smoothing:antialiased}}

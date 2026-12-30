@@ -1,11 +1,11 @@
-import {presentation} from './exhibit-motion.js?v=17';
-import {getModel} from './view.js?v=17';
-import {project} from './project.js?v=17';
-import {assembly,compact,displacement,family} from './collection.js?v=17';
-import {refine} from './refine.js?v=17';
-import {drawStudy,wipe} from './dynamics.js?v=17';
-import {tracks,cinematicMotion} from './motion.js?v=17';
-import {coat,sky,applyLayer} from './light.js?v=17';
+import {presentation} from './exhibit-motion.js?v=18';
+import {getModel} from './view.js?v=18';
+import {project} from './project.js?v=18';
+import {assembly,compact,displacement,family} from './collection.js?v=18';
+import {refine} from './refine.js?v=18';
+import {drawStudy,wipe} from './dynamics.js?v=18';
+import {tracks,cinematicMotion} from './motion.js?v=18';
+import {coat,sky,applyLayer} from './light.js?v=18';
 
 const clamp=(x,l,h)=>Math.max(l,Math.min(h,x)),PI=Math.PI;
 const deg=a=>a*PI/180;
@@ -223,7 +223,7 @@ export async function lens(ctx,item,canvas,options,changed){
  let budget=1,streak=0,late=0,priorFrame=0,frameCost=0;
  const defaultLight=ctx.read?.('x-daylight','studio')||'studio',defaultExposure=+ctx.read?.('x-exposure',1)||1;
  let bg,skyId,bundle,quickMesh,detail,mesh,scene,camera,T,gl,shader,frame,disposed=false,resizing,angleAt,spinFrame,lastInput=0,tween,slow=0;
- let macro,macroKey;
+ let macro,macroKey,reflected,gloss;
  let requestedMode='model',pickFrame,anchor;
  const pose={az:.57,alt:.35,zoom:1,part:-1,inspect:false,solo:false,peel:0,eye:false,blue:0,spread:0,xray:false,spin:false,panX:0,panY:0};
  const mobile=matchMedia('(pointer:coarse),(max-width:720px)').matches||navigator.deviceMemory<4;
@@ -372,6 +372,11 @@ export async function lens(ctx,item,canvas,options,changed){
    const floor=folding&&['ground','runway','hangar'].includes(kind)?cast(bundle,motion,guide?.time??options.frame??0,s,shadow):shadow;
    const ultra=quality==='ultra',fine=quality==='fine'||ultra||quality==='auto'&&inspect&&slow<2;
    const stage={finish,daylight,exposure,w,h,f,x,y,az,pitch,eye,distance,inspect:inspect||solo,xray,spread,shadow:floor,size,extent:s,id,guide,model,groundOffset,still:snapshot||reduce.matches,light:!fine&&(mobile||slow>1||quality==='light'),ultra,peel};
+   // High and Ultra use the posed underside, viewed from below the floor.
+   // Auto uses the compact underside when moving and on constrained devices.
+   stage.planar=!!(gl&&kind==='hangar'&&!guide?.intro&&!guide?.cut&&!stage.inspect&&!spread&&!eye&&!xray&&!peel&&part<0&&
+     pitch>.02&&pitch<.83&&groundOffset<size*.03&&
+     (fine||quality==='auto'&&!mobile&&!slow&&!pose.spin&&!tween&&!guide?.running&&w*h<1600000));
    if(blue<1)bg.draw(g,stage);
    if(gl&&blue<1){
      if(gl.domElement.width!==w||gl.domElement.height!==h)gl.setSize(w,h,false);
@@ -396,6 +401,28 @@ export async function lens(ctx,item,canvas,options,changed){
        if(macro)mesh.geometry=macro.geometry
      }else if(macroKey){
        macro?.geometry.dispose();macro=macroKey=null
+     }
+     if(stage.planar){
+       reflected??=new T.OrthographicCamera();
+       reflected.copy(camera);
+       reflected.position.y*=-1;
+       reflected.up.set(sa*Math.sin(pitch),Math.cos(pitch),ca*Math.sin(pitch));
+       reflected.lookAt(focus);
+       // Reuse this WebGL context and downsample to blur the rough floor.
+       // A separate small buffer avoids a full-canvas blur on every frame.
+       const floor=y+Math.cos(pitch)*f*(.5*s[1]+groundOffset);
+       const scale=Math.min(.5,680/w),rw=Math.ceil(w*scale),rh=Math.ceil(h*scale);
+       gloss??=document.createElement('canvas');
+       if(gloss.width!==rw||gloss.height!==rh){gloss.width=rw;gloss.height=rh}
+       const ink=gloss.getContext('2d');
+       gl.setViewport(0,h-rh,rw,rh);
+       try{
+         shader.render(scene,reflected,{...renderOptions,fine:false,ultra:false,occlude:false});
+         ink.clearRect(0,0,rw,rh);ink.filter='blur(2px)';
+         ink.drawImage(gl.domElement,0,0,rw,rh,0,0,rw,rh)
+       }finally{gl.setViewport(0,0,w,h)}
+       g.save();g.globalAlpha=.29*(1-Math.sin(pitch*1.9))*(1-groundOffset/(size*.03));
+       g.translate(0,2*floor);g.scale(1,-1);g.drawImage(gloss,0,0,w,h);g.restore()
      }
      try{shader.render(scene,camera,renderOptions)}
      finally{mesh.geometry=bundle.geo}
@@ -619,7 +646,7 @@ export async function lens(ctx,item,canvas,options,changed){
      const source=typeof options.source==='function'?await options.source():options.source||window;
      if(!source||disposed)return;
      if(source.bytes){
-       const {decode}=await import('./bundle.js?v=17');
+       const {decode}=await import('./bundle.js?v=18');
        if(disposed)return;
        const loaded=await decode(T,source.bytes);
        if(disposed||!gl||loaded.bins.size<2){loaded.geo.dispose();return}

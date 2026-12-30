@@ -1,26 +1,33 @@
-import {tours} from './galleries.js?v=17';
-import {finder} from './finder.js?v=17';
-import {features,el,button} from './guide.js?v=17';
-import {ambientMusic} from './soundstage.js?v=17';
-import {roomtone} from './roomtone.js?v=17';
-import {lobbyCheck} from './calibrate.js?v=17';
+import {tours} from './galleries.js?v=18';
+import {finder} from './finder.js?v=18';
+import {features,el,button} from './guide.js?v=18';
+import {ambientMusic} from './soundstage.js?v=18';
+import {roomtone} from './roomtone.js?v=18';
+import {lobbyCheck} from './calibrate.js?v=18';
 
 export async function lobby({read,save,recent}){
  const hall=document.querySelector('#hall'),bar=document.querySelector('.w6-bar'),buttons=document.querySelector('.as-visits');
  if(!hall||!bar||document.querySelector('.atlas-lobby'))return;
- const [catalog,library]=await Promise.all([fetch('/atlas/study/catalog.json?v=17').then(r=>r.json()),features()]);
+ const [catalog,library]=await Promise.all([fetch('/atlas/study/catalog.json?v=18').then(r=>r.json()),features()]);
  const keys=Object.keys(catalog),q=s=>hall.querySelector(s),motion=matchMedia('(prefers-reduced-motion:reduce)');
  const ago=recent().find(k=>catalog[k]);
  const today=keys[Math.floor(Date.now()/86400000)%keys.length];
  const latest=[...document.querySelectorAll('#cardsTop .card[data-code]')].slice(0,4).map(e=>e.dataset.code.toLowerCase()).filter(k=>catalog[k]);
  const path=(k,room)=>'/atlas/'+k+'/?study=museum&room='+room;
+ // Use the unlettered exhibit photographs. The social preview contains a second title.
+ const covers=new Map([...document.querySelectorAll('#cardsTop .card[data-code]')].map(e=>{
+   const img=e.querySelector('.shot img');
+   return [e.dataset.code.toLowerCase(),img?.dataset.src||img?.getAttribute('src')]
+ }));
+ const cover=key=>covers.get(key)||'/atlas/og/'+key+'.jpg';
  const card=(key,kicker,tab='feature',detail=library[key].title)=>{
    const a=el('a',null,'lobby-tile'),figure=el('img'),copy=el('div');
-   figure.src='/atlas/og/'+key+'.jpg';figure.alt='';figure.loading='lazy';figure.decoding='async';
-   a.href=path(key,tab);copy.append(el('small',kicker),el('strong',catalog[key].subject||catalog[key].name),el('span',detail+'  ↗'));a.append(figure,copy);return a
+   figure.alt='';figure.loading='lazy';figure.decoding='async';figure.src=cover(key);
+   const art=el('div',null,'pg-cover');art.append(figure,el('small',key.toUpperCase()));
+   a.href=path(key,tab);copy.append(el('small',kicker),el('strong',catalog[key].subject||catalog[key].name),el('span',detail+'  ↗'));a.append(art,copy);return a
  };
  const lobby=el('section',null,'atlas-lobby'),row=el('div',null,'lobby-cards'),topics=el('div',null,'lobby-categories'),top=el('div',null,'lobby-heading');
- const caption=el('div');caption.append(el('small','cAshIo AI     /     MUSEUM COLLECTION'),el('h2','Explore the Atlas'));
+ const caption=el('div');caption.append(el('h2','Explore the Atlas'),el('p',keys.length+' interactive exhibits from 20 countries and three joint programs.'));
  const pause=button('Pause rotation',()=>{spin=!spin;sync()}),sound=button('Sound off'),controls=el('div',null,'lobby-settings');
  controls.append(pause,sound);
  const mix=ambientMusic(controls),silence=roomtone(sound,()=>mix?.effectsLevel??.4);
@@ -83,7 +90,7 @@ export async function lobby({read,save,recent}){
      type.value=key;type.dispatchEvent(new Event('change',{bubbles:true}));syncTopics();
      document.querySelector('#cardsTop').scrollIntoView({block:'start',behavior:motion.matches?'instant':'smooth'})
    });b.dataset.key=key;
-   if(key){const img=el('img');img.alt='';img.src='/atlas/og/'+keys.find(k=>catalog[k].group===key)+'.jpg';img.loading='lazy';b.prepend(img)}
+   if(key){const img=el('img');img.alt='';img.loading='lazy';img.src=cover(keys.find(k=>catalog[k].group===key));b.prepend(img)}
    topics.append(b)
  }
  type?.addEventListener('change',syncTopics);syncTopics();
@@ -105,7 +112,10 @@ export async function lobby({read,save,recent}){
  };
  suggest();addEventListener('storage',suggest);
  document.addEventListener('click',e=>{if(e.target.closest('.as-recent button'))setTimeout(suggest,0)},true);
- lobby.append(top,panel,finder(catalog,'',true),shelf,row,picks,more,topics);if(buttons)lobby.append(buttons);bar.before(lobby);
+ const register=el('h2','All exhibits','pg-register');
+ lobby.append(top,panel,finder(catalog,'',true),shelf,row,picks,more);
+ if(buttons)lobby.append(buttons);
+ lobby.append(register,topics);bar.before(lobby);
  const strip=el('div',null,'lobby-strip'),enter=el('a','Walk the museum   ↗'),play=el('a','▶   Signature feature');
  play.className='lobby-play';strip.append(play,enter);
  const actions=q('.hl-go'),visit=q('.as-museum');
@@ -123,6 +133,31 @@ export async function lobby({read,save,recent}){
    syncLinks();new MutationObserver(syncLinks).observe(q('.hl-open'),{attributes:true,attributeFilter:['href']});
  }
  const opts=[...hall.querySelectorAll('.hl-pick button[data-k]')];
+ // Reuse the hall controls so deep links, rotation and keyboard selection agree.
+ const dock=q('.hl-pick'),advance=step=>{
+   const i=opts.findIndex(b=>b.hasAttribute('aria-current'));
+   const next=opts[i<0?(step>0?0:opts.length-1):(i+step+opts.length)%opts.length];
+   next?.click()
+ };
+ const cycle=el('div',null,'pg-cycle'),prev=button('‹',()=>advance(-1)),next=button('›',()=>advance(1)),position=el('span');
+ prev.ariaLabel='Previous featured model';next.ariaLabel='Next featured model';
+ cycle.append(prev,position,next);
+ if(dock&&opts.length){
+   dock.before(cycle);
+   const reflect=()=>{
+     const i=opts.findIndex(b=>b.hasAttribute('aria-current'));
+     position.textContent=i===-1?'All six':(i+1)+' / '+opts.length;
+     const target=i<0?dock.querySelector('.hl-all'):opts[i];
+     if(target&&dock.scrollWidth>dock.clientWidth){
+       const b=target.getBoundingClientRect(),r=dock.getBoundingClientRect();
+       if(b.right>r.right||b.left<r.left)dock.scrollLeft+=b.left-r.left-(r.width-b.width)/2
+     }
+   };
+   new MutationObserver(reflect).observe(dock,{subtree:true,attributes:true,attributeFilter:['aria-current','aria-pressed']});
+   reflect()
+ }
+ const updates=q('.w6-new');
+ if(updates)more.insertBefore(updates,changes);
  let spin=!motion.matches&&!location.hash.includes('cmp='),clock,internal=false;
  function sync(){
    clearInterval(clock);pause.textContent=spin?'Pause rotation':'Rotate exhibits';pause.ariaPressed=String(spin);

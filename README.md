@@ -43,6 +43,14 @@ In **Drawings**, select an original drawing or the dimensioned model views. Use 
 
 See [Phase III comparisons, measurements and verification](docs/phase-iii.md).
 
+## Pegasus studio
+
+Open the [F-35B](https://cashio.us/atlas/a-10/) and drag the model to turn it. Pinch or scroll to zoom. Use the view dock for side, top, X-ray and exploded views. Select a surface to inspect it. The graphics selector shares the museum’s Auto, High, Ultra and Light settings. The compact model stays available on browsers without WebGL.
+
+Choose **Live scene** to see the original setting. The demo, camera, parts and data controls also open that scene. **Compare** opens the paired view. **Museum** opens the gallery with Explore, Watch, Engineer and Compare on its floating dock. The panel button gives the model more room. The original sheet links, drawings, references and spoken chapters remain accessible.
+
+Run `node tools/check_pegasus.cjs --all` for the desktop and phone fallback layouts. Run `node tools/check_pegasus.cjs --gpu` for the five detailed flagships. The studio uses the cAshIo artwork and locally hosted [Figtree](study/figtree-OFL.txt).
+
 ## Phase XII · Motion and close inspection
 
 Try [the F-35B lift fan door](https://cashio.us/atlas/a-10/?study=museum&room=engineer&at=6.4&joint=Lift+fan+door&track=1). **Play part** cycles the selected assembly through its authored motion while the rest of the film stays at the same time. **Pause part** holds the pose. **Rejoin film** restores coordinated movement. The ten rigid exhibits remain turntable studies.

@@ -1,8 +1,8 @@
 // A sectional model stays available for every exhibit. The interior
 // galleries are optional interpretive scenes in their own coordinate space.
-import {el,button} from './guide.js?v=17';
-import {lens} from './lens.js?v=17';
-import {tours} from './galleries.js?v=17';
+import {el,button} from './guide.js?v=18';
+import {lens} from './lens.js?v=18';
+import {tours} from './galleries.js?v=18';
 const sliders={'a-01':['Canopy opening',23],'a-04':['Wheel angle',50],'a-06':['Canopy opening',17],
  's-01':['Privacy curtains',18],'c-06':['Table model turn',37],'p-29':['Wheel angle',50],'s-05':['Lift position',0],'x-04':['Bay covers',95],'a-13':['Ramp opening',93],'s-12':['Ramp opening',100],
  's-15':['Into hangar',48],'p-30':['Into hangar',67],'e-03':['Overlay strength',89]};
@@ -76,7 +76,7 @@ export function enter(ctx,host,catalog,open){
    chip.textContent='Loading gallery…';interior=!!inside;live.hidden=true;
    try{
      if(inside){
-       const {room}=await import('./roomcut.js?v=17');if(nonce!==seq)return;
+       const {room}=await import('./roomcut.js?v=18');if(nonce!==seq)return;
        const a=await room(strip,id,quality);if(nonce!==seq){a?.destroy();return}
        if(a)engine=a;else{canRender=false;return start(false)}
      }else{

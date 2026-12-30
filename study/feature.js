@@ -1,13 +1,13 @@
-import {theater} from './theater.js?v=17';
-import {workshop} from './workshop.js?v=17';
-import {calibrate} from './calibrate.js?v=17';
-import {controls} from './director.js?v=17';
-import {soundstage} from './soundstage.js?v=17';
-import {readMoment,momentUrl,openings} from './moment.js?v=17';
-import {linked} from './linked.js?v=17';
-import {openingPose,openingShots,direction,environment,hasCockpit,demonstration,closePose} from './cinema.js?v=17';
-import {lens} from './lens.js?v=17';
-import {button,el,chapter,features,report} from './guide.js?v=17';
+import {theater} from './theater.js?v=18';
+import {workshop} from './workshop.js?v=18';
+import {calibrate} from './calibrate.js?v=18';
+import {controls} from './director.js?v=18';
+import {soundstage} from './soundstage.js?v=18';
+import {readMoment,momentUrl,openings} from './moment.js?v=18';
+import {linked} from './linked.js?v=18';
+import {openingPose,openingShots,direction,environment,hasCockpit,demonstration,closePose} from './cinema.js?v=18';
+import {lens} from './lens.js?v=18';
+import {button,el,chapter,features,report} from './guide.js?v=18';
 // Each area is a fraction of the displayed model envelope, symmetric across z.
 // Camera, lighting and highlight share the same clock and projection.
 const zones={
@@ -152,7 +152,7 @@ export function film(ctx,host,catalog,open,show){
    if(key==='pilot'){
      layers.disabled=cut.disabled=pick.disabled=true;
      try{
-       const {cockpit}=await import('./cockpit.js?v=17');if(closed||view!=='pilot')return;
+       const {cockpit}=await import('./cockpit.js?v=18');if(closed||view!=='pilot')return;
        pilot.hidden=false;inside=cockpit(pilot,id);inside.draw(t);canvas.style.visibility='hidden'
      }catch{clearInside();camera.value=view='director';stat.textContent='Cockpit unavailable. Showing the exterior.'}
    }

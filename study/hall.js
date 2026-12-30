@@ -1,7 +1,7 @@
-import {el,button,features,report} from './guide.js?v=17';
-import {surface,graphics,getModel} from './view.js?v=17';
-import {ambientMusic} from './soundstage.js?v=17';
-import {roomtone} from './roomtone.js?v=17';
+import {el,button,features,report} from './guide.js?v=18';
+import {surface,graphics,getModel} from './view.js?v=18';
+import {ambientMusic} from './soundstage.js?v=18';
+import {roomtone} from './roomtone.js?v=18';
 const clip=(x,a,b)=>Math.max(a,Math.min(b,x));
 const reduced=matchMedia('(prefers-reduced-motion:reduce)');
 const order=['ac','dr','de','sh','su','la','el','so','ms'];

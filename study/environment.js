@@ -1,7 +1,7 @@
 // Atlas environments. Camera and contact cues share one model-space origin.
 // Generated textures stay local and are reused as the visitor rotates.
-import {presentation} from './exhibit-motion.js?v=17';
-import {project} from './project.js?v=17';
+import {presentation} from './exhibit-motion.js?v=18';
+import {project} from './project.js?v=18';
 const TAU=2*Math.PI, sat=n=>Math.max(0,Math.min(1,n));
 const smooth=n=>sat(n)**2*(3-2*sat(n));
 function random(seed){return ()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)>>>8)/16777216}
@@ -587,6 +587,49 @@ function plankton(g,o,t){
    glow(g,x*w,y*h,r,'#adebffdd')
  }
 }
+// The inspection studio is a continuous cyclorama. Its floor compass shares
+// the mesh's orthographic projection and remains fixed in model space.
+function studio(g,o,floor,store){
+ const {w,h,x,y,f,pitch,az,size,daylight}=o;
+ const day=daylight==='day',dusk=daylight==='sunset',night=daylight==='night';
+ const colors=day?['#8294ac','#d0d9e3','#8292a6','#56687b']:
+   dusk?['#111424','#675161','#332f3b','#0d0e1b']:
+   night?['#03050b','#162946','#0a1324','#04060d']:
+   ['#080b12','#202f46','#151e2b','#080b12'];
+ const sin=Math.sin(pitch),d=f*size,cy=h*(.46-.32*sin);
+ const grade=g.createLinearGradient(0,0,0,h);
+ grade.addColorStop(0,colors[0]);grade.addColorStop(cy/h,colors[1]);
+ grade.addColorStop(Math.min(1,cy/h+.19),colors[2]);grade.addColorStop(1,colors[3]);
+ g.fillStyle=grade;g.fillRect(0,0,w,h);
+ g.save();g.translate(w*.49,cy);g.scale(1,.32);
+ glow(g,0,0,w*.72,day?'#ffffff77':dusk?'#ffbc7e82':'#84bcff49');g.restore();
+ if(o.inspect||o.eye||o.xray||o.spread||o.peel||o.guide?.cut||sin<=0)return;
+ const radius=d*.605,ell=radius*sin;
+ if(floor-ell>h||floor+ell<0)return;
+ g.save();g.globalAlpha=smooth(sin/.16)*(1-smooth((d/w-1.36)/.69));
+ g.translate(x,floor);
+ g.save();g.scale(1,sin);
+ glow(g,0,0,radius*1.37,day?'#fffdfabd':dusk?'#dfa47932':'#8bbbf530');
+ glow(g,0,0,radius*.96,'#020711c4');
+ g.restore();
+ // The strokes are in screen space so even the back edge stays legible
+ // at a very low angle. Fade the far side into the horizon light.
+ const ink=day?'#284362':dusk?'#ffe1bf':'#bad5ff';
+ const arc=g.createLinearGradient(0,-ell,0,ell);
+ arc.addColorStop(0,ink+'38');arc.addColorStop(.57,ink+'82');arc.addColorStop(1,ink+'b0');
+ g.strokeStyle=arc;g.lineWidth=Math.min(3,Math.max(.85,w/950));
+ g.beginPath();g.ellipse(0,0,radius,ell,0,0,TAU);g.stroke();
+ const steps=radius>220&&!o.light?180:60;
+ g.beginPath();
+ for(let i=0;i<steps;i++){
+   const a=az+TAU*i/steps,u=Math.cos(a)*radius,v=Math.sin(a)*ell;
+   const t=i%(steps/4)===0?.932:i%(steps/12)===0?.957:.978;
+   g.moveTo(t*u,t*v);g.lineTo(.991*u,.991*v)
+ }
+ g.stroke();g.restore();
+ if(!o.planar)mirror(g,o,floor,store,false);
+ contact(g,o,floor,store,false)
+}
 function mirror(g,o,floor,store,isSea){
  const {x,y,f,pitch,az,size,model}=o;
  if(o.light||!model||pitch>.61||pitch<0||o.eye||o.groundOffset>size*.03)return;
@@ -1090,6 +1133,10 @@ export function sky(kind){
    let hz=o.eye?h*.5-hScale*Math.tan(tilt):o.y-h*.054-hScale*Math.tan(tilt);
    if(hangar)hz=Math.min(floor-h*.12,o.y-h*.13-h*.45*Math.tan(tilt));
    g.save();
+   if(actual==='hangar'&&!guide?.intro){
+     studio(g,o,floor,store);
+     edge(g,w,h);g.restore();return
+   }
    if(actual==='orbit'){
      orbit(g,o,t);
      if(id==='x-04'&&guide)atmosphericPass(g,o,guide.time)
@@ -1151,6 +1198,7 @@ export function sky(kind){
    grading(g,o,actual,hz);edge(g,w,h);g.restore()
  }
  function after(g,o){
+   if(kind==='hangar'&&!o.guide?.intro)return;
    if(o.inspect||o.xray||o.spread||o.guide?.cut||o.peel)return;
    const {w,h}=o,t=elapsed(o),actual=setting(kind,o);
    const {humidity,rain}=airState(o,actual);
