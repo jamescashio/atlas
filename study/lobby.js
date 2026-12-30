@@ -1,14 +1,14 @@
-import {tours} from './galleries.js?v=18';
-import {finder} from './finder.js?v=18';
-import {features,el,button} from './guide.js?v=18';
-import {ambientMusic} from './soundstage.js?v=18';
-import {roomtone} from './roomtone.js?v=18';
-import {lobbyCheck} from './calibrate.js?v=18';
+import {tours} from './galleries.js?v=19';
+import {finder} from './finder.js?v=19';
+import {features,el,button} from './guide.js?v=19';
+import {ambientMusic} from './soundstage.js?v=19';
+import {roomtone} from './roomtone.js?v=19';
+import {lobbyCheck} from './calibrate.js?v=19';
 
 export async function lobby({read,save,recent}){
  const hall=document.querySelector('#hall'),bar=document.querySelector('.w6-bar'),buttons=document.querySelector('.as-visits');
  if(!hall||!bar||document.querySelector('.atlas-lobby'))return;
- const [catalog,library]=await Promise.all([fetch('/atlas/study/catalog.json?v=18').then(r=>r.json()),features()]);
+ const [catalog,library]=await Promise.all([fetch('/atlas/study/catalog.json?v=19').then(r=>r.json()),features()]);
  const keys=Object.keys(catalog),q=s=>hall.querySelector(s),motion=matchMedia('(prefers-reduced-motion:reduce)');
  const ago=recent().find(k=>catalog[k]);
  const today=keys[Math.floor(Date.now()/86400000)%keys.length];

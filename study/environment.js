@@ -1,7 +1,7 @@
 // Atlas environments. Camera and contact cues share one model-space origin.
 // Generated textures stay local and are reused as the visitor rotates.
-import {presentation} from './exhibit-motion.js?v=18';
-import {project} from './project.js?v=18';
+import {presentation} from './exhibit-motion.js?v=19';
+import {project} from './project.js?v=19';
 const TAU=2*Math.PI, sat=n=>Math.max(0,Math.min(1,n));
 const smooth=n=>sat(n)**2*(3-2*sat(n));
 function random(seed){return ()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)>>>8)/16777216}
@@ -37,6 +37,9 @@ function texture(key){
      c.drawImage(s.canvas,0,0,W,H)
    }
    const data=c.getImageData(0,0,W,H),d=data.data;
+   // Retain unlit heights while turning the noise into local shading.
+   // Computing these slopes once avoids a full-size filter on every frame.
+   const heights=key==='cumulus'||key==='sea'?d.slice():null;
    for(let i=0;i<d.length;i+=4){
      const n=d[i]/255;
      if(key==='clouds'||key==='cumulus'){
@@ -46,14 +49,19 @@ function texture(key){
          // A low cloud bank has lit crowns and a blue, diffused underside.
          const height=.52-.22*Math.sin(7*x)-.089*Math.cos(17*x);
          const body=smooth((y-height+1.34*(n-.48))*4);
-         const l=smooth(.79-1.04*(y-height)+2.3*(n-.5));
-         d[i]=138+117*l;d[i+1]=166+89*l;d[i+2]=193+62*l;d[i+3]=255*body*feather
+         // Sample towards the light at three distances. The shoulders
+         // of each bank shade the finer billows lower in the cloud.
+         const sample=j=>(heights[i-4*j*(W+1)]??d[i])/255;
+         const shade=.46*sample(4)+.33*sample(15)+.21*sample(38);
+         const l=smooth(.76-1.04*(y-height)+1.31*(n-.5)+2.4*(n-shade));
+         d[i]=101+154*l;d[i+1]=138+117*l;d[i+2]=177+78*l;d[i+3]=255*body*feather
        }else{
          const v=225+26*smooth((n-.52)*7);d[i]=v-11;d[i+1]=v-4;d[i+2]=v;d[i+3]=215*smooth((n-.435)*6.6)*feather
        }
      }else if(key==='sea'){
-       const m=40*smooth((n-.38)*5)+112*smooth((n-.58)*8);
-       d[i]=12+m;d[i+1]=37+m*1.16;d[i+2]=55+m*1.26;d[i+3]=255
+       const slope=((heights[i-4*W]??d[i])-(heights[i+4*W]??d[i]))/255;
+       const m=50*smooth((n-.38)*5)+63*smooth((n-.58)*8)+125*smooth((slope-.069)*6);
+       d[i]=7+m;d[i+1]=28+m*1.16;d[i+2]=48+m*1.24;d[i+3]=255
      }
    }
    c.putImageData(data,0,0);
@@ -470,7 +478,21 @@ function water(g,o,t,hz){
  const waterPalette=night?['#203c58','#0d1c32','#041226']:dusk?['#e1aa85','#6e5d68','#34465d','#0f2b42']:['#6e9cb1','#20546e','#0c344f','#082536'];
  gradient(g,band,h,...waterPalette);g.fillRect(0,band,w,h-band+1);
  const a=Math.sin(.28*t+az)*.04;
- image(g,'sea',-w*.2+w*a,band,w*1.4,h-band,night?.22:dusk?.32:.46);
+ if(!o.light&&h>band){
+   // Vary spatial frequency and drift with distance from the eye.
+   // A continuous projection compresses the far waves at the horizon.
+   const field=texture('sea'),bands=o.ultra?52:30;
+   g.globalAlpha=night?.25:dusk?.35:.51;
+   for(let i=0;i<bands;i++){
+     const v=i/bands,next=(i+1)/bands;
+     const y=band+(h-band)*v*(.24+.76*v);
+     const end=band+(h-band)*next*(.24+.76*next);
+     const size=w*(1.16+.78*v);
+     const shift=w*(a+.017*v*Math.cos(v*16+1.4*t)+.007*Math.sin(24*v-t));
+     g.drawImage(field,0,field.height*v,field.width,field.height/bands,(w-size)*.5+shift,y,size,end-y+.65)
+   }
+   g.globalAlpha=1
+ }else image(g,'sea',-w*.2+w*a,band,w*1.4,h-band,night?.22:dusk?.32:.46);
  image(g,'sea',-w*.3-w*a,band,w*1.5,(h-band)*.55,.19);
  // Multiple glancing angles produce irregular wave crests towards the viewer.
  const rnd=random(782),sun=w*(.36+.36*Math.sin(az-1.1));
@@ -566,6 +588,7 @@ function spray(g,o,floor,t){
  const bearing=Math.cos(az),cross=Math.sin(az),tilt=Math.sin(pitch);
  const rnd=random(957),s=f*l,beam=d/l*(['s-05','c-02','c-06','p-18'].includes(o.id)?.27:.44);
  const at=(u,v,lift)=>[x+s*(u*bearing-v*cross),floor+s*(tilt*(u*cross+v*bearing)-lift*Math.cos(pitch))];
+ g.save();g.lineCap='round';
  for(let i=0;i<(o.ultra?228:122);i++){
    const drift=.09*rnd(),q=(rnd()+t*(.4+drift))%1,k=.009+.028*rnd();
    const a=.474-drift-q*.17;
@@ -573,9 +596,15 @@ function spray(g,o,floor,t){
    const pressure=1-.24*(o.guide?.heave||0)+.09*Math.sin(i*.05+3*t);
    const lift=k*4*q*(1-q)*.63*pressure,fade=.64*Math.sin(Math.PI*q);
    const p=at(a,b*Math.sign(bearing),lift);
-   const end=at(a+.005,(b-.0025)*Math.sign(bearing),lift+.002*(2*q-1));
-   line(g,...p,...end,'rgba(209,244,255,'+fade+')',Math.max(.65,s*.0015))
+   const end=at(a+.003,(b-.0025)*Math.sign(bearing),lift+.003*(2*q-1));
+   line(g,...p,...end,'rgba(209,244,255,'+fade+')',Math.max(.65,s*.00086));
+   if(i%3===0){
+     g.save();
+     g.translate(...p);g.scale(1.6,.62);g.globalAlpha=fade*.54;
+     glow(g,0,0,.018*s,'#d1f7ffc7');g.restore()
+   }
  }
+ g.restore()
 }
 function plankton(g,o,t){
  const {w,h,az,pitch}=o,rnd=random(1264);
@@ -1015,14 +1044,25 @@ function downwash(g,o,t,floor){
    const vx=x+f*(cs*u*extent[0]-sn*z*extent[2]);
    const vy=floor+f*Math.sin(pitch)*(sn*u*extent[0]+cs*z*extent[2]);
    const unit=f*o.size,ring=rotor?.26:.19,life=rotor?.69:1.04;
-   // Expanding eddies resolve into loose streaks as they meet the deck.
-   if(o.pitch>0)for(let j=0;j<3;j++){
-     const u=(j/3+.81*t)%1,r=unit*(.037+ring*u);
-     const tilt=Math.max(.08,Math.sin(pitch)),wind=unit*.074*u*u;
-     g.save();g.globalAlpha=.16*amount*Math.sin(u*Math.PI);
-     g.strokeStyle=rotor?'#e9fbff':guide.weather==='rain'?'#dfefff':'#ffe3bb';
-     g.lineWidth=Math.max(.65,.006*unit*(1-u));g.beginPath();
-     g.ellipse(vx-wind,vy,r,r*tilt,0,t*.63+j,t*.63+j+2.9);g.stroke();g.restore()
+   // Tattered curls build in each outflow, broaden and drift downwind.
+   // Their parent follows the fan/nozzle or the individual rotor hub.
+   if(o.pitch>0){
+     const wet=guide.weather==='rain'||guide.weather==='mist';
+     const tilt=Math.max(.08,Math.sin(pitch)),flecks=o.ultra?40:21;
+     const gust=random(u<0?719:z<0?472:341);
+     g.save();
+     for(let j=0;j<flecks;j++){
+       const q=(gust()+t*life*(.53+.14*gust()))%1;
+       const phase=TAU*gust()+.74*q,drift=unit*.075*q*q;
+       const radius=unit*(.025+ring*(.9+.3*gust())*Math.sqrt(q));
+       const dx=vx+Math.cos(phase)*radius-drift;
+       const dy=vy+Math.sin(phase)*tilt*radius-unit*.056*q*q*gust();
+       const width=Math.min(w*.26,unit*(.041+.129*q));
+       const height=width*(.23+.44*q+.26*tilt);
+       g.globalAlpha=amount*(wet?.48:rotor?.26:.34)*Math.sin(q*Math.PI);
+       image(g,'clouds',dx-width*.5,dy-height*.63,width,height)
+     }
+     g.restore()
    }
    g.save();g.globalAlpha=.25*amount;
    for(let i=0;i<(o.ultra?53:27);i++){

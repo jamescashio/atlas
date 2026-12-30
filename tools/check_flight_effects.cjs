@@ -20,13 +20,29 @@ async function sample({id,item,remote}){
  const t={'a-10':.95,'a-02':.655,'l-04':.169,'x-04':.31,'s-05':.42}[id];
  const pose=cinematicMotion(T,id,bundle,guide,mesh);
  const {position:P,normal:N}=geo.attributes;
- animate(t);const before=P.array.slice();
+ // In the recorded mesh, test for actual rotor travel over one sample
+ // before conversion starts. At t=.169 the rotor spins at 13 turns/s,
+ // so a blade beyond the .63 m hub travels at least .20 m per sample.
+ let prior;
+ if(id==='l-04'&&remote){animate(t-1/240);prior=P.array.slice()}
+ const state=animate(t),before=P.array.slice();
+ // Test membership in the authored rig. A fixed vertex ceiling breaks when
+ // the blade contours and tip bands gain detail.
+ if(id==='l-04'&&!remote)state.select('Rotor blades');
  pose(t);
  mesh.updateMatrix();const first=P.array.slice(),normals=N.array.slice(),v=new T.Vector3();
  let moved=0,minimum=Infinity,flat=0;
  for(let i=0;i<first.length;i+=3){
    if(!Number.isFinite(first[i]+first[i+1]+first[i+2]+normals[i]+normals[i+1]+normals[i+2]))throw Error(id+' non-finite vertex');
-   if(Math.abs(first[i]-before[i])+Math.abs(first[i+1]-before[i+1])+Math.abs(first[i+2]-before[i+2])>.0001)moved++;
+   if(Math.abs(first[i]-before[i])+Math.abs(first[i+1]-before[i+1])+Math.abs(first[i+2]-before[i+2])>.0001){
+     moved++;
+     if(id==='l-04'){
+       const onRotor=remote?Math.hypot(before[i]-prior[i],before[i+1]-prior[i+1],before[i+2]-prior[i+2])>.18:geo.attributes.movingID.getX(i/3)>0;
+       if(!onRotor)throw Error('Flex outside rotor blades at vertex '+i/3);
+       const flex=Math.hypot(first[i]-before[i],first[i+1]-before[i+1],first[i+2]-before[i+2]);
+       if(flex>.29)throw Error('Excessive blade displacement '+flex)
+     }
+   }
    if(id==='a-10'){
      const q=v.fromArray(first,i).applyMatrix4(mesh.matrix).y+extent[1]*.5;
      minimum=Math.min(minimum,q);if(Math.abs(q)<.0001)flat++
@@ -62,7 +78,7 @@ async function sample({id,item,remote}){
        if(id==='a-10')assert.ok(result.y<-.1&&result.minimum>=-.0005&&result.flat>100);
        if(id==='a-02')assert.ok(result.moved>1000&&Math.abs(result.rotation)>.1);
        if(id==='x-04')assert.ok(result.rotation>.2&&result.rotation<.25);
-       if(id==='l-04')assert.ok(result.moved>600&&result.moved<2600&&result.tips===6);
+       if(id==='l-04')assert.ok(result.moved>600&&result.tips===6);
        if(id==='s-05')assert.ok(result.moved>300&&result.extras===1&&Math.abs(result.rotation)>.003)
      }
    }

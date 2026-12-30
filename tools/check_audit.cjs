@@ -64,7 +64,7 @@ function exercise(box){
      await p.waitForSelector('.mx-overlap[open] .mx-audit select');
      if(!checked){
        const scores=await p.evaluate(async()=>{
-         const {assessOutline,rankOutlines}=await import('/atlas/study/reference.js?v=18');
+         const {assessOutline,rankOutlines}=await import('/atlas/study/reference.js?v=19');
          const test={referenceOverlap:.935},data={c:{},b:test,a:{referenceOverlap:.8}};
          return [assessOutline(test,.9).status,assessOutline(test,.905).status,
            assessOutline(test,null).status,assessOutline({},0).status,

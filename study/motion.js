@@ -1,4 +1,4 @@
-import {displayTurn,exhibitMotion,presentation} from './exhibit-motion.js?v=18';
+import {displayTurn,exhibitMotion,presentation} from './exhibit-motion.js?v=19';
 // The film uses the original exhibit's pivots and axes. Only the museum
 // copy of the vertex buffers is posed. Seeking never changes the live sheet.
 const eased=(t,a,b)=>{const s=Math.max(0,Math.min(1,(t-a)/(b-a)));return s*s*(3-2*s)};
@@ -488,7 +488,7 @@ export function tracks(T,id,src,geo,sampling=false){
    if(anim.label)labels.add(anim.label)
  }
  for(const d of list){
-   const anim=belts.get(d.node)?.[d.instance]||nearest(d.node);
+   const anim=belts.get(d.node)?.[d.instance]||nearest(d.node.userData.gallery?.pivot||d.node);
    if(anim){
      link(anim,d.start*3,d.g.attributes.position.count);
      anim.box??=new T.Box3();anim.box.union(d.box);anim.part=d.part;
@@ -639,4 +639,4 @@ export function applyPoses(geo,active,v){
  }
  pos.needsUpdate=norm.needsUpdate=true
 }
-export {cinematicMotion} from './flight-effects.js?v=18';
+export {cinematicMotion} from './flight-effects.js?v=19';

@@ -1,0 +1,86 @@
+/* Controls in this layer act on the display copy. Keep the native camera,
+   parts and data bar on the original scene. */
+html.pg-sheet #app #v3dPanel.pg-studio #v3dStage>.ax-bar{visibility:hidden!important;pointer-events:none!important}
+#v3dStage .pg-art{container-type:inline-size}
+/* The native scene's watchdog reads its hidden canvas, not the active
+   display. Keep its own diagnostics with Live scene. */
+html.pg-sheet #app #v3dPanel.pg-studio #v3dStage>#agDiag{display:none!important}
+.pg-art .pg-tools{position:absolute;top:14px;left:14px;z-index:15;font:500 14px/1.2 var(--pg-font);color:#f5f8ff;max-width:calc(100% - 28px)}
+.pg-art .pt-rail,.pg-art .pt-box{background:#0d1522eb;border-radius:28px;border:1px solid #fff3;box-shadow:0 5px 24px #0003;backdrop-filter:blur(24px);display:flex;gap:1px;padding:4px;box-sizing:border-box}
+.pg-art .pt-rail svg{width:18px;height:18px;stroke:currentColor;stroke-width:1.75;fill:none;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.pg-art .pt-rail button{gap:7px}
+html.pg-sheet #app #v3dPanel.pg-lab .pg-art .pt-rail button{padding:0 11px!important}
+html.pg-sheet #app #v3dPanel.pg-lab .pg-art button[data-tool=bay]{color:#afcdff!important}
+html.pg-sheet #app #v3dPanel.pg-lab .pg-art .pg-tools button:is([aria-expanded=true],[aria-pressed=true],.pt-play){color:#fff!important;background:#3467da!important}
+.pg-art.pt-open .pg-selection{visibility:hidden}
+.pg-art .pt-box{position:absolute;top:calc(100% + 7px);left:0;display:grid;width:min(335px,100cqw - 26px);gap:13px;border-radius:20px;padding:11px 14px 15px;max-height:225px;overflow-y:auto;scrollbar-width:thin}
+.pg-art .pt-box header,.pg-art .pt-row{display:flex;align-items:center;gap:4px}
+.pg-art .pt-box header{height:28px;font:600 16px var(--pg-font);color:#edf3ff;position:static;background:none}
+.pg-art .pt-box header strong{flex:1 1 auto;min-width:0;font:inherit;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pg-art .pt-box output{color:#b9d3ff;float:right;font:550 13px var(--pg-font);font-variant-numeric:tabular-nums}
+.pg-art .pt-box small{color:#b0c9eb;font-size:13px}
+.pg-art .pt-box small:empty{display:none}
+html.pg-sheet #app #v3dPanel.pg-lab .pg-art .pt-box :is(button,select){flex:auto;border-radius:13px!important;padding:0 8px!important;background:#223148!important;font-size:13px!important;min-width:0;max-width:100%;color:#f0f5ff!important}
+html.pg-sheet #app #v3dPanel.pg-lab .pg-art .pt-box button:hover{background:#3b4f6c!important}
+html.pg-sheet #app #v3dPanel.pg-lab .pg-art .pt-box header button{border-radius:50%!important;flex:0 0 32px;height:32px!important;min-height:32px!important;background:none!important;font-size:21px!important}
+html.pg-sheet #app #v3dPanel.pg-lab .pg-art .pt-box label{display:block!important;font-size:13px!important;text-align:left;padding:0!important;height:auto!important;background:none!important;min-height:0!important}
+html.pg-sheet #app #v3dPanel.pg-lab .pg-art .pt-box input{width:100%!important;height:23px!important;min-width:0;accent-color:#8ab4ff;touch-action:none;margin:2px 0 0!important;cursor:pointer}
+html.pg-sheet #app #v3dPanel.pg-lab .pg-art .pt-box select{appearance:auto;color-scheme:dark}
+html.pg-sheet #app #v3dPanel.pg-lab .pg-art .pg-watch{display:inline-flex!important}
+html.pg-sheet #app #v3dPanel.pg-lab .pg-watch:before{content:'\25b6';font-size:10px}
+@container(max-width:770px){
+ .pg-art .pt-rail button span{display:none}
+ html.pg-sheet #app #v3dPanel.pg-lab .pg-art .pt-rail button{width:40px;padding:0!important}
+ html.pg-sheet #app #v3dPanel.pg-lab .pg-art .pg-watch{bottom:66px!important;left:10px!important}
+}
+@container(max-width:490px){
+ .pg-art .pg-tools{top:8px;left:7px}
+ .pg-art .pt-rail button[data-tool=bay] span{display:inline}
+ html.pg-sheet #app #v3dPanel.pg-lab .pg-art button[data-tool=bay]{width:auto;padding-inline:8px!important}
+ .pg-art .pt-box{padding:9px 12px 12px;gap:10px}
+ .pg-art .pg-status span{display:none}
+}
+@media(max-width:355px){
+ html.pg-sheet body #app .chr-in .chr-brand{width:49px!important;min-width:49px!important;background-size:46px auto!important}
+ html.pg-sheet body #app .chr-in .chr-cur .chr-code{font-size:10px!important;padding-inline:2px!important}
+ html.pg-sheet body #app .chr-in .w96-b{min-width:30px!important;padding-inline:3px!important}
+}
+@container(max-width:327px){
+ .pg-art .pt-rail button[data-tool=bay] span{display:none}
+ html.pg-sheet #app #v3dPanel.pg-lab .pg-art .pt-rail button{width:34px}
+ html.pg-sheet #app #v3dPanel.pg-lab .pg-art .pt-box :is(button,select){font-size:12px!important;padding:0 5px!important}
+}
+/* Use a single transport across the top while playing so the mechanism
+   stays visible. Esc and the close button return to the tool rail. */
+.pg-art.pt-playing .pt-rail,.pg-art.pt-playing .pg-status{visibility:hidden}
+.pg-art.pt-playing .pg-tools{right:14px;max-width:none}
+.pg-art.pt-playing .pt-motion{inset:0 0 auto;display:flex;flex-direction:row;gap:12px;align-items:center;width:auto;padding:5px 9px 5px 15px;border-radius:26px}
+.pg-art.pt-playing .pt-motion header{display:contents}
+.pg-art.pt-playing .pt-motion header button{order:4}
+.pg-art.pt-playing .pt-motion strong{flex:0 1 auto;max-width:160px}
+.pg-art.pt-playing .pt-motion output{white-space:nowrap;min-width:51px}
+html.pg-sheet #app #v3dPanel.pg-lab .pg-art .pt-motion input{min-width:80px;flex:1 1 0}
+.pg-art .pt-motion .pt-play{min-width:65px}
+@container(max-width:720px){
+ .pg-art.pt-playing .pt-motion strong{display:none}
+}
+@container(max-width:515px){
+ .pg-art.pt-playing .pg-tools{right:7px}
+ .pg-art.pt-playing .pt-motion{display:grid;grid-template-columns:auto 1fr auto;gap:3px 6px;border-radius:19px;padding:4px 9px 8px}
+ .pg-art.pt-playing .pt-motion .pt-row{grid-area:2/1/3/4}
+ .pg-art.pt-playing .pt-motion header button{grid-area:1/3}
+ .pg-art.pt-playing .pt-motion input{grid-area:1/2}
+}
+html.pg-sheet body>.as-ar{position:fixed;inset:0;box-sizing:border-box;color-scheme:dark;width:min(460px,94vw);max-height:92dvh;padding:22px;margin:auto;border:1px solid #ffffff29;border-radius:22px;background:#121b29;color:white;font:500 15px/1.4 var(--pg-font)}
+html.pg-sheet body>.as-ar::backdrop{background:#030710cb;backdrop-filter:blur(12px)}
+body>.as-ar .ar-details b{font:600 12px var(--pg-font);letter-spacing:.12em;color:#a4c5ff}
+body>.as-ar .ar-details h2{margin:6px 0 14px;font:600 24px var(--pg-font)}
+body>.as-ar .ar-details :is(input,select,canvas){width:100%;display:block;margin:8px 0;accent-color:#93baff;border-radius:10px}
+body>.as-ar .ar-details :is(select,a,button),body>.as-ar .ar-hud button{display:inline-flex;align-items:center;justify-content:center;min-height:42px;padding:5px 12px;background:#27384f;color:#f5f8ff;text-decoration:none;font:600 14px var(--pg-font);border:0;border-radius:15px;box-sizing:border-box}
+body>.as-ar .ar-details :is(a,.ar-start){background:#3267de}
+body>.as-ar .as-line{display:flex;flex-wrap:wrap;gap:6px}
+body>.as-ar .ar-details [hidden],body>.as-ar [hidden]{display:none!important}
+body>.as-ar .ar-status{color:#bbcee7}
+html.pg-sheet body>.as-ar.ar-running{width:100%;height:100%;max-width:none;max-height:none;background:transparent;border:0}
+html.pg-sheet body>.as-ar.ar-running::backdrop{background:transparent;backdrop-filter:none}
+body>.as-ar .ar-hud{position:fixed;bottom:max(20px,env(safe-area-inset-bottom));inset-inline:10px;padding:12px;background:#101827de;border-radius:15px}

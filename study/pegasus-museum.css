@@ -166,3 +166,5 @@
  #atlas-study[open] .mx .mx-modes button{font-size:12px}
 }
 #atlas-study[open] .v7-nav .pg-panel-toggle[hidden]{display:none}
+#atlas-study[open] .as-content .mx-art .fx-chip::before{content:none}
+@media(max-width:650px){#atlas-study[open] .as-content .mx-art .dir-badge{font-size:10px}}

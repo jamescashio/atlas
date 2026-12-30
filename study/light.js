@@ -1,4 +1,4 @@
-export {sky} from './environment.js?v=18';
+export {sky} from './environment.js?v=19';
 // Mirror the same illustrative regions in the software renderer. Cache a
 // separate color buffer to avoid both mesh mutation and per-frame allocation.
 const previews=new WeakMap();
@@ -22,7 +22,9 @@ export function applyLayer(model,guide){
  return out
 }
 export function coat(T,ctx){
+ const keyDirections=[[-.51,.86,.63],[-.47,.88,.38],[-.87,.19,.43],[.6,.73,.14]].map(v=>new T.Vector3(...v).normalize());
  const uniforms={
+   keyDirection:{value:keyDirections[0]},shadeMatrix:{value:new T.Matrix4()},shadeDepth:{value:null},shadeSize:{value:0},
    split:{value:0},mode:{value:0},timeOfDay:{value:0},span:{value:1},movingPick:{value:0},picked:{value:-1},finish:{value:0},focus:{value:0},cue:{value:new T.Vector3()},reach:{value:new T.Vector3()},progress:{value:-1},table:{value:0},motion:{value:0},
    layer:{value:0},section:{value:0},envelope:{value:new T.Vector3()},floatLine:{value:-1},
    cutVector:{value:new T.Vector3(1,0,0)},daylight:{value:0},exposure:{value:1},raking:{value:0},nav:{value:0},
@@ -37,6 +39,8 @@ export function coat(T,ctx){
  attribute vec3 props;
  attribute float groupID,interior,movingID;
  uniform float movingPick;
+ uniform mat4 shadeMatrix;
+ varying vec3 inLight;
  varying vec2 deckUV;
  uniform float split,span;
  varying vec3 P,N,C,V,W,F;
@@ -45,6 +49,7 @@ export function coat(T,ctx){
     vec3 a=position + shift*split*span;
     F=finishPosition/span;P=position/span;C=pigment;W=props;tag=movingPick>0.?16.+movingID:groupID;core=interior;deckUV=uv;
     vec4 world=modelViewMatrix*vec4(a,1.);
+    inLight=(shadeMatrix*modelMatrix*vec4(a,1.)).xyz*.5+.5;
     N=normalMatrix*normal;V=-world.xyz;
     gl_Position=projectionMatrix*world;
  }`,fragmentShader:`
@@ -52,6 +57,10 @@ export function coat(T,ctx){
  uniform float layer,section,floatLine,peel,ghost,solo,detail,daylight,exposure;
  uniform vec3 cue,reach,envelope,axis,cutVector;
  uniform sampler2D deck;
+ uniform sampler2D shadeDepth;
+ uniform float shadeSize;
+ uniform vec3 keyDirection;
+ varying vec3 inLight;
  varying vec2 deckUV;
  varying vec3 P,N,C,V,W,F;
  varying float tag,core;
@@ -85,6 +94,29 @@ export function coat(T,ctx){
     return vec3(1.,.97,.93)*top+vec3(.85,.935,1.)*(soft*1.4+.37*bounce)
       +mix(vec3(.60,.79,1.),vec3(1.,.87,.71),smoothstep(-.1,.1,ray.x))*end;
  }
+ // Compare against the plane of this triangle at each texel centre.
+ // Correcting the slope per tap keeps long oblique wings free of stripes.
+ // The depth camera's three axes share one scale, independent of metres.
+ float keyOcclusion(float incident){
+    if(shadeSize<1.)return 0.;
+    vec3 plane=cross(dFdx(inLight),dFdy(inLight));
+    if(incident<=.025)return 0.;
+    vec2 slope=clamp(-plane.xy*sign(plane.z)/max(1.e-12,abs(plane.z)),vec2(-5.),vec2(5.));
+    if(any(lessThan(inLight,vec3(.005)))||any(greaterThan(inLight,vec3(.995))))return 0.;
+    vec2 texel=inLight.xy*shadeSize;
+    vec2 base=floor(texel)+.5-texel;
+    float occlusion=0.,weight=0.;
+    for(int i=-1;i<=1;i++)for(int j=-1;j<=1;j++){
+       vec2 d=base+vec2(float(i),float(j));
+       vec2 tent=max(vec2(0.),vec2(1.5)-abs(d));
+       float w=tent.x*tent.y;
+       float z=texture2D(shadeDepth,inLight.xy+d/shadeSize).x;
+       float gap=(inLight.z-z)*shadeSize+dot(slope,d);
+       occlusion+=w*smoothstep(.34,1.12,gap);
+       weight+=w;
+    }
+    return occlusion/weight;
+ }
  void main(){
     float pick=1.-step(.25,abs(tag-picked)),tile=W.z>1.5?0.:W.z;
     if(solo>.5&&pick<.5)discard;
@@ -102,15 +134,17 @@ export function coat(T,ctx){
     if((ghost>.5)!=exposed)discard;
     vec3 n=normalize(N);vec3 e=isOrthographic?vec3(0.,0.,1.):normalize(V);if(dot(n,e)<0.)n=-n;
     vec3 r=reflect(-e,n);float rim=pow(max(0.,1.-abs(dot(e,n))),3.);
-    vec3 l=normalize(vec3(-.51,.86,.63));
+    vec3 l=keyDirection;
     vec3 b=normalize(vec3(.66,.46,-.73));
     // Separate the lighting rig from the authored setting. It should be
     // possible to keep a ship at sea while changing its incident light.
-    if(daylight==1.){l=normalize(vec3(-.47,.88,.38));b=normalize(vec3(.54,.46,-.69));}
-    if(daylight==2.){l=normalize(vec3(-.87,.19,.43));b=normalize(vec3(.5,.52,-.84));}
-    if(daylight==3.){l=normalize(vec3(.6,.73,.14));b=normalize(vec3(-.75,.38,-.47));}
-    float key=max(.0,dot(n,l)),back=max(.0,dot(n,b));
-    float glint=pow(max(.0,dot(l,r)),mix(22.,115.,W.y));
+    if(daylight==1.)b=normalize(vec3(.54,.46,-.69));
+    if(daylight==2.)b=normalize(vec3(.5,.52,-.84));
+    if(daylight==3.)b=normalize(vec3(-.75,.38,-.47));
+    float incident=max(.0,dot(n,l)),back=max(.0,dot(n,b));
+    float transmission=1.-.76*keyOcclusion(incident)*smoothstep(.025,.22,incident);
+    float key=incident*transmission;
+    float glint=pow(max(.0,dot(l,r)),mix(22.,115.,W.y))*transmission;
     float strip=smoothstep(.93,.99,cos(15.*r.y+1.2*r.x))*smoothstep(.1,.5,r.y);
     vec3 col=C;
     if(W.z>1.5){
@@ -214,7 +248,7 @@ export function coat(T,ctx){
     float alpha2=pow(roughness,4.);
     float dMicro=alpha2/max(.001,3.14159*pow(1.+nh*nh*(alpha2-1.),2.));
     float kVis=.125*pow(roughness+1.,2.);
-    float vis=1./(4.*mix(kVis,1.,nv)*mix(kVis,1.,key));
+    float vis=1./(4.*mix(kVis,1.,nv)*mix(kVis,1.,incident));
     vec3 f0=mix(vec3(.044),C,metal*metal*.7);
     vec3 fr=f0+(1.-f0)*pow(max(0.,1.-dot(e,h)),5.);
     vec3 reflected=(.10+.20*metal)*mix(vec3(.14,.18,.245),vec3(.73,.87,1.),smoothstep(-.28,.47,r.y));
@@ -570,6 +604,73 @@ export function coat(T,ctx){
    if(panes.length){ix.set(panes,end);geometry.index.needsUpdate=true}
    prepared.set(geometry,!!panes.length);return !!panes.length
  }
+ // One depth target per viewer. Render the already-posed assembly without
+ // decals floating outside the deck, transparent panes or annotation meshes.
+ // This pass never changes the original scene material or the model buffers.
+ const lightView=new T.OrthographicCamera(),casters=new T.Scene();
+ const depthOnly=new T.ShaderMaterial({
+   side:T.DoubleSide,colorWrite:false,
+   uniforms:{deck:uniforms.deck,omit:{value:-1}},
+   vertexShader:`
+     attribute vec3 props;
+     attribute float groupID;
+     varying vec2 paintUV;
+     varying vec3 surface;
+     void main(){
+       paintUV=uv;surface=vec3(props.x,props.z,groupID);
+       gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
+     }`,
+   fragmentShader:`
+     uniform sampler2D deck;
+     uniform float omit;
+     varying vec2 paintUV;
+     varying vec3 surface;
+     void main(){
+       if(surface.x>.5||abs(surface.z-omit)<.25)discard;
+       if(surface.y>1.5&&texture2D(deck,paintUV).a<.36)discard;
+       gl_FragColor=vec4(0.);
+     }`
+ });
+ let shadow,caster,renderedVersion=-1;
+ const nextPosition=new T.Vector3(),nextUp=new T.Vector3();
+ function shade(model,camera,opts){
+   const resolution=opts.ultra?1536:opts.fine?1024:640;
+   if(!shadow||shadow.width!==resolution){
+     shadow?.dispose();
+     const depthTexture=new T.DepthTexture(resolution,resolution,T.UnsignedIntType);
+     depthTexture.minFilter=depthTexture.magFilter=T.NearestFilter;
+     shadow=new T.WebGLRenderTarget(resolution,resolution,{depthTexture,stencilBuffer:false});
+     renderedVersion=-1
+   }
+   if(!caster){
+     caster=new T.Mesh(model.geometry,depthOnly);caster.matrixAutoUpdate=false;
+     caster.frustumCulled=false;casters.add(caster)
+   }
+   model.updateWorldMatrix(true,false);
+   // Light direction and up axis rotate together, avoiding pole flips.
+   const span=1.08*Math.hypot(...opts.extent);
+   nextPosition.copy(uniforms.keyDirection.value).transformDirection(camera.matrixWorld).multiplyScalar(span*.75);
+   nextUp.set(0,1,0).transformDirection(camera.matrixWorld);
+   const omit=opts.style===5&&uniforms.timeOfDay.value===3&&opts.part!==5?5:-1;
+   const version=model.geometry.attributes.position.version;
+   // Reuse depth for exposure changes, zooming or panning a static pose.
+   // Moving meshes update the position buffer or their world transform.
+   uniforms.shadeDepth.value=shadow.depthTexture;uniforms.shadeSize.value=resolution;
+   if(renderedVersion===version&&caster.geometry===model.geometry&&caster.matrix.equals(model.matrixWorld)&&
+      omit===depthOnly.uniforms.omit.value&&lightView.position.equals(nextPosition)&&lightView.up.equals(nextUp))return;
+   caster.geometry=model.geometry;
+   caster.matrix.copy(model.matrixWorld);caster.matrixWorldNeedsUpdate=true;
+   depthOnly.uniforms.omit.value=omit;
+   lightView.right=lightView.top=span*.5;lightView.left=lightView.bottom=-span*.5;
+   lightView.near=span*.25;lightView.far=span*1.25;lightView.updateProjectionMatrix();
+   lightView.position.copy(nextPosition);lightView.up.copy(nextUp);
+   lightView.lookAt(0,0,0);lightView.updateMatrixWorld();
+   uniforms.shadeMatrix.value.multiplyMatrices(lightView.projectionMatrix,lightView.matrixWorldInverse);
+   const previous=ctx.getRenderTarget();
+   try{ctx.setRenderTarget(shadow);ctx.render(casters,lightView)}
+   finally{ctx.setRenderTarget(previous)}
+   renderedVersion=version
+ }
  const screen=new T.Scene(),quad=new T.PlaneGeometry(2,2);
  let target;
  const post=new T.ShaderMaterial({depthTest:false,depthWrite:false,transparent:true,uniforms:{image:{value:null},depth:{value:null},pixel:{value:new T.Vector2()},planes:{value:new T.Vector3()}},
@@ -619,6 +720,7 @@ export function coat(T,ctx){
    const cut=opts.sliceAxis===1||opts.sliceAxis===2?opts.sliceAxis:0;
    uniforms.cutVector.value.set(0,0,0).setComponent(cut,opts.sliceReverse?-1:1);
    uniforms.daylight.value=Math.max(0,['studio','day','sunset','night'].indexOf(opts.daylight));
+   uniforms.keyDirection.value=keyDirections[uniforms.daylight.value];
    uniforms.exposure.value=Number.isFinite(opts.exposure)?Math.min(1.5,Math.max(.5,opts.exposure)):1;
    uniforms.floatLine.value=kind==='sea'&&style===7&&!inspect&&!xray&&!spread&&part<0&&!uniforms.section.value&&(camera.position.y>=0||camera.isPerspectiveCamera)?-.34:-1;
    if(opts.guide?.zone){
@@ -631,6 +733,9 @@ export function coat(T,ctx){
    uniforms.picked.value=opts.movingPick?16+opts.movingPick:part;uniforms.finish.value=style;uniforms.focus.value=inspect?1:0;
    const transparent=xray||uniforms.peel.value>0;
    const blend=glazing(scene.children[0]?.geometry)||transparent;
+   uniforms.shadeSize.value=0;
+   if((opts.fine||occlude)&&!opts.light&&!transparent&&!spread&&!opts.solo&&!uniforms.section.value)
+     shade(scene.children[0],camera,opts);
    uniforms.ghost.value=0;
    if(material.transparent!==blend){
      material.transparent=blend;material.forceSinglePass=true;material.needsUpdate=true
@@ -654,5 +759,5 @@ export function coat(T,ctx){
    post.uniforms.planes.value.set(camera.near,camera.far,camera.isOrthographicCamera?1:0);
    ctx.setRenderTarget(target);ctx.render(scene,camera);ctx.setRenderTarget(null);ctx.render(screen,camera);
  }
- return {material,render,dispose:()=>{target?.dispose();quad.dispose();post.dispose();material.dispose()}};
+ return {material,render,dispose:()=>{target?.dispose();shadow?.dispose();depthOnly.dispose();quad.dispose();post.dispose();material.dispose()}};
 }

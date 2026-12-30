@@ -1,4 +1,4 @@
-import {presentation,surfaceShots} from './exhibit-motion.js?v=18';
+import {presentation,surfaceShots} from './exhibit-motion.js?v=19';
 // Camera direction and sequence markers for Atlas films.
 // Each shot shares the mechanism clock. Angles are radians, t is normalized.
 const shows={

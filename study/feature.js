@@ -1,13 +1,13 @@
-import {theater} from './theater.js?v=18';
-import {workshop} from './workshop.js?v=18';
-import {calibrate} from './calibrate.js?v=18';
-import {controls} from './director.js?v=18';
-import {soundstage} from './soundstage.js?v=18';
-import {readMoment,momentUrl,openings} from './moment.js?v=18';
-import {linked} from './linked.js?v=18';
-import {openingPose,openingShots,direction,environment,hasCockpit,demonstration,closePose} from './cinema.js?v=18';
-import {lens} from './lens.js?v=18';
-import {button,el,chapter,features,report} from './guide.js?v=18';
+import {theater} from './theater.js?v=19';
+import {workshop} from './workshop.js?v=19';
+import {calibrate} from './calibrate.js?v=19';
+import {controls} from './director.js?v=19';
+import {soundstage} from './soundstage.js?v=19';
+import {readMoment,momentUrl,openings,followFeature} from './moment.js?v=19';
+import {linked} from './linked.js?v=19';
+import {openingPose,openingShots,direction,environment,hasCockpit,demonstration,closePose} from './cinema.js?v=19';
+import {lens} from './lens.js?v=19';
+import {button,el,chapter,features,report} from './guide.js?v=19';
 // Each area is a fraction of the displayed model envelope, symmetric across z.
 // Camera, lighting and highlight share the same clock and projection.
 const zones={
@@ -26,6 +26,32 @@ const zones={
 };
 export const regionKeys=Object.keys(zones);
 const clamp=n=>Math.max(0,Math.min(1,n));
+// The ring follows the projected joint, including body roll and heave.
+// Keep the flow lines independent, and leave manual inspection uncluttered.
+function spotlight(g,frame,info,id){
+ const t=info.time;
+ const label=id==='a-10'?(t<.19?'Lift fan door':t<.5?'Lift fan':'Swiveling nozzle'):
+   id==='a-02'&&t>.48?(t<.62?'Elevons':'Split tip surfaces'):
+   id==='x-04'?(t<.166?'Solar array':t<.233?'Bay doors':t>.775?'Landing gear':''):
+   id==='s-05'?(t<.345?'Deck elevator':'Deck aircraft'):'';
+ const target=label&&info.regions?.find(r=>r.label===label);
+ if(!target||info.intro||info.cut||!['surface','flow','heat'].includes(info.layer)){
+   demonstration(g,frame,info);return
+ }
+ demonstration(g,frame,{...info,anchors:[],moving:null});
+ const {x,y}=target,u=Math.min(frame.w,frame.h);
+ const r=u*(.028+.003*Math.sin(t*16));
+ g.save();g.lineCap='round';
+ g.beginPath();
+ for(let i=0;i<4;i++){
+   const a=i*Math.PI/2;
+   g.moveTo(x+r*Math.cos(a+.31),y+r*Math.sin(a+.31));
+   g.arc(x,y,r,a+.31,a+1.26)
+ }
+ g.lineWidth=Math.max(2.5,u*.005);g.strokeStyle='#0920329c';g.stroke();
+ g.lineWidth=Math.max(1.2,u*.0025);g.strokeStyle='#ffdc87';g.stroke();
+ g.restore()
+}
 export function zoneFor(id,entry){
    const zone=zones[entry.kind]?.slice();if(!zone)throw Error('Unknown focus');
    const specific={
@@ -99,7 +125,7 @@ export function film(ctx,host,catalog,open,show){
  opts.onPick=modes.picked;
  const layers=select('Illustrated overlay',[['surface','Feature'],['clean','None'],['flow',item.group==='su'||item.group==='sh'?'Water flow':'Airflow'],['heat','Heat'],['energy','Energy']],saved?.layer||'surface');
  const cut=el('input');cut.type='range';cut.min=0;cut.max=100;cut.step=1;cut.value=Math.round(100*(session.v7Cut??saved?.cut??0));delete session.v7Cut;cut.ariaLabel='Section depth';
- const camera=select('Camera angle',[['director','Auto camera'],['chase','Chase'],['overhead','Overhead'],['close','Component'],['profile','Side'],['manual','Free orbit']],'director');
+ const camera=select('Camera angle',[['director','Auto camera'],['wide','Wide tracking'],['chase','Chase'],['overhead','Overhead'],['close','Component'],['profile','Side'],['manual','Free orbit']],'director');
  if(hasCockpit(id,item))camera.add(new Option('Cockpit','pilot'));
  const weather=select('Weather',[['auto','Auto'],['clear','Clear'],['mist','Mist'],['rain','Rain']],'auto');
  const use=(s,v)=>{if([...s.options].some(o=>o.value===v))s.value=v};
@@ -128,7 +154,16 @@ export function film(ctx,host,catalog,open,show){
    if(status&&!status.full&&!status.pending)info.push(status.web?'Compact model. High detail adds moving parts where available.':'Software view. Detailed motion needs WebGL.');
    notice.textContent=info.join(' ');notice.hidden=!info.length
  }
+ // A copied link can land mid-shot before detailed geometry arrives.
+ // Reframe a paused movie after an upgrade or viewport change, leaving
+ // free-orbit, engineering and manually selected poses untouched.
+ function reframe(){
+   const state=modes.save();
+   if(!closed&&engine&&!playing&&view==='director'&&!opening&&session.room!=='engineer'&&!guide.drive&&
+     !guide.follow&&state.mode==='cinematic'&&!state.selected)seek(t)
+ }
  function changed(state){
+   if(status&&status.full!==state.full)queueMicrotask(reframe);
    status=state;if(guide)guide.web=state.web;
    const sig=state.full+'-'+state.pending+'-'+state.web+'-'+state.parts.map(a=>a[0]).join('.');
    if(unit!==sig){
@@ -152,7 +187,7 @@ export function film(ctx,host,catalog,open,show){
    if(key==='pilot'){
      layers.disabled=cut.disabled=pick.disabled=true;
      try{
-       const {cockpit}=await import('./cockpit.js?v=18');if(closed||view!=='pilot')return;
+       const {cockpit}=await import('./cockpit.js?v=19');if(closed||view!=='pilot')return;
        pilot.hidden=false;inside=cockpit(pilot,id);inside.draw(t);canvas.style.visibility='hidden'
      }catch{clearInside();camera.value=view='director';stat.textContent='Cockpit unavailable. Showing the exterior.'}
    }
@@ -160,8 +195,8 @@ export function film(ctx,host,catalog,open,show){
  }
  camera.onchange=()=>choose(camera.value);
  quality.onchange=()=>{opts.quality=quality.value;ctx.save('museum-quality',opts.quality);if(engine){modes.reset();engine.change();seek(t)}};
- layers.onchange=()=>{guide.layer=layers.value;modes.apply(t);engine.redraw();showNote()};
- cut.oninput=()=>{pause();guide.cut=+cut.value/100;modes.apply(t);engine.redraw();showNote()};
+ layers.onchange=()=>{guide.layer=layers.value;seek(t);showNote()};
+ cut.oninput=()=>{pause();guide.cut=+cut.value/100;seek(t);showNote()};
  const resetCut=button('Reset',()=>{cut.value=0;cut.oninput();layers.value='surface';layers.onchange()});resetCut.ariaLabel='Reset overlay and section';
  const cutting=el('div',null,'v7-cut');cutting.append(labels('Section',cut),resetCut);
  if(opts.kind!=='underwater'&&opts.kind!=='orbit')palette.append(labels('Weather',weather));
@@ -289,8 +324,20 @@ export function film(ctx,host,catalog,open,show){
      const pose=view==='chase'?{az:-1.12,alt:.23,panX:0,panY:0,zoom:.93}:
        view==='overhead'?{az:0,alt:1.53,panX:0,panY:0,zoom:.96}:
        view==='profile'?{az:0,alt:.045,panX:0,panY:0,zoom:.96}:
-       view==='close'&&status?closePose(guide.zone,status.extent,canvas):director.at(reduced.matches?.52:t,opening);
-     const shot=opening&&view==='director'?openingPose(id,reduced.matches?.52:t,pose,director.shots):pose;
+       view==='close'&&status?closePose(guide.zone,status.extent,canvas):director.at(reduced.matches?.52:t,true);
+     let shot=opening&&['director','wide'].includes(view)?openingPose(id,reduced.matches?.52:t,pose,director.shots):pose;
+     if(view==='director'){
+       const mode=modes.save();
+       // Keep the opening wide for context. Only the narrated feature
+       // track pushes in. Component inspection owns its own camera.
+       const tracking=!opening&&!reduced.matches&&mode.mode==='cinematic'&&!mode.selected&&
+         !guide.drive&&!guide.follow&&!guide.cut&&layers.value==='surface'&&status;
+       guide.closeUp=false;
+       if(tracking){
+         const next=followFeature(id,t,shot,guide.desired||guide.zone,status.extent,canvas.clientWidth,canvas.clientHeight);
+         guide.closeUp=next!==shot;shot=next
+       }
+     }
      engine.set({...shot,spin:false})
    }
    cinema.sync();sound.sync(t,engine.pose.az,engine.pose.zoom,speed,guide.intro,guide.weather)
@@ -326,6 +373,8 @@ export function film(ctx,host,catalog,open,show){
  });
  const visibility=()=>{if(document.hidden)pause()};document.addEventListener('visibilitychange',visibility);
  const listeners=new AbortController();window.addEventListener('pagehide',remember,{signal:listeners.signal});
+ const resize=new ResizeObserver(reframe);resize.observe(canvas);
+ listeners.signal.addEventListener('abort',()=>resize.disconnect(),{once:true});
  const buttons=[intro,cinema.enter,slow,into,weather,main,reset,say,share,source,timeline,back,forward,camera,cut,pick,layers,resetCut];
  for(const b of buttons)b.disabled=true;
  (async()=>{
@@ -333,7 +382,10 @@ export function film(ctx,host,catalog,open,show){
    const zone=zoneFor(id,entry);
    title.textContent=entry.title;
    director=direction(id,entry,opts.kind,zone);
-   guide=opts.guide={zone,linked:plates,intro:opening,weather:weather.value,kind:entry.kind,time:0,paint:(g,frame,info)=>{if(!guide.clean&&!guide.study&&!engine?.pose.solo&&!info.movingLabel)demonstration(g,frame,info);modes.paint(g,frame,info)},layer:layers.value,cut:cut.value/100};
+   guide=opts.guide={zone,linked:plates,intro:opening,weather:weather.value,kind:entry.kind,time:0,paint:(g,frame,info)=>{
+     if(!guide.clean&&!guide.study&&!engine?.pose.solo&&!info.movingLabel)spotlight(g,frame,info,id);
+     modes.paint(g,frame,info)
+   },layer:layers.value,cut:cut.value/100};
    const e=await lens(ctx,item,canvas,opts,changed);
    if(closed){e.destroy();return}
    engine=e;for(const b of buttons)b.disabled=false;say.disabled=!window.speechSynthesis;

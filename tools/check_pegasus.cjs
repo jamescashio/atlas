@@ -7,7 +7,7 @@ const flags=['a-10','a-02','l-04','x-04','s-05'];
 if(!ids.length)ids.push(...(args.includes('--all')?[...flags,...Object.keys(catalog).filter(k=>!flags.includes(k))]:flags));
 function inspect(){
  const q=s=>document.querySelector(s),rect=s=>{if(!q(s))throw Error('Missing '+s);return q(s).getBoundingClientRect()},errors=[];
- const art=rect('.pg-art'),bar=rect('.ax-bar'),quality=rect('.pg-status'),fs=q('.kit-fs')?.getBoundingClientRect()||new DOMRect(),title=rect('.w96-t');
+ const art=rect('.pg-art'),bar=rect('.pt-rail'),quality=rect('.pg-status'),fs=q('.kit-fs')?.getBoundingClientRect()||new DOMRect(),title=rect('.w96-t');
  const overlap=(a,b)=>Math.min(a.right,b.right)-Math.max(a.left,b.left)>1&&Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top)>1;
  const dock=rect('#v3dDock'),views=rect('.pg-dock');
  if(document.documentElement.scrollWidth>innerWidth+1)errors.push('page width');
@@ -43,7 +43,11 @@ function pixels(){
      await p.evaluate(()=>document.querySelectorAll('.pg-dock button')[2].click());
      const frame=()=>p.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
      await frame();if(!hash||hash===await p.evaluate(pixels))errors.push('static canvas');
-     await p.setViewportSize({width:390,height:844});await frame();
+     await p.setViewportSize({width:390,height:844});
+     // Let the native navigation replace its desktop controls on resize.
+     // The 3D render loop and the sheet's resize handler use separate clocks.
+     await p.evaluate(async()=>{await document.fonts.ready;await new Promise(r=>setTimeout(r,220))});
+     await frame();
      errors.push(...(await p.evaluate(inspect)).map(e=>'phone '+e));
      const ok=await p.evaluate(()=>{
        const q=s=>document.querySelector(s),live=()=>q('.pg-art').hidden;

@@ -1,8 +1,8 @@
-import {button,el,features} from './guide.js?v=18';
-import {getModel} from './view.js?v=18';
-import {project} from './project.js?v=18';
-import {events} from './history.js?v=18';
-import {placesByCode} from './visit.js?v=18';
+import {button,el,features} from './guide.js?v=19';
+import {getModel} from './view.js?v=19';
+import {project} from './project.js?v=19';
+import {events} from './history.js?v=19';
+import {placesByCode} from './visit.js?v=19';
 
 const flagship=['a-10','a-02','l-04','x-04','s-05'];
 const topics={

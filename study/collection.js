@@ -1,7 +1,8 @@
 // Display geometry only. Work in metres in a separate scene and leave the
 // live exhibit's object hierarchy, motion, textures and materials untouched.
-import {partNames} from './parts.js?v=18';
-import {liftSection,solarPanel,galleryDetails} from './interiors.js?v=18';
+import {partNames} from './parts.js?v=19';
+import {liftSection,solarPanel,galleryDetails} from './interiors.js?v=19';
+import {detailCraft} from './craft.js?v=19';
 const flight=['ac','dr'];
 const names={
  'a-01':['Airframe','Canopy and cockpit','Wing panels','Tail surfaces','Aft group','Lower fittings'],
@@ -101,6 +102,8 @@ export function assembly(T,k,spec,expected,source=window){
  if(interior)visit(interior,42);
  const gallery=galleryDetails(T,k,obj);
  if(gallery)visit(gallery,-1);
+ const details=detailCraft(T,k,obj);
+ if(details)visit(details,-1);
  // A three-bladed rotor changes the instantaneous span as it turns.
  // Frame the full swept discs instead of whichever azimuth was sampled
  // from the live page when the private scene happened to load.

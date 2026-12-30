@@ -1,5 +1,6 @@
 // One inspector, two views. The sheet retains its original scene, narration
 // and transport. The isolated model uses the same renderer as the museum.
+import {studioTools} from './studio.js?v=19';
 const q=s=>document.querySelector(s);
 function button(label,fn,parent){
  const b=document.createElement('button');b.type='button';b.textContent=label;
@@ -29,7 +30,7 @@ export function install(ctx){
  hide.className='pg-panel-toggle';hide.ariaPressed='true';hide.title='Hide controls';hide.ariaLabel='Show or hide control panel';
  hide.innerHTML='<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="M15 4v16"/></svg>';
  stage.append(art);
- const options={kind:'hangar',quality:read('museum-quality','auto')};
+ const options={kind:'hangar',frame:0,quality:read('museum-quality','auto')};
  quality.value=options.quality;
  quality.onchange=()=>{options.quality=quality.value;save('museum-quality',quality.value);engine?.change()};
  let engine,starting=false,visible=false,requested=false,failed=false,mode='model';
@@ -53,7 +54,9 @@ export function install(ctx){
  function update(){
    for(const [key,b] of modes)b.ariaPressed=String(mode===key)
  }
+ const tools=studioTools(ctx,art,options,()=>engine);
  function state(s){
+   tools.status(s);
    info.textContent=s.full?'Detailed 3D':s.pending?'Refining':'Compact 3D';
    rotate.ariaPressed=String(s.pose.spin);
    const part=s.parts.find(([k])=>k===s.pose.part);
@@ -66,10 +69,12 @@ export function install(ctx){
    studio.ariaPressed=String(show);scene.ariaPressed=String(!show);
    panel.classList.toggle('pg-studio',show);art.hidden=!show;update();
    if(!show||!visible||document.hidden||q('#atlas-study[open]')){
+     tools.pause();
      if(engine?.pose.spin)engine.set({spin:false});
      return
    }
    if(engine){
+     tools.sync();
      const pref=read('museum-quality','auto');
      if(options.quality!==pref){quality.value=options.quality=pref;engine.change()}
      engine.redraw();return
@@ -85,7 +90,7 @@ export function install(ctx){
  async function start(){
    starting=true;info.textContent='Opening';
    try{
-     const [{lens},catalog]=await Promise.all([import('./lens.js?v=18'),fetch('/atlas/study/catalog.json?v=18').then(r=>r.json())]);
+     const [{lens},catalog]=await Promise.all([import('./lens.js?v=19'),fetch('/atlas/study/catalog.json?v=19').then(r=>r.json())]);
      if(!requested||!visible||q('#atlas-study[open]'))return;
      const item=catalog[id];
      if(id==='a-02')Object.assign(home,{az:.47,alt:.56,panX:.073,zoom:1.08});
@@ -93,7 +98,8 @@ export function install(ctx){
      if(['su','sh'].includes(item.group))Object.assign(home,{az:.52,alt:.27,zoom:.99});
      if(['ms','de'].includes(item.group))Object.assign(home,{az:.4,alt:.26,zoom:1});
      engine=await lens(ctx,item,canvas,options,state);
-     engine.set(home)
+     engine.set(home);
+     if(query.has('hangar')&&requested)tools.hangar()
    }catch(err){
      failed=true;studio.disabled=true;studio.title='Reconnect to load the studio';sync();console.warn('Using original scene',err)
    }finally{starting=false}

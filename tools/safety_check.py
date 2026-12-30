@@ -34,7 +34,8 @@ REFERENCE = {"a-01": (18.923, 5.08, 13.5636), "p-17": (20.3, 5, 13.4),
 
 def check_study(sheets, faults):
     """Check references, dimensions and triangle ranges before publishing."""
-    for rel in ("study/pegasus.js", "study/pegasus.css", "study/pegasus-sheet.css", "study/pegasus-home.css",
+    for rel in ("study/studio.js", "study/studio.css", "study/hangar.js", "study/hangar.css", "study/craft.js", "study/curves.js",
+                "tools/check_curves.cjs", "tools/check_studio14.cjs", "tools/check_hangar.cjs", "tools/check_craft.cjs", "study/pegasus.js", "study/pegasus.css", "study/pegasus-sheet.css", "study/pegasus-home.css",
                 "study/pegasus-museum.css", "study/pegasus-wordmark.svg", "study/figtree-latin.woff2",
                 "study/figtree-OFL.txt", "tools/check_pegasus.cjs", "study.js", "study/main.js", "study/view.js", "study/plate.js", "study/project.js",
                 "study/study.css", "study/exhibit.css", "study/display.js", "study/exhibit.js",

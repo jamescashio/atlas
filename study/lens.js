@@ -1,15 +1,17 @@
-import {presentation} from './exhibit-motion.js?v=18';
-import {getModel} from './view.js?v=18';
-import {project} from './project.js?v=18';
-import {assembly,compact,displacement,family} from './collection.js?v=18';
-import {refine} from './refine.js?v=18';
-import {drawStudy,wipe} from './dynamics.js?v=18';
-import {tracks,cinematicMotion} from './motion.js?v=18';
-import {coat,sky,applyLayer} from './light.js?v=18';
+import {smoothParts} from './curves.js?v=19';
+import {presentation} from './exhibit-motion.js?v=19';
+import {getModel} from './view.js?v=19';
+import {project} from './project.js?v=19';
+import {assembly,compact,displacement,family} from './collection.js?v=19';
+import {refine} from './refine.js?v=19';
+import {drawStudy,wipe} from './dynamics.js?v=19';
+import {tracks,cinematicMotion} from './motion.js?v=19';
+import {coat,sky,applyLayer} from './light.js?v=19';
 
 const clamp=(x,l,h)=>Math.max(l,Math.min(h,x)),PI=Math.PI;
 const deg=a=>a*PI/180;
 export function prepare(T,id,list){
+ smoothParts(T,list);
  const pos=[],pigment=[],props=[],shift=[],tag=[],normal=[],index=[],inner=[],bins=new Map();
  const coord=new T.Vector3(),norm=new T.Vector3(),nm=new T.Matrix3(),tint=new T.Color();
  for(const node of list){
@@ -261,7 +263,7 @@ export async function lens(ctx,item,canvas,options,changed){
    return keys.sort((a,b)=>a-b).map(i=>[i,activeNames[i]||'Section '+i]);
  }
  function status(){
-   changed({presentation:bundle===detail&&detail?.animate?presentation(id):'',requestedMode,parts:parts(),partBounds,full:!!detail&&bundle===detail,web:!!gl,pending,tri:bundle?bundle.geo.index.count/3:model.indices.length/3,pose,extent});
+   changed({animated:!!bundle?.animate,presentation:bundle===detail&&detail?.animate?presentation(id):'',requestedMode,parts:parts(),partBounds,full:!!detail&&bundle===detail,web:!!gl,pending,tri:bundle?bundle.geo.index.count/3:model.indices.length/3,pose,extent});
  }
  function paper(g,w,h,f,x,y){
    const u=Math.max(1,Math.min(h/580,w/900)),step=26*u;
@@ -392,9 +394,9 @@ export async function lens(ctx,item,canvas,options,changed){
        camera.position.copy(focus).addScaledVector(dir,dist);
      }
      camera.up.set(-sa*Math.sin(pitch),Math.cos(pitch),-ca*Math.sin(pitch));camera.lookAt(focus);camera.updateProjectionMatrix();
-     const renderOptions={daylight,exposure,sliceAxis,sliceReverse,id,kind,table:!!motion?.turn,xray,solo,peel,ultra,fine,movingPick,occlude:fine||quality==='auto'&&!mobile&&!slow,part,spread,size,style:bundle===detail||finish>=6?finish:0,inspect,guide,extent:s};
+     const renderOptions={light:stage.light,daylight,exposure,sliceAxis,sliceReverse,id,kind,table:!!motion?.turn,xray,solo,peel,ultra,fine,movingPick,occlude:fine||quality==='auto'&&!mobile&&!slow,part,spread,size,style:bundle===detail||finish>=6?finish:0,inspect,guide,extent:s};
      if(inspect&&fine&&bundle===detail&&!guide?.trails){
-       const key=part+':'+movingPick;
+       const key=part+':'+movingPick+':'+bundle.geo.uuid;
        if(key!==macroKey){
          macro?.geometry.dispose();macroKey=key;macro=refine(T,bundle.geo,part,movingPick)
        }else if(motion)macro?.update();
@@ -646,7 +648,7 @@ export async function lens(ctx,item,canvas,options,changed){
      const source=typeof options.source==='function'?await options.source():options.source||window;
      if(!source||disposed)return;
      if(source.bytes){
-       const {decode}=await import('./bundle.js?v=18');
+       const {decode}=await import('./bundle.js?v=19');
        if(disposed)return;
        const loaded=await decode(T,source.bytes);
        if(disposed||!gl||loaded.bins.size<2){loaded.geo.dispose();return}
