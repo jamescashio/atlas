@@ -1,4 +1,4 @@
-import {displayTurn,exhibitMotion,presentation} from './exhibit-motion.js?v=12';
+import {displayTurn,exhibitMotion,presentation} from './exhibit-motion.js?v=14';
 // The film uses the original exhibit's pivots and axes. Only the museum
 // copy of the vertex buffers is posed. Seeking never changes the live sheet.
 const eased=(t,a,b)=>{const s=Math.max(0,Math.min(1,(t-a)/(b-a)));return s*s*(3-2*s)};
@@ -575,16 +575,37 @@ export function tracks(T,id,src,geo,sampling=false){
    const points=hubs.map(pin).filter(Boolean);if(points.length===2)result.anchors=points
  }
  if(id==='s-05'||id==='p-18')result.moving=pin([...entries.keys()].find(n=>entries.get(n).label==='Deck aircraft'));
- let prev;
- return t=>{
-   if(prev===t)return result;
+ // Scrubbing a component reuses its native pivot and parent transform. A
+ // one-time scan finds its active interval without changing any vertices.
+ const spans=new Map();
+ result.interval=label=>{
+   if(!label)return [0,1];
+   if(spans.has(label))return spans.get(label);
+   const selected=active.filter(d=>d.label===label);
+   const initial=selected.map(d=>d.matrix.clone());
+   const last=initial.map(m=>m.clone());
+   let lo=64,hi=0;
+   for(let i=0;i<=64;i++)for(let j=0;j<selected.length;j++){
+     const d=selected[j];d.update(i/64);
+     if(i&&d.matrix.elements.some((n,k)=>Math.abs(n-last[j].elements[k])>1e-6)){
+       lo=Math.min(lo,i-1);hi=Math.max(hi,i)
+     }
+     last[j].copy(d.matrix)
+   }
+   selected.forEach((d,j)=>{d.matrix.copy(initial[j]);d.normal.getNormalMatrix(d.matrix)});
+   const span=lo<hi?[lo/64,hi/64]:[0,1];spans.set(label,span);return span
+ };
+ let prev,priorLabel,priorValue;
+ return (t,drive)=>{
+   if(prev===t&&drive?.label===priorLabel&&drive?.value===priorValue)return result;
+   priorLabel=drive?.label;priorValue=drive?.value;
    prev=t;result.height=height?.(t)||0;
    if(id==='a-12'){
      const [x,y,z]=src.extent,a=transition(t),c=Math.cos(a),s=Math.sin(a);
      result.framing=[x*c+y*s,x*s+y*c,z]
    }
    if(!active.length)return result;
-   for(const d of active)d.update(t);
+   for(const d of active)d.update(priorLabel&&priorLabel===d.label?priorValue:t);
    if(table){
      const [l,h,w]=src.extent,m=table.matrix.elements;
      for(let i=0;i<3;i++)result.framing[i]=Math.abs(m[i])*l+Math.abs(m[4+i])*h+Math.abs(m[8+i])*w

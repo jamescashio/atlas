@@ -1,4 +1,4 @@
-import {presentation} from './exhibit-motion.js?v=12';
+import {presentation} from './exhibit-motion.js?v=14';
 // Camera direction and sequence markers for Atlas films.
 // Each shot shares the mechanism clock. Angles are radians, t is normalized.
 const shows={
@@ -44,6 +44,10 @@ const openings={
 export const openingShots=id=>openings[id]||shows[id];
 export function openingPose(id,t,pose){
  const marks=openings[id];if(!marks)return pose;
+ const read=track(marks,t);
+ return {...pose,az:read(2),alt:read(3),zoom:read(4),panX:read(5),panY:read(6)}
+}
+function track(marks,t){
  let i=0;while(i<marks.length-2&&t>=marks[i+1][0])i++;
  const a=marks[i],b=marks[i+1],span=b[0]-a[0],u=clamp((t-a[0])/span,0,1);
  // Monotone Hermite tangents avoid stalls on long pans and overshoot at
@@ -57,7 +61,7 @@ export function openingPose(id,t,pose){
    }
    return a[j]+(b[j]-a[j])*u*u*(3-2*u)+span*u*(1-u)*((1-u)*slope(i)-u*slope(i+1))
  }
- return {...pose,az:read(2),alt:read(3),zoom:read(4),panX:read(5),panY:read(6)}
+ return read
 }
 export function environment(id,item){
  if(id==='x-04')return 'orbit';
@@ -78,11 +82,14 @@ export function direction(id,entry,env,zone){
  const staged=study==='Surface study'?[[0,'Profile',.06,.15],[.22,'Contour',.63,.25],[.47,'Surface',.19,.18],[.72,'Far side',-.44,.33],[.92,'Outline',-.12,.1],[1,'Profile',.06,.15]]:
    study==='Exploded view'?[[0,'Profile',.16,.19],[.2,'Silhouette',.41,.37],[.43,'Outlines',.14,.82],[.64,'Shape',-.32,.47],[.87,'Return',-.46,.21],[1,'Profile',.09,.17]]:null;
  const shots=shows[id]||staged||[[0,'Overview',start,.24],[.24,'Approach',start+(az-start)*.44,angle(.19+alt*.28)],[.51,'Feature',az,angle(alt)],[.76,'Detail',az+(az>0?-.27:.27),angle(alt*.67+.12)],[1,'Profile',-.04,ship?.23:.13]];
- return {shots,at(t){
+ return {shots,at(t,continuous=false){
    let ix=0;while(ix<shots.length-2&&shots[ix+1][0]<=t)ix++;
    const left=shots[ix],right=shots[ix+1];
    let k=clamp((t-left[0])/(right[0]-left[0]),0,1);k=k*k*(3-2*k);
-   const a=left[2]+(right[2]-left[2])*k,b=left[3]+(right[3]-left[3])*k;
+   // A continuous documentary move carries velocity through camera marks.
+   // Other views keep their original start/stop framing at every mark.
+   const read=continuous?track(shots,t):j=>left[j]+(right[j]-left[j])*k;
+   const a=read(2),b=read(3);
    const p=Math.sin(Math.PI*t)**2;
    return {az:a,alt:b,panX:-Math.cos(a)*u*.63*p,panY:entry.kind==='lift'?-.055*p:Math.cos(b)*v*.15*p,zoom:.96+.08*p}
  }}

@@ -1,9 +1,9 @@
-import {lens} from './lens.js?v=12';
-import {assessOutline,compareDrawing,rankOutlines} from './reference.js?v=12';
-import {features} from './guide.js?v=12';
-import {ambientMusic} from './soundstage.js?v=12';
-import {events} from './history.js?v=12';
-import {install,offline,installed,available,unpin} from './access.js?v=12';
+import {lens} from './lens.js?v=14';
+import {assessOutline,compareDrawing,rankOutlines} from './reference.js?v=14';
+import {features} from './guide.js?v=14';
+import {ambientMusic} from './soundstage.js?v=14';
+import {events} from './history.js?v=14';
+import {install,offline,installed,available,unpin} from './access.js?v=14';
 
 const el=(tag,text,cls)=>{const v=document.createElement(tag);if(cls)v.className=cls;if(text)v.textContent=text;return v};
 const button=(name,fn,cls)=>{const b=el('button',name,cls);b.type='button';b.onclick=fn;return b};
@@ -304,11 +304,13 @@ export function records(ctx,host,catalog,show){
    const provenance={cad:'CAD projection',profile:'Shared profile'};
    const sameSource=measured.filter(r=>provenance[catalog[r.id].referenceSource]).length;
    const differences={
-     'a-14':'The drawing and model show the propeller blades at different angles.',
-     'a-16':'Compare the projected span of the fins on the first missile in the lineup.',
-     'c-04':'Compare the glide vehicle and fins above the truck.',
+     'a-14':'The blades stop at different angles in the model and the CAD drawing. Switch to the side view to compare the fuselage and landing gear. The plan view determines the review flag.',
+     'a-16':'The body aligns. In the side drawing the fins extend farther above and below it. The model rotates each fin around the centerline, while the drawing projects just the part beyond the body.',
+     'c-04':'The booster aligns. The drawing simplifies the shape of the glide vehicle and fins. Switch between the layers to see where the profiles separate.',
      'l-04':'The rotor blades account for much of the amber area here.',
-     'l-11':'The comparison uses the raised magazine shown in dashes. Look at its supports and edges.'
+     'l-11':'The drawing shows the raised magazine directly from the side. The model turns it slightly, and the support struts have thickness where the drawing uses lines.',
+     'l-03':'The dashed box in the plan shows the stowed position of the model. The solid box shows a different pose.',
+     'e-01':'The comparison uses the deployed wings in the CHAMP drawing. It uses the original plan scale of 88 drawing units per metre.'
    };
    const label=current.rank?(current.status==='review'?'Check outline':'Compare outlines'):'No matched outline';
    const box=el('details',null,'mx-overlap'),caption=el('summary',(provenance[subject.referenceSource]||'Drawing review')+' · '+label);
@@ -336,29 +338,70 @@ export function records(ctx,host,catalog,show){
    queue.append(el('h3','Collection review'),el('small',measured.length+' compared · '+flagged.length+' flagged · '+(rows.length-measured.length)+' unscored'),
      el('small',(measured.length-sameSource)+' drawing comparisons · '+sameSource+' same-source checks'),choose,open,
      el('small','Saved comparisons rank the largest differences first. We flag overlap below 90% for review. A drop of more than 3 percentage points fails the visual check.'));
+   for(const line of queue.querySelectorAll('small'))line.style.display='block';
    choose.style.cssText='margin:8px 0;width:100%';
    open.style.marginRight='1em';
+   const drawingButton=(key,title)=>button(title,()=>{
+     const pages=[...document.querySelectorAll('.panel .scroller svg')].filter(s=>s.id&&!s.closest('dialog'));
+     ctx.session.drawing=Math.max(0,pages.findIndex(s=>s.id===key));
+     ctx.session.part='';ctx.session.trace=subject.reg?key:'';
+     ctx.session.ixMark=null;
+     show('draw')
+   });
    box.ontoggle=async()=>{
      if(!box.open||box.childElementCount>1)return;
      if(!current.rank){
-       box.append(el('p',subject.reg?'An overlay is available in Drawings. This view has no registered exterior silhouette for a scored comparison.':'This sheet has no registered silhouette pair. Review the drawings and dimensions directly.'),queue);
+       const guide=subject.outlineGuide;
+       const links=el('div');
+       if(guide)links.append(drawingButton(guide.drawing,guide.title));
+       links.append(button('Model views',()=>show('plate')));
+       box.append(el('p','This sheet has no registered silhouette pair for scoring. '+(guide?.note||'Review the drawings and dimensions directly.')),links,queue);
        return
      }
      const note=el('p','Projecting the model…');box.append(note);
      try{
        const fit=await compareDrawing(document,ctx.id,subject);
        if(!fit)throw Error('Drawing unavailable');
-       const result=assessOutline(subject,fit.score),pct=percent(fit.score)+' overlap';
+       const side=subject.sideOverlap?await compareDrawing(document,ctx.id,subject,1):null;
+       const legend=el('div'),layers=el('div'),actions=el('div'),readout=el('small');
+       layers.setAttribute('role','group');layers.ariaLabel='Silhouette layers';
+       layers.style.cssText='justify-content:center;gap:6px;margin:10px 0';
+       readout.setAttribute('role','status');readout.style.display='block';
+       actions.style.cssText='margin:10px 0;gap:8px';
+       const result=assessOutline(subject,fit.score);
        const flag=result.status==='regression'?'Review needed. Overlap has fallen more than 3 points. ':result.status==='review'?'Review suggested. ':'';
-       fit.canvas.setAttribute('role','img');fit.canvas.ariaLabel=pct+' between the model and the Atlas drawing';
-       const legend=el('div');
-       for(const [shade,label] of [['#91c1d0','Both '+percent(fit.score)],['#ffba56','Model only '+percent(fit.modelOnly)],['#4994ff','Drawing only '+percent(fit.drawingOnly)]]){
-         const key=el('span',label);key.style.borderLeftColor=shade;legend.append(key)
+       note.textContent=percent(fit.score)+' overlap'+(side?' in plan view':'')+'. '+flag+(differences[ctx.id]||'');
+       let active=fit,layer='both',zoom=false;
+       const choices=[['both','Overlay'],['model','Model'],['drawing','Drawing']];
+       const buttons=choices.map(([value,title])=>button(title,()=>{layer=value;display()}));
+       const focus=button('Inspect region',()=>{zoom=!zoom;display()});
+       const toggle=button('Side view',()=>{active=active===fit?side:fit;zoom=false;display()});
+       function display(){
+         for(const [i,b] of buttons.entries())b.ariaPressed=String(choices[i][0]===layer);
+         focus.hidden=!active.area;focus.textContent=zoom?'Whole outline':'Inspect region';
+         toggle.textContent=active===fit?'Side view':'Plan view';
+         const label=choices.find(([value])=>value===layer)[1];
+         const pct=percent(active.score)+' overlap';
+         const detail=active.area?percent(active.share)+' of differing pixels are in the '+active.area+' region.':'The outlines coincide in this view.';
+         const view=side?(active===fit?'Plan view. ':'Side view. '):'';
+         readout.textContent=view+(zoom?'Enlarged detail. ':'')+detail+(side||zoom?' The whole outline has '+pct+'.':'');
+         active.paint(layer,zoom);
+         active.canvas.setAttribute('role','img');
+         active.canvas.ariaLabel=view+label+'. '+pct+'. '+detail;
+         active.canvas.style.cssText='max-height:320px;object-fit:contain;image-rendering:pixelated';
+         legend.replaceChildren();
+         for(const [shade,text] of [['#91c1d0','Both '+percent(active.score)],['#ffba56','Model only '+percent(active.modelOnly)],['#4994ff','Drawing only '+percent(active.drawingOnly)]]){
+           const key=el('span',text);key.style.borderLeftColor=shade;legend.append(key)
+         }
+         if(box.querySelector('canvas')!==active.canvas)box.querySelector('canvas')?.replaceWith(active.canvas)
        }
-       note.textContent=pct+'. '+flag+(fit.area?'Largest difference in the '+fit.area+' region.':'The outlines coincide in this view.');
+       layers.append(...buttons);actions.append(focus);
+       if(side)actions.append(toggle);
+       actions.append(drawingButton(fit.key,'Open overlay'));
+       display();
        const source=subject.referenceSource==='cad'?'The CAD outline comes from this exhibit’s 3D geometry. This checks how much detail the compact model retains. ':subject.referenceSource==='profile'?'The model and drawing use the same profile. This checks consistency between the two views. ':'The compact model and drawing share a scale and origin. ';
-       const how=el('small',source+'Overlap divides shared area by combined area. We compare nine regions. '+(differences[ctx.id]||'Pose and drawing style can affect the result.')+' Use the cited sources for real dimensions.');
-       box.append(legend,fit.canvas,how)
+       const how=el('small',source+'Overlap divides shared area by combined area. We compare nine regions. Zooming and changing layers leave the score unchanged. Use the cited sources for real dimensions.');
+       box.append(legend,layers,fit.canvas,readout,actions,how)
      }catch{note.textContent='The drawing could not be compared. Reopen this exhibit to try again.'}
      box.append(queue)
    };

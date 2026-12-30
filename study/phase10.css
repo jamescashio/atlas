@@ -1,0 +1,50 @@
+#atlas-study :is(.xl-lab,.xl-script){margin:9px 0;border:1px solid #2d5068;background:linear-gradient(114deg,#0c2436,#0a1c2e 66%);border-radius:8px;min-width:0;color:#d9e9f4}
+#atlas-study :is(.xl-lab,.xl-script)>summary{font:650 14px/1.35 system-ui;cursor:pointer;padding:11px 12px;color:#a1e3ee;list-style-position:inside}
+#atlas-study .xl-lab>summary::after{content:'3D';float:right;font:600 11px/1.2 monospace;letter-spacing:.13em;padding:2px 6px;border-radius:4px;color:#ffc887;background:#473425}
+#atlas-study .xl-tools,#atlas-study .xl-component{display:grid;gap:9px;grid-template-columns:minmax(0,1fr)}
+#atlas-study .xl-tools{padding:3px 12px 14px}
+#atlas-study .xl-tools h3{font:650 15px/1.3 system-ui;margin:4px 0 0;color:#f2f8fa}
+#atlas-study .xl-tools h3:not(:first-child){padding-top:12px;border-top:1px solid #335168}
+#atlas-study .xl-tools p,#atlas-study .xl-tools small{margin:0;font:400 12.5px/1.45 system-ui;color:#acc9da;letter-spacing:0;text-transform:none}
+#atlas-study .xl-tools :is(small:empty,[hidden]){display:none}
+#atlas-study .xl-ends,#atlas-study .xl-row{display:flex;align-items:center;justify-content:space-between;gap:7px;font:12px/1.3 system-ui;color:#aad6e3}
+#atlas-study .xl-ends{margin-top:-6px}
+#atlas-study .xl-tools label{display:flex;flex-wrap:wrap;align-items:center;gap:5px 8px;font:600 12px/1.3 system-ui;letter-spacing:.015em;color:#a3c0d3;min-width:0;flex:1}
+#atlas-study .xl-tools :is(input,select,button),#atlas-study .xl-script button{min-width:0;max-width:100%;width:100%;flex:1;font:550 13px/1.3 system-ui;letter-spacing:0;text-transform:none;margin:0;accent-color:#f5b564}
+#atlas-study .xl-tools input{min-height:28px;cursor:ew-resize;padding:0;touch-action:pan-y}
+#atlas-study .xl-tools :is(select,button),#atlas-study .xl-script button{border:1px solid #355772;background:#102d43;color:#d8edf9;padding:8px 6px;border-radius:5px;min-height:38px;white-space:normal}
+#atlas-study .xl-tools select{flex:1 1 105px;text-overflow:ellipsis}
+#atlas-study .xl-component select{flex-basis:100%}
+#atlas-study .xl-tools button[aria-pressed=true],#atlas-study .xl-script button[aria-current=true]{background:#463322;color:#ffdc9b;border-color:#bc8952}
+#atlas-study .xl-tools button:disabled{opacity:.52}
+#atlas-study .xl-tools button:hover:enabled,#atlas-study .xl-script button:hover{border-color:#90dce5}
+#atlas-study .xl-tools output{font:600 12px/1.4 monospace;min-width:4ch;text-align:right;color:#f5c284}
+#atlas-study .xl-tools .xl-stats{text-align:left;font-weight:400;color:#8ac5d2}
+#atlas-study .xl-script>div{padding:0 10px 10px;display:grid;gap:5px}
+#atlas-study .xl-script button{text-align:left;line-height:1.5}
+#atlas-study .fx-screen.xl-clean>:not(canvas){visibility:hidden;pointer-events:none}
+#atlas-study .xl-lab summary:focus-visible,#atlas-study .xl-script summary:focus-visible{outline:2px solid #ffd398}
+@media(max-width:720px){#atlas-study .xl-tools :is(select,button),#atlas-study .xl-script button{min-height:42px}}
+
+#atlas-study .xg{max-width:1210px;margin:auto;color:#dce8ef;min-width:0}
+#atlas-study .xg header{display:grid;grid-template-columns:minmax(0,1fr) minmax(240px,40%);align-items:center;margin-bottom:12px}
+#atlas-study .xg header small{grid-column:1/-1}
+#atlas-study .xg :is(h2,h3){margin:7px 0;color:#eff8fc;font:650 clamp(19px,2vw,28px)/1.25 system-ui}
+#atlas-study .xg p{color:#b5cddd;font:400 14px/1.5 system-ui;margin:0 0 12px}
+#atlas-study .xg small{color:#9abace;font:500 12px/1.5 system-ui}
+#atlas-study .xg-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:14px 0 20px}
+#atlas-study .xg-card{display:grid;align-content:start;grid-template-columns:minmax(0,1fr);gap:9px;padding:14px;border:1px solid #254963;border-top:2px solid #8fe3f0;border-radius:8px;background:#0b2031}
+#atlas-study .xg-card+section{border-top-color:#f8bc7e}
+#atlas-study .xg canvas{width:100%;display:block;height:auto;border-radius:5px}
+#atlas-study .xg :is(button,a,select){font:600 13px/1.3 system-ui;text-decoration:none;padding:9px 11px;border:1px solid #305775;border-radius:6px;min-height:39px;color:#deebf6;background:#112c43;letter-spacing:0;text-transform:none;text-align:left}
+#atlas-study .xg select{min-width:0;width:100%;text-overflow:ellipsis}
+#atlas-study .xg-actions{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+#atlas-study .xg :is(button[aria-pressed=true],a:hover){color:#ffdc9b;background:#413429;border-color:#af834e}
+#atlas-study .xg-strip{display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin-top:10px;color:#ffcd87;font:600 14px/1.35 system-ui}
+#atlas-study .xg-strip input{flex:1;min-width:150px;height:34px;accent-color:#ecb46d;cursor:ew-resize}
+#atlas-study .xg-rail{padding:0;margin:8px 0;overflow:auto;max-height:43vh;border-block:1px solid #264a64;scrollbar-color:#395976 #0c1c2c}
+#atlas-study .xg-rail li:not([hidden]){display:grid;grid-template-columns:190px minmax(0,1fr);align-items:center;gap:13px;padding:10px;border-bottom:1px solid #15354a;font:400 14px/1.45 system-ui}
+#atlas-study .xg-rail button{color:#96e6f3}
+#atlas-study .xg-rail [data-side="1"] button{color:#ffd38c}
+#atlas-study .xg-selected{background:#17374f}
+@media(max-width:700px){#atlas-study .xg header,#atlas-study .xg .xg-rail li:not([hidden]),#atlas-study .xg-grid{grid-template-columns:minmax(0,1fr)}#atlas-study .xg-card{padding:10px}#atlas-study .xg-strip input{flex-basis:100%}}

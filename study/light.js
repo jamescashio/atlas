@@ -1,4 +1,4 @@
-export {sky} from './environment.js?v=12';
+export {sky} from './environment.js?v=14';
 // Mirror the same illustrative regions in the software renderer. Cache a
 // separate color buffer to avoid both mesh mutation and per-frame allocation.
 const previews=new WeakMap();
@@ -25,6 +25,7 @@ export function coat(T,ctx){
  const uniforms={
    split:{value:0},mode:{value:0},timeOfDay:{value:0},span:{value:1},movingPick:{value:0},picked:{value:-1},finish:{value:0},focus:{value:0},cue:{value:new T.Vector3()},reach:{value:new T.Vector3()},progress:{value:-1},table:{value:0},motion:{value:0},
    layer:{value:0},section:{value:0},envelope:{value:new T.Vector3()},floatLine:{value:-1},
+   cutVector:{value:new T.Vector3(1,0,0)},daylight:{value:0},exposure:{value:1},
    peel:{value:0},axis:{value:new T.Vector3()},ghost:{value:0},solo:{value:0},detail:{value:0},deck:{value:null}
  };
  // A single program for all materials, including vertex-painted glass,
@@ -48,17 +49,30 @@ export function coat(T,ctx){
     gl_Position=projectionMatrix*world;
  }`,fragmentShader:`
  uniform float mode,timeOfDay,picked,finish,focus,split,progress,motion,table;
- uniform float layer,section,floatLine,peel,ghost,solo,detail;
- uniform vec3 cue,reach,envelope,axis;
+ uniform float layer,section,floatLine,peel,ghost,solo,detail,daylight,exposure;
+ uniform vec3 cue,reach,envelope,axis,cutVector;
  uniform sampler2D deck;
  varying vec2 deckUV;
  varying vec3 P,N,C,V,W,F;
  varying float tag,core;
  float grain(vec3 p){p=fract(p*.1031);p+=dot(p,p.yzx+33.33);return fract((p.x+p.y)*p.z);}
+ // Smooth a patch of four stable paint samples. Coordinates are the rest
+ // position, so the finish follows the blades, gear and folding panels.
+ float patina(vec2 p){
+    vec2 cell=floor(p),f=fract(p);f=f*f*(3.-2.*f);
+    vec4 x=cell.x+vec4(0.,1.,0.,1.),y=cell.y+vec4(0.,0.,1.,1.);
+    x=fract(x*.1031);y=fract(y*.11369);
+    vec4 t=(x+y)*(x*y+31.71),v=fract((x+t)*(y+t));
+    return mix(mix(v.x,v.y,f.x),mix(v.z,v.w,f.x),f.y)-.5;
+ }
  float line(float k){float d=fwidth(k);return (1.-smoothstep(.0,max(.0001,d*1.2),abs(fract(k+.5)-.5)))*(1.-smoothstep(.04,.32,d));}
  void main(){
     float pick=1.-step(.25,abs(tag-picked)),tile=W.z>1.5?0.:W.z;
     if(solo>.5&&pick<.5)discard;
+    // The cut is measured in posed model coordinates. The peel direction
+    // follows the visitor, while this plane stays fixed as the view turns.
+    float planeDist=(.5-.94*section)*dot(envelope,abs(cutVector))-dot(P,cutVector);
+    if(section>0.&&planeDist<0.)discard;
     if(floatLine>-.5 && P.y<envelope.y*floatLine)discard;
     if(finish==5.&&timeOfDay==3.&&tag==5.&&split==0.&&picked!=5.)discard;
     // Progressively uncover the camera-facing skin. Interior components and
@@ -68,9 +82,14 @@ export function coat(T,ctx){
     bool exposed=sealed<.5&&(mode==1.||(peel>0.&&reveal>0.));
     if((ghost>.5)!=exposed)discard;
     vec3 n=normalize(N);vec3 e=normalize(V);if(dot(n,e)<0.)n=-n;
-    vec3 r=reflect(-e,n);float rim=pow(1.-abs(dot(e,n)),3.);
+    vec3 r=reflect(-e,n);float rim=pow(max(0.,1.-abs(dot(e,n))),3.);
     vec3 l=normalize(vec3(-.51,.86,.63));
     vec3 b=normalize(vec3(.66,.46,-.73));
+    // Separate the lighting rig from the authored setting. It should be
+    // possible to keep a ship at sea while changing its incident light.
+    if(daylight==1.){l=normalize(vec3(-.47,.88,.38));b=normalize(vec3(.54,.46,-.69));}
+    if(daylight==2.){l=normalize(vec3(-.87,.19,.43));b=normalize(vec3(.5,.52,-.84));}
+    if(daylight==3.){l=normalize(vec3(.6,.73,.14));b=normalize(vec3(-.75,.38,-.47));}
     float key=max(.0,dot(n,l)),back=max(.0,dot(n,b));
     float glint=pow(max(.0,dot(l,r)),mix(22.,115.,W.y));
     float strip=smoothstep(.93,.99,cos(15.*r.y+1.2*r.x))*smoothstep(.1,.5,r.y);
@@ -102,7 +121,13 @@ export function coat(T,ctx){
     }
     // Surface coordinates remain attached to the same vertex throughout
     // articulation. Optical effects and the cut plane still use live P.
-    float chan=grain(floor(F*vec3(340.,1350.,1800.)));
+    vec3 tooth=F*vec3(340.,1350.,1800.);
+    float resolved=1.-smoothstep(.52,2.,length(fwidth(tooth)));
+    float chan=mix(.5,grain(floor(tooth)),resolved);
+    float pigment=max(max(C.r,C.g),C.b);
+    // Retain the low gloss of tires and gaskets, which would otherwise
+    // pick up the same sky stripe as the metal rims on a small wheel.
+    float rubber=(1.-smoothstep(.09,.21,pigment))*(1.-smoothstep(.13,.31,W.y))*(1.-W.x);
     float joint=max(line(F.x*(tile>.25?64.:13.)+abs(F.z)*1.6),line(F.z*(tile>.25?58.:20.)+F.y*9.));
     float pattern=tile>.25?.16:(finish==2.?.032:.052);
     col*=1.-pattern*joint+(chan-.5)*(.033+W.y*.048);
@@ -130,7 +155,31 @@ export function coat(T,ctx){
     // Surface microfacets. A polished pane has a narrow reflection lobe,
     // powder-coated panels and non-slip decks scatter the same source.
     float metal=clamp(W.y,0.,1.);
-    float roughness=clamp(.81-metal*.49-W.x*.18+tile*.12,.24,.91);
+    float roughness=.81-metal*.49-W.x*.18+tile*.12;
+    if(detail>.5&&mode==0.&&W.x<.5){
+      vec2 p=vec2(F.x+.18*F.y+.054*F.z,F.z+.87*F.y-.12*F.x);
+      float wash=patina(p*vec2(11.,23.));
+      float striae=patina(p*vec2(16.,240.))*(1.-smoothstep(.003,.012,fwidth(p.y)));
+      float stain=wash*.73+striae*.57;
+      if(finish==7.){
+        // Gravity streaks and a narrow tide mark on painted hulls.
+        float wetLine=abs(F.y/max(.0001,envelope.y)+.34+.009*wash);
+        float salt=1.-smoothstep(.0,.036,wetLine);
+        float runs=patina(vec2(F.x*310.+F.z*106.,F.y*24.));
+        stain+=runs*(1.-hi)*.82;
+        col*=1.+.13*salt*(1.-hi);
+      }else if(finish==9.){
+        // Airborne dust on matte finishes fades towards upper surfaces.
+        float dust=1.-smoothstep(-.48,.06,F.y/max(.0001,envelope.y)+.18*wash);
+        col=mix(col,vec3(.48,.42,.34),dust*(.07+.09*wash)*(1.-metal));
+      }
+      float weather=finish==2.?.065:finish==7.?.21:finish==9.?.17:.12;
+      float abrasion=stain*(1.-rubber);
+      col*=1.+weather*abrasion;
+      roughness+=.21*abrasion;
+      spec*=1.-.32*abrasion;
+    }
+    roughness=clamp(roughness,.24,.91);
     vec3 h=normalize(l+e);
     float nv=max(.001,dot(n,e)),nh=max(.001,dot(n,h));
     float alpha2=pow(roughness,4.);
@@ -153,9 +202,45 @@ export function coat(T,ctx){
       col=mix(col,vec3(.54,.435,.345),dust*.22);
       spec*=.86;
     }
+    // Directional key, sky fill and a separate edge light. Preserve
+    // contextual effects, including the waterline and orbital glow.
+    vec3 lamp=vec3(1.);
+    if(daylight==1.){
+      light=.44+.16*n.y+.71*key+.29*back;
+      lightColor=mix(vec3(.75,.86,1.05),vec3(1.04,1.01,.95),.24+.74*key);
+      spec=spec*.88+vec3(.12,.16,.21)*hi*rim;
+      lamp=vec3(1.,.96,.87);
+    }else if(daylight==2.){
+      light=.46+.11*n.y+.68*key+.21*back;
+      lightColor=mix(vec3(.66,.76,1.06),vec3(1.29,.79,.44),smoothstep(.04,.81,key));
+      lamp=vec3(1.,.53,.20);
+      float amber=1.-smoothstep(.005,.15,abs(r.y-.095));
+      spec=spec*mix(vec3(.62,.74,.97),lamp,key)+lamp*(.25*rim*key+.22*amber*(.24+metal));
+      spec+=vec3(.055,.096,.18)*back*back;
+    }else if(daylight==3.){
+      light=.387+.10*n.y+.49*key+.21*back;
+      lightColor=vec3(.56,.755,1.04);
+      lamp=vec3(.57,.81,1.);
+      spec=spec*lamp*.62+vec3(.12,.21,.35)*rim+.1*lamp*key*key;
+      spec+=vec3(.68,.30,.092)*back*back*(.28+.58*rim+.14*metal);
+    }
+    if(detail>.5&&metal>.47&&W.x<.5&&mode==0.){
+      // Brushed rims and collars show a broad secondary lobe along the
+      // machining grain. Fade it into the base coat as the surface dulls.
+      float glossy=smoothstep(.47,.84,metal);
+      float brushed=exp(-pow(abs(dot(r-l,vec3(.13,.92,.37))),2.)*19.);
+      spec+=lamp*glossy*brushed*(.07+.105*key)*(.55+.45*resolved);
+    }
+    // The orbiter's pale ceramic surfaces scatter the highlights that
+    // roll sharply off its exposed hardware. Keep the tile joints visible.
+    if(tile>.5){
+      spec*=.48;
+      light=light/(1.+.23*max(0.,light-.56));
+    }
+    spec*=1.-.78*rubber;
     // Fine seams and recessed fasteners are artistic material details.
     // Suppress tiny features as the projected surface recedes.
-    if(W.x<.5&&tile<.1&&mode==0.){
+    if(W.x<.5&&tile<.1&&mode==0.&&rubber<.5){
       vec2 seam=vec2(F.x+.11*abs(F.z),F.z+F.y*.78)*vec2(13.,20.);
       float spacing=max(fwidth(seam.x),fwidth(seam.y));
       float enabled=1.-smoothstep(.018,.1,spacing);
@@ -165,7 +250,7 @@ export function coat(T,ctx){
       float wear=(1.-smoothstep(.013,.042+spacing,margin))*(chan-.44);
       // Large hulls have welded plate seams rather than rows of scale-
       // defying fasteners. Keep recessed detail on machinery and aircraft.
-      float fastener=(finish==7.||finish==8.)?.045:finish==2.?.094:.20;
+      float fastener=(finish==7.||finish==8.||W.z>1.5)?0.:finish==2.?.046:.23;
       col*=1.+enabled*(wear*.15-pin*fastener);
       if(finish==3.&&core<.5&&tag<3.){
         // Broad sawtooth panel breaks on the illustrated airframe. Fade
@@ -188,7 +273,7 @@ export function coat(T,ctx){
         float weave=(1.-smoothstep(.08,.32,grainWidth))*(1.-W.y)*fibre;
         col*=1.+enabled*(ring*clamp((uvBolt.y-uvBolt.x)*13.,-fastener,fastener)+weave*(.014+.009*detail));
         float lip=line((seam.x-.024)*1.);
-        spec+=vec3(.038,.045,.048)*lip*enabled*max(key,back);
+        spec+=vec3(.045,.051,.054)*lamp*lip*enabled*max(key,back);
         // A narrow groove and the raised face beside it catch opposing
         // light. Resolve the screw slot only when its recess spans pixels.
         vec2 local=fract(seam+.5)-.5;
@@ -197,6 +282,15 @@ export function coat(T,ctx){
         float slot=(1.-smoothstep(.001,.003+spacing*.4,abs(uvBolt.x+uvBolt.y*.45)))*pin;
         float plate=grain(vec3(floor(seam+.5),finish))-.5;
         col*=1.+enabled*(bevel*key+plate*(finish==2.?.026:.054)-slot*fastener*.76);
+        if(fastener>.08&&detail>1.5){
+          // The upper rim of a recessed head catches the raking light.
+          // Let the lower wall fall into shadow on the opposing side.
+          vec2 radial=uvBolt/max(.001,length(uvBolt));
+          float slope=dot(radial,l.xy);
+          float spot=ring*enabled*(1.-smoothstep(.008,.038,spacing));
+          spec+=lamp*spot*max(0.,slope)*(.085+.09*metal);
+          col*=1.-spot*max(0.,-slope)*.23;
+        }
         if(finish==2.&&core<.5){
           // Matte swept panels meet along the center of the flying wing.
           float seamAxis=F.x+.59*abs(F.z);
@@ -224,28 +318,50 @@ export function coat(T,ctx){
     }
     if(W.x>.5){
       vec3 pane=mix(vec3(.04,.095,.15),vec3(.31,.59,.76),smoothstep(-.15,.8,r.y));
-      if(finish==1.||finish==3.)pane=mix(pane,vec3(.96,.62,.2),.23);
+      bool coated=finish==1.||finish==3.;
+      if(coated)pane=mix(pane,vec3(.96,.62,.2),.22);
       float horizon=1.-smoothstep(.008,.062,abs(r.y-.04));
       pane+=horizon*(timeOfDay==4.?vec3(.48,.26,.075):vec3(.13,.19,.24));
-      float sun=pow(max(0.,dot(r,normalize(vec3(-.59,.32,.71)))),131.);
-      pane+=vec3(1.,.83,.51)*sun*.68;
+      if(daylight==1.)pane+=vec3(.05,.106,.16)*smoothstep(-.14,.79,r.y);
+      if(daylight==2.){
+        float afterglow=1.-smoothstep(.05,.73,abs(r.y-.07));
+        pane=mix(pane*vec3(.68,.53,.72),vec3(.96,.53,.22),afterglow*.74);
+        pane+=vec3(.41,.21,.04)*horizon;
+      }
+      if(daylight==3.)pane=pane*vec3(.24,.4,.59)+vec3(.14,.26,.4)*horizon;
+      float sun=pow(clamp(dot(r,daylight>0.?l:normalize(vec3(-.59,.32,.71))),0.,1.),131.);
+      pane+=lamp*sun*.68;
       if(detail>.5){
-        pane+=vec3(.052,.018,.046)*sin(6.*nv+vec3(.4,2.,4.));
-        if(timeOfDay==0.){
+        // Thin-film shifts follow the viewing angle of the coated canopy.
+        // Keep plain smoked glazing neutral, especially on the flying wing.
+        if(coated)pane+=vec3(.095,.048,.079)*sin(8.*nv+vec3(.4,2.,4.));
+        if(finish==2.)pane*=vec3(.59,.71,.78);
+        if(timeOfDay==0.&&daylight==0.){
           // Wide skylight reflections crossed by dark hangar mullions.
           vec2 roof=r.xz/max(.095,r.y);
           float rib=1.-smoothstep(.009,.035+fwidth(roof.x),abs(fract(roof.x*1.2)-.5));
           float skylight=(1.-smoothstep(.11,.18,abs(fract(roof.y*.7)-.5)))*smoothstep(.24,.63,r.y);
           pane+=vec3(.23,.28,.31)*skylight*(1.-rib);
+        }else{
+          // Broad, feathered cloud reflections or distant point lights.
+          float field=patina((r.xy+.28*r.z)*vec2(3.,11.));
+          float veil=smoothstep(-.08,.33,field)*smoothstep(.08,.41,r.y);
+          if(daylight==3.){
+            float lights=1.-smoothstep(.004,.035,abs(r.y-.015));
+            pane+=vec3(.87,.58,.27)*lights*smoothstep(.13,.38,field);
+          }else if(timeOfDay!=3.&&timeOfDay!=6.)pane+=lamp*veil*.129;
         }
         // The source island's blue glass is distinct from gold canopies.
         if(finish==7.)pane=mix(pane,C,.33);
       }
       float fresnel=.045+.955*pow(1.-min(nv,1.),5.);
-      col=mix(pane,col,.14)+.36*fresnel+.27*strip+.66*glint;
+      col=mix(pane,col,.15)+lamp*(.4*fresnel+(daylight==0.?.24:.065)*strip+.61*glint);
     }
+    // Grade only the material. Keep the section keyline, heat overlays,
+    // selection tint and x-ray annotations legible at any exposure.
+    col=max(col,vec3(0.))*exposure;
     float edge=smoothstep(.08,.48,length(fwidth(n)));
-    float alpha=W.x>.5?clamp(.42+.45*rim+.16*strip+.19*glint,.42,.94):1.;
+    float alpha=W.x>.5?clamp((finish==2.?.59:.43)+.48*rim+.16*strip+.19*glint,.43,.95):1.;
     if(mode==1.&&exposed){
       col=mix(vec3(.055,.32,.46),vec3(.45,.93,1.),.27*key+.61*rim+.15*edge);
       alpha=min(.82,.075+.43*rim+.18*edge+.12*step(.5,tag));
@@ -258,7 +374,7 @@ export function coat(T,ctx){
       if(mode==1.)alpha=mix(alpha*.63,.94,pick);
     }
     float brushed=grain(floor(F*vec3(34.,1170.,1440.)));
-    if(W.x<.4 && mode==0.)col*=1.+(brushed-.5)*.046*W.y-.026*edge;
+    if(W.x<.4 && mode==0.)col*=1.+(brushed-.5)*.046*W.y*resolved-.026*edge;
     if(progress>=0.){
        vec3 q=vec3(P.x,P.y,abs(P.z));
        float d=length((q-cue)/max(reach,vec3(.0001)));
@@ -316,16 +432,6 @@ export function coat(T,ctx){
          float wave=pow(.5+.5*cos(30.*d-46.*progress),6.);
          col=mix(col,vec3(.42,.97,.84),local*.36)+vec3(.23,.49,.49)*pulse+vec3(.22,.52,.45)*wave*local;
        }
-       if(section>0.){
-         float dist=(.5-.94*section)*envelope.x-P.x;
-         if(dist<0.)discard;
-         if(!gl_FrontFacing){
-           float hatch=line(122.*(P.y+P.z));
-           col=mix(col,vec3(.045,.135,.18),.42)+hatch*vec3(.06,.14,.18);
-         }
-         float boundary=1.-smoothstep(.0,.0009+2.*fwidth(dist),dist);
-         col=mix(col,vec3(1.,.766,.353),boundary);
-       }
     }
     if(mode==0.&&peel>0.&&sealed<.5){
       float border=1.-smoothstep(.0,max(.002,1.6*fwidth(reveal)),abs(reveal));
@@ -335,6 +441,20 @@ export function coat(T,ctx){
       }
       col=mix(col,vec3(1.,.74,.29),border*.86);
       alpha=max(alpha,border*.87);
+    }
+    if(section>0.){
+      if(!gl_FrontFacing&&core<.5){
+        float hatch=line(108.*dot(P,vec3(1.)-abs(cutVector)));
+        col=mix(col,vec3(.036,.13,.19),.47)+hatch*vec3(.06,.14,.18);
+      }
+      // Pixel-sized edge over a dark keyline. Apply after ghost and peel so
+      // even translucent glass keeps its section contour at grazing angles.
+      float px=max(.000045,fwidth(planeDist));
+      float boundary=1.-smoothstep(.52,2.1,planeDist/px);
+      float outline=1.-smoothstep(1.,3.8,planeDist/px);
+      col=mix(col,vec3(.04,.07,.12),outline*.52);
+      col=mix(col,vec3(1.,.754,.293),boundary);
+      alpha=max(alpha,boundary*.95);
     }
     // Roll off the brightest metallic glints without losing panel contrast.
     vec3 high=max(col-.865,0.);
@@ -402,8 +522,12 @@ export function coat(T,ctx){
    uniforms.envelope.value.set(...opts.extent.map(n=>n/size));
    uniforms.layer.value=['surface','flow','heat','energy'].indexOf(opts.guide?.layer);
    uniforms.section.value=Math.min(1,Math.max(0,opts.guide?.cut||0));
+   const cut=opts.sliceAxis===1||opts.sliceAxis===2?opts.sliceAxis:0;
+   uniforms.cutVector.value.set(0,0,0).setComponent(cut,opts.sliceReverse?-1:1);
+   uniforms.daylight.value=Math.max(0,['studio','day','sunset','night'].indexOf(opts.daylight));
+   uniforms.exposure.value=Number.isFinite(opts.exposure)?Math.min(1.5,Math.max(.5,opts.exposure)):1;
    uniforms.floatLine.value=kind==='sea'&&style===7&&!inspect&&!xray&&!spread&&part<0&&!uniforms.section.value&&(camera.position.y>=0||camera.isPerspectiveCamera)?-.34:-1;
-   if(opts.guide){
+   if(opts.guide?.zone){
      const z=opts.guide.zone,s=opts.extent;
      uniforms.motion.value=({wing:1,tip:1,fins:2,mast:2,top:2,glass:2,rotor:3,stern:3,jet:4,return:4,air:4,hull:4,lift:4})[opts.guide.kind]||0;
      uniforms.cue.value.set(...z.slice(0,3).map((n,i)=>n*s[i]/size));

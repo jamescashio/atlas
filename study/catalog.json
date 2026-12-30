@@ -311,6 +311,16 @@
    [
     300,
     390
+   ],
+   [
+    950,
+    258.09,
+    "side"
+   ],
+   [
+    950,
+    618.09,
+    "front"
    ]
   ],
   "origin": "us",
@@ -318,7 +328,8 @@
    5
   ],
   "referenceSource": "cad",
-  "referenceOverlap": 0.765
+  "referenceOverlap": 0.765,
+  "sideOverlap": 0.9341
  },
  "a-15": {
   "name": "X-68A LongShot",
@@ -791,6 +802,11 @@
    "path": 6,
    "level": true,
    "flip": true
+  },
+  "outlineGuide": {
+   "drawing": "cell",
+   "title": "Launch cell",
+   "note": "The model shows the full USS Jack H. Lucas. The drawings cover individual interceptors and launch cells. Use Model views to compare the ship’s deck and side profile."
   }
  },
  "x-04": {
@@ -920,7 +936,17 @@
     "3.12.21"
    ],
    "level": true
-  }
+  },
+  "reg": "views",
+  "drawing": "trl",
+  "views": [
+   [
+    591.745,
+    790
+   ]
+  ],
+  "referenceSource": "drawing",
+  "referenceOverlap": 0.9304
  },
  "l-04": {
   "name": "MV-75 Cheyenne II",
@@ -959,6 +985,11 @@
    "omit": [
     "3.8.28"
    ]
+  },
+  "outlineGuide": {
+   "drawing": "ga",
+   "title": "Carrier drawing",
+   "note": "The HIMARS model extends beyond the vehicle at both ends. Compare the cab, axles and stowed launcher in the side view. The dashed raised position is a separate pose."
   }
  },
  "l-06": {
@@ -971,7 +1002,12 @@
   "origin": "us",
   "extract": [
    18
-  ]
+  ],
+  "outlineGuide": {
+   "drawing": "gaB",
+   "title": "Bolt-M drawing",
+   "note": "The model is turned relative to the drawing. The plan uses lines for the blades and circles for their sweep. Compare the arm hinges and the four motor hubs."
+  }
  },
  "l-07": {
   "name": "Patriot PAC-3 MSE",
@@ -1121,7 +1157,24 @@
   "extract": {
    "path": "5.12",
    "level": true
-  }
+  },
+  "reg": "views",
+  "drawing": "champ",
+  "sheetScale": 88,
+  "views": [
+   [
+    396.08,
+    250,
+    "left"
+   ],
+   [
+    396.08,
+    585.936,
+    "side-left"
+   ]
+  ],
+  "referenceSource": "drawing",
+  "referenceOverlap": 0.9786
  },
  "e-02": {
   "name": "Anduril Counter Drone",
@@ -1140,15 +1193,20 @@
   "views": [
    [
     215,
-    368.86,
-    "front"
+    368.936,
+    "side"
    ],
    [
-    525,
-    368.86,
-    "side"
+    543.546,
+    368.936,
+    "front"
    ]
-  ]
+  ],
+  "outlineGuide": {
+   "drawing": "tower",
+   "title": "Tower overlay",
+   "note": "The drawing shows the support legs as lines. Counting only filled areas would omit them. Use the overlay to check the mast, panels and feet."
+  }
  },
  "e-03": {
   "name": "EagleEye Headset",
@@ -1159,7 +1217,12 @@
   "origin": "us",
   "extract": [
    6
-  ]
+  ],
+  "outlineGuide": {
+   "drawing": "hs",
+   "title": "Headset drawing",
+   "note": "The headset drawing estimates its shape from a photograph and gives no physical scale. Compare the visor and headband by eye. The dashed stand is for display."
+  }
  },
  "e-04": {
   "name": "Epirus Leonidas HPM",
@@ -1540,14 +1603,24 @@
   "reg": "views",
   "views": [
    [
-    360,
+    390.79,
     700
+   ],
+   [
+    390.79,
+    264.65,
+    "side"
    ]
   ],
   "origin": "cn",
   "extract": [
    5
-  ]
+  ],
+  "outlineGuide": {
+   "drawing": "ga",
+   "title": "Robot overlay",
+   "note": "The plan omits much of the leg geometry. Compare the body and hip positions in the overlay, then use the side view to check the stance."
+  }
  },
  "c-09": {
   "name": "CH-7 Stealth Survey Drone",

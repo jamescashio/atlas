@@ -1,5 +1,5 @@
 /* Compact, dimensioned meshes for orthographic studies. Metres throughout. */
-import {plateMarker} from './linked.js?v=12';
+import {plateMarker} from './linked.js?v=14';
 import {reference,divider,gallery} from './display.js?v=5';
 const models=new Map();
 export async function getModel(key){
@@ -36,11 +36,18 @@ export function planCenter(registration,scale){
  const [x,y]=registration?.planOffset||[0,0];
  return [660+x*scale,300+y*scale]
 }
+// CHAMP's drawChamp() uses k=88 SVG units per metre but omits data-mpu.
+// Keep that authored scale local to this plate, never infer it from a model.
+export function drawingScale(svg,registration){
+ const mpu=Number(svg?.dataset.mpu);
+ if(mpu>0)return (registration?.viewScale||1)/mpu;
+ return svg?.id===registration?.drawing?registration?.sheetScale:undefined
+}
 export async function trace({id,registration,session},svg,paper,active){
  const {pos,indices,extent}=await getModel(id);
  if(!active())return;
  // Some multi-view sheets specify a local scale for the plan only.
- const k=(registration?.viewScale||1)/Number(svg.dataset.mpu),box=svg.viewBox.baseVal;
+ const k=drawingScale(svg,registration),box=svg.viewBox.baseVal;
  const ns='http://www.w3.org/2000/svg';
  const layer=document.createElementNS(ns,'svg');layer.classList.add('as-trace');
  layer.setAttribute('viewBox',[box.x,box.y,box.width,box.height].join(' '));
@@ -202,7 +209,7 @@ export async function graphics(){
      return {canvas,renderer,T};
    }
  }catch{gl?.getExtension('WEBGL_lose_context')?.loseContext()}
- const {project}=await import('./project.js?v=4');
+ const {project}=await import('./project.js?v=14');
  return {canvas:document.createElement('canvas'),project};
 }
 // Project the actual silhouette instead of the corners of an empty bounding box.
@@ -602,7 +609,7 @@ export async function viewer(ctx,host,catalog,alive,openPlate,openDrawing){
  act('ar').onclick=async()=>{
    const model=group[0]?.data,k=a.value;if(!model)return;
    try{
-     const {openAR}=await import('./ar.js?v=12');
+     const {openAR}=await import('./ar.js?v=14');
      if(!disposed&&model===group[0]?.data) dismissAR=openAR(host,model,catalog[k],len,surface,act('ar'));
    }catch{q('.as-saved').textContent='Unable to load the AR preview.'}
  };

@@ -1,6 +1,6 @@
 // Local, on-demand interior illustrations. Coordinates are composition units,
 // not engineering dimensions. All views use the same world-space geometry.
-import {graphics} from './view.js?v=12';
+import {graphics} from './view.js?v=14';
 
 const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
 const slate=0x415564,pale=0x9eafbb,ink=0x122130,panel=0x223744,steel=0x758999,gold=0xebb557,teal=0x54deee;

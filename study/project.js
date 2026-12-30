@@ -1,6 +1,6 @@
 /* Optional CPU rendering for browsers without WebGL. One depth buffer per
    viewport. Limit the work on high-resolution devices and draw on demand. */
-export function project(canvas,data,x,y,w,h,scale,az,alt,{blue=false,tint=0,ghost=false,axis=0,ratio=1,cx=0,cy=0}={}){
+export function project(canvas,data,x,y,w,h,scale,az,alt,{blue=false,tint=0,ghost=false,axis=0,ratio=1,cx=0,cy=0,reverse=false,skin=1,exposure=1,daylight='studio'}={}){
  const shrink=Math.min(1,960/Math.max(w,h));
  const W=Math.max(1,Math.round(w*shrink)),H=Math.max(1,Math.round(h*shrink));
  const dst=document.createElement('canvas');dst.width=W;dst.height=H;
@@ -8,6 +8,7 @@ export function project(canvas,data,x,y,w,h,scale,az,alt,{blue=false,tint=0,ghos
  const depth=new Float32Array(W*H).fill(-Infinity);
  const {pos:p,indices:q,color:c}=data,points=new Float32Array(p.length);
  const cut=data.extent[axis]*(ratio-.5),s=scale*shrink;
+ const rgb=daylight==='sunset'?[1.13,.88,.68]:daylight==='night'?[.51,.68,.94]:daylight==='day'?[1.09,1.1,1.12]:[1,1,1];
  const ca=Math.cos(az),sa=Math.sin(az),ce=Math.cos(alt),se=Math.sin(alt);
  for(let n=0;n<p.length;n+=3){
    const z=sa*p[n]+ca*p[n+2];
@@ -25,7 +26,7 @@ export function project(canvas,data,x,y,w,h,scale,az,alt,{blue=false,tint=0,ghos
    const left=Math.max(0,Math.floor(X+Math.min(0,u,U))),right=Math.min(W,Math.ceil(X+Math.max(0,u,U)));
    if(left>=right||low>=high)continue;
    const dx=(r*V-R*v)/det,dy=(u*R-U*r)/det;
-   const light=.48+.64*Math.max(0,(.62+.3*dx+.72*dy)/Math.hypot(dx,dy,1));
+   const light=exposure*(.48+.64*Math.max(0,(.62+.3*dx+.72*dy)/Math.hypot(dx,dy,1)));
    const color=tint||(blue?0x366587:0),red=light*(color?color>>16:255*Math.sqrt(c[a]));
    const green=light*(color?(color>>8)&255:255*Math.sqrt(c[a+1])),bch=light*(color?color&255:255*Math.sqrt(c[a+2]));
    for(let row=low;row<high;row++)for(let col=left;col<right;col++){
@@ -34,14 +35,15 @@ export function project(canvas,data,x,y,w,h,scale,az,alt,{blue=false,tint=0,ghos
      if(s1<0||s2<0||s1+s2>1)continue;
      const index=row*W+col,z=Z+r*s1+R*s2;
      if(z<=depth[index])continue;
+     if(skin<1&&p[a]*(1-s1-s2)+p[b]*s1+p[d]*s2>data.extent[0]*(skin-.5))continue;
      let edge=false;
      if(ratio<1){
-       const distance=cut-(p[a+axis]*(1-s1-s2)+p[b+axis]*s1+p[d+axis]*s2);
+       const distance=cut-(reverse?-1:1)*(p[a+axis]*(1-s1-s2)+p[b+axis]*s1+p[d+axis]*s2);
        if(distance<0)continue;
        edge=distance*s<1.2;
      }
      depth[index]=z;
-     const o=index*4;px[o]=edge?255:red;px[o+1]=edge?205:green;px[o+2]=edge?99:bch;px[o+3]=255;
+     const o=index*4;px[o]=edge?255:red*rgb[0];px[o+1]=edge?205:green*rgb[1];px[o+2]=edge?99:bch*rgb[2];px[o+3]=255;
    }
  }
  if(blue)for(let i=W+1;i<depth.length;i++){

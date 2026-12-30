@@ -33,10 +33,10 @@ const ids=args.includes('--all')?Object.keys(catalog):args.length?args:Object.ke
 
 async function sample({id,item}){
  const T=window.W104.view.THREE||await import('three');
- const {tracks}=await import('/atlas/study/motion.js?v=12');
- const {assembly}=await import('/atlas/study/collection.js?v=12');
- const {prepare}=await import('/atlas/study/lens.js?v=12');
- const {getModel}=await import('/atlas/study/view.js?v=12');
+ const {tracks}=await import('/atlas/study/motion.js?v=14');
+ const {assembly}=await import('/atlas/study/collection.js?v=14');
+ const {prepare}=await import('/atlas/study/lens.js?v=14');
+ const {getModel}=await import('/atlas/study/view.js?v=14');
  const src=assembly(T,id,item.extract,(await getModel(id)).extent);
  if(!src)throw Error('Missing full geometry');
  const {geo}=prepare(T,id,src.list);
@@ -69,6 +69,20 @@ async function sample({id,item}){
      if(!mark.every(Number.isFinite))throw Error('Non-finite annotation');
      pins.push(mark.join(','))
    }
+ }
+ // Drive a single subtree while the rest of the scene stays at frame zero.
+ // Seeking back must restore every vertex, including children of a pivot.
+ for(const label of labels){
+   const range=pose(0).interval(label);
+   if(!(range[0]>=0&&range[1]<=1&&range[0]<range[1]))throw Error('Invalid motion span '+label);
+   let moved=false;
+   for(const n of [.37,.71,.119]){
+     pose(0,{label,value:range[0]+n*(range[1]-range[0])});
+     if(position.array.some((x,i)=>Math.abs(x-first[i])>1e-6)){moved=true;break}
+   }
+   pose(0);
+   if(!moved)throw Error('No independent movement for '+label);
+   if(!first.every((v,i)=>v===position.array[i]))throw Error('Incomplete reset for '+label)
  }
  if(src.list.some((d,i)=>!d.node.matrixWorld.equals(live[i])))throw Error('Modified the original live scene');
  return {turn:!!pose(0).turn,labels,frames:frames.size,pins:new Set(pins).size}

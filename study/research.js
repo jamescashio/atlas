@@ -1,8 +1,8 @@
-import {features,el,button,chapter} from './guide.js?v=12';
-import {getModel} from './view.js?v=12';
-import {project} from './project.js?v=4';
+import {features,el,button,chapter} from './guide.js?v=14';
+import {getModel} from './view.js?v=14';
+import {project} from './project.js?v=14';
 let cache;
-const history=()=>cache??=fetch('/atlas/study/milestones.json?v=12').then(r=>{if(!r.ok)throw Error();return r.json()}).catch(e=>{cache=null;throw e});
+const history=()=>cache??=fetch('/atlas/study/milestones.json?v=14').then(r=>{if(!r.ok)throw Error();return r.json()}).catch(e=>{cache=null;throw e});
 const name=(catalog,k)=>catalog[k].subject||catalog[k].name;
 const link=(text,key,tab='feature')=>{const a=el('a',text);a.href='/atlas/'+key+'/?study=museum&room='+tab;return a};
 const label=(a,text)=>{a.setAttribute('aria-label',text);return a};
@@ -162,7 +162,7 @@ export function evolution(ctx,host,catalog,open){
    if(!active)return;
    const draw=()=>{
      const id=pickerA.value,item=catalog[id];
-     target.replaceChildren(el('h3',name(catalog,id)),el('p',entries[id].title),link('Watch signature feature',id));
+     target.replaceChildren(el('h3',name(catalog,id)),el('p',entries[id].title),link('Watch signature feature',id),el('br'),link('Compare generations',id,'generations'));
      if(programs[id])target.append(program(id,dates[id]));
      const line=el('ol',null,'fx-tree');target.append(line);
      for(const [date,text] of dates[id]){

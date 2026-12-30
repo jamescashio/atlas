@@ -1,7 +1,7 @@
 // Display geometry only. Work in metres in a separate scene and leave the
 // live exhibit's object hierarchy, motion, textures and materials untouched.
-import {partNames} from './parts.js?v=12';
-import {liftSection,solarPanel,galleryDetails} from './interiors.js?v=12';
+import {partNames} from './parts.js?v=14';
+import {liftSection,solarPanel,galleryDetails} from './interiors.js?v=14';
 const flight=['ac','dr'];
 const names={
  'a-01':['Airframe','Canopy and cockpit','Wing panels','Tail surfaces','Aft group','Lower fittings'],

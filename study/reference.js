@@ -1,6 +1,6 @@
 // Compare a projected mesh with an SVG at its native scale and origin.
 // A same-source CAD or profile check only measures consistency between views.
-import {getModel,planCenter} from './view.js?v=12';
+import {getModel,planCenter,drawingScale} from './view.js?v=14';
 
 // The review threshold is an editorial triage rule, not a tolerance on
 // physical dimensions. The separate 3-point drop is the existing build gate.
@@ -38,7 +38,14 @@ function differenceArea(data,bounds,res){
  const peak=Math.max(...counts);
  if(!peak)return null;
  const n=counts.indexOf(peak);
- return ['upper left','top center','upper right','middle left','center','middle right','lower left','bottom center','lower right'][n]
+ const name=['upper left','top center','upper right','middle left','center','middle right','lower left','bottom center','lower right'][n];
+ // Use the very same integer grid as the counts. Retain a little context
+ // outside the cell when zooming, without changing what gets counted.
+ const x=n%3,y=Math.floor(n/3);
+ const start=(a,size,i)=>Math.max(0,a+Math.ceil(i*size/3)-4);
+ const end=(a,size,i)=>Math.min(res,a+Math.ceil((i+1)*size/3)+4);
+ const x0=start(left,width,x),y0=start(top,height,y);
+ return {name,share:peak/counts.reduce((a,b)=>a+b,0),box:[x0,y0,end(left,width,x)-x0,end(top,height,y)-y0]}
 }
 // These plates also draw exterior parts using SVG primitives and named
 // layers. Do not include dimensions, transparent discs or enlarged insets.
@@ -61,6 +68,10 @@ const plateLayers={
  'n-01':'path.estl',
  'l-01':'path.gal.fill,path.gal.fill2',
  'l-02':'path.gal.e.f,path.gal.e.occ',
+ // Typhon's plan shows two poses. The .ph path is the stowed box
+ // carried in the mesh. The solid .box path is the raised alternative.
+ 'l-03':'path.gal.f,path.gal.tire,path.gal.cab,path.gal.ph,path.gal.thin[d$="Z"]',
+ 'e-01':'path.gal.f',
  'l-11':'rect.gal.fill,rect.gal.fill2,path.gal.dash.fill,path.gal.dash.fill2,rect.gal.fill2 + path.gal.fill',
  'c-02':'path.gal.fill,path.gal.fill2,rect.gal.fill2,ellipse.gal.fill,rect.gal.fill',
  'c-04':'rect.gal.fill,path.gal.fill2,path.gal.thin[d$="Z"]'
@@ -77,19 +88,19 @@ function outline(node,rect){
  else p.rect(x,y,w,h);
  return p
 }
-export async function compareDrawing(doc,k,subject){
+export async function compareDrawing(doc,k,subject,view=0){
  const key=subject.reg==='ft'||subject.reg==='elev'?'plan':subject.drawing||'ga';
- const svg=doc.getElementById(key);if(!svg?.dataset.mpu)return null;
+ const svg=doc.getElementById(key),scale=drawingScale(svg,subject);
+ if(!svg||!Number.isFinite(scale)||scale<=0||view&&!subject.views?.[view])return null;
  const {extent:[L,H,W],pos,indices}=await getModel(k);
- let scale=(subject.viewScale||1)/Number(svg.dataset.mpu);
  const b=svg.viewBox.baseVal,legacy=subject.reg==='ft';
- let [cx,cy,dir]=subject.views?.[0]||planCenter(subject,scale);
+ let [cx,cy,dir]=subject.views?.[view]||planCenter(subject,scale);
  const up=k==='a-02'||dir==='up',isLeft=k==='x-04'||dir==='left'||dir==='side-left',side=dir==='side'||dir==='side-left';
  if(k==='p-07'){cx=470+.69*scale;cy=530}
  if(k==='c-01'){cx=360;cy=420}
  if(legacy){cx=(b.width+2*b.x)/2-2.5*.3048*scale;cy=(b.height+2*b.y)/2-(up?1:3)*.3048*scale}
  if(k==='x-04'){cx=96+L*scale/2;cy=244}
- if(dir==='front'||!(scale>0))return null;
+ if(dir==='front')return null;
  const res=320,pix=res*.92/Math.max(L,side?H:W),ratio=pix/scale;
  const create=()=>{const c=document.createElement('canvas');c.width=c.height=res;return c.getContext('2d',{willReadFrequently:true})};
  const mesh=create(),drawing=create();
@@ -127,7 +138,7 @@ export async function compareDrawing(doc,k,subject){
  for(let i=3;i<a.length;i+=4){
    const blue=d[i]>100,gold=a[i]>24;
    if(blue)ink++;
-   if(!gold&&!blue)continue;
+   if(!gold&&!blue){a[i]=0;continue}
    union++;if(gold&&blue)both++;
    const pixel=(i-3)/4,x=pixel%res,y=Math.floor(pixel/res);
    bounds[0]=Math.min(bounds[0],x);bounds[1]=Math.min(bounds[1],y);
@@ -136,7 +147,24 @@ export async function compareDrawing(doc,k,subject){
    a[i]=(gold?1:0)+(blue?2:0)
  }
  if(!ink||!union)return null;
- const area=differenceArea(a,bounds,res);
+ const region=differenceArea(a,bounds,res);
+ // Layer and zoom controls only display the measured pixels. They never
+ // re-register, resample or change the full-view overlap and regression gate.
+ function paint(layer='both',zoom=false){
+   const [left,top,right,bottom]=bounds;
+   const [x,y,w,h]=zoom&&region?region.box:[left,top,right-left+1,bottom-top+1];
+   const out=g.createImageData(w,h);
+   for(let j=0;j<h;j++)for(let i=0;i<w;i++){
+     const p=4*((y+j)*res+x+i),t=4*(j*w+i);
+     if(layer==='both'){
+       if(image.data[p+3])out.data.set(image.data.subarray(p,p+4),t)
+     }else if(a[p+3]&(layer==='model'?1:2)){
+       out.data.set(layer==='model'?[255,186,86,255]:[73,148,255,255],t)
+     }
+   }
+   canvas.width=w+12;canvas.height=h+12;
+   g.putImageData(out,6,6)
+ }
  g.putImageData(image,0,0);
- return {score:both/union,canvas,key,area,modelOnly:(union-ink)/union,drawingOnly:(ink-both)/union}
+ return {score:both/union,canvas,key,area:region?.name,share:region?.share,paint,modelOnly:(union-ink)/union,drawingOnly:(ink-both)/union}
 }

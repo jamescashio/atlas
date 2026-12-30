@@ -1,6 +1,6 @@
 /* Draw on demand from the same data used by the 3D viewer.
    Orthographic views share a scale. The angled inset is independently fitted. */
-import {getModel,surface,graphics} from './view.js?v=12';
+import {getModel,surface,graphics} from './view.js?v=14';
 
 export async function plate(ctx,item,active){
  const data=await getModel(ctx.id);

@@ -1,0 +1,64 @@
+#atlas-study .mx-page[data-room=passport]{background:linear-gradient(135deg,#0b2237,#081725 70%);padding:clamp(12px,2.2vw,32px)}
+#atlas-study .pp{max-width:1260px;margin:auto;color:#e0f0fa}
+#atlas-study .pp .pp-head{display:flex;align-items:center;gap:22px;position:relative;isolation:isolate;overflow:hidden;border:1px solid #5e6c6b;border-radius:13px;background:linear-gradient(118deg,#132f45,#203c50 65%,#142937);padding:20px 26px}
+#atlas-study .pp-head:after{content:"";position:absolute;inset:-90px -80px -90px 54%;z-index:-1;background:repeating-radial-gradient(ellipse at center,#d4e4e61c 0 1px,transparent 1px 9px);transform:rotate(-14deg)}
+#atlas-study .pp .pp-head h2{margin:0;color:#f6ebd7;font:650 clamp(23px,2.4vw,34px)/1.13 system-ui;letter-spacing:-.03em}
+#atlas-study .pp .pp-head p{font:500 15px/1.45 system-ui;margin:6px 0 0;color:#c7dfed}
+#atlas-study .pp .pp-ring{display:flex;flex-direction:column;align-items:center;justify-content:center;flex:none;width:100px;aspect-ratio:1;border-radius:50%;background:radial-gradient(closest-side,#0a1f31 90%,transparent 92%),conic-gradient(#ffda94 var(--done),#426179 0);outline:1px solid #74838a;outline-offset:4px;color:#ffda94}
+#atlas-study .pp-ring strong{font:650 16px/1.2 monospace}
+#atlas-study .pp-ring small{font:600 11px/1.7 monospace;letter-spacing:.09em;text-transform:uppercase}
+#atlas-study .pp .pp-next{margin-left:auto;border:1px solid #f3d6a0;background:#ffdb9c;color:#112132;padding:12px 22px;font:650 15px system-ui;max-width:36%;white-space:normal;overflow-wrap:anywhere}
+#atlas-study .pp .pp-stamps{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:8px;margin:16px 0}
+#atlas-study .pp-stamps button{display:flex;flex-direction:column;align-items:center;justify-content:space-between;gap:5px;white-space:normal;min-width:0;padding:10px 3px;color:#a4bed1;background:#0e263a;border:1px dashed #426079;border-radius:9px}
+#atlas-study .pp-stamps button[data-state=started]{color:#ffdc9a;border:1px solid #957e55;background:#2c302f}
+#atlas-study .pp-stamps button[data-state=done]{color:#a8f2d0;border:1px solid #528776;background:#113838}
+#atlas-study .pp-stamps button:hover,#atlas-study .pp-stamps button[aria-pressed=true]{color:#f3faff;background:#24506e;border:1px solid #8bcaee;box-shadow:inset 0 -3px #9bc8e1}
+#atlas-study .pp-stamps svg{width:43px;height:43px;padding:4px;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linejoin:round;stroke-linecap:round;border:1px solid;border-radius:50%}
+#atlas-study .pp-stamps strong{margin:auto;font:600 13px/1.16 system-ui;text-align:center}
+#atlas-study .pp-stamps small{font:500 12px/1.2 monospace}
+#atlas-study .pp :is(.pp-tools,.pp-actions){display:flex;align-items:center;flex-wrap:wrap;gap:9px}
+#atlas-study .pp-routes{border-block:1px solid #38516a;padding:0 4px;color:#daeaff}
+#atlas-study .pp-routes summary{padding:12px 0;cursor:pointer;font:600 15px/1.35 system-ui}
+#atlas-study .pp-routes div{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(235px,100%),1fr));gap:8px}
+#atlas-study .pp-routes span{color:#bdd6e7;font:400 14px/1.4 system-ui}
+#atlas-study .pp-routes button{margin:13px 0}
+#atlas-study .pp .pp-actions{padding:10px 0 16px;font:400 13px system-ui;color:#b7cddd}
+#atlas-study .pp-actions small{margin-right:auto;font:inherit}
+#atlas-study .pp-actions button{font-size:13px;min-height:36px;padding:6px 10px}
+#atlas-study .pp-actions button:last-child{background:transparent;color:#c4cfda}
+#atlas-study .pp .pp-tools select,#atlas-study .pp .pp-tools input{font:500 15px system-ui;margin:0;border:1px solid #486583;border-radius:5px;background:#0d2033;color:#eff8ff;min-width:0;width:auto;min-height:42px;padding:8px 11px}
+#atlas-study .pp .pp-tools input{margin-left:auto;width:min(35%,310px)}
+#atlas-study .pp-tools input::placeholder{color:#a2bccf}
+#atlas-study .pp-status{font:600 13px/1.35 monospace;text-transform:uppercase;letter-spacing:.05em;color:#ffdc9a;margin:17px 0 9px}
+#atlas-study .pp-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(330px,100%),1fr));gap:8px}
+#atlas-study .pp-list article{display:flex;align-items:center;gap:4px;background:#10283d;border-radius:7px;border:1px solid #2b4258;min-width:0;padding:0 9px 0 0}
+#atlas-study .pp-list article[data-visited=true]{border-color:#77654d;background:#182d3e}
+#atlas-study .pp-list article button:first-child{display:flex;align-items:center;justify-content:flex-start;text-align:left;gap:10px;white-space:normal;background:transparent;border:1px solid transparent;color:#e1eff9;flex:1;min-width:0;padding:11px 9px;align-self:stretch}
+#atlas-study .pp-list article button:first-child:hover{background:#1c3c56}
+#atlas-study .pp-list b{flex:none;font:650 12px monospace;color:#8fb4d1}
+#atlas-study .pp-list article[data-visited=true] b{color:#ffda94}
+#atlas-study .pp-list strong{display:block;font:600 14px/1.25 system-ui;overflow-wrap:anywhere}
+#atlas-study .pp-list small{display:block;font:400 12px/1.4 system-ui;color:#b2cbdc;margin-top:3px}
+#atlas-study .pp-list article button:last-child{padding:7px 10px;min-width:68px;font-size:13px}
+@media(max-width:980px){
+ #atlas-study .pp .pp-stamps{grid-template-columns:repeat(3,minmax(0,1fr))}
+ #atlas-study .pp-stamps button{display:grid;grid-template-columns:auto 1fr;gap:4px;padding:6px}
+ #atlas-study .pp-stamps svg{grid-row:span 2}
+}
+@media(max-width:600px){
+ #atlas-study .pp .pp-head{display:grid;grid-template-columns:78px 1fr;padding:14px;gap:11px}
+ #atlas-study .pp .pp-ring{width:72px;grid-row:span 2}
+ #atlas-study .pp-ring strong{font-size:13px}
+ #atlas-study .pp-ring small{font-size:10px}
+ #atlas-study .pp .pp-head p{font-size:13px;margin-top:4px}
+ #atlas-study .pp .pp-next{margin:0;padding:7px;font-size:14px;max-width:100%}
+ #atlas-study .pp .pp-stamps{gap:6px;margin:10px 0}
+ #atlas-study .pp-stamps button{display:flex;gap:4px;padding:6px 2px}
+ #atlas-study .pp-stamps strong{font-size:12px}
+ #atlas-study .pp-stamps svg{width:30px;height:30px;padding:2px}
+ #atlas-study .pp .pp-actions{gap:5px}
+ #atlas-study .pp-actions small{width:100%;margin-bottom:4px}
+ #atlas-study .pp-actions button{min-height:40px}
+ #atlas-study .pp .pp-tools select{flex:1}
+ #atlas-study .pp .pp-tools input{width:100%;font-size:16px}
+}

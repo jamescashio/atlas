@@ -1,8 +1,8 @@
 // A sectional model stays available for every exhibit. The five interior
 // galleries are optional interpretive scenes in their own coordinate space.
-import {el,button} from './guide.js?v=12';
-import {lens} from './lens.js?v=12';
-import {flagships} from './moment.js?v=12';
+import {el,button} from './guide.js?v=14';
+import {lens} from './lens.js?v=14';
+import {flagships} from './moment.js?v=14';
 const tours={
  'a-10':['Single-seat cockpit',['Flight deck','Look over the seat toward the broad display. The curved frame follows the canopy.'],['Pilot view','The view from the seat places the instrument panel below the forward sightline.'],['Seat & harness','The belts cross the backrest and meet at the seat cushion.']],
  'a-02':['Flying wing cockpit',['Crew stations','Two seats share the space behind an angled windscreen.'],['Forward view','Look past the shared instrument panel through the sloping windows.'],['Center console','The central console divides the two crew positions.']],
@@ -39,7 +39,7 @@ export function enter(ctx,host,catalog,open){
    chip.textContent='Loading gallery…';interior=!!inside;
    try{
      if(inside){
-       const {room}=await import('./roomcut.js?v=12');if(nonce!==seq)return;
+       const {room}=await import('./roomcut.js?v=14');if(nonce!==seq)return;
        const a=await room(strip,id,quality);if(nonce!==seq){a?.destroy();return}
        if(a)engine=a;else{canRender=false;return start(false)}
      }else{

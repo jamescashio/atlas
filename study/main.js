@@ -1,15 +1,15 @@
 /* The study dialog is lazy. No WebGL context, comparison mesh or extra Three.js copy on page load. */
-import {viewer,trace} from './view.js?v=12';
-import {entries,choose,calls} from './exhibit.js?v=12';
+import {viewer,trace} from './view.js?v=14';
+import {entries,choose,calls} from './exhibit.js?v=14';
 let files;
 const root=new URL('./',import.meta.url).href;
 function library(){
  if(files)return files;
- const styles=['study.css','nav.css','documentary.css','director.css','calibrate.css','duet.css','museum9.css'].map(file=>{
-   const link=document.createElement('link');link.rel='stylesheet';link.href=root+file+'?v=12';return link
+ const styles=['study.css','nav.css','documentary.css','director.css','calibrate.css','duet.css','museum9.css','phase10.css'].map(file=>{
+   const link=document.createElement('link');link.rel='stylesheet';link.href=root+file+'?v=14';return link
  });
  const ready=styles.map(link=>new Promise((ok,no)=>{link.onload=ok;link.onerror=no;document.head.append(link)}));
- return files=Promise.all([fetch(root+'catalog.json?v=12').then(r=>r.json()),...ready]).then(r=>r[0]).catch(e=>{files=null;styles.forEach(link=>link.remove());throw e});
+ return files=Promise.all([fetch(root+'catalog.json?v=14').then(r=>r.json()),...ready]).then(r=>r[0]).catch(e=>{files=null;styles.forEach(link=>link.remove());throw e});
 }
 const node=(tag,cls,text)=>{
  const n=document.createElement(tag);if(cls)n.className=cls;if(text!=null)n.textContent=text;return n;
@@ -47,8 +47,8 @@ export async function open(ctx,page){
  const refresh=e=>{if(e.key==='atlas.fav'){mark();if(session.tab==='library')show('library')}};
  addEventListener('storage',refresh);
  const labels={museum:'Museum',compare:'Compare',draw:'Drawings',tour:'Chapters',timeline:'Timeline',library:'Explore'};
- const rooms={floor:'Museum floor',inside:'Inside',feature:'Watch',view:'Inspect',tours:'Discover',sources:'Evidence',hall:'Walk',curator:'Curator',evolution:'Evolution',shelf:'My collection',map:'Origins',scale:'Scale',duet:'Side by side',documentary:'Documentary'};
- const sections={feature:['documentary','tour','duet'],view:['inside','draw','sources','hall'],library:['curator','shelf','map'],compare:['duet','scale','draw'],tours:['floor','hall','map','shelf']};
+ const rooms={passport:'Passport',generations:'Generations',floor:'Museum floor',inside:'Inside',feature:'Watch',view:'Inspect',tours:'Discover',sources:'Evidence',hall:'Walk',curator:'Curator',evolution:'Evolution',shelf:'My collection',map:'Origins',scale:'Scale',duet:'Side by side',documentary:'Documentary'};
+ const sections={feature:['documentary','tour','duet'],view:['inside','draw','sources','hall'],library:['passport','curator','shelf','map'],compare:['duet','generations','scale','draw'],tours:['floor','passport','hall','map','shelf']};
  const tools=q('#v7-tools'),ribbon=q('.v7-ribbon'),trail=[];
  let here=null;
  const previous=btn('‹ Back',()=>{
@@ -67,12 +67,12 @@ export async function open(ctx,page){
    parent.append(b);return b
  }
  for(const key of Object.keys(sections))control(key,head);
- const shortcuts=['documentary','duet','draw','tour','timeline','scale','hall','curator','evolution','map','sources','shelf','inside','floor'];
+ const shortcuts=['documentary','duet','draw','tour','timeline','scale','hall','curator','evolution','map','sources','shelf','inside','floor','generations','passport'];
  const buttons=Object.fromEntries(shortcuts.map(k=>[k,control(k,tools)]));
  function syncNav(mode,room){
    const current=room||mode,focus=document.activeElement;
    const restore=tools.contains(focus)||focus===previous;
-   const active=sections[current]?current:({inside:'view',draw:'view',tour:'feature',duet:'compare',documentary:'feature',scale:'compare',sources:'view',evolution:'compare',curator:'library'})[current]||'tours';
+   const active=sections[current]?current:({inside:'view',draw:'view',tour:'feature',duet:'compare',documentary:'feature',scale:'compare',sources:'view',evolution:'compare',generations:'compare',passport:'library',curator:'library'})[current]||'tours';
    for(const b of head.children)b.ariaPressed=String((b.dataset.tab||b.dataset.room)===active);
    previous.hidden=!trail.length;
    const order=[...new Set([current,...sections[active],...shortcuts])];
@@ -198,7 +198,7 @@ export async function open(ctx,page){
    const visited=recent().filter(k=>k!==id);
    if(visited.length){
      list('Recently viewed',visited,browse);
-     browse.append(btn('Clear history',()=>{save('recent',[]);try{localStorage.removeItem('atlas.seen')}catch{}show('library')}));
+     browse.append(btn('Clear history',()=>{save('recent',[]);save('passport',{});try{localStorage.removeItem('atlas.seen')}catch{}show('library')}));
    }
    const similar=Object.keys(catalog).filter(k=>catalog[k].group===self.group&&k!==id)
      .sort((a,b)=>Math.abs(self.ft-catalog[a].ft)-Math.abs(self.ft-catalog[b].ft)).slice(0,8);
@@ -307,7 +307,7 @@ export async function open(ctx,page){
      if(fromModel){
        overlay.hidden=true;surface.replaceChildren();note.textContent='Preparing model views…';
        try{
-         const {plate}=await import('./plate.js?v=12');
+         const {plate}=await import('./plate.js?v=14');
          if(ticket!==seq)return;
          const drawing=await plate(ctx,self,()=>seq===ticket);
          if(ticket!==seq)return;
@@ -321,7 +321,7 @@ export async function open(ctx,page){
      // The Virginia plan changes length with the selected block. The model depicts Block V.
      const box=s.viewBox.baseVal;
      const matchesBlock=id!=='s-01'||Math.abs(box.width+2*box.x-self.ft)<1;
-     overlay.hidden=!(matchesBlock&&self.reg&&s.hasAttribute('data-mpu')&&(
+     overlay.hidden=!(matchesBlock&&self.reg&&(s.hasAttribute('data-mpu')||self.sheetScale&&s.id===self.drawing)&&(
         self.reg==='ft'?['plan','side'].includes(s.id):self.reg==='elev'?['ga','plan'].includes(s.id):
         s.id===(self.drawing||'ga')&&(!self.drawingScale||Math.abs(1/s.dataset.mpu-self.drawingScale)<.02)));
      const clone=s.cloneNode(true);
@@ -380,7 +380,7 @@ export async function open(ctx,page){
      trail.push(here);if(trail.length>24)trail.shift()
    }
    done();done=()=>{};content.removeAttribute('data-metric');content.replaceChildren();content.dataset.tab=mode;const seq=++turn;
-   session.tab=mode;
+   session.tab=mode;session.visit?.(room);
    session.v7From=here?.room;session.v7Returning=returning;
    if(room)session.room=room;
    here={name,mode,room};syncNav(mode,room);
@@ -389,12 +389,12 @@ export async function open(ctx,page){
    if(mode==='tour')transcript();
    if(mode==='library')explore();
    if(mode==='museum'){
-     import('./museum.js?v=13').then(m=>{
+     import('./museum.js?v=14').then(m=>{
        if(seq===turn&&dialog.open)done=m.museum(ctx,content,catalog,show);
      }).catch(e=>{if(seq===turn){console.warn('Museum',e);content.textContent='Museum unavailable. Open 3D studio to inspect the model.'}});
    }
    if(mode==='timeline'){
-     import('./history.js?v=12').then(m=>{
+     import('./history.js?v=14').then(m=>{
        if(seq===turn&&dialog.open)m.history(ctx,catalog,content);
      }).catch(()=>{if(seq===turn)content.textContent='Timeline unavailable. Open Explore to browse the collection.'});
    }

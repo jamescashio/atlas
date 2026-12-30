@@ -1,14 +1,14 @@
-import {lens} from './lens.js?v=12';
-import {routePanel,places,records,archive} from './visit.js?v=12';
+import {lens} from './lens.js?v=14';
+import {routePanel,places,records,archive} from './visit.js?v=14';
 
-import {hall} from './hall.js?v=12';
-import {curator,evolution,scale} from './research.js?v=13';
-import {duet} from './duet.js?v=12';
-import {documentary} from './documentary.js?v=12';
-import {calibrate} from './calibrate.js?v=12';
-import {film} from './feature.js?v=12';
-import {report,features} from './guide.js?v=12';
-import {partNames,partNote} from './parts.js?v=12';
+import {hall} from './hall.js?v=14';
+import {curator,evolution,scale} from './research.js?v=14';
+import {duet} from './duet.js?v=14';
+import {documentary} from './documentary.js?v=14';
+import {calibrate} from './calibrate.js?v=14';
+import {film} from './feature.js?v=14';
+import {report,features} from './guide.js?v=14';
+import {partNames,partNote} from './parts.js?v=14';
 const make=(tag,text,cls)=>{const e=document.createElement(tag);if(text)e.textContent=text;if(cls)e.className=cls;return e};
 const btn=(text,fn)=>{const b=make('button',text);b.type='button';b.onclick=fn;return b};
 const defaults={kind:'hangar',quality:'auto'};
@@ -31,13 +31,18 @@ export function museum(ctx,host,catalog,show){
    case 'duet':clear=duet(ctx,body,catalog,open);break;
    case 'documentary':clear=documentary(ctx,body,catalog,open);break;
    case 'feature':clear=film(ctx,body,catalog,open,show);break;
+   case 'passport':
+   case 'generations':
    case 'inside':
    case 'floor':{
      let disposed=false,leave;
-     if(tab==='floor'&&!document.querySelector('link[data-atlas-floor]')){
-       const sheet=document.createElement('link');sheet.rel='stylesheet';sheet.dataset.atlasFloor='';sheet.href='/atlas/study/floor.css?v=12';document.head.append(sheet)
+     if(tab==='passport'&&!document.querySelector('link[data-atlas-passport]')){
+       const sheet=document.createElement('link');sheet.rel='stylesheet';sheet.dataset.atlasPassport='';sheet.href='/atlas/study/passport.css?v=14';document.head.append(sheet)
      }
-     const load=tab==='inside'?import('./inside.js?v=12'):import('./floor.js?v=12');
+     if(tab==='floor'&&!document.querySelector('link[data-atlas-floor]')){
+       const sheet=document.createElement('link');sheet.rel='stylesheet';sheet.dataset.atlasFloor='';sheet.href='/atlas/study/floor.css?v=14';document.head.append(sheet)
+     }
+     const load=tab==='passport'?import('./passport.js?v=14'):tab==='generations'?import('./generations.js?v=14'):tab==='inside'?import('./inside.js?v=14'):import('./floor.js?v=14');
      load.then(m=>{if(!disposed)leave=m.enter(ctx,body,catalog,open,goto)}).catch(e=>{console.warn('Gallery',e);if(!disposed)body.textContent='Reconnect to load this gallery.'});
      clear=()=>{disposed=true;leave?.()};break
    }
@@ -60,7 +65,7 @@ function exhibit(ctx,host,catalog,show,open){
  const clip=session.v7From==='feature'&&session.v7Frame?.id===id?session.v7Frame:null;
  const saved=clip||session.v7Inspection;
  const defaultScene=id==='x-04'?'orbit':read('light','hangar');
- const options={...defaults,quality:read('museum-quality','auto'),kind:[saved?.kind,env,defaultScene].find(x=>environments.includes(x))||'hangar'};
+ const options={...defaults,daylight:read('x-daylight','studio'),exposure:+read('x-exposure',1),quality:read('museum-quality','auto'),kind:[saved?.kind,env,defaultScene].find(x=>environments.includes(x))||'hangar'};
  if(Number.isFinite(saved?.t))options.frame=saved.t;
  const art=make('div',null,'mx-art');
  art.innerHTML='<canvas tabindex="0" aria-label="Rotate with arrow keys or drag. Press plus or minus to zoom. Select a surface to inspect."></canvas>'+

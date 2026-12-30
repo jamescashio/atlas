@@ -46,8 +46,8 @@ async function page(){
    await send({models});
    const keys=Object.keys(models);
    const summary={count:0,labels:0,compared:0,overlays:0,sheets:0,flagged:[]};
-   const {trace}=await import('/atlas/study/view.js?v=12');
-   const {compareDrawing,rankOutlines}=await import('/atlas/study/reference.js?v=12');
+   const {trace,drawingScale}=await import('/atlas/study/view.js?v=14');
+   const {compareDrawing,rankOutlines,assessOutline}=await import('/atlas/study/reference.js?v=14');
    const scores={};
    const catalog=await (await fetch('/atlas/study/catalog.json')).json();
    const f=document.createElement('iframe');f.width=1280;f.height=840;
@@ -69,7 +69,7 @@ async function page(){
        const output=document.createElement('div');
        for(const name of ids){
          const svg=win.document.getElementById(name);
-         if(!svg?.dataset.mpu)throw Error(k+' lacks drawing scale for '+name);
+         if(!svg||!(drawingScale(svg,entry)>0))throw Error(k+' lacks drawing scale for '+name);
          try{
            const clear=await trace({id:k,registration:entry},svg,output,()=>true);
            if(!output.querySelector('.as-trace image[href^="data:image/png"]'))throw Error('empty outline');
@@ -79,10 +79,29 @@ async function page(){
        }
        summary.sheets++
      }
+     if(!entry.referenceOverlap){
+       const guide=entry.outlineGuide;
+       if(!guide?.note||!guide.title||!win.document.getElementById(guide.drawing)?.matches('.panel .scroller svg'))
+         throw Error(k+' missing comparison guidance or alternative drawing')
+     }
      if(catalog[k].referenceOverlap){
        const fit=await compareDrawing(win.document,k,catalog[k]);
        if(!fit||!Number.isFinite(fit.score+fit.modelOnly+fit.drawingOnly)||Math.abs(fit.score+fit.modelOnly+fit.drawingOnly-1)>1e-6)
          throw Error(k+' missing or inconsistent silhouette areas');
+       if(fit.area&&!(fit.share>0&&fit.share<=1))throw Error(k+' invalid difference region');
+       if(entry.referenceOverlap<.90){
+         for(const layer of ['model','drawing','both']){
+           fit.paint(layer,layer==='both');
+           const {canvas}=fit;
+           if(!canvas.getContext('2d').getImageData(0,0,canvas.width,canvas.height).data.some(value=>value))
+             throw Error(k+' empty review layer '+layer)
+         }
+       }
+       if(entry.sideOverlap){
+         const side=await compareDrawing(win.document,k,entry,1);
+         const result=assessOutline({referenceOverlap:entry.sideOverlap},side?.score??null);
+         if(['missing','regression'].includes(result.status))throw Error(k+' secondary side view '+result.status)
+       }
        scores[k]=fit.score;
        summary.compared++
      }
@@ -137,12 +156,13 @@ const server=http.createServer(async(req,res)=>{
      if(data.progress!=null){console.log('Inspecting drawing set',data.progress+1);return}
      if(data.models){compare(data.models);seen=true;return}
      const s=data.summary;
-     if(s.overlays!==139||s.sheets!==108)throw Error('Expected 139 overlays on 108 sheets, got '+s.overlays+' on '+s.sheets);
+     if(s.overlays!==141||s.sheets!==110)throw Error('Expected 141 overlays on 110 sheets, got '+s.overlays+' on '+s.sheets);
      console.log(s.overlays+' drawing overlays on '+s.sheets+' sheets');
-     if(s.compared!==106)throw Error('Expected 106 model and drawing comparisons, got '+s.compared);
+     if(s.compared!==108)throw Error('Expected 108 model and drawing comparisons, got '+s.compared);
      const projected=Object.values(catalog).filter(a=>a.referenceSource==='cad').length;
      const profiles=Object.values(catalog).filter(a=>a.referenceSource==='profile').length;
      if(projected!==11||profiles!==1)throw Error('Check same-source comparison labels');
+     if(!catalog['a-14']?.sideOverlap)throw Error('Missing Bell X-76 side comparison');
      console.log((s.compared-projected-profiles)+' drawing comparisons, '+projected+' CAD projections and '+profiles+' shared profile check');
      const rows=s.audit||[],flags=rows.filter(r=>r.status==='review'||r.status==='regression');
      const unsupported=rows.filter(r=>r.status==='unavailable').length;

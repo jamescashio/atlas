@@ -1,5 +1,5 @@
-import {el,button} from './guide.js?v=12';
-import {partNote} from './parts.js?v=12';
+import {el,button} from './guide.js?v=14';
+import {partNote} from './parts.js?v=14';
 
 // Short interpretive labels for the parts actually present on a given model.
 const notes=[
@@ -159,7 +159,7 @@ export function controls({id,art,canvas,open,get,choose,pause,session}){
      if(data.pose)get().engine.set(data.pose);
    }
    guide.linked?.update(items,selected,k=>{togglePins(true);focus(k)});
-   if(!pins||view==='pilot')return;
+   if(!pins||view==='pilot'||guide.clean)return;
    const {engine}=get(),w=canvas.clientWidth,h=canvas.clientHeight,narrow=w<540,seen=[];
    if(!w||!h)return;
    const ratio=w/frame.w,top=narrow?45:75,bottom=h-(narrow?52:68),margin=narrow?20:26;
@@ -199,7 +199,7 @@ export function controls({id,art,canvas,open,get,choose,pause,session}){
    overlay.hidden=!pins||view==='pilot';pinSwitch.disabled=view==='pilot';
    if(active){syncCard();apply(get().guide.time)}
  }
- return {panel,paint,picked,apply,cameraChanged,
+ return {panel,paint,picked,focus,apply,cameraChanged,
    start(saved,key){
      active=true;mode.disabled=false;pinSwitch.disabled=false;
      if(saved?.reveal!=null)peel.value=saved.reveal;

@@ -31,6 +31,25 @@ function intensity(id,t){
 }
 const ambient={ac:[['jet_flyby',.38]],dr:[['runup',.06]],sh:[['ship_speed',0]],su:[['sub_dive',.12]],la:[['hyd',.29]],so:[],el:[]};
 const spaceFor=(id,group)=>id==='x-04'?'space':id==='l-04'||id==='a-14'?'rotor':group;
+// Project each emitter into listener space before the shared distance
+// filter and room return. The moving aircraft can cross the deck while
+// the ship and camera remain almost stationary.
+function bearing(name,id,t,at,angle,opening){
+ const side=Math.cos(angle),along=Math.sin(angle);
+ const age=Math.max(0,t-at)*(opening?24:16);
+ if(name==='jet_flyby'||name==='bomber_takeoff'){
+   const u=Math.tanh((age-(id==='s-05'?.93:1.5))*.94);
+   return u*(.73*side+.15*along)
+ }
+ if(name==='cat_launch')return Math.min(.68,(t-.59)*2.24)*side;
+ if(name==='ship_speed'||name==='sub_dive')return -.28*side;
+ if(name==='heli')return .31*along*Math.cos(t*16.5);
+ if(name==='lift'&&id==='a-10')return (.19-.46*bump(t,.66,.18))*side;
+ if(name==='runup')return -.41*side;
+ if(name==='hangar_door')return -.49*along;
+ if(name==='bay_doors'||name==='hyd')return .18*side;
+ return 0
+}
 const storage='atlas.audio.levels.v7';
 function levels(){
  try{return JSON.parse(localStorage.getItem(storage))||{}}catch{return {}}
@@ -38,6 +57,7 @@ function levels(){
 export function soundstage(id='',group=''){
  let ac,master,bus,pan,filter,noise,rotor,score,music,running=false,voicing=false,disposed=false,active=false;
  let direct,reflection,echo,air,wobble,bed,fadeTimer,paused=false,requests;
+ let horizon,diffuse,returnTone,farWall;
  let clock=0,speed=1,heading=0,distance=1,last=-1,revision=0;
  let exhibit=id,exhibitGroup=group,intro=false,weather='auto',shower,detail,windBand;
  const saved=levels(),vol={music:.27,effects:.4,voice:1},loaded=new Map(),live=new Set();
@@ -51,8 +71,12 @@ export function soundstage(id='',group=''){
  function adjust(){
    if(bus)smooth(bus.gain,enabled.effects&&active&&running?vol.effects*(voicing?.28:.68)/Math.max(1,distance):0);
    if(music){
-     const level=!running||!exhibit?1:(intro?.76:.88)+(intro?.42:.23)*intensity(exhibit,clock);
-     smooth(music.gain,enabled.music&&active&&!paused?vol.music*(voicing?.15:.52*level):0,voicing?.065:.16)
+     // Cross a chapter on one continuous score. Open a little space for
+     // a close flyby, then bring the music back up as its tail recedes.
+     const seam=bump(clock,0,.075)+bump(clock,1,.075);
+     const level=!running||!exhibit?1:(intro?.76:.88)+(intro?.42:.23)*intensity(exhibit,clock)+.085*seam;
+     const headroom=enabled.effects?1-.15*vol.effects*intensity(exhibit,clock):1;
+     smooth(music.gain,enabled.music&&active&&!paused?vol.music*(voicing?.15:.52*level*headroom):0,voicing?.065:.16)
    }
  }
  function init(){
@@ -68,6 +92,12 @@ export function soundstage(id='',group=''){
      const wall=ac.createBiquadFilter();wall.type='lowpass';wall.frequency.value=1550;
      direct.connect(wall).connect(delay).connect(reflection).connect(echo).connect(bus);
      air=ac.createStereoPanner();air.connect(bus);
+     // A second, darker reflection behind the listener gives the hangar
+     // depth. No feedback loop and no extra audio assets.
+     const late=ac.createDelay(.24);late.delayTime.value=.137;
+     farWall=ac.createGain();farWall.gain.value=0;
+     const rear=ac.createBiquadFilter();rear.type='lowpass';rear.frequency.value=880;
+     wall.connect(late).connect(rear).connect(farWall).connect(bus);
      music=ac.createGain();music.gain.value=0;music.connect(master);
    }
    active=!document.hidden;adjust();
@@ -89,6 +119,12 @@ export function soundstage(id='',group=''){
    windBand=ac.createBiquadFilter();windBand.type='bandpass';windBand.Q.value=1.22;
    detail=ac.createGain();detail.gain.value=0;
    noise.connect(windBand).connect(detail).connect(air);
+   // Diffuse air, surf and water pressure arrive at a different angle
+   // from the foreground effects. This path also respects the effects bus.
+   const spread=ac.createDelay(.07);spread.delayTime.value=.023;
+   horizon=ac.createStereoPanner();diffuse=ac.createGain();diffuse.gain.value=0;
+   returnTone=ac.createBiquadFilter();returnTone.type='bandpass';returnTone.Q.value=.68;
+   noise.connect(spread).connect(returnTone).connect(diffuse).connect(horizon).connect(bus);
    // Short random tap envelopes filtered as rain. All data stays in memory.
    const taps=ac.createBuffer(1,ac.sampleRate*4,ac.sampleRate),drops=taps.getChannelData(0);
    for(let j=0;j<2000;j++){
@@ -120,7 +156,11 @@ export function soundstage(id='',group=''){
    const src=ac.createBufferSource();src.buffer=buffer;src.playbackRate.value=speed;src.label=name;
    const envelope=src.envelope=ac.createGain();envelope.gain.value=0;
    envelope.gain.linearRampToValueAtTime(1,ac.currentTime+.035);
-   src.connect(envelope).connect(direct);src.onended=()=>{live.delete(src);src.disconnect();envelope.disconnect()};live.add(src);src.start(0,offset)
+   const emitter=src.emitter=ac.createStereoPanner();src.cue=at;
+   emitter.pan.value=bearing(name,exhibit,clock,at,heading,intro);
+   src.connect(envelope).connect(emitter).connect(direct);
+   src.onended=()=>{live.delete(src);src.disconnect();envelope.disconnect();emitter.disconnect()};
+   live.add(src);src.start(0,offset)
  }
  function stopSamples(){
    for(const src of live){smooth(src.envelope.gain,0,.02);src.stop(ac.currentTime+.095)}
@@ -151,15 +191,22 @@ export function soundstage(id='',group=''){
    const position=Math.max(-.84,Math.min(.84,Math.sin(angle)*.52+(fly?sweep*.33:sea?Math.max(0,t-.38)*.9:0)));
    smooth(pan.pan,position,.055);smooth(reflection.pan,-position*.85,.12);
    const enclosed=intro&&exhibit==='a-02'&&t<.27;
+   const interior=enclosed?Math.min(1,(.27-t)/.115):scene==='so'||scene==='ms'?.56:0;
+   const tide=.5+.5*Math.cos(17.2*t+Math.sin(8*t));
    const rain=weather==='rain'&&scene!=='su'&&(scene!=='space'||t>.685);
    const impact=intensity(exhibit,t),mist=weather==='mist';
-   smooth(echo.gain,enclosed?.26:dry?.012:sea?.07:fly?.085:.145);
+   smooth(echo.gain,interior?.09+.21*interior:dry?.012:sea?.07:fly?.085:.145);
+   smooth(farWall.gain,.107*interior,.15);
+   smooth(horizon.pan,-.59*Math.cos(angle-.8*Math.sin(7*t)),.13);
+   smooth(returnTone.frequency,scene==='su'?132+81*tide:sea?810+1700*tide:scene==='rotor'?240+120*wind:590+690*impact);
+   smooth(diffuse.gain,scene==='space'&&t<.39?0:sea?.041+.073*tide:scene==='su'?.122:scene==='rotor'?.081:rain?.061:.021,.16);
+   for(const src of live)smooth(src.emitter.pan,bearing(src.label,exhibit,t,src.cue,angle,intro),.061);
    smooth(shower.gain,rain?(enclosed?.24:.85):0,.17);
    const airTone=sea?1550:scene==='su'?380:scene==='space'?690:scene==='rotor'?1040:fly?1720:720;
    smooth(windBand.frequency,airTone*(.7+.7*impact+.11*Math.sin(7*t)));
    const space=scene==='space'&&t<.32;
    smooth(detail.gain,space?0:(rain?.09:.014)+impact*(intro?.11:.061),.09);
-   smooth(air.pan,Math.sin(12*t-angle)*.13-position*.2);
+   smooth(air.pan,Math.sin(12*t-angle)*.15-position*.2+.19*Math.cos(angle),.13);
    smooth(direct.frequency,Math.min(19000,(scene==='su'?1450:enclosed?5300:mist?9500:18000)/(distance*distance)));
    const hz=scene==='space'?(t<.39?31:180+900*wind):scene==='su'?152:sea?450+Math.sin(12*t)*125:fly?310+880*wind:scene==='rotor'?660:320;
    smooth(wobble.gain,scene==='rotor'?.25:scene==='la'?.14:sea?.052:0);

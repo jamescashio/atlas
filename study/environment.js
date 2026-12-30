@@ -1,6 +1,6 @@
 // Atlas environments. Camera and contact cues share one model-space origin.
 // Generated textures stay local and are reused as the visitor rotates.
-import {project} from './project.js?v=4';
+import {project} from './project.js?v=14';
 const TAU=2*Math.PI, sat=n=>Math.max(0,Math.min(1,n));
 const smooth=n=>sat(n)**2*(3-2*sat(n));
 function random(seed){return ()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)>>>8)/16777216}
@@ -56,6 +56,16 @@ function texture(key){
      }
    }
    c.putImageData(data,0,0);
+ }else if(key==='caustic'){
+   // Highlights form where neighboring rays converge in the wave field.
+   const rays=c.createImageData(W,H),pixels=rays.data;
+   for(let y=0;y<H;y++)for(let x=0;x<W;x++){
+     const a=.046*x+.015*y,b=.048*y-.012*x;
+     const n=Math.sin(a+1.7*Math.sin(b))+Math.cos(b+.74*Math.cos(a*1.8))+.46*Math.sin(2.1*a-b*1.2);
+     const i=(x+y*W)*4;
+     pixels[i]=139;pixels[i+1]=237;pixels[i+2]=248;pixels[i+3]=220/(1+66*n*n)
+   }
+   c.putImageData(rays,0,0)
  }else if(key==='stars'){
    for(let i=0;i<880;i++){
      c.fillStyle='rgba(223,234,252,'+(.14+.82*rnd())+')';
@@ -91,15 +101,25 @@ function edge(g,w,h){
  v.addColorStop(0,'#0b1c3300');v.addColorStop(.53,'#03172a00');v.addColorStop(1,'#01091772');
  g.fillStyle=v;g.fillRect(0,0,w,h)
 }
+const timeOfDay=o=>o.guide?.daylight??o.daylight??'studio';
 function airy(g,o,kind,t,hz){
- const {w,h,az,pitch}=o,night=kind==='night',runway=kind==='runway',high=kind==='sky';
+ const {w,h,az}=o,light=timeOfDay(o),night=light==='night'||kind==='night',dusk=light==='sunset',day=light==='day',runway=kind==='runway',high=kind==='sky';
  if(hz<0)return;
- const top=night?'#010619':high?'#123a68':'#203e62',mid=night?'#28355b':runway?'#7395ae':'#6e9fb9';
- gradient(g,Math.min(0,hz-h*1.1),hz,top,mid,night?'#bd8274':runway?'#f5d1a4':'#dfedef');g.fillRect(0,0,w,hz+1);
- if(night)image(g,'stars',-w*.1,0,w*1.2,h*.85,.7);
- const y=hz-h*(runway?.124:.23),sx=w*(.36+Math.sin(az-1.1)*.36);
- if(!night){
-   glow(g,sx,y,h*.42,runway?'#ffd4a97c':'#fce6c76a');glow(g,sx,y,h*.09,'#ffefcb74');glow(g,sx,y,h*.016,'#fffff5ea');
+ const palette=night?['#010517','#0b1d3c','#244164']:dusk?['#142a54','#765979','#d98a72','#ffce8b']:
+   day?['#0d5591','#70b4dc','#e5f5fa']:[high?'#123a68':'#203e62',runway?'#7395ae':'#6e9fb9',runway?'#f5d1a4':'#dfedef'];
+ gradient(g,Math.min(0,hz-h*(dusk?.58:1.1)),hz,...palette);g.fillRect(0,0,w,hz+1);
+ const y=hz-h*(dusk?.056:day?.34:night?.175:runway?.124:.23),sx=w*(.36+Math.sin(az-1.1)*.36);
+ if(night){
+   image(g,'stars',w*(-.2+.18*Math.sin(az)),0,w*1.4,hz,.72);
+   glow(g,sx,y,h*.2,'#a1ccff46');glow(g,sx,y,h*.049,'#d7eaff89');
+   g.beginPath();g.arc(sx,y,h*.013,0,TAU);g.fillStyle='#ecf6ff';g.fill()
+ }else{
+   glow(g,sx,y,h*.42,dusk?'#ff833eae':runway?'#ffd4a97c':'#fce6c76a');
+   glow(g,sx,y,h*.09,'#ffefcb74');glow(g,sx,y,h*.016,'#fffff5ea');
+   if(dusk){
+     g.beginPath();g.arc(sx,y,h*.023,0,TAU);g.fillStyle='#fff5cc';g.fill();
+     g.save();g.translate(sx,y);g.scale(1,.05);glow(g,0,0,.31*w,'#ffe8a139');g.restore()
+   }
  }
  const off=w*(.12*Math.sin(az)+.07*Math.sin(t*.14));
  image(g,'clouds',off-w*.25,hz-h*.64,w*1.5,h*.35,night?.08:.24);
@@ -117,13 +137,14 @@ function airy(g,o,kind,t,hz){
      ridge.push([w,hz+2]);path(g,ridge,j?'#263e50a6':'#40627a5e')
    }
  }else{
-   gradient(g,hz,hz+h*.85,'#dfedef','#89afc8','#668eaa');g.fillRect(0,hz,w,h);
-   image(g,'clouds',-w*.27-off,hz-h*.11,w*1.58,h,.59);
+   const cloudBase=night?['#244164','#122b4e','#061936']:dusk?['#ffce8b','#a57b84','#535478']:['#dfedef','#89afc8','#668eaa'];
+   gradient(g,hz,hz+h*.85,...cloudBase);g.fillRect(0,hz,w,h);
+   image(g,'clouds',-w*.27-off,hz-h*.11,w*1.58,h,night?.29:.59);
    if(!o.light){
      const drift=Math.sin(az)*.12-Math.sin(t*.14-.88)*.17;
      image(g,'cumulus',(-.44+drift)*w,hz-.35*h,1.77*w,.73*h,.59);
      image(g,'cumulus',(-.51-drift)*w,hz-.15*h,1.91*w,1.38*h,.85);
-     glow(g,sx,hz-h*.07,h*.39,'#fff6df6e')
+     glow(g,sx,hz-h*.07,h*.39,night?'#90bdff29':'#fff6df6e')
    }
  }
 }
@@ -152,6 +173,104 @@ function airfield(g,o,hz){
  line(g,0,1,width,1,'#59616b',3);
  g.restore()
 }
+// Curved airglow follows the same horizon as the Earth disc. Thin bands
+// of emitted light fade at their ends and stay fixed when the clock stops.
+function airglow(g,o,t,R,cx,cy){
+ if(o.light)return;
+ const {w,h}=o,rnd=random(1957),night=timeOfDay(o)==='night';
+ g.save();
+ const hue=night?'#80ffdf':'#9bffe5';
+ for(let i=0;i<145;i++){
+   const u=i/144,x=w*(.024+u*.67+.052*Math.sin(t*.14+o.az));
+   const y=cy-Math.sqrt(Math.max(0,R**2-(cx-x)**2));
+   const base=y-h*(.009+.013*Math.sin(9*u-.13*t)+.006*Math.cos(21*u+t*.21));
+   const top=base-h*(.025+.049*rnd()+.022*Math.sin(23*u));
+   g.globalAlpha=(night?.39:.2)*Math.sin(Math.PI*u)*(.3+.67*rnd());
+   gradient(g,top,base,'#6168ff00',hue+'57',hue+'e9',hue+'00');
+   g.fillRect(x,top,.0052*w,Math.max(1,base-top))
+ }
+ g.restore()
+}
+// A refracted pattern on the seabed uses one repeated texture. Projection
+// compresses distant ripples and stretches nearby ones as the camera dips.
+function seabed(g,o,t){
+ if(o.light||o.pitch<.04)return;
+ const {w,h,az,pitch}=o;
+ const horizon=h*(.91-.44*Math.sin(pitch)),drift=.052*Math.sin(.39*t+az);
+ g.save();
+ g.globalAlpha=.56*smooth((pitch-.04)*3);
+ gradient(g,horizon,h,'#102c3e00','#0d3547','#174351');
+ g.fillRect(0,horizon,w,h-horizon);
+ for(let i=0;i<16;i++){
+   const y=horizon+(h-horizon)*(i/16)**1.7;
+   const height=horizon+(h-horizon)*((i+1)/16)**1.7-y;
+   g.globalAlpha=.12*(i/16)**1.8*smooth((pitch-.04)*3);
+   const d=w*(1.1+.05*i);
+   g.drawImage(texture('caustic'),0,32*i,1024,32,w*(.5+drift)-.5*d,y,d,height+.7)
+ }
+ g.restore()
+}
+function clerestory(g,o,hz){
+ if(o.light||hz<.01*o.h)return;
+ const {w,h,az}=o,H=Math.max(h*.76,hz),pan=w*(-.35+.24*Math.sin(az)),span=w*1.7;
+ const hue=timeOfDay(o)==='sunset'?'#ffdd9b':'#d1f1ff';
+ const y=hz-H*(1-236/512);
+ g.save();
+ for(let j=0;j<12;j+=2){
+   const x=pan+span*(j/12+46/1024);
+   if(x<-.2*w||x>w*1.2)continue;
+   const d=span*.029,r=span*.11;
+   g.save();g.beginPath();g.moveTo(x-d,y);g.lineTo(x+d,y);
+   g.lineTo(x+r,hz+.35*h);g.lineTo(x-r,hz+.35*h);g.clip();
+   gradient(g,y,hz+.35*h,hue+'29',hue+'0d',hue+'00');
+   g.fillRect(x-r,y,2*r,hz+.35*h-y);g.restore();
+   if(timeOfDay(o)==='night')glow(g,x,y,.094*H,'#afdcff4b')
+ }
+ g.restore()
+}
+// The small vapor streamers follow the moving jet's true model-space
+// origin. Compact models have no moving jet, so they receive no overlay.
+function deckVapor(g,o){
+ const {guide,extent,f,az,pitch,x,y}=o;
+ if(o.light||!guide?.moving||o.still)return;
+ const t=guide.time,a=fade(t,.72,.84)*(1-fade(t,.92,1));if(!a)return;
+ const [u,v,z]=guide.moving,l=extent[0],cs=Math.cos(az),sn=Math.sin(az);
+ function at(d,b){
+   const X=(u-d)*l,Z=z*extent[2]+b*l;
+   return [x+f*(cs*X-sn*Z),y+f*(Math.sin(pitch)*(sn*X+cs*Z)-Math.cos(pitch)*(v*extent[1]-d*l*.09))]
+ }
+ g.save();
+ for(const sign of [-1,1])for(let i=0;i<26;i++){
+   const q=i/26,r=.016+.006*q;
+   g.globalAlpha=.29*a*(1-q);
+   line(g,...at(.012+q*.079,sign*r),...at(.012+(q+.04)*.079,sign*r),'#dbefff',Math.max(.72,l*f*(.001+.003*q)))
+ }
+ g.restore()
+}
+function grading(g,o,kind,hz){
+ const mode=timeOfDay(o),{w,h}=o;
+ if(mode==='studio')return;
+ g.save();
+ if(mode==='night'){
+   if(kind==='sky'){
+     gradient(g,hz-h*.44,hz+h*.16,'#09152f00','#09142fca','#0b1e38db');
+     g.fillRect(0,hz-h*.44,w,h)
+   }else if(kind==='orbit'){
+     const shade=g.createLinearGradient(0,h,w,0);
+     shade.addColorStop(0,'#010410cf');shade.addColorStop(.7,'#0a0d2b33');shade.addColorStop(1,'#0a102300');
+     g.fillStyle=shade;g.fillRect(0,0,w,h)
+   }else{
+     g.fillStyle=kind==='underwater'?'#01071b8f':kind==='hangar'?'#07132b42':'#03102822';
+     g.fillRect(0,0,w,h)
+   }
+ }else if(mode==='sunset'){
+   if(kind==='orbit')glow(g,.72*w,.43*h,.45*h,'#ff984558');
+   gradient(g,0,h,'#b575690f','#ffa25629','#45346332');g.fillRect(0,0,w,h)
+ }else if(mode==='day'){
+   gradient(g,0,h,'#c1eaff1a','#bcd5ef0a','#6f9cb100');g.fillRect(0,0,w,h)
+ }
+ g.restore()
+}
 function orbit(g,o,t){
  const {w,h,az,pitch}=o;
  gradient(g,0,h,'#010611','#05132c','#123258');g.fillRect(0,0,w,h);
@@ -160,6 +279,7 @@ function orbit(g,o,t){
  const air=g.createRadialGradient(cx,cy,R*.94,cx,cy,R*1.048);
  for(const [n,c] of [[0,'#1c507f'],[.3,'#307fbd'],[.46,'#5caff2'],[.51,'#c1f3ff'],[.54,'#6ccfff'],[.58,'#3482d4a2'],[.74,'#2254a449'],[1,'#14285c00']])air.addColorStop(n,c);
  g.fillStyle=air;g.fillRect(0,0,w,h);
+ airglow(g,o,t,R,cx,cy);
  g.save();g.beginPath();g.arc(cx,cy,R*.995,0,TAU);g.clip();
  gradient(g,cy-R,h,'#79c2eb','#2f628f','#0e2e59','#071b38');g.fillRect(0,cy-R,w,h);
  const u=w*(.12*Math.sin(az)+.13*Math.cos(.08*t));
@@ -172,7 +292,7 @@ function orbit(g,o,t){
 function underwater(g,o,t){
  const {w,h,az,pitch}=o;
  gradient(g,-.2*h*pitch,h,'#227490','#0f4056','#072238','#011121');g.fillRect(0,0,w,h);
- glow(g,.28*w,0,h*.83,'#40def14d');
+ glow(g,.28*w,0,h*.83,'#40def14d');seabed(g,o,t);
  const rnd=random(82);
  for(let j=0;j<32;j++){
    const tx=w*(.1+.8*rnd()+.038*Math.cos(az+t*.25+j)),size=1+w*.021*rnd();
@@ -190,12 +310,12 @@ function underwater(g,o,t){
 // Limit perspective convergence to the background. Inside the immediate
 // footprint, every contact shares the orthographic model's pixels per metre.
 function groundPlane(g,o,kind,t,hz,floor){
- const {w,h,x,f,pitch,az,size,groundOffset}=o;
- const runway=kind==='runway',terrain=kind==='ground',hangar=kind==='hangar',night=kind==='night';
+ const {w,h,x,f,pitch,az,size,groundOffset}=o,light=timeOfDay(o);
+ const runway=kind==='runway',terrain=kind==='ground',hangar=kind==='hangar',night=kind==='night'||light==='night';
  const unit=f*size,cs=Math.cos(az),sn=Math.sin(az),alt=Math.max(.018,Math.sin(pitch));
  const step=Math.max(1,floor-hz),fog=Math.min(h,Math.max(h*.13,hz+h*.1));
  g.save();g.beginPath();g.rect(0,hz,w,h-hz+1);g.clip();
- const colors=terrain?['#9c9d89','#847b68','#534a42']:runway?['#8e8f88','#525967','#252d3b']:night?['#1e3550','#101c32','#060d1c']:['#425e70','#2c4152','#0f1c2a'];
+ const colors=night?['#1b3850','#101c32','#060d1c']:light==='sunset'&&!terrain?['#ac8572','#594c50','#271e30']:terrain?['#9c9d89','#847b68','#534a42']:runway?['#8e8f88','#525967','#252d3b']:['#425e70','#2c4152','#0f1c2a'];
  gradient(g,Math.max(-h*.1,hz),h,...colors);g.fillRect(0,0,w,h);
  const proj=(i,j)=>{
    const nx=unit*(cs*i-sn*j),nz=unit*(sn*i+cs*j),v=alt*nz;
@@ -271,7 +391,7 @@ function groundPlane(g,o,kind,t,hz,floor){
    }
  }
  if(hz>-h*.27){
-   const tone=hangar?'#15293c':terrain?'#a9b6a5':night?'#172638':runway?'#c7bab0':'#a7c9d3';
+   const tone=night?'#18314b':hangar?light==='sunset'?'#594753':'#15293c':light==='sunset'?'#fbaf75':terrain?'#a9b6a5':runway?'#c7bab0':'#a7c9d3';
    gradient(g,hz,hz+Math.min(step*.8,fog),tone+'cc',tone+'00');g.fillRect(0,hz,w,h-hz)
  }
  if(groundOffset>0&&o.id==='a-10'){
@@ -292,11 +412,12 @@ function groundPlane(g,o,kind,t,hz,floor){
  g.restore()
 }
 function water(g,o,t,hz){
- const {w,h,az}=o,band=Math.max(0,hz);
+ const {w,h,az}=o,band=Math.max(0,hz),night=timeOfDay(o)==='night',dusk=timeOfDay(o)==='sunset';
  g.save();g.beginPath();g.rect(0,band,w,h-band+1);g.clip();
- gradient(g,band,h,'#6e9cb1','#20546e','#0c344f','#082536');g.fillRect(0,band,w,h-band+1);
+ const waterPalette=night?['#203c58','#0d1c32','#041226']:dusk?['#e1aa85','#6e5d68','#34465d','#0f2b42']:['#6e9cb1','#20546e','#0c344f','#082536'];
+ gradient(g,band,h,...waterPalette);g.fillRect(0,band,w,h-band+1);
  const a=Math.sin(.28*t+az)*.04;
- image(g,'sea',-w*.2+w*a,band,w*1.4,h-band,.46);
+ image(g,'sea',-w*.2+w*a,band,w*1.4,h-band,night?.22:dusk?.32:.46);
  image(g,'sea',-w*.3-w*a,band,w*1.5,(h-band)*.55,.19);
  // Multiple glancing angles produce irregular wave crests towards the viewer.
  const rnd=random(782),sun=w*(.36+.36*Math.sin(az-1.1));
@@ -307,17 +428,18 @@ function water(g,o,t,hz){
    g.fillStyle='rgba(183,224,243,'+b+')';g.fillRect(x,y,2+v*24*rnd(),.5+1.2*v)
  }
  if(hz>0){
-   gradient(g,hz,hz+h*.075,'#aec9d0bc','#aec9d000');g.fillRect(0,hz,w,h*.075)
+   const rim=night?'#456589':dusk?'#ffbd87':'#aec9d0';
+   gradient(g,hz,hz+h*.075,rim+'bc',rim+'00');g.fillRect(0,hz,w,h*.075)
  }
  if(!o.light){
    // A moving path of light broadens towards the camera as wave facets
    // align with the sun. Seeded roughness keeps frame seeking repeatable.
-   const warm=o.guide?.time??.5;
+   const warm=dusk?1:o.guide?.time??.5;
    for(let i=0;i<(o.ultra?620:285);i++){
      const k=rnd(),dx=(rnd()+rnd()-1)*(.12+.14*k),a=rnd();
      const x=sun+w*(dx+.013*Math.cos(1.8*t+15*k+a)),y=band+(h-band)*k;
      const v=Math.max(0,Math.sin(i+2.4*t))**4;
-     g.fillStyle='rgba(252,'+Math.floor(241-43*warm)+',187,'+v*(1-k*.81)*.62+')';
+     g.fillStyle=(night?'rgba(190,223,255,':'rgba(255,'+Math.floor(241-65*warm)+',154,')+v*(1-k*.81)*.62+')';
      g.fillRect(x,y,w*(.002+.022*a*k),Math.max(.75,h*.0019))
    }
  }
@@ -519,12 +641,12 @@ function drops(g,o,t,far,kind,hz){
  g.restore()
 }
 function hangarReveal(g,o,hz,floor){
- const {w,h,az}=o,u=o.guide.time,k=fade(u,.015,.24);
+ const {w,h,az}=o,u=o.guide.time,k=fade(u,.015,.24),night=timeOfDay(o)==='night';
  if(hz<=0)return;
  const cx=w*(.5+.08*Math.cos(az)),half=w*(.012+.26*k),left=cx-half,right=cx+half;
  g.save();
  const top=Math.max(0,hz-.5*h);
- gradient(g,top,hz,'#65829c','#bed5dc','#ffdb9f');g.fillRect(left,top,2*half,hz-top);
+ gradient(g,top,hz,...(night?['#0e1c33','#243453','#507091']:['#65829c','#bed5dc','#ffdb9f']));g.fillRect(left,top,2*half,hz-top);
  const y=hz-(.035+.025*k)*h;
  for(const s of [-1,1]){
    const p=cx+half*s;
@@ -532,7 +654,8 @@ function hangarReveal(g,o,hz,floor){
    line(g,p-s*w*.004,top,p-s*w*.004,hz,'#c0dfed',w*.0025);
    for(let j=0;j<3;j++)glow(g,p+s*w*.01,hz-h*(.042+.047*j),h*.013,'#ffa553b3')
  }
- glow(g,cx,y,h*(.09+.23*k),'#ffebbbbd');
+ if(night)g.globalAlpha=.27;
+ glow(g,cx,y,h*(.09+.23*k),night?'#b8d9ffc2':'#ffebbbbd');
  g.save();g.beginPath();g.moveTo(left,hz);g.lineTo(right,hz);g.lineTo(right+w*.26,floor+.45*h);g.lineTo(left-w*.32,floor+.45*h);g.closePath();g.clip();
  gradient(g,hz,floor+.45*h,'#ffe7b99e','#cbe7ed3c','#b9d5e500');g.fillRect(0,hz,w,h);
  g.restore();
@@ -652,6 +775,7 @@ export function sky(kind){
      }else airy(g,o,actual,t,hz);
      if(sea)water(g,o,t,hz);else groundPlane(g,o,actual,t,hz,floor);
      if(actual==='runway'&&!o.light)airfield(g,o,hz);
+     if(hangar)clerestory(g,o,hz);
      if(hangar&&id==='a-02'&&guide?.intro)hangarReveal(g,o,hz,floor);
      if(!o.inspect&&!o.xray&&!o.spread&&(sea||hangar||actual==='night'||actual==='runway')){
        mirror(g,o,floor,store,sea)
@@ -665,7 +789,7 @@ export function sky(kind){
      gradient(g,0,h,'#8fb0d1','#d7edfc','#7892ad');g.fillRect(0,0,w,h);
      image(g,'clouds',-w*arrival,0,w*2,h);g.restore()
    }
-   if(sea&&guide){
+   if(sea&&guide&&timeOfDay(o)==='studio'){
      const k=smooth((guide.time-.43)/.57);
      gradient(g,0,h*.81,'rgba(243,164,100,'+k*.28+')','rgba(79,85,131,'+k*.14+')','rgba(26,46,75,'+k*.17+')');
      g.fillRect(0,0,w,h)
@@ -674,13 +798,14 @@ export function sky(kind){
      haze(g,o,t,hz,actual);
      if(airState(o,actual).rain)drops(g,o,o.still?0:t,true,actual,hz)
    }
-   edge(g,w,h);g.restore()
+   grading(g,o,actual,hz);edge(g,w,h);g.restore()
  }
  function after(g,o){
    if(o.inspect||o.xray||o.spread||o.guide?.cut||o.peel)return;
    const {w,h}=o,t=elapsed(o),actual=setting(kind,o);
    const {humidity,rain}=airState(o,actual);
    if(o.guide?.intro)cameraFinish(g,o,actual,t);
+   if(actual==='sea'&&(o.id==='s-05'||o.id==='p-18'))deckVapor(g,o);
    if(humidity>.25&&actual!=='orbit'){
      g.save();g.globalAlpha=(humidity-.25)*.28;
      gradient(g,0,h,'#c0d8e300','#b4d1e2a3','#f4f9f819');g.fillRect(0,0,w,h);
