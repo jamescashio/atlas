@@ -29,7 +29,12 @@ const compared=Object.values(catalog).filter(s=>s.referenceOverlap).length;
      assert.equal(await select.locator('option').count(),Object.keys(catalog).length);
      const supported=!!catalog[id].referenceOverlap;
      assert.equal(await box.locator('canvas').count(),+supported,id);
-     const text=await box.locator('p').innerText();
+     const text=await box.locator('p:not(.mx-photo-guide)').innerText();
+     if(['a-14','a-16','l-11','c-04','l-06','e-03','c-08'].includes(id)){
+       const photo=box.locator('.mx-photo-guide a');
+       assert.match(await photo.getAttribute('href'),/^https:\/\//,id+' photograph');
+       assert.ok((await photo.getAttribute('rel')).includes('noopener'))
+     }
      if(supported){
        const score=parseFloat(text)/100;
        assert.ok(score>=catalog[id].referenceOverlap-.031,id+' discrepancy '+text);
