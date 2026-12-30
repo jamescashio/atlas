@@ -1,17 +1,19 @@
-import {smoothParts} from './curves.js?v=19';
-import {presentation} from './exhibit-motion.js?v=19';
-import {getModel} from './view.js?v=19';
-import {project} from './project.js?v=19';
-import {assembly,compact,displacement,family} from './collection.js?v=19';
-import {refine} from './refine.js?v=19';
-import {drawStudy,wipe} from './dynamics.js?v=19';
-import {tracks,cinematicMotion} from './motion.js?v=19';
-import {coat,sky,applyLayer} from './light.js?v=19';
+import {finishes} from './finish.js?v=20';
+import {smoothParts} from './curves.js?v=20';
+import {presentation} from './exhibit-motion.js?v=20';
+import {getModel} from './view.js?v=20';
+import {project} from './project.js?v=20';
+import {assembly,compact,displacement,family} from './collection.js?v=20';
+import {refine} from './refine.js?v=20';
+import {drawStudy,wipe} from './dynamics.js?v=20';
+import {tracks,cinematicMotion} from './motion.js?v=20';
+import {coat,sky,applyLayer} from './light.js?v=20';
 
 const clamp=(x,l,h)=>Math.max(l,Math.min(h,x)),PI=Math.PI;
 const deg=a=>a*PI/180;
 export function prepare(T,id,list){
  smoothParts(T,list);
+ const finishMaps=finishes(T,list);
  const pos=[],pigment=[],props=[],shift=[],tag=[],normal=[],index=[],inner=[],bins=new Map();
  const coord=new T.Vector3(),norm=new T.Vector3(),nm=new T.Matrix3(),tint=new T.Color();
  for(const node of list){
@@ -19,7 +21,7 @@ export function prepare(T,id,list){
    const {g,m,mt,part,color,glass,tiles,mark}=node;
    const a=g.attributes.position,n=g.attributes.normal,uv=g.attributes.uv,tile=g.attributes.aT;
    let paint=null;
-   if(mark){const t=m.map.image;try{paint=t.getContext('2d').getImageData(0,0,t.width,t.height)}catch{}}
+   if(mark&&!finishMaps?.paints.has(node)){const t=m.map.image;try{paint=t.getContext('2d').getImageData(0,0,t.width,t.height)}catch{}}
    const wind=mt.determinant()<0? -1:1,base=pos.length/3,delta=displacement(id,part);
    nm.getNormalMatrix(mt);
    const box=bins.get(part)||new T.Box3();bins.set(part,box);
@@ -82,6 +84,7 @@ export function prepare(T,id,list){
      geo.setAttribute('uv',new T.BufferAttribute(uv,2))
    }
  }
+ finishMaps?.bind(geo,props);
  for(const [k,v] of Object.entries({position:pos,normal,pigment,shift,props,groupID:tag}))geo.setAttribute(k,new T.Float32BufferAttribute(v,k==='groupID'?1:3));
  geo.setAttribute('movingID',new T.BufferAttribute(new Uint8Array(inner.length),1));
  geo.setAttribute('interior',new T.Uint8BufferAttribute(inner,1));
@@ -195,7 +198,41 @@ function accent(data,region){
  }
  return {...data,color}
 }
+// Locate contact patches from the posed, metre-scale mesh. A single
+// 128-pixel mask avoids casting a second full-airframe shadow at the tyres.
+function grounded(g,stage,bundle,store){
+ const {pitch,x,y,az,f,extent,size,groundOffset}=stage;
+ if(!bundle||stage.light||stage.spread||stage.xray||stage.peel||stage.eye||stage.inspect||
+    pitch<.03||stage.guide?.cut||stage.guide?.intro||groundOffset>.01*size)return;
+ const p=bundle.geo.attributes.position,frame=stage.guide?.time;
+ if(store.source!==p||store.version!==p.version||store.frame!==frame){
+   store.source=p;store.version=p.version;store.frame=frame;
+   if(!store.canvas){
+     store.canvas=document.createElement('canvas');store.canvas.width=store.canvas.height=128;
+     store.grid=new Uint8Array(128*128)
+   }
+   const ctx=store.canvas.getContext('2d'),cells=store.grid;
+   ctx.clearRect(0,0,128,128);cells.fill(0);
+   const a=p.array,s=120/size,base=extent[1]*.5,margin=Math.min(size*.009,extent[1]*.075);
+   for(let i=0;i<a.length;i+=3){
+     const rise=base+a[i+1];
+     if(rise>margin||rise<-margin)continue;
+     const u=Math.round(64+s*a[i]),v=Math.round(64+s*a[i+2]);
+     if(u>=0&&u<128&&v>=0&&v<128)cells[u+128*v]=1
+   }
+   ctx.fillStyle='#00040c';ctx.filter='blur(1px)';
+   for(let i=0;i<cells.length;i++)if(cells[i]){
+     ctx.fillRect(i%128-1,Math.floor(i/128)-1,2.5,2.5)
+   }
+ }
+ const d=size*f*128/120;
+ g.save();g.translate(x,y+Math.cos(pitch)*f*extent[1]/2);
+ g.scale(1,Math.max(.05,Math.sin(pitch)));g.rotate(az);
+ g.globalAlpha=.78*(1-Math.max(0,groundOffset)/(.01*size));
+ g.drawImage(store.canvas,-d/2,-d/2,d,d);g.restore()
+}
 export async function lens(ctx,item,canvas,options,changed){
+ const contacts={};
  const {id}=ctx,raw=await getModel(id),model=accent(raw,options.region),chunks=compact(model),shadow=footprint(model);
  const guide=options.guide, zone=guide?.zone;
  const studyType=presentation(id);
@@ -307,6 +344,14 @@ export async function lens(ctx,item,canvas,options,changed){
    }
    if(mesh){mesh.position.set(0,0,0);mesh.rotation.set(0,0,0)}
    const motion=bundle?.animate?.(clock,guide?.drive);
+   if(!guide&&options.onRegions&&options.knownRig!==bundle&&bundle){
+     options.knownRig=bundle;
+     // A rigid exhibit has no joint to track. Follow the authored section
+     // centres in model space as the entire body turns or separates.
+     const sections=motion&&!motion.regions?.length?parts().map(([part,label])=>({part,label})):null;
+     options.sections=sections;
+     options.onRegions(sections||motion?.regions||[],motion?.interval)
+   }
    mesh?.updateMatrixWorld(true);
    const daylight=guide?.daylight||options.daylight||defaultLight,exposure=guide?.exposure||options.exposure||defaultExposure;
    const sliceAxis=guide?.sliceAxis||0,sliceReverse=!!guide?.sliceReverse;
@@ -318,6 +363,20 @@ export async function lens(ctx,item,canvas,options,changed){
    const drawScale=Math.min(.81*w/model.extent[0],.66*h/model.extent[2]);
    f=f*(1-blue)+drawScale*blue;
    let x=w*(.5+pose.panX),y=h*(.5+pose.panY);
+   // Folded wing tips can stand higher than the entire stowed envelope.
+   // Frame the posed MQ-25 vertices, including the oblique hinge arc, while
+   // keeping the user's zoom and pan relative to this fitted camera.
+   if(id==='a-07'&&motion&&!guide&&!inspect&&!spread&&!blue&&!eye&&!options.lock){
+     const p=bundle.geo.attributes.position.array;
+     let lo=Infinity,hi=-Infinity;
+     for(let i=0;i<p.length;i+=3){
+       const row=se*(sa*p[i]+ca*p[i+2])-ce*p[i+1];
+       if(row<lo)lo=row;if(row>hi)hi=row
+     }
+     const fit=Math.min(f/zoom,.63*h/Math.max(.001,hi-lo));
+     f=fit*zoom;
+     y+=clamp(0,-.315*h-lo*fit,.315*h-hi*fit)
+   }
    if(guide&&!guide.closeUp){
      const padX=Math.min(.46*w,viewW*f*.5),padY=Math.min(.43*h,(abs(se)*depth+ce*height)*f*.5);
      x=clamp(x,.035*w+padX,.965*w-padX);y=clamp(y,.055*h+padY,.955*h-padY)
@@ -339,6 +398,17 @@ export async function lens(ctx,item,canvas,options,changed){
        center=new T.Vector3(...region.point.map((n,i)=>n*s[i]+offset[i]*size*spread));
        x=w/2;y=h/2;f*=1.48
      }
+   }
+   const tracking=!guide&&!meas&&options.lock&&(options.sections||motion?.regions)?.find(r=>r.label===options.lock);
+   if(tracking){
+     const d=displacement(id,tracking.part);
+     if(tracking.point)center=new T.Vector3(...tracking.point.map((n,i)=>n*s[i]+d[i]*size*spread));
+     else{
+       center=new T.Vector3(...partBounds[tracking.part].center);
+       if(motion.turn)center.applyMatrix4(motion.turn);
+       center.addScaledVector(new T.Vector3(...d),size*spread)
+     }
+     x=w/2;y=h/2;f*=1.65
    }
    if(center)center.applyMatrix4(mesh.matrixWorld);
    const selected=!gl&&inspect&&chunks.find(c=>c.part===part);
@@ -373,13 +443,16 @@ export async function lens(ctx,item,canvas,options,changed){
    }
    const floor=folding&&['ground','runway','hangar'].includes(kind)?cast(bundle,motion,guide?.time??options.frame??0,s,shadow):shadow;
    const ultra=quality==='ultra',fine=quality==='fine'||ultra||quality==='auto'&&inspect&&slow<2;
-   const stage={finish,daylight,exposure,w,h,f,x,y,az,pitch,eye,distance,inspect:inspect||solo,xray,spread,shadow:floor,size,extent:s,id,guide,model,groundOffset,still:snapshot||reduce.matches,light:!fine&&(mobile||slow>1||quality==='light'),ultra,peel};
+   const stage={finish,daylight,exposure,w,h,f,x,y,az,pitch,eye,distance,inspect:inspect||solo||!!tracking,xray,spread,shadow:floor,size,extent:s,id,guide,model,groundOffset,still:snapshot||reduce.matches,light:!fine&&(mobile||slow>1||quality==='light'),ultra,peel};
    // High and Ultra use the posed underside, viewed from below the floor.
    // Auto uses the compact underside when moving and on constrained devices.
    stage.planar=!!(gl&&kind==='hangar'&&!guide?.intro&&!guide?.cut&&!stage.inspect&&!spread&&!eye&&!xray&&!peel&&part<0&&
      pitch>.02&&pitch<.83&&groundOffset<size*.03&&
      (fine||quality==='auto'&&!mobile&&!slow&&!pose.spin&&!tween&&!guide?.running&&w*h<1600000));
-   if(blue<1)bg.draw(g,stage);
+   if(blue<1){
+     bg.draw(g,stage);
+     if(gl&&(kind==='runway'||kind==='hangar'))grounded(g,stage,bundle,contacts)
+   }
    if(gl&&blue<1){
      if(gl.domElement.width!==w||gl.domElement.height!==h)gl.setSize(w,h,false);
      let dist=eye?distance:Math.max(2.4*size,2*h/f);
@@ -561,7 +634,7 @@ export async function lens(ctx,item,canvas,options,changed){
  function freeze(){
    const c=capture();
    const config={};
-   for(const name of ['time','intro','drive','weather','kind','daylight','exposure','layer','cut','peel','sliceAxis','sliceReverse','closeUp','movingLabel','trailLabel','follow']){
+   for(const name of ['time','intro','movie15','focusDepth','drive','weather','kind','daylight','exposure','layer','cut','peel','sliceAxis','sliceReverse','closeUp','movingLabel','trailLabel','follow']){
      config[name]=guide[name]
    }
    config.zone=zone.slice();config.anchors=guide.anchors?.map(p=>p.slice());
@@ -648,7 +721,7 @@ export async function lens(ctx,item,canvas,options,changed){
      const source=typeof options.source==='function'?await options.source():options.source||window;
      if(!source||disposed)return;
      if(source.bytes){
-       const {decode}=await import('./bundle.js?v=19');
+       const {decode}=await import('./bundle.js?v=20');
        if(disposed)return;
        const loaded=await decode(T,source.bytes);
        if(disposed||!gl||loaded.bins.size<2){loaded.geo.dispose();return}

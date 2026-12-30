@@ -1,4 +1,5 @@
-// Studio uses its own normalized clock. It never starts the live sheet,
+import {playback,speeds,speedValue} from './playback.js?v=20';
+// The inspection clock never starts the live sheet,
 // speech, effects or score. Scrubbing is safe in either direction.
 export function studioTools(ctx,art,options,get){
  const {read,save,id}=ctx;
@@ -14,7 +15,7 @@ export function studioTools(ctx,art,options,get){
   <header><strong>Motion</strong><output>0.0 s</output><button aria-label="Close motion">&times;</button></header>
   <input aria-label="Motion timeline" type="range" min="0" max="360" step="1" value="0">
   <div class="pt-row"><button aria-label="Previous frame" title="Previous frame">|&#9666;</button><button class="pt-play">Play</button><button aria-label="Next frame" title="Next frame">&#9656;|</button>
-   <select aria-label="Motion speed"><option value=".1">0.1×</option><option value=".25">0.25×</option><option value=".5">0.5×</option><option value="1" selected>1×</option></select></div>
+   <select aria-label="Motion speed"></select></div>
  </section>
  <section class="pt-box pt-light" hidden>
   <header><strong>Lighting</strong><button aria-label="Close lighting">&times;</button></header>
@@ -29,12 +30,18 @@ export function studioTools(ctx,art,options,get){
   <small role="status"></small>
  </section>`;
  art.append(panel);
- const $=s=>panel.querySelector(s),buttons=[...panel.querySelectorAll('[data-tool]')];
+ const timebar=panel.querySelector('.pt-motion'),shelf=document.createElement('div');
+ shelf.className='px-clock';ctx.stage.after(shelf);
+ const $=s=>panel.querySelector(s)||(s==='.pt-motion'?timebar:s.startsWith('.pt-motion ')?timebar.querySelector(s.slice(11)):null),buttons=[...panel.querySelectorAll('[data-tool]')];
  const timeline=$('.pt-motion input'),stamp=$('.pt-motion output'),speed=$('.pt-motion select'),play=$('.pt-play');
+ const clock=playback(ctx.session);
+ for(const [v,label] of speeds)speed.add(new Option(label,v));
+ speed.onchange=()=>{clock.rate=speed.value;last=null};
  const lights=[...panel.querySelectorAll('[data-sky]')],gain=$('.pt-light input'),peel=$('.pt-more input'),parts=$('.pt-more select'),msg=$('small');
  const feature=art.querySelector('.pg-watch');
  let current,open='',timer=0,last=null,animated=false,chosen='',startAz=0,items='';
  function sync(){
+   speed.value=speedValue(clock.rate);
    options.daylight=read('x-daylight','studio');
    options.exposure=Math.min(1.5,Math.max(.5,+read('x-exposure',1)||1));
    for(const b of lights)b.ariaPressed=String(b.dataset.sky===options.daylight);
@@ -42,7 +49,7 @@ export function studioTools(ctx,art,options,get){
  }
  sync();
  function pause(){
-   cancelAnimationFrame(timer);timer=0;last=null;
+   clock.release(pause);cancelAnimationFrame(timer);timer=0;last=null;
    play.textContent=+timeline.value===360?'Replay':'Play'
  }
  function show(name,focus=false){
@@ -52,6 +59,9 @@ export function studioTools(ctx,art,options,get){
    for(const b of buttons)if(b.dataset.tool!=='bay'){
      const group=$('.pt-'+b.dataset.tool);group.hidden=b!==current;b.ariaExpanded=String(!group.hidden)
    }
+   const pinned=name==='motion';
+   (pinned?panel:shelf).append(timebar);
+   timebar.hidden=false;shelf.classList.toggle('px-empty',pinned);
    art.classList.toggle('pt-open',!!name);
    art.classList.toggle('pt-playing',name==='motion');
    if(focus)(current?$('.pt-'+name+' header button'):old)?.focus({preventScroll:true})
@@ -60,7 +70,7 @@ export function studioTools(ctx,art,options,get){
  async function hangar(){
    stop();show('');const b=$('[data-tool=bay]');
    if(b.disabled)return;b.disabled=true;
-   try{const m=await import('./hangar.js?v=19');b.disabled=false;await m.enter(ctx)}
+   try{const m=await import('./hangar.js?v=20');b.disabled=false;await m.enter(ctx)}
    catch{show('more');msg.textContent='Hangar unavailable. Reconnect and try again.'}
    finally{b.disabled=false}
  }
@@ -77,7 +87,7 @@ export function studioTools(ctx,art,options,get){
    const engine=get();if(!engine)return;
    const frame=Math.max(0,Math.min(360,value));
    timeline.value=Math.round(frame);stamp.value=(frame/30).toFixed(2)+' s';
-   options.frame=frame/360;
+   options.frame=frame/360;options.onTime?.(options.frame);
    if(animated)engine.redraw();
    else engine.set({spin:false,az:startAz+Math.PI*2*options.frame});
    if(!timer)pause()
@@ -85,7 +95,7 @@ export function studioTools(ctx,art,options,get){
  function tick(now){
    if(!timer||art.hidden||document.hidden||document.querySelector('dialog[open]'))return pause();
    const dt=last===null?0:Math.min(165,now-last);last=now;
-   seek(options.frame*360+dt*.03*Number(speed.value));
+   seek(clock.advance(options.frame,dt,12000)*360);
    if(options.frame>=1)return pause();
    timer=requestAnimationFrame(tick)
  }
@@ -93,7 +103,7 @@ export function studioTools(ctx,art,options,get){
    if(timer)return pause();
    stop();
    if(options.frame>=1)seek(0);
-   play.textContent='Pause';timer=requestAnimationFrame(tick)
+   clock.take(pause);play.textContent='Pause';timer=requestAnimationFrame(tick)
  };
  timeline.oninput=()=>{pause();seek(+timeline.value)};
  for(const [selector,step] of [['Previous',-1],['Next',1]])$('[aria-label="'+selector+' frame"]').onclick=()=>{pause();seek(+timeline.value+step)};
@@ -101,7 +111,7 @@ export function studioTools(ctx,art,options,get){
  gain.oninput=()=>{options.exposure=gain.value/100;$('.pt-light output').value=gain.value+'%';get()?.redraw()};
  gain.onchange=()=>save('x-exposure',options.exposure);
  parts.onchange=()=>{
-   const part=Number(parts.value);get()?.set({part,inspect:part>=0,spin:false,zoom:1,panX:0,panY:0},true);
+   options.onPick?.();const part=Number(parts.value);get()?.set({part,inspect:part>=0,spin:false,zoom:1,panX:0,panY:0},true);
    show('');art.querySelector('canvas').focus({preventScroll:true})
  };
  peel.oninput=()=>{
@@ -122,7 +132,7 @@ export function studioTools(ctx,art,options,get){
    const b=e.currentTarget;if(b.disabled)return;
    stop();b.disabled=true;
    try{
-     const [ar,view,catalog]=await Promise.all([import('./ar.js?v=19'),import('./view.js?v=19'),fetch('/atlas/study/catalog.json?v=19').then(r=>r.json())]);
+     const [ar,view,catalog]=await Promise.all([import('./ar.js?v=20'),import('./view.js?v=20'),fetch('/atlas/study/catalog.json?v=20').then(r=>r.json())]);
      const data=await view.getModel(id),metric=read('metric',false);
      const units=x=>+(metric?x:x/.3048).toFixed(2)+(metric?' m':' ft');
      ar.openAR(document.body,data,catalog[id],units,view.surface,b)
@@ -130,6 +140,7 @@ export function studioTools(ctx,art,options,get){
    finally{b.disabled=false}
  };
  function status(s){
+   options.compact=!s.full;
    if(animated!==s.animated||chosen===''){
      animated=s.animated;chosen=animated?'Mechanism':'Turntable';
      $('.pt-motion strong').textContent=animated?(s.presentation||'Motion'):'Turntable';
@@ -146,5 +157,6 @@ export function studioTools(ctx,art,options,get){
  }
  show('');
  if(feature)feature.setAttribute('aria-label','Watch feature');
- return {status,sync,pause,hangar}
+ for(const event of ['keydown','pointerdown','touchstart','click','wheel'])shelf.addEventListener(event,e=>e.stopPropagation());
+ return {status,sync,pause,hangar,seek,dismiss:()=>show(''),toggle:()=>play.click()}
 }

@@ -1,6 +1,7 @@
 // One inspector, two views. The sheet retains its original scene, narration
 // and transport. The isolated model uses the same renderer as the museum.
-import {studioTools} from './studio.js?v=19';
+import {companion} from './companion.js?v=20';
+import {studioTools} from './studio.js?v=20';
 const q=s=>document.querySelector(s);
 function button(label,fn,parent){
  const b=document.createElement('button');b.type='button';b.textContent=label;
@@ -39,8 +40,12 @@ export function install(ctx){
  for(const [key,label] of [['model','Perspective'],['side','Side'],['plan','Top'],['xray','X-ray'],['explode','Exploded']]){
    const b=button(label,()=>{
      if(!engine)return;
-     mode=key;
-     if(key==='xray'||key==='explode')engine.mode(key);
+     extra.cancelLock();mode=key;
+     if(key==='xray'||key==='explode'){
+       const same=key==='xray'?engine.pose.xray:engine.pose.spread>0;
+       engine.set({xray:key==='xray'&&!same,spread:key==='explode'&&!same?.85:0,peel:0,blue:0,eye:false,solo:false},true);
+       if(same)mode='model'
+     }
      else engine.set(key==='model'?home:{...home,az:0,alt:key==='plan'?Math.PI/2:0,zoom:1},true);
      update()
    },dock);modes.push([key,b])
@@ -49,12 +54,40 @@ export function install(ctx){
  if(matchMedia('(prefers-reduced-motion:reduce)').matches)rotate.hidden=true;
  const inspect=button('Inspect',()=>engine?.set({inspect:!engine.pose.inspect,zoom:1,spin:false},true),picked);
  const clear=button('×',()=>engine?.set({part:-1,inspect:false,zoom:1},true),picked);clear.ariaLabel='Clear selection';
- const feature=button('Watch feature',()=>{session.room='feature';session.tab='museum';open()},art);
+ const small=matchMedia('(max-width:650px)');
+ const feature=button('Watch feature',()=>extra.goto(small.matches?'film':'feature'),art);
  feature.className='pg-watch';
  function update(){
    for(const [key,b] of modes)b.ariaPressed=String(mode===key)
  }
  const tools=studioTools(ctx,art,options,()=>engine);
+ const extra=companion(ctx,art,options,()=>engine,tools);
+ const nameFeature=()=>{feature.ariaLabel=feature.textContent=small.matches?'Watch 60s film':'Watch feature'};
+ nameFeature();small.addEventListener('change',nameFeature);
+ let restoreInspection;
+ links.querySelector('.ax-museum')?.addEventListener('click',()=>{
+   if(!requested||!engine)return;
+   tools.pause();
+   restoreInspection=session.v7Inspection={t:options.frame,kind:options.kind,mode:engine.pose.xray?'xray':engine.pose.spread?'explode':'model',pose:{...engine.pose,spin:false}}
+ },true);
+ options.onPick=()=>extra.cancelLock();
+ function resume(){
+   if(!requested||!engine)return;
+   const back=session.back15;
+   delete session.back15;
+   const saved=restoreInspection&&session.v7Inspection!==restoreInspection?session.v7Inspection:null;
+   restoreInspection=null;
+   if(back||saved){
+     const p=back||saved.pose||{};
+     const delta={spin:false};
+     for(const k of ['az','alt','zoom','panX','panY'])if(Number.isFinite(p[k]))delta[k]=p[k];
+     if(saved&&!back&&!p.blue&&!p.eye)Object.assign(delta,{xray:p.xray,peel:p.peel,spread:p.spread,part:p.part,inspect:p.inspect});
+     const t=back?.t??saved?.t;
+     if(Number.isFinite(t))tools.seek(t*360);
+     engine.set(delta);
+     mode=engine.pose.xray?'xray':engine.pose.spread?'explode':'model';update()
+   }
+ }
  function state(s){
    tools.status(s);
    info.textContent=s.full?'Detailed 3D':s.pending?'Refining':'Compact 3D';
@@ -66,6 +99,7 @@ export function install(ctx){
  }
  function sync(){
    const show=requested&&!failed;
+   if(!show||q('#atlas-study[open]'))extra.stop();
    studio.ariaPressed=String(show);scene.ariaPressed=String(!show);
    panel.classList.toggle('pg-studio',show);art.hidden=!show;update();
    if(!show||!visible||document.hidden||q('#atlas-study[open]')){
@@ -85,21 +119,23 @@ export function install(ctx){
    if(on&&(window.W71||window.AtlasSubTour)?.on){
      q('#tourBtn')?.click()
    }
+   if(on&&!requested&&q('#mPlay')?.getAttribute('aria-pressed')==='true')q('#mPlay').click();
    requested=on;sync()
  }
  async function start(){
    starting=true;info.textContent='Opening';
    try{
-     const [{lens},catalog]=await Promise.all([import('./lens.js?v=19'),fetch('/atlas/study/catalog.json?v=19').then(r=>r.json())]);
+     const [{lens},catalog]=await Promise.all([import('./lens.js?v=20'),fetch('/atlas/study/catalog.json?v=20').then(r=>r.json())]);
      if(!requested||!visible||q('#atlas-study[open]'))return;
-     const item=catalog[id];
+     const item=catalog[id];extra.settings(item);
      if(id==='a-02')Object.assign(home,{az:.47,alt:.56,panX:.073,zoom:1.08});
      if(id==='a-10')Object.assign(home,{az:.56,alt:.32,zoom:1.12,panX:.03});
      if(['su','sh'].includes(item.group))Object.assign(home,{az:.52,alt:.27,zoom:.99});
      if(['ms','de'].includes(item.group))Object.assign(home,{az:.4,alt:.26,zoom:1});
      engine=await lens(ctx,item,canvas,options,state);
      engine.set(home);
-     if(query.has('hangar')&&requested)tools.hangar()
+     if(query.has('hangar')&&requested)tools.hangar();
+     else if(query.has('wallpaper')&&requested)panel.querySelector('.px-ambient').click()
    }catch(err){
      failed=true;studio.disabled=true;studio.title='Reconnect to load the studio';sync();console.warn('Using original scene',err)
    }finally{starting=false}
@@ -107,18 +143,25 @@ export function install(ctx){
  // Do not let studio gestures reach the original camera or shortcut keys.
  for(const type of ['click','pointerdown','pointermove','pointerup','wheel','dblclick','touchstart','touchmove','keydown'])art.addEventListener(type,e=>e.stopPropagation());
  function useLive(){if(requested){requested=false;sync()}}
+ window.addEventListener('keydown',e=>{
+   if(!requested||!visible||e.altKey||e.ctrlKey||e.metaKey||document.querySelector('dialog[open]')||
+      e.target.closest?.('input,textarea,select,button,a,[contenteditable]')||stage.classList.contains('px-wall'))return;
+   if((e.code==='Space'||e.key.toLowerCase()==='p')&&(e.target===document.body||panel.contains(e.target))){
+     e.preventDefault();e.stopImmediatePropagation();if(!e.repeat)tools.toggle()
+   }
+ },true);
  const liveControls='#v3dDock .w96-p button,#v3dDock .w96-p input,#v3dDock .w96-p select,.transport,#v3dStage .ax-bar button:not(.fx-launch),.ax-camera,.rtm-btn,.chr-cine,[data-k="demo"],#selCard';
  document.addEventListener('click',e=>{if(e.target.closest?.(liveControls)&&(e.isTrusted||e.target.closest('.ax-bar,.transport,.demo,.chr-cine')))useLive()},true);
  document.addEventListener('pointerdown',e=>{if(e.target.closest?.('.transport,.ax-camera,#v3dDock .w96-p input'))useLive()},true);
  document.addEventListener('change',e=>{if(e.target.closest?.(liveControls)&&(e.isTrusted||e.target.closest('.ax-bar,.transport,.demo,.chr-cine')))useLive()},true);
  document.addEventListener('keydown',e=>{
-   if(!e.ctrlKey&&!e.metaKey&&!e.altKey&&!q('dialog[open]')&&!e.target.closest?.('input,textarea,select,.pg-art')&&/^[tpr ]$/i.test(e.key))useLive()
+   if(!e.ctrlKey&&!e.metaKey&&!e.altKey&&!q('dialog[open]')&&!e.target.closest?.('input,textarea,select,.pg-art,.px-side,.px-clock,button,a')&&/^[tr]$/i.test(e.key))useLive()
  },true);
  addEventListener('atlas-chapter',()=>{if((window.W71||window.AtlasSubTour)?.on)useLive()});
  let studyOpen=document.documentElement.classList.contains('as-show');
  new MutationObserver(()=>{
    const open=document.documentElement.classList.contains('as-show');
-   if(open!==studyOpen){studyOpen=open;sync()}
+   if(open!==studyOpen){studyOpen=open;if(!open)resume();sync()}
  }).observe(document.documentElement,{attributes:true,attributeFilter:['class']});
  document.addEventListener('visibilitychange',sync);
  new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;sync()}).observe(stage);

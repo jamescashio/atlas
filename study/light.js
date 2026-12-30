@@ -1,4 +1,4 @@
-export {sky} from './environment.js?v=19';
+export {sky} from './environment.js?v=20';
 // Mirror the same illustrative regions in the software renderer. Cache a
 // separate color buffer to avoid both mesh mutation and per-frame allocation.
 const previews=new WeakMap();
@@ -150,7 +150,7 @@ export function coat(T,ctx){
     if(W.z>1.5){
       vec4 paint=texture2D(deck,deckUV);
       if(paint.a<.36)discard;
-      col=paint.rgb*1.14;
+      col=paint.rgb*(W.z>2.5?1.:1.14);
     }
     float light=.44+.17*n.y+.57*key+.36*back;
     vec3 spec=vec3(.78,.9,1.)*(.22*rim+.36*glint+strip*.085)*(.4+W.y);
@@ -400,7 +400,7 @@ export function coat(T,ctx){
           col*=1.-enabled*.069*line(19.*seamAxis+.47);
           spec*=.83;
         }
-        if(W.z>1.5){
+        if(W.z>1.5&&W.z<2.5){
           // Coarse deck aggregate stays below the authored paint.
           float grit=grain(floor(F*vec3(880.,90.,880.)))-.5;
           col*=1.+.19*grit*(1.-smoothstep(.41,.82,col.g))*enabled;
@@ -576,6 +576,13 @@ export function coat(T,ctx){
       col=mix(col,vec3(1.,.754,.293),boundary);
       alpha=max(alpha,boundary*.95);
     }
+    // Only the instrument inks in the interior have their own light.
+    if(core>.5&&mode==0.){
+      float led=min(distance(C,vec3(.388,.776,.757)),distance(C,vec3(1.,.765,.459)));
+      float panel=1.-smoothstep(.005,.012,distance(C,vec3(.067,.176,.220)));
+      float power=daylight==3.?1.:.74;
+      col+=power*((1.-smoothstep(.004,.012,led))*C*.84+panel*vec3(.017,.096,.136));
+    }
     // Roll off the brightest metallic glints without losing panel contrast.
     vec3 high=max(col-.865,0.);
     col=min(col,.865)+high/(1.+high*6.6);
@@ -673,11 +680,11 @@ export function coat(T,ctx){
  }
  const screen=new T.Scene(),quad=new T.PlaneGeometry(2,2);
  let target;
- const post=new T.ShaderMaterial({depthTest:false,depthWrite:false,transparent:true,uniforms:{image:{value:null},depth:{value:null},pixel:{value:new T.Vector2()},planes:{value:new T.Vector3()}},
+ const post=new T.ShaderMaterial({depthTest:false,depthWrite:false,transparent:true,uniforms:{image:{value:null},depth:{value:null},rack:{value:new T.Vector3()},pixel:{value:new T.Vector2()},planes:{value:new T.Vector3()}},
  vertexShader:'varying vec2 v; void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}',
  fragmentShader:`varying vec2 v;
  uniform sampler2D image,depth;
- uniform vec2 pixel;uniform vec3 planes;
+ uniform vec2 pixel;uniform vec3 planes,rack;
  float Z(vec2 p){float z=texture2D(depth,p).x;return planes.z>.5?mix(planes.x,planes.y,z):(planes.x*planes.y)/(planes.y-z*(planes.y-planes.x));}
  void main(){
    vec4 color=texture2D(image,v);if(color.a<.01){gl_FragColor=color;return;}
@@ -690,6 +697,22 @@ export function coat(T,ctx){
      occ+=blocked;
      // A short directional contact shadow beneath lips and raised parts.
      contact+=blocked*max(.0,sin(a)*.83-cos(a)*.47);
+   }
+   // Sample only visible surfaces at similar depths. Avoid smearing the
+   // background through an antenna or the edge of an opening canopy.
+   if(rack.z>0.){
+     float softness=smoothstep(.035,.42,abs(center-rack.x)/rack.y)*rack.z;
+     if(softness>.03){
+       vec3 sum=color.rgb;float total=1.;
+       for(int i=0;i<12;i++){
+         float a=2.39996*float(i);
+         vec2 d=vec2(cos(a),sin(a))*pixel*(.4+.22*float(i))*softness;
+         vec4 tap=texture2D(image,v+d);
+         float weight=tap.a*(1.-smoothstep(.018,.09,abs(Z(v+d)-center)/rack.y));
+         sum+=tap.rgb*weight;total+=weight;
+       }
+       color.rgb=mix(color.rgb,sum/total,softness);
+     }
    }
    float occlusion=min(.5,occ*.037+contact*.031);
    gl_FragColor=vec4(color.rgb*(vec3(1.)-occlusion*vec3(1.,.94,.84)),color.a);
@@ -755,6 +778,14 @@ export function coat(T,ctx){
      target?.dispose();target=new T.WebGLRenderTarget(w,h,{depthTexture:new T.DepthTexture(w,h),samples:2});
      post.uniforms.pixel.value.set(1/w,1/h);
      post.uniforms.image.value=target.texture;post.uniforms.depth.value=target.depthTexture;
+   }
+   const rack=post.uniforms.rack.value;
+   rack.set(0,1,0);
+   if(opts.guide?.focusDepth>0&&!opts.light&&!opts.guide.cut&&!opts.solo&&!spread&&!inspect){
+     const anchor=opts.guide.anchors?.at(-1)||[0,0,0];
+     const z=-nextPosition.set(...anchor.map((n,i)=>n*opts.extent[i]))
+       .applyMatrix4(scene.children[0].matrixWorld).applyMatrix4(camera.matrixWorldInverse).z;
+     if(Number.isFinite(z))rack.set(z,Math.max(.001,size),Math.min(1,opts.guide.focusDepth));
    }
    post.uniforms.planes.value.set(camera.near,camera.far,camera.isOrthographicCamera?1:0);
    ctx.setRenderTarget(target);ctx.render(scene,camera);ctx.setRenderTarget(null);ctx.render(screen,camera);

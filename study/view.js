@@ -1,5 +1,5 @@
 /* Compact, dimensioned meshes for orthographic studies. Metres throughout. */
-import {plateMarker} from './linked.js?v=19';
+import {plateMarker} from './linked.js?v=20';
 import {reference,divider,gallery} from './display.js?v=5';
 const models=new Map();
 export async function getModel(key){
@@ -209,7 +209,7 @@ export async function graphics(){
      return {canvas,renderer,T};
    }
  }catch{gl?.getExtension('WEBGL_lose_context')?.loseContext()}
- const {project}=await import('./project.js?v=19');
+ const {project}=await import('./project.js?v=20');
  return {canvas:document.createElement('canvas'),project};
 }
 // Project the actual silhouette instead of the corners of an empty bounding box.
@@ -609,7 +609,7 @@ export async function viewer(ctx,host,catalog,alive,openPlate,openDrawing){
  act('ar').onclick=async()=>{
    const model=group[0]?.data,k=a.value;if(!model)return;
    try{
-     const {openAR}=await import('./ar.js?v=19');
+     const {openAR}=await import('./ar.js?v=20');
      if(!disposed&&model===group[0]?.data) dismissAR=openAR(host,model,catalog[k],len,surface,act('ar'));
    }catch{q('.as-saved').textContent='Unable to load the AR preview.'}
  };

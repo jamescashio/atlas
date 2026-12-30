@@ -1,8 +1,9 @@
 // Display geometry only. Work in metres in a separate scene and leave the
 // live exhibit's object hierarchy, motion, textures and materials untouched.
-import {partNames} from './parts.js?v=19';
-import {liftSection,solarPanel,galleryDetails} from './interiors.js?v=19';
-import {detailCraft} from './craft.js?v=19';
+import {partNames} from './parts.js?v=20';
+import {liftSection,solarPanel,galleryDetails} from './interiors.js?v=20';
+import {detailCraft} from './craft.js?v=20';
+import {edgeDetails} from './panels.js?v=20';
 const flight=['ac','dr'];
 const names={
  'a-01':['Airframe','Canopy and cockpit','Wing panels','Tail surfaces','Aft group','Lower fittings'],
@@ -145,6 +146,7 @@ export function assembly(T,k,spec,expected,source=window){
    if(k==='l-03'&&d.m.map&&(d.n===4||d.n===20&&d.node.parent.children[1]===d.node))d.color.setHex(0x272926);
    d.mark=d.m.map?.isCanvasTexture&&d.m.alphaTest>0&&d.g.type==='PlaneGeometry';
  }
+ edgeDetails(T,k,list,size);
  return {list,size,extent,object:obj,interior,transform:shift.multiply(change)};
 }
 // Preserve the illustrated mechanisms during an X-ray pass. Outer panels

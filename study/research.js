@@ -1,8 +1,8 @@
-import {features,el,button,chapter} from './guide.js?v=19';
-import {getModel} from './view.js?v=19';
-import {project} from './project.js?v=19';
+import {features,el,button,chapter} from './guide.js?v=20';
+import {getModel} from './view.js?v=20';
+import {project} from './project.js?v=20';
 let cache;
-const history=()=>cache??=fetch('/atlas/study/milestones.json?v=19').then(r=>{if(!r.ok)throw Error();return r.json()}).catch(e=>{cache=null;throw e});
+const history=()=>cache??=fetch('/atlas/study/milestones.json?v=20').then(r=>{if(!r.ok)throw Error();return r.json()}).catch(e=>{cache=null;throw e});
 const name=(catalog,k)=>catalog[k].subject||catalog[k].name;
 const link=(text,key,tab='feature')=>{const a=el('a',text);a.href='/atlas/'+key+'/?study=museum&room='+tab;return a};
 const label=(a,text)=>{a.setAttribute('aria-label',text);return a};

@@ -1,6 +1,6 @@
-import {el,button} from './guide.js?v=19';
+import {el,button} from './guide.js?v=20';
 
-import {project} from './project.js?v=19';
+import {project} from './project.js?v=20';
 
 // These orthographic plates use the mesh's own extents. Live pins track
 // normalized model coordinates, even while the camera orbits.
@@ -49,7 +49,7 @@ export function linked(id,item,session,jump){
    if(!panel.open||started)return draw();
    started=true;
    try{
-     const {getModel}=await import('./view.js?v=19');
+     const {getModel}=await import('./view.js?v=20');
      const m=await getModel(id),[l,h,d]=m.extent;
      for(const [i,c] of [...strip.querySelectorAll('canvas')].entries()){
        const g=c.getContext('2d'),f=Math.min(530/l,190/(i?h:d));

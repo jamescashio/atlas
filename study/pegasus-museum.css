@@ -168,3 +168,8 @@
 #atlas-study[open] .v7-nav .pg-panel-toggle[hidden]{display:none}
 #atlas-study[open] .as-content .mx-art .fx-chip::before{content:none}
 @media(max-width:650px){#atlas-study[open] .as-content .mx-art .dir-badge{font-size:10px}}
+
+#atlas-study .xg-card.xg-current canvas{box-shadow:0 0 0 2px #77dce9}
+#atlas-study .xg-card.xg-current:nth-child(2) canvas{box-shadow:0 0 0 2px #f6b976}
+#atlas-study .xg-event:not(:empty){margin:.5rem 0;padding:.75rem 1rem;background:#162438;border-radius:10px;color:#f3f8ff;line-height:1.5}
+#atlas-study .xg-actions{flex-wrap:wrap}

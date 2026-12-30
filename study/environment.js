@@ -1,7 +1,7 @@
 // Atlas environments. Camera and contact cues share one model-space origin.
 // Generated textures stay local and are reused as the visitor rotates.
-import {presentation} from './exhibit-motion.js?v=19';
-import {project} from './project.js?v=19';
+import {presentation} from './exhibit-motion.js?v=20';
+import {project} from './project.js?v=20';
 const TAU=2*Math.PI, sat=n=>Math.max(0,Math.min(1,n));
 const smooth=n=>sat(n)**2*(3-2*sat(n));
 function random(seed){return ()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)>>>8)/16777216}
@@ -916,11 +916,12 @@ function atmosphericPass(g,o,t){
 }
 // Air and light use a seeded, absolute-time field. Pause, rewind and
 // comparisons never start a separate animation loop.
-const elapsed=o=>o.guide?o.guide.time*(o.guide.intro?24:16):o.still?0:performance.now()*.001;
+const elapsed=o=>o.guide?o.guide.movie15?.sec??o.guide.time*(o.guide.intro?24:16):o.still?0:performance.now()*.001;
 const fade=(t,start,end)=>smooth((t-start)/(end-start));
 function setting(kind,o){
  const {id,guide:g}=o;
  if(!g)return kind;
+ if(id==='a-10'&&g.movie15&&g.movie15.sec<28)return 'hangar';
  if(id==='x-04'&&kind==='orbit'&&g.time>=.685)return 'runway';
  if(id==='a-02'&&g.intro&&g.time<.27)return 'hangar';
  return kind
@@ -1151,6 +1152,83 @@ function cameraFinish(g,o,kind,t){
  g.restore()
 }
 
+// A carrier landing illustration. All deck markings share the aircraft's
+// orthographic camera and units. Coordinates are set dressing, not a plan
+// of a particular ship. Keep the contact patch on the receiving plane.
+function landingDeck(g,o,t,hz,floor,store){
+ const {w,h,f,x,pitch,az,guide}=o;
+ const light=timeOfDay(o),night=light==='night',dusk=light==='sunset';
+ // Horizon shift under a descending, level camera. Paint the sea first so
+ // the deck's actual edges, rather than a hard-coded screen band, reveal it.
+ const horizon=Math.min(h*.69,Math.max(-.38*h,hz));
+ airy(g,o,'sea',t,horizon);
+ water(g,o,t,horizon);
+ if(pitch<=.001||o.eye)return;
+ const c=Math.cos(az),s=Math.sin(az),e=Math.sin(pitch);
+ const dolly=24*(1-fade(guide.time,.59,.856));
+ g.save();
+ g.translate(x,floor);g.scale(f,f*e);g.rotate(az);g.translate(dolly,0);
+ const deck=store.deck??=surface(1600,800);
+ if(!store.lit||store.lit!==light){
+   const u=20;store.lit=light;
+   deck.save();deck.setTransform(u,0,0,u,800,400);
+   const grd=deck.createLinearGradient(-11,-18,6,19);
+   const colors=night?['#465362','#222d42','#0f1729']:dusk?['#ab968b','#5f5b66','#31384a']:['#8694a0','#526275','#2c3a4d'];
+   colors.forEach((v,i)=>grd.addColorStop(i*.5,v));deck.fillStyle=grd;deck.fillRect(-40,-20,80,40);
+   const rnd=random(614);
+   for(let j=0;j<14000;j++){
+     deck.fillStyle=rnd()<.5?'#07112819':'#c6ddf714';
+     deck.fillRect(80*rnd()-40,40*rnd()-20,rnd()*.36,.031)
+   }
+   for(let z=-19;z<20;z+=2.5){
+     line(deck,-40,z,40,z,'#161e3533',.046);
+     for(let x=-38;x<40;x+=8){
+       line(deck,x,z,x,z+2.5,'#1721383f',.035);
+       for(let i=0;i<4;i++){
+         deck.fillStyle='#1d2534ab';deck.beginPath();deck.arc(x+i*2,z+1,.076,0,TAU);deck.fill()
+       }
+     }
+   }
+   for(let i=-38;i<40;i+=5)line(deck,i,0,i+2.5,0,'#f2efe3c9',.204);
+   for(const a of [-1,1]){
+     line(deck,-40,a*11,40,a*11,'#17212f',.48);
+     line(deck,-40,a*11,40,a*11,'#e5b759',.224);
+     line(deck,-40,a*10.52,40,a*10.52,'#ece9dd',.14);
+     for(let i=-24;i<37;i+=11)line(deck,i,a*11.12,i+.91,a*12.18,'#f1edde90',.33)
+   }
+   deck.strokeStyle='#f6f2dabc';deck.lineWidth=.18;
+   deck.beginPath();deck.arc(0,0,6.68,0,TAU);deck.stroke();
+   for(const x of [-2.8,2.8])line(deck,x,-3.4,x,3.4,'#f5f2dceb',.34);
+   line(deck,-2.8,0,2.8,0,'#f5f2dcdb',.34);
+   for(let i=0;i<130;i++){
+     const z=(rnd()-.5)*6,x=rnd()*14-12;
+     line(deck,x,z,x+2+rnd()*5,z+.09,'#0e1d2a1f',rnd()*.12)
+   }
+   deck.restore()
+ }
+ g.drawImage(deck.canvas,0,140,1600,520,-40,-13,80,26);
+ line(g,-40,13,40,13,'#172632',1.18);
+ line(g,-40,12.48,40,12.48,'#647689',.26);
+ line(g,-40,-13,40,-13,'#324253',.46);
+ line(g,-40,-12.84,40,-12.84,'#d8e6f7',.114);
+ g.restore();
+ for(let i=-36;i<40;i+=3){
+   const px=x+f*(c*(i+dolly)+s*12.64),py=floor+e*f*(s*(i+dolly)-c*12.64);
+   if(px<0||px>w||py<0||py>h)continue;
+   const k=i%4?'#5bffdf':'#ffc564';
+   glow(g,px,py,f*(night?.44:.23),k+'ae');glow(g,px,py,f*.076,'#fdfffaff')
+ }
+}
+function studioCurtain(g,o,sec){
+ const {w,h}=o;
+ g.save();
+ const dim=.65*(1-fade(sec,0,5));
+ g.globalAlpha=dim;g.fillStyle='#020612';g.fillRect(0,0,w,h);
+ g.globalAlpha=.39*(1-fade(sec,4,9));
+ glow(g,w*(.01+.95*fade(sec,0,8)),.48*h,h*.49,'#b8dcff83');
+ g.restore()
+}
+
 export function sky(kind){
  const store={};
  function draw(g,o){
@@ -1158,11 +1236,11 @@ export function sky(kind){
    const t=elapsed(o);
    // Preserve the forward-running fan and door choreography. The camera
    // follows the airframe as its shadow converges on the landing surface.
-   if(guide?.intro&&id==='a-10')o={...o,groundOffset:o.size*.19*(1-fade(guide.time,.58,.94))};
+   if(guide?.intro&&id==='a-10')o={...o,groundOffset:guide.movie15?.sec<28?0:o.size*.19*(1-fade(guide.time,.58,.94))};
    const groundOffset=o.groundOffset||0;
    const arrival=kind==='orbit'&&id==='x-04'&&guide?smooth((guide.time-.62)/.13):0;
    const actual=setting(kind,o);
-   const sea=actual==='sea',hangar=actual==='hangar';
+   const sea=actual==='sea',hangar=actual==='hangar',landing=guide?.movie15&&id==='a-10';
    // The hull sits partly below the waterline. At grazing camera angles the
    // projection's footprint still follows the ship, in either renderer.
    const hull=sea&&o.finish===7;
@@ -1188,17 +1266,19 @@ export function sky(kind){
      airy(g,o,actual,t,skyLine);
      image(g,'clouds',-w*.29+w*.14*Math.sin(t*.14),skyLine,w*1.6,h*.74,.64)
    }else{
-     if(hangar){
+     if(landing&&!hangar)landingDeck(g,o,t,hz,floor,store);
+     else if(hangar){
        if(hz>0){
          const H=Math.max(h*.76,hz);
          image(g,'hangar',-w*.35+w*.24*Math.sin(az),hz-H,w*1.7,H)
        }
      }else airy(g,o,actual,t,hz);
-     if(sea)water(g,o,t,hz);else groundPlane(g,o,actual,t,hz,floor);
-     if(actual==='runway'&&!o.light)airfield(g,o,hz);
+     if(sea)water(g,o,t,hz);else if(!landing||hangar)groundPlane(g,o,actual,t,hz,floor);
+     if(actual==='runway'&&!landing&&!o.light)airfield(g,o,hz);
      if(hangar)clerestory(g,o,hz);
      if(hangar&&id==='a-02'&&guide?.intro)hangarReveal(g,o,hz,floor);
-     if(!o.inspect&&!o.xray&&!o.spread&&(sea||hangar||actual==='night'||actual==='runway')){
+     if(hangar&&landing)hangarReveal(g,{...o,guide:{time:guide.movie15.sec/26}},hz,floor);
+     if((!landing||hangar)&&!o.inspect&&!o.xray&&!o.spread&&(sea||hangar||actual==='night'||actual==='runway')){
        mirror(g,o,floor,store,sea)
      }
      contact(g,o,floor,store,sea);
@@ -1235,7 +1315,13 @@ export function sky(kind){
      haze(g,o,t,hz,actual);
      if(airState(o,actual).rain)drops(g,o,o.still?0:t,true,actual,hz)
    }
-   grading(g,o,actual,hz);edge(g,w,h);g.restore()
+   grading(g,o,actual,hz);
+   if(landing&&Math.abs(guide.movie15.sec-28)<1.18){
+     g.save();g.globalAlpha=1-fade(Math.abs(guide.movie15.sec-28),0,1.18);
+     gradient(g,0,h,'#213756','#8ca8bf','#49637f');g.fillRect(0,0,w,h);
+     g.restore()
+   }
+   edge(g,w,h);g.restore()
  }
  function after(g,o){
    if(kind==='hangar'&&!o.guide?.intro)return;
@@ -1243,6 +1329,7 @@ export function sky(kind){
    const {w,h}=o,t=elapsed(o),actual=setting(kind,o);
    const {humidity,rain}=airState(o,actual);
    if(o.guide?.intro)cameraFinish(g,o,actual,t);
+   if(o.id==='a-10'&&o.guide?.movie15&&actual==='hangar')studioCurtain(g,o,t);
    if(o.guide){
      if(o.id==='a-10'&&actual==='runway'){
        heatShimmer(g,o,t,store);

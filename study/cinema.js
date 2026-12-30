@@ -1,4 +1,4 @@
-import {presentation,surfaceShots} from './exhibit-motion.js?v=19';
+import {presentation,surfaceShots} from './exhibit-motion.js?v=20';
 // Camera direction and sequence markers for Atlas films.
 // Each shot shares the mechanism clock. Angles are radians, t is normalized.
 const shows={
@@ -98,7 +98,7 @@ export function openingPose(id,t,pose,marks=openingShots(id)){
  return {...pose,az:read(2),alt:read(3),zoom:read(4),
    panX:read(5)+follow*pose.panX,panY:read(6)+follow*pose.panY}
 }
-function track(marks,t){
+export function track(marks,t){
  let i=0;while(i<marks.length-2&&t>=marks[i+1][0])i++;
  const a=marks[i],b=marks[i+1],span=b[0]-a[0],u=clamp((t-a[0])/span,0,1);
  // Monotone Hermite tangents avoid stalls on long pans and overshoot at

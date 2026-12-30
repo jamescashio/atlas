@@ -1,9 +1,9 @@
-import {button,el,features,featureUrl} from './guide.js?v=19';
-import {direction,environment,demonstration} from './cinema.js?v=19';
-import {zoneFor} from './feature.js?v=19';
-import {lens} from './lens.js?v=19';
-import {soundstage} from './soundstage.js?v=19';
-import {loadScene} from './scenes.js?v=19';
+import {button,el,features,featureUrl} from './guide.js?v=20';
+import {direction,environment,demonstration} from './cinema.js?v=20';
+import {zoneFor} from './feature.js?v=20';
+import {lens} from './lens.js?v=20';
+import {soundstage} from './soundstage.js?v=20';
+import {loadScene} from './scenes.js?v=20';
 
 const flagships=['a-10','a-02','l-04','x-04','s-05'];
 const pad=n=>String(n).padStart(2,'0');
@@ -41,6 +41,11 @@ function collections(catalog,events,reel){
    }
    if(group.children.length)reel.append(group)
  };
+ add('Guided collections','series',[
+   ['stealth','The Evolution of Stealth',['a-01','a-10','a-02','a-11']],
+   ['silent','Silent Hunters',['s-03','s-01','s-07','s-11']],
+   ['space','The Space Frontier',['x-01','x-02','x-03','x-04']]
+ ]);
  function facet(label,key,display){
    const values=[...new Set(all.map(k=>catalog[k][key]))];
    add(label,key,values.map(v=>[v,display(v),all.filter(k=>catalog[k][key]===v)]).sort((a,b)=>a[1].localeCompare(b[1])))
@@ -96,7 +101,8 @@ export function documentary(ctx,host,catalog,open){
  const timeline=el('input'),readout=el('output'),queue=el('aside',null,'dc-queue'),chapter=el('select'),reel=el('select'),list=el('div',null,'dc-list');
  const volume=el('details',null,'dc-volume'),levels=el('div',null,'dc-levels'),channels=el('div',null,'dc-channels');
  const row=el('div',null,'dc-access'),label=el('span','ATLAS   /   DOCUMENTARY'),count=el('span');
- const initial=session.v8Doc;
+ const series=session.query.get('series');
+ const initial=session.v8Doc||(/^(stealth|silent|space)$/.test(series)?{reel:'series-'+series}:null);
  const script=el('div',null,'dc-script'),transcript=button('Transcript',()=>{
    script.hidden=!script.hidden;words.hidden=!script.hidden;transcript.ariaExpanded=String(!script.hidden);
    if(!script.hidden)follow()
@@ -326,12 +332,12 @@ export function documentary(ctx,host,catalog,open){
  chapter.onchange=()=>jump(chapter.selectedIndex);
  controls();sound.hold(!play);status.textContent='Loading documentary…';
  const lookup=new AbortController();
- const records=fetch('/atlas/study/milestones.json?v=19',{signal:lookup.signal}).then(r=>r.ok?r.json():{}).catch(()=>({}));
+ const records=fetch('/atlas/study/milestones.json?v=20',{signal:lookup.signal}).then(r=>r.ok?r.json():{}).catch(()=>({}));
  Promise.all([features(),records]).then(([data,events])=>{
    if(closed)return;
    programmes=collections(catalog,events,reel);
    label.textContent=programmes.size+' PLAYLISTS';
-   library=data;playlist(initial?.reel||(flagships.includes(id)?'five':'all'),initial?.current||id,initial?.t||0)
+   library=data;playlist(initial?.reel||(flagships.includes(id)?'five':'all'),initial?.current||(initial?.reel?.startsWith('series-')?null:id),initial?.t||0)
  }).catch(()=>{if(!closed){pause();status.textContent='Reconnect and reopen the documentary to load the chapters.'}});
  return ()=>{
    lookup.abort();if(current)session.v8Doc={current,reel:reel.value,t,transcript:!script.hidden};

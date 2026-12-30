@@ -1,6 +1,6 @@
 // Prepared exhibit for remote views. Shares the original sheet's vertex
 // order so the recorded moving ranges work on the decoded geometry.
-import {record,replay} from './recording.js?v=19';
+import {record,replay} from './recording.js?v=20';
 const fail=()=>{throw Error('Invalid Atlas scene bundle')};
 const byte=v=>Math.max(0,Math.min(255,Math.round(v*255)));
 async function convert(parts,encoder){
@@ -41,7 +41,7 @@ export async function encode(T,id,src,prepared){
    deltas[g]??=Array.from(a.shift.array.subarray(j,j+3));
    data[12*n+i]=byte(props[j+1]);
    data[13*n+i]=g|props[j]<<3|props[j+2]<<4|a.interior.array[i]<<6;
-   if(props[j+2]===2)uv.push(a.uv.getX(i),a.uv.getY(i))
+   if(props[j+2]>=2)uv.push(a.uv.getX(i),a.uv.getY(i))
  }
  let len=0,previous=0;
  for(let i=0;i<ix.length;i++){
@@ -85,7 +85,7 @@ export async function decode(T,bytes){
    groupID[i]=g;interior[i]=(packed>>6)&1;
    shift[j]=d[0];shift[j+1]=d[1];shift[j+2]=d[2];
    props[j]=(packed>>3)&1;props[j+1]=data[12*n+i]/255;props[j+2]=(packed>>4)&3;
-   if(props[j+2]===2){
+   if(props[j+2]>=2){
      if(!coords||u+2>uv.length)fail();
      coords[i*2]=uv[u++];coords[i*2+1]=uv[u++]
    }

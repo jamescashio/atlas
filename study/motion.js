@@ -1,4 +1,4 @@
-import {displayTurn,exhibitMotion,presentation} from './exhibit-motion.js?v=19';
+import {displayTurn,exhibitMotion,presentation} from './exhibit-motion.js?v=20';
 // The film uses the original exhibit's pivots and axes. Only the museum
 // copy of the vertex buffers is posed. Seeking never changes the live sheet.
 const eased=(t,a,b)=>{const s=Math.max(0,Math.min(1,(t-a)/(b-a)));return s*s*(3-2*s)};
@@ -90,7 +90,20 @@ function rig(id,object,track,extent,interior){
        turn(wheel,'Rolling wheels','y',t=>-TAU*2.1*eased(t,main?.94:.95,1))
      }
    }
-   turn(U.flap,'Body flap','z',t=>-.15*wave(eased(t,.51,.97)));
+   // The drawing bakes the flap's offset from the nose into its vertices.
+   // Keep its forward edge fixed as the aft edge deflects. Rotating the
+   // node alone swings the entire plate around the nose during reentry.
+   if(U.flap){
+     const a=U.flap.geometry.attributes.position;
+     let x=Infinity,lo=Infinity,hi=-Infinity;
+     for(let i=0;i<a.count;i++){
+       x=Math.min(x,a.getX(i));lo=Math.min(lo,a.getY(i));hi=Math.max(hi,a.getY(i))
+     }
+     const y=(lo+hi)*.5;
+     track(U.flap,'Body flap',(t,p,r)=>{
+       r.z=-.15*wave(eased(t,.51,.97))
+     },false,[x,y,0])
+   }
    return t=>5*down(t,.56,.94)+.026*Math.sin(Math.PI*eased(t,.94,.99))
  }
  if(id==='s-05'){
@@ -434,11 +447,18 @@ function truckWheels(T,d,pos,active,link){
 // bind frame, so reverse motion, pause, and repeated seeks cannot drift.
 export function tracks(T,id,src,geo,sampling=false){
  const {list,object,transform}=src,entries=new Map(),labels=new Set();
- function track(node,label,apply,grounded=false){
+ function track(node,label,apply,grounded=false,hinge=null){
    if(!node?.isObject3D||!node.parent)return;
    const base=transform.clone().multiply(node.parent.matrixWorld);
    const inverse=transform.clone().multiply(node.matrixWorld).invert();
    const p=node.position.clone(),r=node.rotation.clone(),s=node.scale.clone(),q=new T.Quaternion();
+   // A local hinge belongs in the bind transforms. Interpolating a
+   // separate position correction and rotation can let the edge drift.
+   if(hinge){
+     const offset=new T.Vector3(...hinge);
+     inverse.premultiply(new T.Matrix4().makeTranslation(-offset.x,-offset.y,-offset.z));
+     p.add(offset.multiply(s).applyEuler(r))
+   }
    const rest=[p.clone(),r.clone(),s.clone()],matrix=new T.Matrix4(),normal=new T.Matrix3();
    entries.set(node,{matrix,normal,label,grounded,ranges:[],parent:null,
      local:sampling?{base,inverse,p,q,s}:null,
@@ -639,4 +659,4 @@ export function applyPoses(geo,active,v){
  }
  pos.needsUpdate=norm.needsUpdate=true
 }
-export {cinematicMotion} from './flight-effects.js?v=19';
+export {cinematicMotion} from './flight-effects.js?v=20';

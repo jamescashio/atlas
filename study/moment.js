@@ -84,8 +84,8 @@ export function readMoment(q){
 }
 export function momentUrl(id,t,d,pose,options){
  const u=new URL('https://cashio.us/atlas/'+id+'/'),q=u.searchParams;
- q.set('study','museum');q.set('room','feature');q.set('at',Number((t*(options.intro?24:16)).toFixed(3)));
- if(options.intro)q.set('intro','1');
+ q.set('study','museum');q.set('room','feature');q.set('at',Number((t*(options.film?60:options.intro?24:16)).toFixed(3)));
+ if(options.film)q.set('film','1');else if(options.intro)q.set('intro','1');
  if(d.mode!=='cinematic')q.set('director',d.mode);
  if(d.mode==='engineering')q.set('skin',d.reveal);
  q.set('pins',d.pins?1:0);

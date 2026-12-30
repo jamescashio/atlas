@@ -1,14 +1,14 @@
-import {tours} from './galleries.js?v=19';
-import {finder} from './finder.js?v=19';
-import {features,el,button} from './guide.js?v=19';
-import {ambientMusic} from './soundstage.js?v=19';
-import {roomtone} from './roomtone.js?v=19';
-import {lobbyCheck} from './calibrate.js?v=19';
+import {tours} from './galleries.js?v=20';
+import {finder} from './finder.js?v=20';
+import {features,el,button} from './guide.js?v=20';
+import {ambientMusic} from './soundstage.js?v=20';
+import {roomtone} from './roomtone.js?v=20';
+import {lobbyCheck} from './calibrate.js?v=20';
 
 export async function lobby({read,save,recent}){
  const hall=document.querySelector('#hall'),bar=document.querySelector('.w6-bar'),buttons=document.querySelector('.as-visits');
  if(!hall||!bar||document.querySelector('.atlas-lobby'))return;
- const [catalog,library]=await Promise.all([fetch('/atlas/study/catalog.json?v=19').then(r=>r.json()),features()]);
+ const [catalog,library]=await Promise.all([fetch('/atlas/study/catalog.json?v=20').then(r=>r.json()),features()]);
  const keys=Object.keys(catalog),q=s=>hall.querySelector(s),motion=matchMedia('(prefers-reduced-motion:reduce)');
  const ago=recent().find(k=>catalog[k]);
  const today=keys[Math.floor(Date.now()/86400000)%keys.length];
@@ -46,9 +46,9 @@ export async function lobby({read,save,recent}){
  const unique=new Set();
  const add=(k,t,room)=>{if(!k||unique.has(k))return false;unique.add(k);row.append(card(k,t,room));return true};
  const paused=read('last-film',null);
- const resume=ago&&paused?.id===ago&&Number.isFinite(paused.at)&&paused.at>0&&paused.at<(paused.intro?24:16);
- if(resume)add(ago,'Resume at '+paused.at.toFixed(1)+' s','feature&at='+paused.at+(paused.intro?'&intro=1':''));
- else if(ago)add(ago,'Continue exploring','view');else add('a-10','Start here · 24s opening','feature&intro=1');
+ const resume=ago&&paused?.id===ago&&Number.isFinite(paused.at)&&paused.at>0&&paused.at<(paused.film?60:paused.intro?24:16);
+ if(resume)add(ago,'Resume at '+paused.at.toFixed(1)+' s','feature&at='+paused.at+(paused.film?'&film=1':paused.intro?'&intro=1':''));
+ else if(ago)add(ago,'Continue exploring','view');else add('a-10','Start here · 60s film','feature&film=1');
  add(today,'Exhibit of the day');
  for(const k of latest)if(add(k,'Recently added'))break;
  for(const k of changed)if(row.children.length<4)add(k,'Updated exhibit');
@@ -60,7 +60,7 @@ export async function lobby({read,save,recent}){
    ['For you',highlights],
    ['Inside · '+Object.keys(tours).length,Object.keys(tours).map(k=>()=>card(k,'Interior   /   '+k.toUpperCase(),'inside',tours[k][0]))],
    ['Moving parts',spotlight.map(([k,label])=>()=>card(k,'Engineering lab','engineer&at=6.4&joint='+encodeURIComponent(label)+'&track=1',label))],
-   ['Films',spotlight.map(([k])=>()=>card(k,'Opening film   /   24 s','feature&intro=1'))]
+   ['Films',spotlight.map(([k])=>()=>card(k,'Feature film   /   60 s','feature&film=1'))]
  ];
  let current=0,index=0;
  const older=button('‹',()=>display(current,index-1)),newer=button('›',()=>display(current,index+1));

@@ -1,9 +1,9 @@
-import {lens} from './lens.js?v=19';
-import {assessOutline,compareDrawing,dimensionCheck,rankOutlines,photoGuides} from './reference.js?v=19';
-import {features} from './guide.js?v=19';
-import {ambientMusic} from './soundstage.js?v=19';
-import {events} from './history.js?v=19';
-import {install,offline,installed,available,unpin} from './access.js?v=19';
+import {lens} from './lens.js?v=20';
+import {assessOutline,compareDrawing,dimensionCheck,rankOutlines,photoGuides} from './reference.js?v=20';
+import {features} from './guide.js?v=20';
+import {ambientMusic} from './soundstage.js?v=20';
+import {events} from './history.js?v=20';
+import {install,offline,installed,available,unpin} from './access.js?v=20';
 
 const el=(tag,text,cls)=>{const v=document.createElement(tag);if(cls)v.className=cls;if(text)v.textContent=text;return v};
 const button=(name,fn,cls)=>{const b=el('button',name,cls);b.type='button';b.onclick=fn;return b};
@@ -272,7 +272,7 @@ export function places(ctx,host,catalog){
  sheet.append(world);switcher.append(globeButton,mapButton,total);
  left.append(switcher,sky,sheet,bar,el('small','Markers show approximate design origins. Partnership links identify members. A year filter uses the '+events.length+' selected events and hides undated exhibits. Land outlines from Natural Earth.','mx-place-source'));
  wrap.append(left,right);host.append(el('h2','Design origins'),wrap);draw();
- import('./globe.js?v=19').then(({globe})=>{
+ import('./globe.js?v=20').then(({globe})=>{
    if(disposed)return;
    earth=globe(sky,choose,fallback);mode(flat)
  }).catch(()=>{if(!disposed)fallback()});

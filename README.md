@@ -6,6 +6,28 @@
 
 Each sheet has a live 3D model you can turn, scaled drawings, dimensions in imperial and metric units, sound effects and a list of sources. Everything is drawn from public sources. Figures that no one has published are marked as estimates, and the shapes are schematic.
 
+## Studio and films
+
+Choose **Watch film** for a 60-second tour. On the [F-35B](https://cashio.us/atlas/a-10/?study=museum&room=feature&film=1), scrub to 10 seconds for the illustrated cutaway, 20 for the lift fan or 40 for the ship landing. Drag to pause and look around. Press Play to rejoin the moving camera. The 16-second feature and 24-second opening remain available.
+
+Studio shares playback speed and inspection position with the feature viewer. Live scene keeps its own mission timing. In **Follow**, select a moving component or, on rigid exhibits, a section of the model. **Then & now** can turn two exhibits together at the same scale and play their dated milestones. **Collections** opens the guided playlists. **Wallpaper** fills the screen with the model and offers optional music. Press Escape to leave.
+
+### Reproducing the Phase XV checks
+
+The [per-exhibit checks](tools/quality15.csv) cover all 114 models. The counts describe the rendered geometry, pigment values, vertices with image coordinates, named motion tracks and selectable follow targets. A rigid model can have follow targets without moving joints. Size is the compressed scene in KiB. The tests compare a frame before and after seeking, switch lighting and exercise the controls. The local Chrome time in milliseconds includes page startup and concurrent testing. It varies by machine. These checks cannot establish real-world dimensional accuracy.
+
+With Chrome and Playwright available, run these commands from the repository root.
+
+```sh
+node tools/build_scenes.cjs
+node tools/check_finish.cjs
+node tools/check_movie.cjs
+node tools/check_handoff.cjs
+node tools/check_hangar.cjs --all
+node tools/check_pegasus.cjs --all
+node tools/check_phase15.cjs --all --report
+```
+
 ## What is in here
 
 | Path | What it is |

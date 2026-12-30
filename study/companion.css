@@ -1,0 +1,68 @@
+/* A Studio clock and a Live scene transport are never simultaneous. */
+@media screen{
+#v3dPanel:not(.pg-studio) :is(.px-side,.px-clock),#v3dPanel .px-side [hidden],#v3dPanel .px-leave[hidden]{display:none!important}
+html.pg-sheet #app #v3dPanel.pg-lab.pg-studio :is(.transport,#v3dDock>.w96-tabs,#v3dDock>.w96-p){display:none!important}
+html.pg-sheet #app #v3dPanel.pg-lab.pg-studio .v3d{grid-template-rows:auto auto auto auto!important}
+html.pg-sheet #app #v3dPanel.pg-lab.pg-studio #v3dDock{grid-row:2/5}
+html.pg-sheet #app #v3dPanel.pg-lab.pg-studio .w96-f{grid-row:4;padding-top:15px}
+#v3dPanel .px-clock{grid-column:1;grid-row:3;align-self:center;min-width:0}
+#v3dPanel .px-empty{height:0}
+#v3dPanel .px-side,#v3dPanel .px-clock,#v3dPanel .px-leave{color:#edf4ff;font:500 15px/1.35 var(--pg-font);letter-spacing:0;text-transform:none;box-sizing:border-box}
+#v3dPanel .px-side{padding:15px}
+html.pg-sheet body #app #v3dPanel.pg-lab :is(.px-side,.px-clock,.px-leave) :is(button,select){
+ display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;min-width:0;max-width:100%;height:auto;min-height:41px;
+ padding:7px 11px!important;cursor:pointer;font:550 14px/1.2 var(--pg-font)!important;text-transform:none!important;letter-spacing:0!important;text-shadow:none!important;
+ color:#dce8ff!important;background:#ffffff09!important;border:1px solid #ffffff18!important;border-radius:13px!important;clip-path:none!important;box-shadow:none!important;transition:background .15s}
+html.pg-sheet body #app #v3dPanel.pg-lab :is(.px-side,.px-clock,.px-leave) :is(button:hover,select:hover,button[aria-pressed=true],button[aria-expanded=true]:not(.px-collapse)){background:#5287ef33!important;color:white!important;border-color:#689cff66!important}
+html.pg-sheet body #app #v3dPanel.pg-lab :is(.px-side,.px-clock,.px-leave) :is(.px-film,.pt-play){background:#396bea!important;border-color:#779fff!important;color:#fff!important}
+html.pg-sheet body #app #v3dPanel.pg-lab :is(.px-side,.px-clock) select{appearance:auto!important;color-scheme:dark;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+#v3dPanel :is(.px-side,.px-clock) option{background:#182335;color:white}
+#v3dPanel .px-direct{display:flex;gap:7px}
+#v3dPanel .px-film{flex:1;gap:10px}
+#v3dPanel .px-direct svg{width:18px;height:18px;fill:currentColor;flex:none}
+#v3dPanel .px-film span{margin-left:auto;color:#dce7ff;font-size:13px;font-variant-numeric:tabular-nums}
+#v3dPanel .px-collapse svg{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round}
+#v3dPanel .is-folded .px-collapse svg{transform:rotate(180deg)}
+#v3dPanel .is-folded .px-body{display:none}
+#v3dPanel .px-group{padding:16px 0;border-bottom:1px solid #ffffff17}
+html.pg-sheet #app #v3dPanel.pg-lab .px-side h3{color:#a9bad1!important;font:550 14px/1.3 var(--pg-font)!important;margin:0 0 9px!important;letter-spacing:0!important;text-transform:none!important}
+#v3dPanel :is(.px-stops,.px-links){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+#v3dPanel .px-links{padding-top:15px}
+#v3dPanel .px-ambient,.px-stops button:last-child:nth-child(odd){grid-column:1/-1}
+#v3dPanel .px-camera{display:grid;gap:9px}
+#v3dPanel .px-camera label{display:grid;align-items:center;grid-template-columns:64px minmax(0,1fr);font:550 14px var(--pg-font);color:#b3c1d7;gap:6px}
+#v3dPanel .px-series{display:grid;gap:6px;padding-top:14px}
+#v3dPanel .px-side .px-series h3{margin-bottom:3px!important}
+#v3dPanel .px-clock .pt-motion{display:flex;align-items:center;gap:14px;padding:7px 10px 7px 18px;border:1px solid #ffffff1c;background:#111926;border-radius:17px;margin-top:9px;min-width:0}
+#v3dPanel .px-clock .pt-motion header{display:contents}
+#v3dPanel .px-clock .pt-motion header strong{font:550 14px var(--pg-font);max-width:145px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+html.pg-sheet body #app #v3dPanel.pg-lab .px-clock .pt-motion header button{display:none!important}
+#v3dPanel .px-clock .pt-motion output{font:550 14px var(--pg-font);font-variant-numeric:tabular-nums;min-width:52px;color:#b4d2ff;white-space:nowrap}
+#v3dPanel .px-clock input{flex:1;accent-color:#8db5ff;min-width:65px;width:100%;height:30px;cursor:pointer;touch-action:none}
+#v3dPanel .px-clock .pt-row{display:flex;gap:5px}
+html.pg-sheet body #app #v3dPanel.pg-lab .px-clock .pt-play{min-width:73px}
+html.px-takeover,html.px-takeover body{overflow:hidden!important}
+html.pg-sheet #app #v3dPanel.pg-lab.pg-studio #v3dStage.px-wall{position:fixed!important;inset:0!important;width:100vw!important;height:100dvh!important;z-index:2147483600!important;border-radius:0!important;background:#080b11}
+html.pg-sheet #app #v3dPanel.pg-lab #v3dStage.px-wall>:not(.pg-art,.px-leave),html.pg-sheet #app #v3dPanel.pg-lab #v3dStage.px-wall .pg-art>:not(canvas){display:none!important}
+#v3dPanel .px-leave{position:absolute;z-index:25;display:flex;gap:6px;align-items:center;bottom:max(18px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);background:#0c1322ea;padding:7px;border:1px solid #ffffff2b;border-radius:20px;max-width:97vw;transition:opacity .3s}
+#v3dPanel .px-leave.quiet{opacity:0;pointer-events:none}
+#v3dPanel .px-leave:focus-within{opacity:1;pointer-events:auto}
+@media(max-width:1099px){#v3dPanel .px-clock .pt-motion header strong{display:none}}
+@media(max-width:900px){
+ html.pg-sheet #app #v3dPanel.pg-lab.pg-studio #v3dDock{grid-row:5;grid-column:1}
+ #v3dPanel .px-side{padding:12px}
+ #v3dPanel .px-stops{grid-template-columns:repeat(4,minmax(0,1fr))}
+ #v3dPanel .px-stops button:last-child:nth-child(odd){grid-column:auto}
+ #v3dPanel .px-clock .pt-motion{gap:7px}
+}
+@media(max-width:650px){
+ #v3dPanel .px-clock .pt-motion{display:grid;grid-template-columns:auto 1fr;gap:0 9px;padding:4px 10px 9px;margin-top:5px}
+ #v3dPanel .px-clock .pt-row{grid-column:1/-1}
+ html.pg-sheet body #app #v3dPanel.pg-lab .px-clock .pt-row>*{flex:auto;min-height:42px}
+ #v3dPanel .px-stops{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #v3dPanel .px-side .px-links button,#v3dPanel .px-side .px-direct button{min-height:44px}
+ html.pg-sheet #app #v3dPanel.pg-lab.pg-studio .w96-f{padding:12px 0}
+ html.pg-sheet #app #v3dPanel.pg-lab.pg-studio #v3dStage:not(:fullscreen):not(.kit-pfs):not(.px-wall){height:clamp(340px,46svh,520px)!important}
+}
+@media(prefers-reduced-motion:reduce){#v3dPanel .px-leave{transition:none}}
+}

@@ -102,6 +102,18 @@ export function detailCraft(T,id,craft){
  }
  if(id==='a-10'){
    const wing=surface(c[15],2),skin=surface(c[0],0);
+   // Split the broad instrument glass with a slender central divider.
+   // Both sets of traces face the same way as the original seat.
+   box(3.405,.574,0,.047,.152,.559,black,1,craft,true);
+   box(3.472,.66,0,.18,.016,.573,rubber,1,craft,true).rotation.z=-.06;
+   for(const s of sides){
+     box(3.431,.574,s*.136,.007,.132,.26,screen,1,craft,true);
+     display(3.437,.574,s*.136,.741,1);
+     strut([3.456,.652,s*.279],[3.747,.638,s*.309],.024,rubber,1,craft,true);
+     strut([3.747,.638,s*.309],[4.448,.681,s*.308],.017,seal,1,craft,true);
+     box(4.191,.824,s*.104,.026,.032,.045,brass,1,craft,true);
+     strut([4.173,.815,s*.104],[4.178,.85,s*.072],.027,steel,1,craft,true)
+   }
    for(const s of sides){
      const wp=(a,b)=>[6.30+.675*b+a*(6.37-.888*b),s*b];
      for(const [a,w,col] of [[.056,.095,steel],[.225,.025,shadow],[.739,.042,seal]]){
@@ -188,6 +200,15 @@ export function detailCraft(T,id,craft){
      // Recessed instrument brow, seat pedals, controls, readout and
      // coaming frames, all within the illustrated glazed crew volume.
      const z=s*1.30;
+     // Contoured side console with a raised frame and recessed, lit keys.
+     box(16.20,10.558,s*2.58,2.68,.083,.452,rubber,1,craft,true);
+     for(const d of sides)box(16.20,10.627,s*2.58+d*.211,2.68,.09,.031,steel,1,craft,true);
+     for(let i=0;i<8;i++){
+       box(15.18+i*.237,10.639,s*2.50,.138,.043,.095,i%3===0?teal:seal,1,craft,true);
+       box(15.18+i*.237,10.639,s*2.65,.139,.04,.084,i===1?spot:black,1,craft,true)
+     }
+     box(14.33,12.78,z,1.43,.096,1.83,rubber,1,craft,true);
+     box(14.42,12.719,z,.984,.031,.113,teal,1,craft,true);
      box(17.77,11.28,z,.48,.11,2.22,black,1,craft,true);
      box(17.844,10.92,z-.44*s,.047,.50,.78,screen,1,craft,true);
      display(17.815,10.92,z-.44*s,2.22,1);
@@ -201,6 +222,20 @@ export function detailCraft(T,id,craft){
      box(16.54,11.09,s*2.58,.19,.13,.178,black,1,craft,true)
    }
  }else if(id==='l-04'){
+   // High cabin arches are open down the centre. Ceiling rails carry
+   // small reading lamps over the illustrated rows of folding seats.
+   for(const s of sides){
+     for(const x of [3.58,4.26,4.94,5.62,6.30,6.98]){
+       strut([x,2.31,s*.823],[x,2.565,s*.513],.054,seal,0,craft,true);
+       strut([x,2.565,s*.513],[x,2.641,0],.052,steel,0,craft,true)
+     }
+     box(5.28,2.527,s*.429,3.49,.067,.117,rubber,0,craft,true);
+     for(let j=0;j<5;j++){
+       const x=3.92+j*.68;
+       box(x,2.482,s*.429,.446,.024,.075,teal,0,craft,true);
+       box(x,.91,s*.18,.441,.025,.024,seal,0,craft,true)
+     }
+   }
    const wing=surface(U.wing,1);
    for(const {g,head,s} of U.pyl){
      const part=s>0?2:3,green=0x666e55;
@@ -278,6 +313,22 @@ export function detailCraft(T,id,craft){
      }
      outer([[3.38,-s*.759],[5.62,-s*.759]],.024,rubber,.006,.09)
    }
+   // Pick the four raised boxes in the sheet's cargo well. Fit the
+   // edging separately to each outer cover so the moving array stays clear.
+   for(const b of U.well.children){
+     const {width:w,height:h,depth:d}=b.geometry?.parameters||{};
+     if(!d||h<.2||w>.6)continue;
+     const {x,y,z}=b.position,top=y+.5*h;
+     box(x,top+.006,z,w-.02,.012,d-.02,0xae8c5e,4,craft,true);
+     for(const s of sides){
+       box(x+s*(w*.5-.014),top+.015,z,.018,.016,d-.016,alloy,4,craft,true);
+       box(x,top+.015,z+s*(d*.5-.014),w-.025,.017,.019,steel,4,craft,true);
+       box(x+s*w*.217,top+.017,z,.014,.016,d-.042,brass,4,craft,true);
+       box(x+s*w*.217,y,z+Math.sign(z)*d*.5,.013,h,.009,brass,4,craft,true)
+     }
+     box(x,top+.016,z,.084,.012,.047,black,4,craft,true);
+     box(x,top+.025,z,.05,.007,.014,spot,4,craft,true)
+   }
    for(const panel of U.arr.P){
      const {width:w,depth:d}=panel.children[0].geometry.parameters;
      for(const s of sides){
@@ -350,7 +401,12 @@ export function detailCraft(T,id,craft){
        box(x,y+.45,-30.86,1.6,.88,.65,black,1,craft,true);
        box(x,y+.96,-30.86,1.27,.376,.16,screen,1,craft,true).rotation.x=-.23;
        box(x,y+.99,-30.965,.92,.06,.036,i%3?teal:spot,1,craft,true);
-       box(x,y+.30,-31.87,.72,.6,.57,seal,1,craft,true)
+       box(x,y+.30,-31.87,.72,.6,.57,seal,1,craft,true);
+       box(x,y+.733,-32.113,.672,.68,.117,rubber,1,craft,true).rotation.x=-.16;
+       box(x,y+.744,-31.263,1.245,.061,.332,seal,1,craft,true);
+       box(x-.39,y+.783,-31.29,.281,.027,.102,i%2?teal:spot,1,craft,true);
+       box(x+.218,y+.782,-31.29,.584,.032,.106,rubber,1,craft,true);
+       if(i%2===0)box(x,y+.034,-32.82,1.27,.034,.057,spot,1,craft,true)
      }
    }
    for(const s of sides){
