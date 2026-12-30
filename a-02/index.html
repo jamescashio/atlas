@@ -912,12 +912,12 @@ function build3d(THREE,H){
     // spanwise breaks as sawtooth joints
     for(const z of [20,36,52,66]){const a=[X(le(z)+1.6),z],b=[X(te(z)-5.2),z];seam(P,M(zig(a,b,.9,1.4),g),false,{a:.4});}
     // hinge lines and control surface ends (the flaperons are separate parts; this carries their joints onto the fixed skin)
-    for(const [z0,z1] of [[12,26],[30,44.5],[45.5,59.5],[60.5,72]]){seam(P,M(teL(5,z0,z1,10),g),false,{a:.55,w:.04});seam(P,M([[X(te(z0)-5),z0],[X(te(z0)),z0]]),false,{riv:false,a:.6});seam(P,M([[X(te(z1)-5),z1],[X(te(z1)),z1]]),false,{riv:false,a:.6});
+    for(const [z0,z1] of [[12,26],[30,44.5],[45.5,59.5],[60.5,72]]){seam(P,M(teL(5,z0,z1,10),g),false,{a:.68,w:.065});seam(P,M([[X(te(z0)-5),z0],[X(te(z0)),z0]]),false,{riv:false,a:.6});seam(P,M([[X(te(z1)-5),z1],[X(te(z1)),z1]]),false,{riv:false,a:.6});
      if(top){const zm=(z0+z1)/2;P.text(X(te(zm)-2.4),zm*g,'NO STEP',.42,'rgba(30,34,38,.55)',{r:150});}}
     // access panels with sawtooth fore and aft edges
     for(const [z0,z1,d0,d1] of (top?[[16,21,3,5.5],[24,29,8,11],[33,37,3,5],[40,46,9,12],[49,53,3.5,5.5],[56,60,7,9],[62,66,3,4.6],[27,33,15,18],[44,50,15.5,18],[18,22,16,19]]:[[17,22,4,7],[26,31,9,12],[35,40,4,6],[44,49,10,12.5],[53,57,4,6],[60,64,8,10]]))seam(P,M(sawPanel(z0,z1,d0,d1),g),true,{a:.5,step:.28,ra:.2});
     // wingtip drag rudder joints
-    seam(P,M([[X(te(71.7)-7),71.7],[X(te(75.3)-7),75.3]],g),false,{a:.5});
+    seam(P,M([[X(te(71.7)-3.5),71.7],[X(te(75.3)-3.5),75.3]],g),false,{a:.5});
    }
    // fasteners along the centre line and the panel joints of the centre body
    seam(P,[[X(4),0],[X(60),0]],false,{a:.22,step:.4});
@@ -960,20 +960,47 @@ function build3d(THREE,H){
    for(let i=0;i<40;i++)P.streak(X(A.R()*20),A.R()*12+2,-(1+A.R()*4),.05,'rgba(30,32,32,1)',.06);});
  };
  const SK=H.SKN,SMALLm=!!H.SMALL;let liv=null;
- const skinMat=(c,o={})=>{const b=Object.assign({color:c,roughness:.62,metalness:.16,side:THREE.DoubleSide},o);return SMALLm?new THREE.MeshStandardMaterial(b):new THREE.MeshPhysicalMaterial(Object.assign({clearcoat:.3,clearcoatRoughness:.36},b));};
+ const skinMat=(c,o={})=>{const b=Object.assign({color:c,roughness:.62,metalness:.16,side:THREE.DoubleSide},o);return SMALLm?new THREE.MeshStandardMaterial(b):new THREE.MeshPhysicalMaterial(Object.assign({clearcoat:.045,clearcoatRoughness:.36},b));};
  const skAp=(m,o)=>{if(liv)SK.apply(m,liv,Object.assign({sideZ:6},o||{}));return m;};
  if(SK){try{liv=SK.livery({box:[-31,31,-.6,15.8,-77.5,77.5],seed:21,reg:{top:[0,.95],port:[.95,.05],stbd:[1,.05],bot:[1.05,.95]},sideZ:6,bump:.8,root,draw:paintB21});}catch(e){console.warn('skin',e);liv=null;}}
- const skin=liv?skAp(skinMat(0x747b83)):H.skin(0x656c73,{roughness:.9,metalness:.4,bumpScale:.008});const exMats=[];const dark=H.mat(0x1f2428,{roughness:.9,metalness:.2});const ram=H.mat(0x575e65,{roughness:.9,metalness:.2});
+ const skin=liv?skAp(skinMat(0x818a95)):H.skin(0x656c73,{roughness:.9,metalness:.4,bumpScale:.008});const exMats=[];const dark=H.mat(0x1f2428,{roughness:.9,metalness:.2});const ram=H.mat(0x575e65,{roughness:.9,metalness:.2});
  const glass=new THREE.MeshPhysicalMaterial({color:0x081016,metalness:.4,roughness:.04,transparent:true,opacity:.97,side:THREE.DoubleSide,iridescence:.5,iridescenceIOR:1.4,iridescenceThicknessRange:[150,420],clearcoat:.6,clearcoatRoughness:.05,envMapIntensity:.75});
  // one blended surface, spanwise stations
- const stZ=[];for(let z=0;z<16;z+=.8)stZ.push(+z.toFixed(2));for(let z=16;z<28;z+=1.5)stZ.push(z);for(let z=28;z<74;z+=3)stZ.push(z);stZ.push(74,75,75.9);
+ // The tip brakes and trailing panels share the airframe height field.
+ // Preserve the kink as a station and close each cut along its own spar.
+ const elevons=[[30,44.5],[45.5,59.5],[60.5,71.55],[12,26]];
+ const brake=[71.75,75.55],centerEnd=4.6,centerHinge=55.6;
+ const stZ=new Set([0,14,KINKZ,75.9,centerEnd,centerEnd+.035]);
+ for(let z=.4;z<75.9;z+=z<16?.4:1)stZ.add(+z.toFixed(2));
+ for(const [a,b] of [...elevons,brake])for(const z of [a-.035,a,b,b+.035])stZ.add(z);
+ const hinge=z=>z<=centerEnd?centerHinge:te(z)-(z>=brake[0]?3.5:5);
+ const fixedEnd=z=>z<=centerEnd||[...elevons,brake].some(([a,b])=>z>=a&&z<=b)?hinge(z):te(z);
  const grid=(nu,nv,f)=>{const pos=[],idx=[];for(let i=0;i<=nu;i++)for(let j=0;j<=nv;j++){const p=f(i/nu,j/nv);pos.push(p[0],p[1],p[2]);}for(let i=0;i<nu;i++)for(let j=0;j<nv;j++){const a=i*(nv+1)+j,b=a+1,c=a+nv+1,d=c+1;idx.push(a,c,b,b,c,d);}const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setIndex(idx);g.computeVertexNormals();return g;};
  const onSurf=(s,z,lift=.03)=>[sx(s),topY(s,z)+lift,z];
- const mk=z=>({z,le:sx(le(z)),te:sx(te(z)),top:u=>topY(le(z)+(te(z)-le(z))*u,z),bot:u=>botY(le(z)+(te(z)-le(z))*u,z)});
- const bodyR=H.mesh(H.surface(stZ.map(mk),72),skin,'Body (starboard)');root.add(bodyR);root.add(H.mirror(bodyR));
+ const sill=botY(35,0)+.12;
+ const rib=(z,lo,hi,n,leaf=0,moving=false)=>{
+   const row=[];
+   for(const side of [1,-1])for(let j=0;j<=n;j++){
+     const u=(1-Math.cos(Math.PI*(side===1?j:n-j)/n))/2;
+     const s=lo+(hi-lo)*u,top=topY(s,z);
+     // Fair the underside into the two straight door sills.
+     const blend=sm((s-20)/3.5)*sm((51-s)/4.5)*sm((9-Math.abs(z))/3.35);
+     const bot=botY(s,z)*(1-blend)+sill*blend;
+     const y=leaf&&side!==leaf?YC+leaf*.012:side===1?top:bot;
+     const radius=moving?Math.min(1,(s-hinge(Math.abs(z)))/.32):1;
+     row.push([sx(s),YC+(y-YC)*radius,z])
+   }
+   return row
+ };
+ const bodyRows=[...stZ].sort((a,b)=>a-b).map(z=>rib(z,le(z),fixedEnd(z),SMALLm?42:72));
+ const bodyR=H.mesh(H.loft(bodyRows,{capEnd:true}),skin,'Body (starboard)');root.add(bodyR);root.add(H.mirror(bodyR));
  // leading edge apertures and RAM tape
- [1,-1].forEach(s=>{root.add(H.strip([sx(le(20)+.9),topY(le(20)+1.2,20)+.02,s*20],[sx(le(44)+.9),topY(le(44)+1.2,44)+.02,s*44],.7,.05,ram));
-  const ap=H.mesh(new THREE.BoxGeometry(3.2,1.0,.1),ram);ap.position.set(sx(5.8),4.9,s*3.6);ap.rotation.y=s*.45;root.add(ap);});
+ const trim=ram.clone();trim.side=THREE.DoubleSide;
+ [1,-1].forEach(s=>{
+  const strip=grid(36,3,(u,v)=>{const z=20+24*u;return onSurf(le(z)+.56+.68*v,s*z,.012)});
+  root.add(H.mesh(strip,trim,'Leading edge coating'));
+  const aperture=grid(12,4,(u,v)=>onSurf(4.2+3.2*u,s*(3.4+.4*v),.016));
+  const panel=H.mesh(aperture,trim,'Air data panel');panel.userData.noMerge=true;root.add(panel)});
  // Fit the panel grid to the same height field as the airframe.
  const patch=(s0,s1,z,w,dy)=>grid(10,6,(u,v)=>onSurf(s0+(s1-s0)*u,z+w*(v-.5),dy));
  // cockpit glazing: two five sided forward panes, two rectangular side windows sloping upward (Aviation Week)
@@ -997,13 +1024,13 @@ function build3d(THREE,H){
  // inlets: a hood carries the upper lip forward of the nacelle hump; the dark mouth sits under the lip and the lower lip stays hidden
  const auxDoors=[],shimB=[],idleSh=[];
  const throatM=H.mat(0x07090b,{roughness:1,metalness:0});
- const hoodRing=(s,k,lift,hgt)=>{const a=[],b=[];for(let i=0;i<=16;i++){const z=NZ-NW+2*NW*i/16;a.push([sx(s),baseY(s,z)+hgt(s)*hcz(z)+lift,k*z]);}for(let i=16;i>=0;i--){const z=NZ-NW+2*NW*i/16;b.push([sx(s),baseY(s,z)-.06,k*z]);}return a.concat(b);};
+ const hoodRing=(s,k,lift,hgt)=>{const a=[],b=[];for(let i=0;i<=32;i++){const z=NZ-NW+2*NW*i/32;a.push([sx(s),baseY(s,z)+hgt(s)*hcz(z)+lift,k*z]);}for(let i=32;i>=0;i--){const z=NZ-NW+2*NW*i/32;b.push([sx(s),baseY(s,z)-.06,k*z]);}return a.concat(b);};
  [1,-1].forEach(k=>{const hh=s=>NH*(s<INS+HOOD?1:1-sm((s-40)/12));const rings=[];for(let i=0;i<=10;i++){const s=INS+HOOD*i/10;rings.push(hoodRing(s,k,.0,hh));}
   root.add(H.mesh(H.loft(rings),skin,'Inlet hood'));
-  const lip=[],deep=[];for(let i=0;i<=16;i++){const z=NZ-NW+2*NW*i/16;lip.push([sx(INS+.02),baseY(INS,z)+NH*hcz(z)-.04,k*z]);deep.push([sx(INS+1.6),baseY(INS+1.6,z)+NH*hcz(z)*.25,k*z]);}
+  const lip=[],deep=[];for(let i=0;i<=32;i++){const z=NZ-NW+2*NW*i/32;lip.push([sx(INS+.02),baseY(INS,z)+NH*hcz(z)-.04,k*z]);deep.push([sx(INS+1.6),baseY(INS+1.6,z)+NH*hcz(z)*.25,k*z]);}
   const mouth=H.mesh(H.loft([lip,deep]),dark,'Inlet mouth');mouth.userData.noEdge=true;root.add(mouth);
-  {const dp=[];for(let i=0;i<=16;i++){const z=NZ-NW+2*NW*i/16;dp.push([sx(INS+3.6),baseY(INS+3.6,z)-.45,k*z]);}const th=H.mesh(H.loft([deep,dp]),throatM,'Inlet throat');th.userData.noEdge=true;th.castShadow=false;root.add(th);}
-  const lipEdge=[];for(let i=0;i<=16;i++){const z=NZ-NW+2*NW*i/16;lipEdge.push(new THREE.Vector3(sx(INS),baseY(INS,z)+NH*hcz(z),k*z));}const le2=H.mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(lipEdge),48,.13,8,false),skin,'Inlet lip');le2.userData.noEdge=true;root.add(le2);
+  {const dp=[];for(let i=0;i<=32;i++){const z=NZ-NW+2*NW*i/32;dp.push([sx(INS+3.6),baseY(INS+3.6,z)-.45,k*z]);}const th=H.mesh(H.loft([deep,dp]),throatM,'Inlet throat');th.userData.noEdge=true;th.castShadow=false;root.add(th);}
+  const lipEdge=[];for(let i=0;i<=32;i++){const z=NZ-NW+2*NW*i/32;lipEdge.push(new THREE.Vector3(sx(INS),baseY(INS,z)+NH*hcz(z),k*z));}const le2=H.mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(lipEdge),64,.074,16,false),skin,'Inlet lip');le2.userData.noEdge=true;root.add(le2);
   const well=H.mesh(grid(3,3,(u,v)=>{const z=k*(NZ-.65+1.3*u),st=19.4+2.2*v;return [sx(st),topY(st,z)+.02,z];}),dark,'Aux intake opening');well.userData.noEdge=true;root.add(well);
   const hg=new THREE.Group(),h=topY(21.6,NZ);
   hg.position.set(sx(21.6),h,k*NZ);
@@ -1011,13 +1038,13 @@ function build3d(THREE,H){
    const st=19.35+2.25*u,dz=1.35*(v-.5);
    return [21.6-st,topY(st,k*NZ+dz)-h+.055,dz];
   });
-  const cover=skin.clone();cover.side=THREE.DoubleSide;
+  const cover=skAp(skinMat(0x77818a));cover.side=THREE.DoubleSide;
   const d=H.mesh(flap,cover,'Aux intake door');hg.add(d);hg.userData.base=0;root.add(hg);auxDoors.push(hg);
   // exhaust: a lip hood ends at 47 ft over an aft facing exit; a heat resistant trough with a sawtooth aft edge runs to the trailing edge
   const EZ=8,EW=3,ES=47,EH=.75;const eh=s=>EH*sm((s-(ES-4))/4);const eRing=s=>{const a=[],b=[];for(let i=0;i<=12;i++){const z=EZ-EW+2*EW*i/12;const c=Math.pow(Math.cos(Math.PI/2*(z-EZ)/EW),.6);a.push([sx(s),topY(s,z)+eh(s)*c,k*z]);}for(let i=12;i>=0;i--){const z=EZ-EW+2*EW*i/12;b.push([sx(s),topY(s,z)-.06,k*z]);}return a.concat(b);};
-  const er=[];for(let i=0;i<=8;i++)er.push(eRing(ES-4+4*i/8));root.add(H.mesh(H.loft(er),skin,'Exhaust hood'));
+  const er=[];for(let i=0;i<=16;i++)er.push(eRing(ES-4+4*i/16));root.add(H.mesh(H.loft(er),skin,'Exhaust hood'));
   const ex=[],exb=[];for(let i=0;i<=12;i++){const z=EZ-EW+2*EW*i/12;const c=Math.pow(Math.cos(Math.PI/2*(z-EZ)/EW),.6);ex.push([sx(ES+.02),topY(ES,z)+eh(ES)*c-.03,k*z]);exb.push([sx(ES+.02),topY(ES,z)+.01,k*z]);}const exm=H.mat(0x161514,{roughness:.85,metalness:.3,emissive:0xff6a2a,emissiveIntensity:0});exMats.push(exm);const exit=H.mesh(H.loft([ex,exb]),exm,'Exhaust exit');exit.userData.noEdge=true;root.add(exit);
-  const saw=z=>{const f=((z-(EZ-EW))/(2*EW))*5;return 53.6+.9*Math.abs((f%1)-.5)*2;};const tr=H.mesh(grid(20,6,(u,v)=>{const z=EZ-EW-.2+(2*EW+.4)*u;const s=ES+(saw(z)-ES)*v;return [sx(s),topY(s,z)+.025,k*z];}),(liv?skAp(skinMat(0x8e8a85,{roughness:.55,metalness:.5,polygonOffset:true,polygonOffsetFactor:-2})):H.mat(0x6a655d,{roughness:.75,metalness:.4,polygonOffset:true,polygonOffsetFactor:-2})),'Exhaust trough');tr.userData.noEdge=true;root.add(tr);{const sg=new THREE.BoxGeometry(9.5,2.2,6.8);const sh=H.shimmer(sg);if(sh){sh.position.set(sx(51.8),topY(51.8,EZ)+1.3,k*EZ);sh.visible=false;root.add(sh);shimB.push(sh);}}
+  const saw=z=>{const f=((z-(EZ-EW))/(2*EW))*5;return 53.6+.9*Math.abs((f%1)-.5)*2;};const tr=H.mesh(grid(50,14,(u,v)=>{const z=EZ-EW-.2+(2*EW+.4)*u;const s=ES+(saw(z)-ES)*v;return [sx(s),topY(s,z)+.025,k*z];}),(liv?skAp(skinMat(0x92877b,{roughness:.51,metalness:.69,envMapIntensity:.57,polygonOffset:true,polygonOffsetFactor:-2})):H.mat(0x6a655d,{roughness:.75,metalness:.4,polygonOffset:true,polygonOffsetFactor:-2})),'Exhaust trough');tr.userData.noEdge=true;root.add(tr);{const sg=new THREE.BoxGeometry(9.5,2.2,6.8);const sh=H.shimmer(sg);if(sh){sh.position.set(sx(51.8),topY(51.8,EZ)+1.3,k*EZ);sh.visible=false;root.add(sh);shimB.push(sh);}}
   if(SK&&!SMALLm){const sh2=SK.shimmer(1.1,1);sh2.scale.set(-8.6,.5,1.9);sh2.position.set(sx(47.3),topY(47.3,EZ)+.45,k*EZ);sh2.userData.keep=true;sh2.userData.noEdge=true;sh2.userData.noMerge=true;root.add(sh2);idleSh.push(sh2);}});
  // internals
  const internals=new THREE.Group();root.add(internals);
@@ -1031,17 +1058,30 @@ function build3d(THREE,H){
  const bayIn=H.mesh(new THREE.BoxGeometry(BL,BYT-BYB,11),H.mat(0x4a535d,{side:THREE.BackSide,roughness:.85,metalness:.2}));bayIn.position.set(sx(35),BYC,0);bayIn.userData.noEdge=true;bayIn.visible=false;root.add(bayIn);
  const bx0=sx(35)-BL/2,bx1=sx(35)+BL/2,bayClipL=[new THREE.Plane(new THREE.Vector3(1,0,0),-bx1),new THREE.Plane(new THREE.Vector3(-1,0,0),bx0),new THREE.Plane(new THREE.Vector3(0,0,1),-5.5),new THREE.Plane(new THREE.Vector3(0,0,-1),-5.5),new THREE.Plane(new THREE.Vector3(0,1,0),-BYT)],bayClipW=bayClipL.map(q=>q.clone());const doorMat=liv?skAp(skinMat(0x747b83)):skin.clone();
  const bayCut=H.mesh(new THREE.BoxGeometry(BL,2.6,11),dark);bayCut.position.set(sx(35),botY(35,0)+1.36,0);bayCut.userData.noEdge=true;root.add(bayCut);
- const doors=[];[1,-1].forEach(s=>{const hg=new THREE.Group();hg.position.set(sx(35),botY(35,0)+.02,s*5.6);const d=H.mesh(new THREE.BoxGeometry(BL,.16,5.4),doorMat,'Bay door');d.position.z=-s*2.7;hg.add(d);{const so=H.sawOutline(BL,5.4,4,.9);so.position.set(0,-.1,-s*2.7);hg.add(so);}root.add(hg);doors.push({hg,s});});
+ const doors=[];[1,-1].forEach(s=>{const hg=new THREE.Group();hg.position.set(sx(35),sill-.085,s*5.6);const d=H.mesh(new THREE.BoxGeometry(BL-.08,.16,5.55),doorMat,'Bay door');d.position.z=-s*2.775;hg.add(d);{const so=H.sawOutline(BL-.08,5.55,4,.9);so.position.set(0,-.1,-s*2.775);hg.add(so);}root.add(hg);doors.push({hg,s});});
  const stores=new THREE.Group();root.add(stores);const loads={};
  const mkLoad=(id,fn)=>{const g=new THREE.Group();for(let i=0;i<8;i++){const m=fn();const a=i/8*Math.PI*2;m.position.set(0,BPR*Math.cos(a),BPR*Math.sin(a));m.rotation.x=a;g.add(m);}g.position.set(sx(35),BYC,0);g.visible=false;stores.add(g);loads[id]=g;};
  const jassm=()=>{const g=new THREE.Group(),m=H.mat(0x7d8894,{roughness:.55,metalness:.35});const b=H.mesh(new THREE.CylinderGeometry(.82,.82,11.6,4),m);b.rotation.z=Math.PI/2;b.rotation.x=Math.PI/4;b.scale.set(1,1,.82);b.position.x=-1;g.add(b);const n=H.mesh(new THREE.ConeGeometry(.82,2.4,4),m);n.rotation.z=-Math.PI/2;n.rotation.x=Math.PI/4;n.scale.set(1,1,.82);n.position.x=6;g.add(n);const w=H.mesh(new THREE.BoxGeometry(2.2,.06,1.7),m);w.position.set(.2,.6,0);g.add(w);const t=H.mesh(new THREE.BoxGeometry(1.1,1.0,.06),m);t.position.set(-6.4,.7,0);g.add(t);return g;};
  const lrso=()=>{const g=H.missile(20.8,2.0,{tail:3.0,color:0x9aa3ab});g.rotation.x=Math.PI/4;const w=H.mesh(new THREE.BoxGeometry(3.4,.08,2.6),H.mat(0x9aa3ab,{roughness:.5,metalness:.4}));w.position.set(.5,.95,0);g.add(w);return g;};
  mkLoad('lrso',lrso);mkLoad('b61',()=>H.missile(11.8,1.1,{bomb:true,tail:1.8,color:0xcfd4d8}));mkLoad('jassm',jassm);mkLoad('jdam',()=>H.missile(12.8,1.5,{bomb:true,tail:2.4,color:0x6a7a4a}));mkLoad('test',()=>new THREE.Group());
- // control surfaces: 3 outboard + 1 inboard flaperons per side, hinge 5 ft ahead of the TE
- const ctl=[];const mkElevon=(z0,z1,side)=>{const g=new THREE.Group();const hs0=te((z0+z1)/2)-5;const st=[z0,z1].map(z=>({z,le:hs0-(te(z)-5),te:hs0-te(z),t:Math.max(.25,tw(z)*.12),yc:(topY(te(z)-2.5,z)+botY(te(z)-2.5,z))/2}));g.add(H.mesh(H.wing(st,{world:true}),skin,'Flaperon'));g.position.set(sx(hs0),0,0);g.scale.z=side;root.add(g);ctl.push(g);};
- [[30,44.5],[45.5,59.5],[60.5,72],[12,26]].forEach(([a,b])=>{mkElevon(a,b,1);mkElevon(a,b,-1);});
- const drag=[];[1,-1].forEach(s=>{[1,-1].forEach(u=>{const g=new THREE.Group();const ym=(topY(te(73.5)-2,73.5)+botY(te(73.5)-2,73.5))/2;g.position.set(sx(te(73.5)-3.5),ym+u*.14,s*73.5);const p=H.mesh(new THREE.BoxGeometry(3.5,.1,3.6),skin,'Drag rudder');p.position.set(-1.75,0,0);g.add(p);root.add(g);drag.push({g,u});});});
- const BH=55.6,bvSt=[-4.6,-2.3,0,2.3,4.6].map(z=>{const e=te(Math.abs(z));const um=(BH+e)/2;return {z,le:BH,te:e-.02,t:Math.max(.12,(topY(um,z)-botY(um,z))*.55),yc:(topY(um,z)+botY(um,z))/2-YC};});const beaver=new THREE.Group();beaver.position.set(sx(BH),YC,0);const bg=H.wing(bvSt,{m:16});bg.translate(-sx(BH),0,0);beaver.add(H.mesh(bg,skin,'Beaver tail'));root.add(beaver);
+ // A panel is built in the reference pose then translated to the actual
+ // swept hinge. Reflect the complete assembly for the other wing.
+ function panel(a,b,side,leaf,name){
+   const pivot=z=>new THREE.Vector3(sx(hinge(Math.abs(z))),YC,z);
+   const A=pivot(a).lerp(pivot(b),.5),axis=pivot(b).sub(A).normalize();
+   const rows=Array.from({length:17},(_,i)=>{
+     const z=a+.09+(b-a-.18)*i/16;
+     return rib(z,hinge(Math.abs(z)),te(Math.abs(z)),16,leaf,true)
+   });
+   const geo=H.loft(rows,{capStart:true,capEnd:true}).translate(-A.x,-A.y,-A.z);
+   const g=new THREE.Group();g.position.set(A.x,A.y,side*A.z);g.scale.z=side;
+   axis.z*=side;axis.multiplyScalar(side);g.userData.hinge=axis;
+   g.add(H.mesh(geo,skin,name));root.add(g);return g
+ }
+ const ctl=[],drag=[];
+ for(const [a,b] of elevons)for(const s of [1,-1])ctl.push(panel(a,b,s,0,'Flaperon'));
+ for(const s of [1,-1])for(const u of [1,-1])drag.push({g:panel(...brake,s,u,'Drag rudder'),u});
+ const beaver=panel(-centerEnd,centerEnd,1,0,'Beaver tail');
  // refuel door, probe, test markings
  {const a=15.6,b=21.2,ya=topY(a,0),yb=topY(b,0),ang=Math.atan2(ya-yb,b-a);const d=H.decal(b-a,2.2,(x,W,Hh)=>{x.strokeStyle='#3d444a';x.lineWidth=Hh*.07;x.beginPath();x.moveTo(0,Hh*.12);x.lineTo(W,Hh*.12);x.moveTo(0,Hh*.88);x.lineTo(W,Hh*.88);x.stroke();x.fillStyle='#3d444a';for(let i=0;i<4;i++){const cx=W*(.18+i*.2);x.beginPath();x.moveTo(cx,Hh*.3);x.lineTo(cx+Hh*.28,Hh*.5);x.lineTo(cx,Hh*.7);x.lineTo(cx+Hh*.1,Hh*.5);x.closePath();x.fill();}});d.rotation.set(-Math.PI/2,0,ang,'ZXY');d.position.set(sx((a+b)/2),(ya+yb)/2+.06,0);root.add(d);}
  const rf=H.mesh(patch(21,24,0,2.4,.038),dark);root.add(rf);
@@ -1056,29 +1096,45 @@ function build3d(THREE,H){
  // gear
  const strut=H.mat(0xc9d2d8,{roughness:.4,metalness:.7});const tyre=H.mat(0x1c2024,{roughness:.95,metalness:0});
  const chrome=H.mat(0xe6edf2,{roughness:.14,metalness:.95}),gearG=H.mat(0xa3adb5,{roughness:.5,metalness:.55}),hubM=H.mat(0x6f7880,{roughness:.42,metalness:.7});
- const rod=(a,b,r,m)=>{const A=new THREE.Vector3(...a),B=new THREE.Vector3(...b),d=B.clone().sub(A),ln=d.length();const o=H.mesh(new THREE.CylinderGeometry(r,r,ln,12),m);o.position.copy(A).add(B).multiplyScalar(.5);o.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize());return o;};
+ const rod=(a,b,r,m)=>{const A=new THREE.Vector3(...a),B=new THREE.Vector3(...b),d=B.clone().sub(A),ln=d.length();const o=H.mesh(new THREE.CylinderGeometry(r,r,ln,24),m);o.position.copy(A).add(B).multiplyScalar(.5);o.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize());return o;};
  const mkWheel=(r,w)=>{const g=new THREE.Group();const sh=w*.26,pr=[[r*.6,-w/2]];for(let i=0;i<=6;i++){const a=-Math.PI/2+Math.PI/2*i/6;pr.push([r-sh+Math.cos(a)*sh,-w/2+sh+Math.sin(a)*sh]);}for(let i=0;i<=6;i++){const a=Math.PI/2*i/6;pr.push([r-sh+Math.cos(a)*sh,w/2-sh+Math.sin(a)*sh]);}pr.push([r*.6,w/2]);
-   const t=H.mesh(new THREE.LatheGeometry(pr.map(p=>new THREE.Vector2(p[0],p[1])),30),tyre);t.rotation.x=Math.PI/2;g.add(t);const h=H.mesh(new THREE.CylinderGeometry(r*.6,r*.6,w*.86,20),hubM);h.rotation.x=Math.PI/2;g.add(h);
-   const cap=H.mesh(new THREE.CylinderGeometry(r*.24,r*.3,w*.98,14),chrome);cap.rotation.x=Math.PI/2;g.add(cap);const rim=H.mesh(new THREE.TorusGeometry(r*.6,.035,6,24),gearG);rim.position.z=w*.43;g.add(rim);const rim2=rim.clone();rim2.position.z=-w*.43;g.add(rim2);return g;};
- const nLen=botY(11,0)-1.3;const ng=new THREE.Group();ng.position.set(sx(11),botY(11,0)+.1,0);
+   const t=H.mesh(new THREE.LatheGeometry(pr.map(p=>new THREE.Vector2(p[0],p[1])),48),tyre);t.rotation.x=Math.PI/2;g.add(t);const h=H.mesh(new THREE.CylinderGeometry(r*.6,r*.6,w*.86,20),hubM);h.rotation.x=Math.PI/2;g.add(h);
+   const cap=H.mesh(new THREE.CylinderGeometry(r*.24,r*.3,w*.98,14),chrome);cap.rotation.x=Math.PI/2;g.add(cap);const rim=H.mesh(new THREE.TorusGeometry(r*.6,.035,10,48),gearG);rim.position.z=w*.43;g.add(rim);const rim2=rim.clone();rim2.position.z=-w*.43;g.add(rim2);for(const side of [-1,1]){
+     const disc=H.mesh(new THREE.TorusGeometry(r*.42,.052,10,44),strut,'Hub flange');
+     disc.position.z=side*w*.43;g.add(disc)
+   }
+   return g;};
+ const nLen=botY(11,0)-1.1;const ng=new THREE.Group();ng.position.set(sx(11),botY(11,0)+.1,0);
  ng.add(rod([0,.05,0],[0,-1.75,0],.34,gearG));ng.add(rod([0,-1.6,0],[0,-nLen+.2,0],.2,chrome));{const c=H.mesh(new THREE.CylinderGeometry(.43,.43,.3,16),gearG);c.position.y=-1.5;ng.add(c);}
  ng.add(rod([.14,-1.4,0],[.6,-2.05,0],.07,gearG));ng.add(rod([.6,-2.05,0],[.12,-nLen+.5,0],.07,gearG));ng.add(rod([0,-1.05,0],[-2.7,-.05,0],.13,gearG));
  ng.add(rod([0,-nLen+.1,-.98],[0,-nLen+.1,.98],.12,gearG));{const lp=H.mesh(new THREE.CylinderGeometry(.17,.14,.24,12),gearG);lp.rotation.z=Math.PI/2;lp.position.set(.42,-.95,0);ng.add(lp);}
  [.7,-.7].forEach(z=>{const w=mkWheel(1.3,.6);w.position.set(0,-nLen+.1,z);ng.add(w);});root.add(ng);
  const nDoors=[];[0,1].forEach(k=>{const dg=new THREE.Group();dg.position.set(sx(11)+(k?-2.6:2.6),botY(11,0)+.05,1.4);const d=H.mesh(new THREE.BoxGeometry(4.8,.12,2.8),skin,'Nose gear door');d.position.z=-1.4;dg.add(d);{const so=H.sawOutline(4.8,2.8,2,.45);so.position.set(0,-.08,-1.4);dg.add(so);}root.add(dg);nDoors.push(dg);});
- const mains=[];[1,-1].forEach(s=>{const by=botY(37,10);const g=new THREE.Group();g.position.set(sx(37),by+.1,s*10.5);const len=by-1.5;
+ const mains=[];[1,-1].forEach(s=>{const by=botY(37,10);const g=new THREE.Group();g.position.set(sx(37),by+.1,s*10.5);const len=by-1.3;
   g.add(rod([0,.05,0],[0,-1.95,0],.5,gearG));g.add(rod([0,-1.8,0],[0,-len+.3,0],.31,chrome));g.add(rod([.2,-1.6,0],[.78,-2.35,0],.09,gearG));g.add(rod([.78,-2.35,0],[.18,-len+.6,0],.09,gearG));
   g.add(rod([0,-1.25,0],[0,-.05,s*2.1],.16,gearG));g.add(rod([0,-len+.1,-1.55],[0,-len+.1,1.55],.2,gearG));{const fk=H.mesh(new THREE.BoxGeometry(.95,.55,1.15),gearG);fk.position.y=-len+.36;g.add(fk);}
   [1.0,-1.0].forEach(z=>{const w=mkWheel(1.5,.75);w.position.set(0,-len+.1,z);g.add(w);});root.add(g);
   const hex=new THREE.Shape();[[-3.2,0],[-2,2.4],[2,2.4],[3.2,0],[2,-2.4],[-2,-2.4]].forEach((p,i)=>i?hex.lineTo(p[0],p[1]):hex.moveTo(p[0],p[1]));hex.closePath();const hg=new THREE.ExtrudeGeometry(hex,{depth:.12,bevelEnabled:false});hg.rotateX(Math.PI/2);
   const dg=new THREE.Group();dg.position.set(sx(37),by+.02,s*13.2);const dr=H.mesh(hg,skin,'Main gear door');dr.position.z=-s*2.5;dg.add(dr);root.add(dg);mains.push({g,s,dg});});
  let cfg='test';function setCfg(c){cfg=c;test.visible=c==='test';Object.keys(loads).forEach(k=>loads[k].visible=k===c);}setCfg('test');
- const st={bays:0,gear:1,ctl:0};
- function update(S,dt,t){const k=Math.min(1,dt*2.2);shimB.forEach(m=>m.visible=S.thr>.15&&S.mode==='solid');exMats.forEach(m=>m.emissiveIntensity=S.thr*S.thr*.9*(.9+.1*Math.sin(t*23)));idleSh.forEach(m=>{m.visible=S.mode==='solid'&&S.thr>.04;m.userData.U.uT.value=t;m.userData.U.uK.value=S.thr*1.5;});st.bays+=(S.bays-st.bays)*k;st.gear+=(S.gear-st.gear)*k;st.ctl+=(S.ctl-st.ctl)*k;
-  doors.forEach(d=>{d.hg.rotation.x=-d.s*100*D2R*st.bays;});stores.visible=st.bays>.15||S.mode==='xray';{const open=st.bays>.04&&S.mode!=='xray';bayIn.visible=open;bayCut.visible=!open;if(open){root.updateMatrixWorld();for(let i=0;i<5;i++)bayClipW[i].copy(bayClipL[i]).applyMatrix4(root.matrixWorld);if(skin.clippingPlanes!==bayClipW){skin.clippingPlanes=bayClipW;skin.clipIntersection=true;skin.needsUpdate=true;}}else if(skin.clippingPlanes===bayClipW){skin.clippingPlanes=null;skin.clipIntersection=false;skin.needsUpdate=true;}}launcher.rotation.x+=dt*.6*st.bays;stores.children.forEach(g=>{g.rotation.x=launcher.rotation.x;});
-  auxDoors.forEach(a=>{a.rotation.z=a.userData.base+.5*st.gear;});const gu=1-st.gear;ng.rotation.z=gu*Math.PI/2;ng.position.y=botY(11,0)+.1+gu*1.6;nDoors.forEach(dg=>dg.rotation.x=-75*D2R*st.gear);
-  mains.forEach(m=>{m.g.rotation.z=gu*Math.PI/2;m.g.position.y=botY(37,10)+.1+gu*1.4;m.dg.rotation.x=-m.s*80*D2R*st.gear;});
-  const w=st.ctl*Math.sin(t*1.4);ctl.forEach((g,i)=>g.rotation.z=.35*w*(i<2?1:i<4?-1:i<6?1:.6));drag.forEach(d=>d.g.rotation.z=d.u*.55*Math.max(0,st.ctl)*(.5+.5*Math.sin(t*.9)));beaver.rotation.z=.25*w;}
+ const st={travel:0,bays:0,gear:1,ctl:0};
+ function update(S,dt,t){const k=1-Math.exp(-3.5*dt);shimB.forEach(m=>m.visible=S.thr>.15&&S.mode==='solid');exMats.forEach(m=>m.emissiveIntensity=S.thr*S.thr*.9*(.9+.1*Math.sin(t*23)));idleSh.forEach(m=>{m.visible=S.mode==='solid'&&S.thr>.04;m.userData.U.uT.value=t;m.userData.U.uK.value=S.thr*1.5;});
+  st.travel+=Math.sign(S.bays-st.travel)*Math.min(Math.abs(S.bays-st.travel),dt/1.35);
+  const q=st.travel;st.bays=q*q*q*(10+q*(6*q-15));
+  st.gear+=(S.gear-st.gear)*k;st.ctl+=(S.ctl-st.ctl)*k;
+  doors.forEach(d=>{d.hg.rotation.x=-d.s*(S.scene==='sky'?100:35)*D2R*st.bays;});stores.visible=st.bays>.15||S.mode==='xray';{const open=st.bays>.04&&S.mode!=='xray';bayIn.visible=open;bayCut.visible=!open;if(open){root.updateMatrixWorld();for(let i=0;i<5;i++)bayClipW[i].copy(bayClipL[i]).applyMatrix4(root.matrixWorld);if(skin.clippingPlanes!==bayClipW){skin.clippingPlanes=bayClipW;skin.clipIntersection=true;skin.needsUpdate=true;}}else if(skin.clippingPlanes===bayClipW){skin.clippingPlanes=null;skin.clipIntersection=false;skin.needsUpdate=true;}}launcher.rotation.x+=dt*.6*st.bays;stores.children.forEach(g=>{g.rotation.x=launcher.rotation.x;});
+  auxDoors.forEach(a=>{a.rotation.z=a.userData.base+.5*st.gear;});const gu=1-sm((st.gear-.27)/.73),openGear=sm(st.gear/.27);
+  ng.visible=gu<.999;ng.rotation.z=gu*Math.PI/2;ng.position.y=botY(11,0)+.1+gu*1.6;nDoors.forEach(dg=>dg.rotation.x=-75*D2R*openGear);
+  mains.forEach(m=>{m.g.visible=gu<.999;m.g.rotation.z=gu*Math.PI/2;m.g.position.y=botY(37,10)+.1+gu*1.4;m.dg.rotation.x=-m.s*80*D2R*openGear;});
+  const w=st.ctl*Math.sin(t*1.4);
+  ctl.forEach((g,i)=>{
+    const side=i%2?-1:1,weight=[.55,.78,1,.28][i>>1];
+    g.quaternion.setFromAxisAngle(g.userData.hinge,.24*side*weight*w+.09*(1-weight)*st.ctl*Math.sin(t*1.4+.7))
+  });
+  const split=.54*st.ctl*(.5+.5*Math.sin(t*.9));
+  for(const {g,u} of drag)g.quaternion.setFromAxisAngle(g.userData.hinge,-u*split);
+  beaver.rotation.z=.16*w
+ }
  function launch(id){const p=new THREE.Vector3(sx(35),BYB+1.2,0);if(id==='lrso')return {mesh:H.missile(20.8,2.0,{tail:3,color:0xd8dde2}),pos:p,len:20.8,dia:2};if(id==='b61')return {mesh:H.missile(11.8,1.1,{bomb:true,tail:1.8,color:0xcfd4d8}),pos:p,len:11.8,dia:1.1};if(id==='jdam')return {mesh:H.missile(12.8,1.5,{bomb:true,tail:2.2,color:0x6a7a4a}),pos:p,len:12.8,dia:1.5};}
  root.userData.atlasRig={doors,launcher,stores,bayCut,bayIn,internals};
  return {root,internals,hot:{},update,launch,setCfg,figurePos:[sx(5),0,28]};
