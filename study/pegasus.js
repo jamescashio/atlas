@@ -149,7 +149,7 @@ export function install(ctx){
  async function start(){
    starting=true;info.textContent='Opening';
    try{
-     const [{lens},catalog]=await Promise.all([import('./lens.js?v=22'),fetch('/atlas/study/catalog.json?v=20').then(r=>r.json())]);
+     const [{lens},catalog]=await Promise.all([import('./lens.js?v=23'),fetch('/atlas/study/catalog.json?v=20').then(r=>r.json())]);
      if(!requested||!visible||q('#atlas-study[open]'))return;
      const item=catalog[id];extra.settings(item);
      if(id==='a-02')Object.assign(home,{az:.47,alt:.56,panX:.073,zoom:1.08});

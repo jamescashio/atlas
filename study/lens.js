@@ -7,7 +7,7 @@ import {assembly,compact,displacement,family} from './collection.js?v=22';
 import {refine} from './refine.js?v=20';
 import {drawStudy,wipe} from './dynamics.js?v=20';
 import {tracks,cinematicMotion} from './motion.js?v=21';
-import {coat,sky,applyLayer} from './light.js?v=22';
+import {coat,sky,applyLayer} from './light.js?v=23';
 
 const clamp=(x,l,h)=>Math.max(l,Math.min(h,x)),PI=Math.PI;
 const deg=a=>a*PI/180;
@@ -617,7 +617,7 @@ export async function lens(ctx,item,canvas,options,changed){
      if(q>=1){tween=null;status()}
    }
    const r=canvas.getBoundingClientRect();if(!r.width||!r.height)return;
-   const max=options.quality==='ultra'?4096:options.quality==='fine'?3840:2100;
+   const max=options.quality==='ultra'?4096:options.quality==='fine'?3840:options.quality==='auto'&&!mobile?3024:2100;
    const scale=Math.min(qualityDpr(),max/Math.max(r.width,r.height),Math.sqrt(8850000/(r.width*r.height)));
    const w=Math.round(r.width*scale),h=Math.round(r.height*scale);
    if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}
@@ -655,7 +655,7 @@ export async function lens(ctx,item,canvas,options,changed){
  }
  function qualityDpr(){
    if(options.quality==='ultra')return gl?clamp(devicePixelRatio*1.35,2,2.65):1.5;
-   return options.quality==='light'?.85:options.quality==='fine'?clamp(devicePixelRatio,1.45,2.2):Math.max(mobile?.78:.93,budget*Math.min(Math.max(devicePixelRatio,mobile?1:pose.inspect?1.48:1.26),mobile?1.25:pose.inspect?1.9:1.65))
+   return options.quality==='light'?.85:options.quality==='fine'?clamp(devicePixelRatio,1.45,2.2):Math.max(mobile?.78:.93,budget*Math.min(Math.max(devicePixelRatio,mobile?1:pose.inspect||pose.zoom>1.35?1.65:1.4),mobile?1.4:pose.inspect||pose.zoom>1.35?2:1.65))
  }
  function redraw(){if(!frame&&!disposed)frame=requestAnimationFrame(draw)}
  function set(d,animate=false){

@@ -53,7 +53,7 @@ export function coat(T,ctx){
     N=normalMatrix*normal;V=-world.xyz;
     gl_Position=projectionMatrix*world;
  }`,fragmentShader:`
- uniform float mode,timeOfDay,picked,finish,focus,split,progress,motion,table,raking,nav;
+ uniform float mode,timeOfDay,picked,finish,focus,split,progress,motion,table,raking,nav,span;
  uniform float layer,section,floatLine,peel,ghost,solo,detail,daylight,exposure;
  uniform vec3 cue,reach,envelope,axis,cutVector;
  uniform sampler2D deck;
@@ -137,6 +137,42 @@ export function coat(T,ctx){
     bool exposed=sealed<.5&&(mode==1.||(peel>0.&&reveal>0.));
     if((ghost>.5)!=exposed)discard;
     vec3 n=normalize(N);vec3 e=isOrthographic?vec3(0.,0.,1.):normalize(V);if(dot(n,e)<0.)n=-n;
+    // Relief is sampled in the unposed mesh, including on parts without
+    // UVs. Recover the tangent gradient on the posed surface. This keeps
+    // the light travelling across the grain as the part moves.
+    float grainTone=0.,coatGloss=0.;
+    if(skin&&W.x<.5){
+      float hard=smoothstep(.34,.8,W.y);
+      float duct=finish==11.?1.:0.;
+      float moulded=finish==10.||finish==9.?1.:0.;
+      float marine=finish==8.||finish==7.?1.:0.;
+      float enamel=1.-max(marine,max(moulded,duct));
+      // Finer, flatter lacquer on aircraft. Moulded covers scatter a
+      // broader highlight, while bare bands reflect along the tool marks.
+      float freq=mix(184.,306.,enamel)-30.*marine;
+      vec2 chart=vec2(dot(F,vec3(1.,.373,.262)),dot(F,vec3(.106,.618,-.911)));
+      vec2 uv0=chart*freq;
+      vec2 uv1=vec2(F.x*.88-.24*F.z,F.y+.226*F.x+.37*F.z)*freq;
+      float density=max(length(fwidth(uv0)),length(fwidth(uv1)));
+      float visible=1.-smoothstep(.4,1.24,density);
+      float chips=patina(uv0)+.68*patina(uv1);
+      float velvet=patina(uv0*.19+vec2(2.4,3.6));
+      float grainLine=patina(vec2(uv1.x*.12,uv1.y*2.17));
+      float relief=mix(chips,grainLine*.9+chips*.18,hard*.8);
+      vec3 dx=dFdx(-V),dy=dFdy(-V);
+      vec3 v1=cross(dy,n),v2=cross(n,dx);
+      float det=dot(dx,v1);
+      vec3 grad=(dFdx(relief)*v1+dFdy(relief)*v2)*(span/freq)*sign(det)/max(1.e-12,abs(det));
+      grad/=max(1.,length(grad)*.63);
+      float reliefScale=.032+moulded*.038+marine*.025+duct*.012;
+      float paintMask=(W.z>1.5?.52:1.)*(1.-.49*tile);
+      n=normalize(n-grad*reliefScale*visible*paintMask*smoothstep(.04,.28,dot(n,e)));
+      // The broader variation survives at ordinary viewing distances.
+      // Very fine flecks and brushing fade below a screen pixel.
+      float broad=1.-smoothstep(1.,4.2,density);
+      grainTone=paintMask*(velvet*broad*(.046+.036*marine)+relief*visible*(.048+.048*moulded+.021*duct));
+      coatGloss=paintMask*((.09+.12*moulded)*velvet*broad+.15*visible*relief);
+    }
     vec3 r=reflect(-e,n);float rim=pow(max(0.,1.-abs(dot(e,n))),3.);
     vec3 l=keyDirection;
     vec3 b=normalize(vec3(.66,.46,-.73));
@@ -216,7 +252,8 @@ export function coat(T,ctx){
     // Surface microfacets. A polished pane has a narrow reflection lobe,
     // powder-coated panels and non-slip decks scatter the same source.
     float metal=clamp(W.y,0.,1.);
-    float roughness=.81-metal*.49-W.x*.18+tile*.12;
+    col*=1.+grainTone;
+    float roughness=.81-metal*.49-W.x*.18+tile*.12+coatGloss;
     if((detail>.5||resolvedSkin)&&mode==0.&&W.x<.5){
       vec2 p=vec2(F.x+.18*F.y+.054*F.z,F.z+.87*F.y-.12*F.x);
       float wash=patina(p*vec2(11.,23.));
@@ -372,6 +409,12 @@ export function coat(T,ctx){
       light=light/(1.+.23*max(0.,light-.56));
     }
     spec*=1.-.78*rubber;
+    if(skin&&W.x<.5){
+      // Preserve the visible boundary between a satin coating and the
+      // glossier metal of a hinge without drawing a screen-space outline.
+      float edgeLight=pow(1.-nv,4.)*smoothstep(.12,.86,n.y+.36);
+      spec=spec*(1.-.74*coatGloss)+vec3(.048,.064,.083)*edgeLight*(1.-rubber);
+    }
     // Fine seams and recessed fasteners are artistic material details.
     // Suppress tiny features as the projected surface recedes.
     if(W.x<.5&&tile<.1&&mode==0.&&rubber<.5&&(!skin||W.z<2.5)){

@@ -39,7 +39,7 @@ async function pack(){
    console.debug('Assembling',id);
    const T=window.W104.view.THREE||await import('three');
    const [{assembly},{prepare},{getModel},{encode,decode},catalog]=await Promise.all([
-     import('/atlas/study/collection.js?v=22'),import('/atlas/study/lens.js?v=22'),
+     import('/atlas/study/collection.js?v=22'),import('/atlas/study/lens.js?v=23'),
      import('/atlas/study/view.js?v=22'),import('/atlas/study/bundle.js?v=21'),
      fetch('/atlas/study/catalog.json').then(r=>r.json())]);
    const extent=(await getModel(id)).extent;

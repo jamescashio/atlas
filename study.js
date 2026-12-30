@@ -238,7 +238,7 @@ html body .as-notice{position:fixed;left:50%;bottom:75px;transform:translateX(-5
    if(loading)return;
    loading=true;
    try{
-     const study=await import('/atlas/study/main.js?v=22');
+     const study=await import('/atlas/study/main.js?v=23');
      await study.open({id,read,save,chapters,recent,jump,notice,goDirect,session,favorites,favorite,bookmark},session.tab);
    }catch(err){console.warn('Atlas study',err);notice('Could not open Study. The sheet is still available.')}
    finally{loading=false}
@@ -326,7 +326,7 @@ html body .as-notice{position:fixed;left:50%;bottom:75px;transform:translateX(-5
      import('/atlas/study/guide.js?v=22').then(m=>m.installCue({id,session,open})).catch(()=>{});
    }
    panel.classList.add('ax-exhibit');measure();
-   import('/atlas/study/pegasus.js?v=22').then(m=>m.install({id,read,save,open,session,stage,panel,query})).catch(e=>console.warn('Studio preview unavailable',e));
+   import('/atlas/study/pegasus.js?v=23').then(m=>m.install({id,read,save,open,session,stage,panel,query})).catch(e=>console.warn('Studio preview unavailable',e));
  }
 
  function init(){

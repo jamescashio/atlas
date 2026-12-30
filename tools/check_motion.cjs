@@ -37,7 +37,7 @@ async function sample({id,item}){
  const T=window.W104.view.THREE||await import('three');
  const {tracks}=await import('/atlas/study/motion.js?v=21');
  const {assembly}=await import('/atlas/study/collection.js?v=22');
- const {prepare}=await import('/atlas/study/lens.js?v=22');
+ const {prepare}=await import('/atlas/study/lens.js?v=23');
  const {getModel}=await import('/atlas/study/view.js?v=22');
  const src=assembly(T,id,item.extract,(await getModel(id)).extent);
  if(!src)throw Error('Missing full geometry');
