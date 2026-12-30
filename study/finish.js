@@ -37,6 +37,9 @@ export function finishes(T,list){
    row.area=Math.max(row.area,area);
    row.links.push({d,a,map,x0,y0,matrix})
  }
+ // Apply the sampled exterior tint only as a fallback. The texture rows
+ // above retain the original material colour, avoiding a second tint.
+ for(const d of list)if(d.exteriorTint)d.color=d.exteriorTint;
  if(!groups.size)return;
  // Keep the original alpha-tested triangles intact. Four corner samples
  // cannot reproduce outlines or lettering on a transparent label.

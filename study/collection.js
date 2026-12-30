@@ -2,8 +2,8 @@
 // live exhibit's object hierarchy, motion, textures and materials untouched.
 import {partNames} from './parts.js?v=20';
 import {liftSection,solarPanel,galleryDetails} from './interiors.js?v=20';
-import {detailCraft} from './craft.js?v=20';
-import {edgeDetails} from './panels.js?v=20';
+import {detailCraft,fitLiftRim} from './craft.js?v=21';
+import {edgeDetails} from './panels.js?v=21';
 const flight=['ac','dr'];
 const names={
  'a-01':['Airframe','Canopy and cockpit','Wing panels','Tail surfaces','Aft group','Lower fittings'],
@@ -66,6 +66,12 @@ export function assembly(T,k,spec,expected,source=window){
  if(k==='a-04')for(const o of obj.children)if(o.userData.slide)motionParts.add(o.userData.slide);
  if(k==='l-06')for(const arm of obj.userData.arms||[])for(const b of arm.bl||[])motionParts.add(b);
  const skip=new Set(omit.map(walk)),list=[],box=new T.Box3(),v=new T.Vector3(),instance=new T.Matrix4(),full=new T.Box3();
+ // The straight strips on the original bay doors sit below the arched
+ // exterior and float when open. The model detail pass fits curved seals.
+ if(k==='x-04')for(const {g} of obj.userData.doors||[]){
+   const edge=g.children[2];
+   if(edge?.geometry?.type==='BoxGeometry'&&Math.abs(edge.position.y-.03)<.0001)skip.add(edge)
+ }
  function visit(o,n){
    if(spec.carrier&&(o.userData.noBox||o.userData.decal))return;
    if(skip.has(o)||(!o.visible&&o!==obj&&!motionParts.has(o)))return;
@@ -122,6 +128,7 @@ export function assembly(T,k,spec,expected,source=window){
  let cells;
  for(const d of list){
    d.mt.premultiply(shift);d.box.translate(center.clone().negate());
+   if(k==='a-10'&&(d.n===40||d.n===41))fitLiftRim(T,obj,d);
    const a=d.box.getCenter(new T.Vector3()).divideScalar(size),b=d.box.getSize(new T.Vector3()).divideScalar(size);
    const accent=d.node.userData.gallery;
    d.part=accent?.part??groupOf(k,d.n,d.name,...a.toArray(),...b.toArray());

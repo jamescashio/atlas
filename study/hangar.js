@@ -320,7 +320,7 @@ function createHall({renderer,T},models,{width,depth,span,unit},{enhance,report,
      let geo,mesh;
      try{
        report('loading',m);
-       const [{loadScene},{decode}]=await Promise.all([import('./scenes.js?v=20'),import('./bundle.js?v=20')]);
+       const [{loadScene},{decode}]=await Promise.all([import('./scenes.js?v=21'),import('./bundle.js?v=21')]);
        if(signal.aborted)return;
        const {source}=await loadScene(m.key,signal);
        if(signal.aborted)return;

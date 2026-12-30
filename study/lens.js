@@ -1,13 +1,13 @@
-import {finishes} from './finish.js?v=20';
-import {smoothParts} from './curves.js?v=20';
-import {presentation} from './exhibit-motion.js?v=20';
+import {finishes} from './finish.js?v=21';
+import {smoothParts} from './curves.js?v=21';
+import {presentation} from './exhibit-motion.js?v=21';
 import {getModel} from './view.js?v=20';
 import {project} from './project.js?v=20';
-import {assembly,compact,displacement,family} from './collection.js?v=20';
+import {assembly,compact,displacement,family} from './collection.js?v=21';
 import {refine} from './refine.js?v=20';
 import {drawStudy,wipe} from './dynamics.js?v=20';
-import {tracks,cinematicMotion} from './motion.js?v=20';
-import {coat,sky,applyLayer} from './light.js?v=20';
+import {tracks,cinematicMotion} from './motion.js?v=21';
+import {coat,sky,applyLayer} from './light.js?v=21';
 
 const clamp=(x,l,h)=>Math.max(l,Math.min(h,x)),PI=Math.PI;
 const deg=a=>a*PI/180;
@@ -235,6 +235,7 @@ export async function lens(ctx,item,canvas,options,changed){
  const contacts={};
  const {id}=ctx,raw=await getModel(id),model=accent(raw,options.region),chunks=compact(model),shadow=footprint(model);
  const guide=options.guide, zone=guide?.zone;
+ const ambient=guide?null:{studio:true,layer:'surface',weather:'auto'};
  const studyType=presentation(id);
  let featureVertices=[];
  const folding=studyType==='Surface study'||studyType==='Exploded view'||['a-07','a-09','a-12','a-14','a-15','l-04','l-06','p-32'].includes(id);
@@ -339,8 +340,11 @@ export async function lens(ctx,item,canvas,options,changed){
    // The same pixels per metre drive the camera, shadow and drawing.
    const at=guide?.time??options.frame??0;
    const clock=guide?.intro&&id==='a-02'?Math.max(0,(at-.27)/.73):at;
+   const exterior=guide||ambient;
+   if(exterior)exterior.suppressExterior=!!(xray||solo||part>=0||inspect||guide?.cut||peel||eye||blue||spread||options.lock||
+     options.measure||options.interior||guide?.drive||guide?.movingLabel||bundle!==detail||!detail);
    if(bundle?.animate&&!bundle.cinematic){
-     bundle.animate=cinematicMotion(T,id,bundle,guide,mesh);bundle.cinematic=true
+     bundle.animate=cinematicMotion(T,id,bundle,guide||ambient,mesh);bundle.cinematic=true
    }
    if(mesh){mesh.position.set(0,0,0);mesh.rotation.set(0,0,0)}
    const motion=bundle?.animate?.(clock,guide?.drive);
@@ -443,7 +447,8 @@ export async function lens(ctx,item,canvas,options,changed){
    }
    const floor=folding&&['ground','runway','hangar'].includes(kind)?cast(bundle,motion,guide?.time??options.frame??0,s,shadow):shadow;
    const ultra=quality==='ultra',fine=quality==='fine'||ultra||quality==='auto'&&inspect&&slow<2;
-   const stage={finish,daylight,exposure,w,h,f,x,y,az,pitch,eye,distance,inspect:inspect||solo||!!tracking,xray,spread,shadow:floor,size,extent:s,id,guide,model,groundOffset,still:snapshot||reduce.matches,light:!fine&&(mobile||slow>1||quality==='light'),ultra,peel};
+   if(ambient)Object.assign(ambient,{time:clock,anchors:motion?.anchors,articulated:motion?.labels||[],moving:motion?.moving,daylight});
+   const stage={ambient,finish,daylight,exposure,w,h,f,x,y,az,pitch,eye,distance,inspect:inspect||solo||!!tracking,xray,spread,shadow:floor,size,extent:s,id,guide,model,groundOffset,still:snapshot||reduce.matches,light:!fine&&(mobile||slow>1||quality==='light'),ultra,peel};
    // High and Ultra use the posed underside, viewed from below the floor.
    // Auto uses the compact underside when moving and on constrained devices.
    stage.planar=!!(gl&&kind==='hangar'&&!guide?.intro&&!guide?.cut&&!stage.inspect&&!spread&&!eye&&!xray&&!peel&&part<0&&
@@ -721,7 +726,7 @@ export async function lens(ctx,item,canvas,options,changed){
      const source=typeof options.source==='function'?await options.source():options.source||window;
      if(!source||disposed)return;
      if(source.bytes){
-       const {decode}=await import('./bundle.js?v=20');
+       const {decode}=await import('./bundle.js?v=21');
        if(disposed)return;
        const loaded=await decode(T,source.bytes);
        if(disposed||!gl||loaded.bins.size<2){loaded.geo.dispose();return}

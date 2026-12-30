@@ -16,7 +16,11 @@ function eligible(T,d){
    a.usage===T.StaticDrawUsage&&a.itemSize>=1&&a.itemSize<=4)
 }
 
-function rounded(T,{g,mt,box},limit){
+function rounded(T,{g,mt,box,inside,node},limit){
+ // Spend a limited refinement budget on the most visible silhouette error.
+ // Keep the previous order for interior and separately authored geometry.
+ const prioritize=inside===false&&mt&&!node?.userData?.gallery;
+ const linear=prioritize?new T.Matrix3().setFromMatrix4(mt):null;
  const {position:p,normal:n,aT:tile}=g.attributes,q=g.index.array,base=p.count;
  const lo=new T.Box3().setFromBufferAttribute(p),edges=new Map(),normals=new Float32Array(q.length);
  const a=new T.Vector3(),b=a.clone(),c=a.clone(),edge=a.clone(),u=a.clone(),v=a.clone(),normal=a.clone();
@@ -54,11 +58,18 @@ function rounded(T,{g,mt,box},limit){
    if(!(delta.lengthSq()>length*length*1e-7))continue;
    m.copy(a).lerp(b,.5).add(delta);
    if(!lo.containsPoint(m)||mt&&box&&!box.containsPoint(world.copy(m).applyMatrix4(mt)))continue;
-   e.slot=base+pairs.length;
-   pairs.push({i,j,mid:m.toArray(),normal:u.add(v).normalize().toArray()});
-   if(pairs.length>=limit)break
+   // A transformed sagitta is measured in display metres. A long, gently
+   // curved edge on a scaled hull can deserve a split before a tiny fitting.
+   const error=prioritize?world.copy(delta).applyMatrix3(linear).lengthSq():0;
+   pairs.push({e,i,j,mid:m.toArray(),normal:u.add(v).normalize().toArray(),error});
+   if(!prioritize&&pairs.length>=limit)break
  }
  if(!pairs.length)return;
+ if(pairs.length>limit){
+   pairs.sort((a,b)=>b.error-a.error);
+   pairs.length=limit
+ }
+ pairs.forEach(({e},i)=>e.slot=base+i);
  const out=new T.BufferGeometry(),faces=[],offset=new Uint32Array(q.length/3+1);
  // Rotate each triangle so the split(s) occupy AB, or AB and BC.
  // All cases maintain winding and share exactly the same midpoint index.

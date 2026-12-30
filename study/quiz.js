@@ -2,7 +2,7 @@ import {button,el,features} from './guide.js?v=20';
 import {getModel} from './view.js?v=20';
 import {project} from './project.js?v=20';
 import {events} from './history.js?v=20';
-import {placesByCode} from './visit.js?v=20';
+import {placesByCode} from './visit.js?v=21';
 
 const flagship=['a-10','a-02','l-04','x-04','s-05'];
 const topics={

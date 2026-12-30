@@ -1,4 +1,4 @@
-import {displayTurn,exhibitMotion,presentation} from './exhibit-motion.js?v=20';
+import {displayTurn,exhibitMotion,presentation} from './exhibit-motion.js?v=21';
 // The film uses the original exhibit's pivots and axes. Only the museum
 // copy of the vertex buffers is posed. Seeking never changes the live sheet.
 const eased=(t,a,b)=>{const s=Math.max(0,Math.min(1,(t-a)/(b-a)));return s*s*(3-2*s)};
@@ -9,18 +9,32 @@ const down=(t,a=.04,b=.25)=>1-eased(t,a,b);
 const travel=t=>4.2*eased(t,.04,.94);
 const vehicle=id=>['l-02','l-09','r-06','p-12','l-12','p-09','p-10','ir-01'].includes(id);
 const runningGear=(id,object)=>!vehicle(id)?null:id==='l-02'?object.userData:object.parent?.userData;
-const transition=t=>Math.PI*.5*eased(t,.18,.75);
+// Smooth the start and finish of a powered hinge. Both angular speed
+// and acceleration go to zero at the stops. All poses are seekable.
+function hinge(t,a,b){
+ const q=Math.max(0,Math.min(1,(t-a)/(b-a)));
+ return q*q*q*(10+q*(-15+6*q))
+}
+// Integral of a smooth change of rotor speed, in turns of the clock.
+// Unlike ramp(t)*t, this cannot overshoot the final angular velocity.
+function spool(t,start,end){
+ if(t<=start)return 0;
+ if(t>=end)return t-.5*(end+start);
+ const u=(t-start)/(end-start);
+ return (end-start)*u*u*u*(1-.5*u)
+}
+const transition=t=>Math.PI*.5*hinge(t,.18,.75);
 function rig(id,object,track,extent,interior){
  const U=object.userData,child=object.children;
  exhibitMotion(id,object,track,extent);
  const turn=(node,label,axis,value)=>track(node,label,(t,p,r)=>{r[axis]=value(t)});
  if(id==='a-10'){
-   const door=t=>eased(t,.13,.47),swivel=t=>eased(t,.31,.64);
+   const door=t=>hinge(t,.13,.47),swivel=t=>hinge(t,.31,.64);
    turn(U.fanDoor,'Lift fan door','z',t=>-1.15*door(t));
-   for(const g of U.aux||[])turn(g,'Auxiliary inlets','z',t=>-.85*door(t));
-   for(const {g,s} of U.vdoors||[])turn(g,'Lower doors','x',t=>-s*1.3*door(t));
-   for(const {g} of U.roll||[])turn(g,'Roll outlets','z',t=>1.2*door(t));
-   for(const v of U.vanes||[])turn(v,'Lift louvers','z',t=>.45*down(t,.31,.64));
+   for(const g of U.aux||[])turn(g,'Auxiliary inlets','z',t=>-.85*hinge(t,.17,.406));
+   for(const {g,s} of U.vdoors||[])turn(g,'Lower doors','x',t=>-s*1.3*hinge(t,.145,.39));
+   for(const {g} of U.roll||[])turn(g,'Roll outlets','z',t=>1.2*hinge(t,.22,.45));
+   for(const v of U.vanes||[])turn(v,'Lift louvers','z',t=>.45*(1-swivel(t)));
    for(const g of U.tsm||[])turn(g,'Swiveling nozzle','z',t=>-95*Math.PI/540*swivel(t));
    const spin=t=>TAU*18*Math.max(0,t-.21)*eased(t,.21,.40);
    for(const {m,sp} of U.fans||[])turn(m,'Lift fan','y',t=>sp*(.3+spin(t)));
@@ -28,33 +42,38 @@ function rig(id,object,track,extent,interior){
    return t=>eased(t,.56,.86)*(2.65+.07*wave(t*2))
  }
  if(id==='a-02'){
+   // Spanwise pairs move together for pitch and oppositely for bank.
+   // The outboard panels lead the bank while the root carries trim.
+   const trim=t=>.11*(hinge(t,.18,.32)-hinge(t,.44,.59));
+   const bank=t=>.23*(hinge(t,.32,.51)-1.62*hinge(t,.59,.75)+.62*hinge(t,.79,.94));
    // The trailing surfaces have their own pivots. The main panels and
    // wingtip brakes use different axes in the drawing model.
    for(let i=29;i<=36;i++){
      const node=child[i];if(node?.children[0]?.name!=='Flaperon')continue;
-     turn(node,'Elevons','z',t=>.3*(i%2?1:-1)*wave(eased(t,.27,.88)))
+     const weight=[.68,.87,1,.44][(i-29)>>1],side=i%2?1:-1;
+     turn(node,'Elevons','z',t=>trim(t)*(1.3-.5*weight)+side*weight*bank(t))
    }
-   for(let i=37;i<=40;i++)turn(child[i],'Split tip surfaces','z',t=>(i%2?-.48:.48)*(eased(t,.53,.73)-eased(t,.74,.93)));
-   turn(child[41],'Center trailing edge','z',t=>.2*wave(eased(t,.27,.88)));
+   for(let i=37;i<=40;i++)turn(child[i],'Split tip surfaces','z',t=>(i%2?-.48:.48)*(i<39?1:.72)*(hinge(t,.53,.73)-hinge(t,.74,.93)));
+   turn(child[41],'Center trailing edge','z',t=>1.46*trim(t)-.05*(hinge(t,.64,.77)-hinge(t,.81,.94)));
    for(const i of [46,49,51])track(child[i],'Landing gear',(t,p,r,s)=>{
-     const u=eased(t,.04,.20);
+     const u=i===46?hinge(t,.04,.167):hinge(t,.064,.20);
      p.y+=u*(i===46?1.6:1.4);r.z=u*Math.PI/2;
      s.multiplyScalar(Math.max(.0001,down(u,.84,1)))
    });
-   for(const i of [47,48,50,52])turn(child[i],'Wheel covers','x',t=>down(t,.14,.23)*(i===52?1:-1)*(i<50?1.31:1.396));
+   for(const i of [47,48,50,52])turn(child[i],'Wheel covers','x',t=>(1-hinge(t,i<49?.143:.182,i<49?.211:.245))*(i===52?1:-1)*(i<50?1.31:1.396));
    for(const i of [11,18])turn(child[i],'Intake covers','z',t=>.50*down(t,.04,.20));
    return t=>11*eased(t,0,.25)
  }
  if(id==='l-04'){
    for(const {g,head,s} of U.pyl||[]){
-     turn(g,'Tilting proprotors','z',t=>Math.PI*.5*eased(t,.22,.78));
-     turn(head,'Rotor blades','y',t=>s*TAU*(t*12+3*t*t));
-     for(const pg of head.userData.pitch||[])turn(pg,'Blade pitch','x',t=>s*(10+24*eased(t,.22,.78))*Math.PI/180)
+     turn(g,'Tilting proprotors','z',t=>Math.PI*.5*hinge(t,.22,.78));
+     turn(head,'Rotor blades','y',t=>s*TAU*(16.5*t-3*spool(t,.22,.78)));
+     for(const pg of head.userData.pitch||[])turn(pg,'Blade pitch','x',t=>s*(10+24*hinge(t,.22,.78))*Math.PI/180)
    }
    for(const leg of U.gear||[]){
      const axis=leg.userData.ax;
      track(leg,'Landing gear',(t,p,r,s)=>{
-       const u=eased(t,.27,.44);r[axis==='z'?'z':'x']=(axis==='x-'?1:-1)*1.55*u;
+       const u=axis==='z'?hinge(t,.27,.407):hinge(t,.291,.44);r[axis==='z'?'z':'x']=(axis==='x-'?1:-1)*1.55*u;
        s.multiplyScalar(Math.max(.0001,down(u,.86,1)))
      })
    }
@@ -76,18 +95,24 @@ function rig(id,object,track,extent,interior){
    }
    for(const {leg,dr,side,main} of U.legs||[]){
      track(dr,'Wheel doors',(t,p,r)=>{
-       const a=eased(t,.68,.75)*1.35;
+       const a=hinge(t,main?.68:.695,main?.745:.76)*1.35;
        r.x=side*a;p.y-=Math.sin(a)*(main?.15:.13)
      });
      track(leg,'Landing gear',(t,p,r,s)=>{
-       r.z=(main?-1:1)*1.78*down(t,.72,.88);
+       r.z=(main?-1:1)*1.78*(1-hinge(t,main?.722:.747,main?.864:.88));
        s.multiplyScalar(Math.max(.0001,eased(t,.715,.765)));
        // A brief compression on touchdown settles back to the static pose.
        const impact=main?.94:.95;
        p.y+=.026*Math.sin(Math.PI*eased(t,impact,impact+.05))
      });
      for(const wheel of leg.children.filter(o=>o.geometry?.type==='CylinderGeometry'&&Math.abs(o.rotation.x)>1)){
-       turn(wheel,'Rolling wheels','y',t=>-TAU*2.1*eased(t,main?.94:.95,1))
+       // The mains touch before the nose. A short spin-up gives way
+       // to a rolling wheel that slows as the orbiter runs out.
+       const touch=main?.94:.95;
+       turn(wheel,'Rolling wheels','y',t=>{
+         const u=Math.max(0,(t-touch)/(1-touch));
+         return -TAU*2.1*(spool(u,0,.12)-.75*spool(u,.48,1))/.745
+       })
      }
    }
    // The drawing bakes the flap's offset from the nose into its vertices.
@@ -118,13 +143,13 @@ function rig(id,object,track,extent,interior){
    });
    const edge=child[33],plane=child.find(g=>g.userData.nozzles&&Math.abs(g.position.z+30.4)<.3);
    if(edge?.children[0]?.geometry?.type==='ShapeGeometry'&&plane){
-     const lift=t=>11.4*down(t,.03,.32);
+     const lift=t=>11.4*(1-hinge(t,.03,.32));
      track(edge,'Deck elevator',(t,p)=>{p.y=-lift(t)});
      track(plane,'Deck elevator',(t,p)=>{p.y=21.05-lift(t)})
    }
    const panel=child[135]?.children[0];
    if(panel?.userData.st){
-     const angle=t=>.98*(eased(t,.15,.33)-eased(t,.66,.83));
+     const angle=t=>.98*(hinge(t,.15,.33)-hinge(t,.66,.83));
      turn(panel,'Deck panel','z',angle);
      for(const strut of panel.userData.st)track(strut,'Deck panel',(t,p,r,s)=>{
        const a=angle(t),x=1.7*Math.cos(a),y=1.7*Math.sin(a)+.02;
@@ -143,7 +168,7 @@ function rig(id,object,track,extent,interior){
    track(node,label,(t,p,r)=>r.setFromQuaternion(q.setFromAxisAngle(axis,value(t))))
  };
  const cycle=t=>wave(eased(t,.24,.89));
- const stow=t=>eased(t,.08,.29);
+ const stow=t=>hinge(t,.08,.29);
  const hide=(s,k)=>{if(k>.99)s.setScalar(.0001)};
  const soar=t=>4*eased(t,.01,.26);
  // The mast top is a rotating three-piece assembly in the first two
@@ -198,7 +223,7 @@ function rig(id,object,track,extent,interior){
  }
  if(id==='a-01'){
    for(const i of [33,36,39])track(child[i],'Landing gear',(t,p,r,s)=>{
-     const k=stow(t);
+     const k=i===33?hinge(t,.06,.256):stow(t);
      p.y+=k*(i===33?1.28:.70);r.z=k*Math.PI/2;
      if(i!==33)p.z-=Math.sign(p.z)*1.30*eased(k,.4,1);
      hide(s,k)
@@ -278,7 +303,7 @@ function rig(id,object,track,extent,interior){
  if(id==='l-06'){
    for(const {piv,ph,fold,dep,ri,s} of U.arms||[]){
      turn(piv,'Folding arms','y',t=>fold+(dep-fold)*eased(t,.06,.38));
-     turn(ph,'Propellers','y',t=>s*(ri?1:-1)*TAU*16*Math.max(0,t-.38))
+     turn(ph,'Propellers','y',t=>s*(ri?1:-1)*TAU*16*spool(t,.38,.485))
    }
    return t=>.4*eased(t,.40,.66)
  }
@@ -300,11 +325,16 @@ function rig(id,object,track,extent,interior){
    for(const m of spr||[])wheel(m,'Sprockets',run.spr[2]);
    track(body,'Suspension',(t,p,r)=>{
      const envelope=Math.sin(Math.PI*eased(t,.04,.94)),v=travel(t);
-     r.z+=envelope*(.007*wave(v*.95)+.016*wave(t));
-     p.y+=envelope*.016*wave(v*1.45)
+     // Axles pass over the same low rise in succession. Use distance
+     // for the road input, time for the damped response to braking.
+     const bump=x=>Math.exp(-x*x);
+     const front=bump((v-1.25)*3.3),rear=bump((v-2.57)*3.3);
+     const rebound=Math.max(0,t-.73);
+     r.z+=envelope*(.017*(front-rear)+.009*wave(t))-.009*wave(5*rebound)*Math.exp(-12*rebound)*down(t,.93,1);
+     p.y+=envelope*(.024*(front+rear)+.006*wave(v*1.45))
    })
  }
- if(id==='l-05'||id==='l-10')for(const wheel of U.wheels||U.whl||[])turn(wheel,'Wheels','z',t=>-TAU*2*eased(t,.08,.91));
+ if(id==='l-05'||id==='l-10')for(const wheel of U.wheels||U.whl||[])turn(wheel,'Wheels','z',t=>-travel(t)/Math.max(.15,wheel.position.y));
  if(id==='a-14'){
    // Spin down before folding. Match opposing rotors at the stop.
    for(const pod of U.pods||[]){
@@ -327,7 +357,7 @@ function rig(id,object,track,extent,interior){
  }
  if(id==='p-32'){
    for(const g of U.fold||[])turn(g,'Folding wings','x',t=>-g.userData.s*2.2*eased(t,.35,.82));
-   turn(U.prop,'Propeller','x',t=>TAU*6*(1-down(t,0,.32)));
+   turn(U.prop,'Propeller','x',t=>TAU*6*(t-spool(t,.17,.47))/.32);
    return
  }
  if(id==='a-08'){
@@ -361,9 +391,33 @@ function rig(id,object,track,extent,interior){
  for(const g of array(U.stab))turn(g,'Stabilizers','z',t=>-.16*cycle(t));
  for(const g of array(U.can2))turn(g,'Foreplanes','z',t=>.14*cycle(t));
  for(const {df,s} of array(U.cs))if(df)turn(df,'Trailing edge','x',t=>-.22*s*cycle(t));
+ if(id==='r-01'){
+   // These strut groups are rooted at ground level. Hinge them at the
+   // top of the first cylinder, keeping the twin nose wheels together.
+   for(const g of U.gear){
+     const strut=g.children[0],nose=g.position.z===0;
+     const top=strut.position.y+.5*strut.geometry.parameters.height;
+     track(g,'Landing gear',(t,p,r,s)=>{
+       const k=nose?hinge(t,.064,.238):stow(t);
+       r.z=(nose?-1:1)*k*Math.PI/2;hide(s,k)
+     },false,[0,top,0])
+   }
+   // The six leaves start vertical. Each pair folds toward its own
+   // wheel centreline. Fit their span once so closed edges meet.
+   for(const g of U.gdoor){
+     const z=g.position.z,nose=Math.abs(z)<1;
+     const span=z-(nose?0:Math.sign(z)*2.6);
+     const scale=Math.abs(span)/g.children[0].geometry.parameters.height;
+     track(g,'Wheel doors',(t,p,r,s)=>{
+       s.y*=scale;
+       r.x=Math.sign(span)*Math.PI*.5*(nose?hinge(t,.23,.332):hinge(t,.28,.386))
+     })
+   }
+   return soar
+ }
  if(Array.isArray(U.gear)){
    for(const g of U.gear)track(g,'Landing gear',(t,p,r,s)=>{
-     const k=stow(t),side=g.userData.k;
+     const side=g.userData.k,k=side===0?hinge(t,.064,.248):stow(t);
      if(id==='c-01'||id==='c-05'){
        if(p.z)r.x=Math.sign(p.z)*1.54*k;else r.z=-1.54*k
      }else if(side===0)r.z=k*1.7;
@@ -372,9 +426,9 @@ function rig(id,object,track,extent,interior){
      hide(s,k)
    });
    for(const g of U.gdoor||[])track(g,'Wheel doors',(t,p,r,s)=>{
-     const k=eased(t,.21,.33);r.x=(g.userData.s?g.userData.s*1.4:r.x)*(1-k);hide(s,k)
+     const k=hinge(t,.242,.338);r.x=(g.userData.s?g.userData.s*1.4:r.x)*(1-k);hide(s,k)
    });
-   for(const g of U.hatches||[])if(g.userData.side)turn(g,'Wheel doors','x',t=>-g.userData.side*1.55*down(t,.25,.34));
+   for(const g of U.hatches||[])if(g.userData.side)turn(g,'Wheel doors','x',t=>-g.userData.side*1.55*(1-hinge(t,.248,.347)));
    return soar
  }
  if(U.gearN)return id==='a-07'?t=>5*eased(t,.44,.68):soar;
@@ -406,10 +460,14 @@ function rig(id,object,track,extent,interior){
  if(id==='p-03')for(const [i,g] of array(U.fans).entries())if(g.parent.visible)turn(g,'Cooling fans','y',t=>TAU*(8+i)*t);
  if(id==='c-08'){
    turn(U.head,'Sensor head','y',t=>.15*cycle(t));
-   // The two equal links at each hip follow opposing footfall phases.
+   // Solve the two equal links from a continuous diagonal gait. During
+   // stance the foot travels at constant ground speed. Swing matches
+   // that speed at both ends without a hard vertical impact.
    for(const {th,kn,ph} of U.legs||[]){
      const stride=t=>{
-       const q=(t*4+ph/TAU)%1,reach=.11*Math.cos(q*TAU),drop=.40-.07*Math.max(0,-wave(q));
+       const q=(t*4+ph/TAU)%1,u=Math.max(0,2*q-1);
+       const reach=.1-.4*q+.4*hinge(u,0,1);
+       const drop=.40-.077*Math.sin(Math.PI*u)**2;
        const bend=Math.acos(Math.min(1,Math.hypot(reach,drop)/.54));
        return [Math.atan2(reach,drop)-bend,bend*2]
      };
@@ -659,4 +717,4 @@ export function applyPoses(geo,active,v){
  }
  pos.needsUpdate=norm.needsUpdate=true
 }
-export {cinematicMotion} from './flight-effects.js?v=20';
+export {cinematicMotion} from './flight-effects.js?v=21';

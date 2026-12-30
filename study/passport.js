@@ -1,5 +1,5 @@
 import {el,button} from './guide.js?v=20';
-import {routes} from './visit.js?v=20';
+import {routes} from './visit.js?v=21';
 
 // Match the order of the floor plan. Each seal has its own engraved motif.
 const wings=[

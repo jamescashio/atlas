@@ -1,5 +1,5 @@
 import {playback,speeds,speedValue} from './playback.js?v=20';
-import {program} from './movie.js?v=20';
+import {program} from './movie.js?v=21';
 import {theater} from './theater.js?v=20';
 import {workshop} from './workshop.js?v=20';
 import {calibrate} from './calibrate.js?v=20';
@@ -7,8 +7,8 @@ import {controls} from './director.js?v=20';
 import {soundstage} from './soundstage.js?v=20';
 import {readMoment,momentUrl,openings,followFeature} from './moment.js?v=20';
 import {linked} from './linked.js?v=20';
-import {openingPose,openingShots,direction,environment,hasCockpit,demonstration,closePose} from './cinema.js?v=20';
-import {lens} from './lens.js?v=20';
+import {openingPose,openingShots,direction,environment,hasCockpit,demonstration,closePose} from './cinema.js?v=21';
+import {lens} from './lens.js?v=21';
 import {button,el,chapter,features,report} from './guide.js?v=20';
 // Each area is a fraction of the displayed model envelope, symmetric across z.
 // Camera, lighting and highlight share the same clock and projection.
@@ -196,7 +196,7 @@ export function film(ctx,host,catalog,open,show){
    if(key==='pilot'){
      layers.disabled=cut.disabled=pick.disabled=true;
      try{
-       const {cockpit}=await import('./cockpit.js?v=20');if(closed||view!=='pilot')return;
+       const {cockpit}=await import('./cockpit.js?v=21');if(closed||view!=='pilot')return;
        pilot.hidden=false;inside=cockpit(pilot,id);inside.draw(t);canvas.style.visibility='hidden'
      }catch{clearInside();camera.value=view='director';stat.textContent='Cockpit unavailable. Showing the exterior.'}
    }

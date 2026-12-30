@@ -60,11 +60,18 @@ function landing(geo,extent,mesh){
    // Between conversion and descent the airframe reacts gently in
    // opposite directions through the roll and pitch axes. The corrections
    // die out before tire contact so the runway constraint remains exact.
-   const hover=guide.intro?pulse(t,.36,.58,.73,.875):0;
+   // A short lateral correction arrests the drift before touchdown.
+   // With the Studio clock the aircraft climbs, so hold until lift-off.
+   const hover=guide.intro?pulse(t,guide.movie15?.623:.36,guide.movie15?.676:.58,.75,.875):pulse(t,.57,.71,.84,.972);
+   guide.slip=null;
    if(hover){
      mesh.rotation.x=hover*(.012*Math.sin(30*t)+.004*Math.sin(61*t));
      mesh.rotation.z=.009*hover*Math.sin(26*t-.78);
-     mesh.position.y=.051*hover*Math.sin(29*t+.4)
+     mesh.position.y=.081*hover*Math.sin(29*t+.4);
+     mesh.position.x=.16*hover*Math.sin(15*t+1.8);
+     mesh.position.z=.32*hover*Math.sin(18*t+1.24);
+     mesh.rotation.y=-.027*hover*Math.cos(18*t+1.24);
+     guide.slip={x:mesh.position.x,y:mesh.position.y,z:mesh.position.z,yaw:mesh.rotation.y}
    }
    const active=guide.intro&&t>.78;
    const u=Math.max(0,(t-.94)*24);
@@ -123,15 +130,34 @@ function proprotors(geo,extent,mesh,state){
    }
    return r>.63&&r<5.46
  },true);
+ // Read the disc normal from three separated tip vertices. This follows
+ // the authored head through pitch and tilt, including any hub offset
+ // between the detailed and recorded models.
+ const tri=tips.filter(t=>t.side===1).slice(0,3);
+ const positions=geo.attributes.position.array;
+ function discAxis(fallback){
+   if(tri.length===3){
+     const [{i:a},{i:b},{i:c}]=tri,p=positions;
+     const bx=p[b]-p[a],by=p[b+1]-p[a+1],bz=p[b+2]-p[a+2];
+     const dx=p[c]-p[a],dy=p[c+1]-p[a+1],dz=p[c+2]-p[a+2];
+     const x=by*dz-bz*dy,y=bz*dx-bx*dz;
+     const d=Math.hypot(x,y)*Math.sign(x+y);
+     if(Math.abs(d)>1)return [x/d,y/d]
+   }
+   return [Math.sqrt(1-fallback*fallback),fallback]
+ }
  return {patch:blades,apply(t,guide,pose){
    const hubs=pose.anchors;if(!hubs?.length){blades?.apply(null);return}
    // Use the animated rotor centres, so a manually driven nacelle can
    // tilt independently of the film clock. The shaft is 3.13 m long.
-   const cy=clamp((hubs[0][1]*extent[1]+.18)/3.13),cx=Math.sqrt(1-cy*cy);
-   const load=.058+.146*cy+.024*Math.sin(14*t);
+   const [cx,cy]=discAxis(clamp((hubs[0][1]*extent[1]+.18)/3.13));
+   // Transfer the blade load from the climbing phase to the wing as
+   // the axes turn forward. The recorded hubs remain the pivots.
+   const gain=guide.studio?pulse(t,0,.07,.93,1):1;
+   const load=gain*(.058+.146*cy+.024*Math.sin(14*t));
    // Small cyclic load changes with blade azimuth. Fade them out as
    // the rotor axis moves into the cruise position.
-   const cyclic=guide.intro?.08*cy*cy*Math.cos(12*t):0;
+   const cyclic=.08*cy*cy*Math.cos(12*t);
    const x=hubs[0][0]*extent[0],y=hubs[0][1]*extent[1];
    guide.rotorAxis=[cx,cy];
    blades?.apply((p,n,i)=>{
@@ -198,7 +224,7 @@ function tractor(T,mesh,geo,guide){
  const previous=mesh.onBeforeRender;
  function visible(...args){
    previous?.apply(this,args);
-   tug.visible=mesh.geometry===geo&&!!guide.intro&&!guide.cut&&!guide.peel&&!guide.drive&&guide.layer==='surface'
+   tug.visible=mesh.geometry===geo&&!!guide.intro&&!guide.suppressExterior&&!guide.cut&&!guide.peel&&!guide.drive&&guide.layer==='surface'
  }
  mesh.onBeforeRender=visible;
  geo.addEventListener('dispose',()=>{
@@ -206,7 +232,7 @@ function tractor(T,mesh,geo,guide){
    buffer.dispose();material.dispose()
  });
  return t=>{
-   tug.visible=!!guide.intro&&!guide.cut&&!guide.peel&&!guide.drive&&guide.layer==='surface';
+   tug.visible=!!guide.intro&&!guide.suppressExterior&&!guide.cut&&!guide.peel&&!guide.drive&&guide.layer==='surface';
    const u=ramp(t,0,.42),x=-29+15*u,z=18-.71*Math.sin(u*Math.PI);
    tug.position.set(x,a.y-((x-a.x)*normal.x+(z-a.z)*normal.z)/normal.y+.02,z);
    tug.rotation.set(Math.atan2(normal.z,normal.y),.148*Math.cos(u*Math.PI),-Math.atan2(normal.x,normal.y))
@@ -268,11 +294,15 @@ export function cinematicMotion(T,id,bundle,guide,mesh){
    effect.patch?.restore();
    const state=animate(t,drive);
    mesh.rotation.set(0,0,0);mesh.position.set(0,0,0);
-   if(!guide.cut&&!guide.peel&&!drive&&!guide.movingLabel)effect.apply(t,guide,state);
+   // The same rig serves the Studio and the films. Restore the source
+   // buffers for measured, isolated and sectional views and both Studio
+   // endpoints, even if the last frame used a flight or wave response.
+   const parked=guide.studio&&(t<=0||t>=1);
+   if(!parked&&!guide.suppressExterior&&!guide.cut&&!guide.peel&&!drive&&!guide.movingLabel)effect.apply(t,guide,state);
    else{
      effect.patch?.apply(null);
      guide.bank=guide.flex=guide.roll=guide.heave=guide.seaPitch=guide.suspension=0;
-     guide.rotorAxis=null;guide.rotorTips=null
+     guide.rotorAxis=guide.rotorTips=guide.slip=null
    }
    return state
  }

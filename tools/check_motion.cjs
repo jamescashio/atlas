@@ -15,6 +15,7 @@ const required={
  's-04':['Mast antenna'],'s-09':['Mast antenna'],'x-03':['Mast antenna'],
  's-08':['Glide surfaces','Pod propellers'],
  'a-21':['Folding wings'],'r-09':['Folding wings'],
+ 'r-01':['Landing gear','Wheel doors'],
  'e-04':['Rotating base','Tilting head'],'p-04':['Rotating base','Tilting head'],
  'i-01':['Folding supports'],'l-11':['Support columns','Support pads'],
  'a-07':['Folding wings'],
@@ -34,9 +35,9 @@ const ids=args.includes('--all')?Object.keys(catalog):args.length?args:Object.ke
 
 async function sample({id,item}){
  const T=window.W104.view.THREE||await import('three');
- const {tracks}=await import('/atlas/study/motion.js?v=20');
- const {assembly}=await import('/atlas/study/collection.js?v=20');
- const {prepare}=await import('/atlas/study/lens.js?v=20');
+ const {tracks}=await import('/atlas/study/motion.js?v=21');
+ const {assembly}=await import('/atlas/study/collection.js?v=21');
+ const {prepare}=await import('/atlas/study/lens.js?v=21');
  const {getModel}=await import('/atlas/study/view.js?v=20');
  const src=assembly(T,id,item.extract,(await getModel(id)).extent);
  if(!src)throw Error('Missing full geometry');

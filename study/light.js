@@ -1,4 +1,4 @@
-export {sky} from './environment.js?v=20';
+export {sky} from './environment.js?v=21';
 // Mirror the same illustrative regions in the software renderer. Cache a
 // separate color buffer to avoid both mesh mutation and per-frame allocation.
 const previews=new WeakMap();
@@ -119,6 +119,10 @@ export function coat(T,ctx){
  }
  void main(){
     float pick=1.-step(.25,abs(tag-picked)),tile=W.z>1.5?0.:W.z;
+    // Keep the interior, section passes and original projection materials
+    // intact. Auto can resolve larger exterior features on a full model.
+    bool skin=core<.5&&mode==0.&&section==0.&&peel==0.&&split==0.&&finish>0.;
+    bool resolvedSkin=skin&&detail>0.;
     if(solo>.5&&pick<.5)discard;
     // The cut is measured in posed model coordinates. The peel direction
     // follows the visitor, while this plane stays fixed as the view turns.
@@ -183,6 +187,10 @@ export function coat(T,ctx){
     float rubber=(1.-smoothstep(.09,.21,pigment))*(1.-smoothstep(.13,.31,W.y))*(1.-W.x);
     float joint=max(line(F.x*(tile>.25?64.:13.)+abs(F.z)*1.6),line(F.z*(tile>.25?58.:20.)+F.y*9.));
     float pattern=tile>.25?.16:(finish==2.?.032:.052);
+    // Do not stamp a second set of joints across the actual livery, deck
+    // markings, glass or tyres. Let the model's own panel lines show.
+    if(skin&&(W.z>1.5||W.x>.5||rubber>.5))pattern=0.;
+    else if(skin&&finish==3.)pattern*=.5;
     col*=1.-pattern*joint+(chan-.5)*(.033+W.y*.048);
     if(finish==3.)col+=vec3(.035,.018,.003)*key;
     // Presentation finishes preserve the colors of the original meshes.
@@ -209,7 +217,7 @@ export function coat(T,ctx){
     // powder-coated panels and non-slip decks scatter the same source.
     float metal=clamp(W.y,0.,1.);
     float roughness=.81-metal*.49-W.x*.18+tile*.12;
-    if(detail>.5&&mode==0.&&W.x<.5){
+    if((detail>.5||resolvedSkin)&&mode==0.&&W.x<.5){
       vec2 p=vec2(F.x+.18*F.y+.054*F.z,F.z+.87*F.y-.12*F.x);
       float wash=patina(p*vec2(11.,23.));
       float striae=patina(p*vec2(16.,240.))*(1.-smoothstep(.003,.012,fwidth(p.y)));
@@ -287,7 +295,7 @@ export function coat(T,ctx){
       spec=spec*lamp*.62+vec3(.12,.21,.35)*rim+.1*lamp*key*key;
       spec+=vec3(.68,.30,.092)*back*back*(.28+.58*rim+.14*metal);
     }
-    if(detail>.5&&metal>.47&&W.x<.5&&mode==0.){
+    if((detail>.5||resolvedSkin)&&metal>.47&&W.x<.5&&mode==0.){
       // Brushed rims and collars show a broad secondary lobe along the
       // machining grain. Fade it into the base coat as the surface dulls.
       float glossy=smoothstep(.47,.84,metal);
@@ -324,6 +332,29 @@ export function coat(T,ctx){
       // Subtle warm/cool shift on the edges of lacquered panels.
       spec+=vec3(.08,.115,.17)*coating*smoothstep(.46,.98,ray.y);
     }
+    // Use the posed normals for a continuous reflection along shoulders,
+    // cowlings and curved hulls. The horizon stays level as the model banks.
+    // A broad, low-contrast reflection belongs to paint. Only polished metal
+    // picks up the narrow strip along the rim.
+    if(skin&&W.x<.5&&timeOfDay!=6.){
+      vec3 ray=r*mat3(viewMatrix);
+      float satin=(1.-rubber)*(1.-tile*.72);
+      float roll=1.-smoothstep(.0,.095+.29*roughness,abs(ray.y-.115));
+      float ridge=pow(max(0.,dot(r,normalize(vec3(.47,.77,-.55)))),14.+49.*metal);
+      float paint=(finish==2.||finish==9.)?.52:finish==7.?.64:1.;
+      float fresco=pow(1.-clamp(nv,0.,1.),3.);
+      float gain=satin*paint*(.55+.45*transmission);
+      if(daylight==3.||timeOfDay==2.)gain*=.53;
+      vec3 horizon=mix(vec3(.50,.67,.88),vec3(.98,.68,.42),float(daylight==2.));
+      spec+=gain*(horizon*roll*(.024+.105*fresco+.067*metal)+lamp*ridge*(.056+metal*.23));
+      // A cool sky above warm ground lets the two sides of a convex panel
+      // read differently even between the main light sources.
+      if(studio){
+        float sky=smoothstep(-.34,.64,ray.y);
+        spec+=gain*sky*vec3(.024,.041,.064)*(.55+.65*metal);
+        light*=.94+.094*smoothstep(-.43,.52,n.y);
+      }
+    }
     if(raking>0.&&mode==0.&&progress>=0.){
       // On a rigid turntable sweep a narrow backlight around the exhibit.
       // It follows normalized film time, including when scrubbing backwards.
@@ -343,13 +374,14 @@ export function coat(T,ctx){
     spec*=1.-.78*rubber;
     // Fine seams and recessed fasteners are artistic material details.
     // Suppress tiny features as the projected surface recedes.
-    if(W.x<.5&&tile<.1&&mode==0.&&rubber<.5){
+    if(W.x<.5&&tile<.1&&mode==0.&&rubber<.5&&(!skin||W.z<2.5)){
       vec2 seam=vec2(F.x+.11*abs(F.z),F.z+F.y*.78)*vec2(13.,20.);
       float spacing=max(fwidth(seam.x),fwidth(seam.y));
       float enabled=1.-smoothstep(.018,.1,spacing);
       vec2 bolt=vec2(abs(fract(seam.x+.5)-.5)-.052,fract(seam.y*6.+.5)-.5);
       float pin=1.-smoothstep(.017,.022+spacing,length(bolt*vec2(1.,.155)));
       float margin=abs(fract(seam.x+.5)-.5);
+      if(skin&&finish==3.)enabled*=.54;
       float wear=(1.-smoothstep(.013,.042+spacing,margin))*(chan-.44);
       // Large hulls have welded plate seams rather than rows of scale-
       // defying fasteners. Keep recessed detail on machinery and aircraft.
@@ -363,9 +395,9 @@ export function coat(T,ctx){
         float track=F.x+.48*side-.019*zig;
         float join=max(line((track-.09)*4.4),line((track+.17)*6.4));
         float stripe=1.-smoothstep(.001,.005+fwidth(track),abs(track+.138));
-        col*=1.+(.09*stripe-.12*join)*enabled;
+        col*=1.+(.06*stripe-.096*join)*enabled;
       }
-      if(detail>.5&&enabled>.02){
+      if((detail>.5||resolvedSkin)&&enabled>.02){
         vec2 uv=vec2(F.x+.11*abs(F.z),F.z+.78*F.y);
         // A paired bevel around each fastener adds a bright and a recessed
         // edge. Use derivative-sized anti-aliasing when a plate is distant.
@@ -412,7 +444,7 @@ export function coat(T,ctx){
       }
     }
     col=col*lightColor*max(.22,light)+spec;
-    if(detail>.5&&tile>.5&&mode==0.){
+    if((detail>.5||resolvedSkin)&&tile>.5&&mode==0.){
       vec2 tiles=vec2(F.x,F.z+.71*F.y)*vec2(77.,76.);
       float visible=1.-smoothstep(.07,.29,max(fwidth(tiles.x),fwidth(tiles.y)));
       float bond=max(line(tiles.x),line(tiles.y));
@@ -434,7 +466,7 @@ export function coat(T,ctx){
       if(daylight==3.)pane=pane*vec3(.24,.4,.59)+vec3(.14,.26,.4)*horizon;
       float sun=pow(clamp(dot(r,daylight>0.?l:normalize(vec3(-.59,.32,.71))),0.,1.),131.);
       pane+=lamp*sun*.68;
-      if(detail>.5){
+      if(detail>.5||resolvedSkin){
         // Thin-film shifts follow the viewing angle of the coated canopy.
         // Keep plain smoked glazing neutral, especially on the flying wing.
         if(coated)pane+=vec3(.095,.048,.079)*sin(8.*nv+vec3(.4,2.,4.));
@@ -461,6 +493,16 @@ export function coat(T,ctx){
       if(studio){
         pane=mix(pane,C*.44,.36)+banks*(.47+.38*fresnel);
         if(coated)pane+=vec3(.21,.089,.013)*(1.-fresnel);
+      }
+      if(skin&&studio){
+        vec3 sight=r*mat3(viewMatrix);
+        // The same curved canopy reflects both the hangar opening and a
+        // narrower header beam. Fade the highlight at grazing pixel sizes.
+        float width=.027+min(.14,fwidth(sight.y));
+        float opening=smoothstep(-.16,.28,sight.y);
+        float lintel=1.-smoothstep(.0,width,abs(sight.y-.24));
+        pane*=.68+.34*opening;
+        pane+=mix(vec3(.35,.61,.82),vec3(1.,.78,.42),coated?.84:.03)*(.23*lintel+.11*opening);
       }
       float haze=1.-smoothstep(.008,.28,abs(r.y-.063));
       pane+=lamp*haze*(.047+.11*fresnel);
@@ -725,7 +767,7 @@ export function coat(T,ctx){
    uniforms.solo.value=opts.solo?1:0;
    uniforms.deck.value=scene.children[0]?.geometry.userData.deck||null;
    uniforms.peel.value=opts.peel||0;
-   uniforms.detail.value=opts.ultra?2:opts.fine?1:0;
+   uniforms.detail.value=opts.ultra?2:opts.fine?1:occlude&&!opts.light?.25:0;
    const axis=uniforms.axis.value;
    camera.getWorldDirection(axis).negate();
    axis.multiplyScalar(1/(Math.abs(axis.x)+Math.abs(axis.y)+Math.abs(axis.z)));

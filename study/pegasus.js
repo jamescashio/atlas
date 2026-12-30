@@ -1,7 +1,7 @@
 // One inspector, two views. The sheet retains its original scene, narration
 // and transport. The isolated model uses the same renderer as the museum.
 import {companion} from './companion.js?v=20';
-import {studioTools} from './studio.js?v=20';
+import {studioTools} from './studio.js?v=21';
 const q=s=>document.querySelector(s);
 function button(label,fn,parent){
  const b=document.createElement('button');b.type='button';b.textContent=label;
@@ -125,7 +125,7 @@ export function install(ctx){
  async function start(){
    starting=true;info.textContent='Opening';
    try{
-     const [{lens},catalog]=await Promise.all([import('./lens.js?v=20'),fetch('/atlas/study/catalog.json?v=20').then(r=>r.json())]);
+     const [{lens},catalog]=await Promise.all([import('./lens.js?v=21'),fetch('/atlas/study/catalog.json?v=20').then(r=>r.json())]);
      if(!requested||!visible||q('#atlas-study[open]'))return;
      const item=catalog[id];extra.settings(item);
      if(id==='a-02')Object.assign(home,{az:.47,alt:.56,panX:.073,zoom:1.08});

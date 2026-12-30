@@ -70,7 +70,7 @@ export function studioTools(ctx,art,options,get){
  async function hangar(){
    stop();show('');const b=$('[data-tool=bay]');
    if(b.disabled)return;b.disabled=true;
-   try{const m=await import('./hangar.js?v=20');b.disabled=false;await m.enter(ctx)}
+   try{const m=await import('./hangar.js?v=21');b.disabled=false;await m.enter(ctx)}
    catch{show('more');msg.textContent='Hangar unavailable. Reconnect and try again.'}
    finally{b.disabled=false}
  }

@@ -4,7 +4,13 @@ function ease(t,a,b){
  const u=Math.max(0,Math.min(1,(t-a)/(b-a)));
  return u*u*(3-2*u)
 }
-const reveal=(t,lag=0)=>ease(t,.12+lag,.42+lag)-ease(t,.65-lag,.93-lag);
+// Soft starts avoid a sudden acceleration when an outline separates or
+// a turntable reverses. The centre dwell remains available for inspection.
+function coast(t,a,b){
+ const u=Math.max(0,Math.min(1,(t-a)/(b-a)));
+ return u*u*u*(10+u*(6*u-15))
+}
+const reveal=(t,lag=0)=>coast(t,.12+lag,.42+lag)-coast(t,.65-lag,.93-lag);
 const outlines=new Set(['r-08','r-10','p-31','p-22','p-23','p-28','a-22']);
 
 // The source of each of these ten exhibits is a rigid exterior. A museum
@@ -36,8 +42,8 @@ export function displayTurn(T,id){
  const [yaw,roll]=profiles[id],matrix=new T.Matrix4(),normal=new T.Matrix3(),angle=new T.Euler(0,0,0,'YXZ');
  return {matrix,normal,ranges:[],update(t){
    // Linger in profile for the narrated midpoint, then show the far side.
-   const lift=ease(t,.105,.4)-ease(t,.41,.59)-.45*(ease(t,.61,.78)-ease(t,.81,.99));
-   const turn=ease(t,.01,.23)-ease(t,.29,.58)-.96*(ease(t,.59,.8)-ease(t,.81,.99));
+   const lift=coast(t,.084,.4)-coast(t,.4,.59)-.45*(coast(t,.61,.78)-coast(t,.8,1));
+   const turn=coast(t,0,.235)-coast(t,.26,.58)-.96*(coast(t,.59,.8)-coast(t,.81,1));
    angle.set(roll*lift,-yaw*turn,0,'YXZ');matrix.makeRotationFromEuler(angle);normal.setFromMatrix4(matrix)
  }}
 }

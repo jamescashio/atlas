@@ -19,7 +19,7 @@ const all=process.argv.includes('--all'),only=process.argv.slice(2).filter(k=>ca
    if(all){
      await p.goto(url+'?calm',{waitUntil:'domcontentloaded'});
      const data=await p.evaluate(async catalog=>{
-       const {film}=await import('/atlas/study/feature.js?v=20');
+       const {film}=await import('/atlas/study/feature.js?v=21');
        const view=document.createElement('dialog');view.id='atlas-study';
        const host=document.createElement('section');host.style.width='510px';host.style.height='335px';view.append(host);document.body.append(view);view.showModal();
        const wait=()=>new Promise(r=>requestAnimationFrame(r));

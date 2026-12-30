@@ -1,6 +1,30 @@
 // Additional display geometry in the original sheet coordinate frames.
 // Trim, cabins and local structure are illustrations. No measured envelope,
 // source mesh, authoring pivot or live-scene hierarchy is modified.
+// The source fan aperture has a flat rim. Some of that rim projects
+// above the curved, closed lid near its forward corners. Fit the visible
+// edge to the loft on the private display copy only, leaving the original
+// bounds, lower edge, opening, door travel and source mesh untouched.
+export function fitLiftRim(T,craft,d){
+ const G=craft.userData.d?.G;
+ if(!G||![40,41].includes(d.n)||!['CylinderGeometry','BoxGeometry'].includes(d.g.type))return;
+ const matrix=craft.matrixWorld.clone().invert().multiply(d.node.matrixWorld);
+ const inverse=matrix.clone().invert(),v=new T.Vector3();
+ const g=d.g.clone(),p=g.attributes.position;
+ d.box.makeEmpty();
+ for(let i=0;i<p.count;i++){
+   v.fromBufferAttribute(p,i).applyMatrix4(matrix);
+   if(v.y>.5){
+     const row=G.at(G.body,v.x);
+     v.y=Math.min(v.y,G.yUp(row,v.z)-.041);
+     v.applyMatrix4(inverse);
+     p.setXYZ(i,v.x,v.y,v.z)
+   }
+   d.box.expandByPoint(v.fromBufferAttribute(p,i).applyMatrix4(d.mt))
+ }
+ g.computeBoundingBox();g.computeBoundingSphere();
+ d.g=g
+}
 export function detailCraft(T,id,craft){
  if(!['a-10','a-02','l-04','x-04','s-05'].includes(id))return;
  const out=new T.Group(),U=craft.userData,c=craft.children,inv=craft.matrixWorld.clone().invert();
@@ -38,6 +62,19 @@ export function detailCraft(T,id,craft){
    const A=new T.Vector3(...a),B=new T.Vector3(...b);
    const m=box(...A.clone().lerp(B,.5).toArray(),A.distanceTo(B),width,width,col,part,pivot,inside);
    m.quaternion.setFromUnitVectors(new T.Vector3(1,0,0),B.sub(A).normalize())
+ }
+ // Each row supplies the two boundaries of a fitted exterior strip.
+ // Curves come from the drawing in the coordinate frame of its own joint.
+ function strip(rows,col,part,pivot=craft){
+   const p=[],q=[];
+   for(const [a,b] of rows){
+     const j=p.length/3;
+     if(j)q.push(j-2,j-1,j,j,j-1,j+1);
+     p.push(...a,...b)
+   }
+   const g=new T.BufferGeometry();
+   g.setAttribute('position',new T.Float32BufferAttribute(p,3));
+   g.setIndex(q);g.computeVertexNormals();add(g,col,part,pivot)
  }
  // Drape two edges separately over the actual loft. Bucket triangles by
  // station before tracing so close-up projection work scales with a slice
@@ -102,6 +139,69 @@ export function detailCraft(T,id,craft){
  }
  if(id==='a-10'){
    const wing=surface(c[15],2),skin=surface(c[0],0);
+   const G=U.d.G,lower=surface(c[15],2,-1),tailSection=U.stab.children[0];
+   const tailLine=axis=>{
+     const line=surface(tailSection,3,axis,U.stab);
+     return (path,...style)=>line(path.map(([x,z])=>[x-U.stab.position.x,z]),...style)
+   };
+   const tail=tailLine(1),tailLower=tailLine(-1);
+   // Form the nose chines from the original loft, widening into each
+   // intake. Return the bevel into the skin at both ends of the strip.
+   for(const s of sides){
+     const ridge=[],lowerLip=[],sill=[],sillEdge=[];
+     for(let i=0;i<=56;i++){
+       const t=i/56,x=.54+3.87*t,row=G.at(G.body,x),w=row[1],y=row[2];
+       const reach=Math.pow(Math.sin(pi*t),.72)*(.043+.11*t);
+       const z=s*(w+reach),inset=w*.957;
+       ridge.push([[x,G.yUp(row,inset)-.004,s*inset],[x,y+.008,z]]);
+       lowerLip.push([[x,y+.008,z],[x,G.yLo(row,inset)+.004,s*inset]])
+     }
+     strip(ridge,0x727b84,0);strip(lowerLip,shadow,0);
+     // Roll both sides of the glass seal over the sill. The frame tapers
+     // to a point on the forward deck, then climbs around the rear arch.
+     for(const r of G.can){
+       const [x,w,y]=r,under=G.at(G.body,x),a=w*.961,b=w+.027;
+       const h=G.yUp(r,a)+.009;
+       sill.push([[x,h,a*s],[x,y+.021,w*s]]);
+       sillEdge.push([[x,y+.021,w*s],[x,G.yUp(under,b)+.008,s*b]])
+     }
+     strip(sill,black,1);strip(sillEdge,0x8d9292,1);
+     const flank=surface(c[0],0,2*s);
+     flank([[1.76,.344],[1.89,.215],[2.04,.156],[2.11,-.038],[2.02,-.175],[2.16,-.269],[2.23,-.4]],.022,shadow,.009,.035);
+     flank([[2.4,.086],[2.74,.158],[3.34,.158],[3.53,.094],[4.31,.094]],.028,seal,.009,.055);
+     flank([[2.68,-.15],[2.87,-.27],[3.33,-.27],[3.51,-.165],[3.36,-.084],[2.83,-.084],[2.68,-.15]],.018,shadow,.01,.045);
+     // Outer facets sit on the existing inlet's two boundary loops.
+     const lip=c[s>0?3:6].geometry.attributes.position,outer=[],inner=[];
+     for(let j=0;j+1<lip.count;j+=2){
+       const a=new T.Vector3().fromBufferAttribute(lip,j),b=new T.Vector3().fromBufferAttribute(lip,j+1);
+       const crown=a.clone().lerp(b,.32);crown.x-=.042;
+       outer.push([a.toArray(),crown.toArray()]);inner.push([crown.toArray(),b.toArray()])
+     }
+     strip(outer,steel,0);strip(inner,0x454954,0)
+   }
+   const hoop=[];
+   for(let i=0;i<=54;i++){
+     const u=Math.sin((i/54-.5)*pi);
+     hoop.push([5.046,5.131].map(x=>{
+       const r=G.at(G.can,x),z=u*r[1];
+       return [x,G.yUp(r,z)+.011,z*1.018]
+     }))
+   }
+   strip(hoop,rubber,1);
+   for(const door of U.gearDoors){
+     const {width:w,depth:d}=door.geometry.parameters;
+     // The part transform includes the installed angle on both handed
+     // doors. Keep the lower edge and bracket outlines on that plane.
+     for(const side of sides){
+       box(0,side*.013,.5*d-.022,w-.055,.012,.036,seal,5,door);
+       for(const dx of [-.35,.35])box(dx*w,side*.015,0,.031,.012,d-.034,shadow,5,door);
+       box(.225*w,side*.016,0,.108,.014,.046,steel,5,door)
+     }
+   }
+   const lamp=add(new T.CylinderGeometry(.072,.080,.081,18),rubber,5,U.gear);
+   lamp.position.set(3.347,-.866,0);lamp.rotation.z=pi*.5;
+   const lens=add(new T.CircleGeometry(.061,20),0xffe4ad,5,U.gear);
+   lens.position.set(3.302,-.866,0);lens.rotation.y=-pi*.5;
    // Split the broad instrument glass with a slender central divider.
    // Both sets of traces face the same way as the original seat.
    box(3.405,.574,0,.047,.152,.559,black,1,craft,true);
@@ -116,6 +216,21 @@ export function detailCraft(T,id,craft){
    }
    for(const s of sides){
      const wp=(a,b)=>[6.30+.675*b+a*(6.37-.888*b),s*b];
+     // Trace the swept perimeter on both skins, including the short
+     // clipped wingtip and the separate horizontal tailplane.
+     for(const face of [wing,lower]){
+       face([wp(.827,1.82),wp(.827,4.84),wp(.795,5.02),wp(.795,5.305)],.036,shadow,.008,.12);
+       face([wp(.035,5.226),wp(.97,5.226)],.085,0x879099,.008,.066);
+       face([wp(.066,5.128),wp(.968,5.128)],.023,rubber,.008,.074);
+       for(const b of [2.05,3.55,4.77])face([wp(.848,b),wp(.84,b+.075)],.102,0x90989d,.011,.068)
+     }
+     lower([wp(.082,1.76),wp(.082,5.267)],.113,seal,.009,.109);
+     lower([wp(.217,1.78),wp(.217,5.206)],.028,rubber,.008,.151);
+     for(const face of [tail,tailLower]){
+       face([[12.982,s*1.396],[14.232,s*3.251],[15.007,s*3.251]],.067,steel,.007,.091);
+       face([[14.945,s*1.443],[14.881,s*3.191]],.039,shadow,.008,.1);
+       face([[13.506,s*2.01],[14.863,s*2.01]],.025,shadow,.006,.084)
+     }
      for(const [a,w,col] of [[.056,.095,steel],[.225,.025,shadow],[.739,.042,seal]]){
        wing([wp(a,1.84),wp(a,5.27)],w,col,.007)
      }
@@ -166,6 +281,23 @@ export function detailCraft(T,id,craft){
      for(const x of [-1.84,-1.34,-.90,-.46,-.12])lining([[x,-.54],[x,.54]],.05,steel,.016,.08);
      lining([[-1.84,0],[-.12,0]],.063,rubber,.017,.10)
    }
+   // The final nozzle petals are triangular, unlike the three circular
+   // bearing housings. Fold a dark, raised spine into each heat-tinted
+   // petal. Carry the entire rim on the drawing's last swivel.
+   const pt=(a,x,r)=>[x,Math.sin(a)*r,Math.cos(a)*r];
+   for(let i=0;i<16;i++){
+     const a=i*pi/8,b=a+pi/8,mid=(a+b)/2;
+     const left=pt(a,-.06,.631),right=pt(b,-.06,.631),ridge=pt(mid,-.044,.647),end=pt(mid,.131,.565);
+     const vertices=[...left,...ridge,...end,...ridge,...right,...end];
+     const facet=new T.BufferGeometry();
+     facet.setAttribute('position',new T.Float32BufferAttribute(vertices,3));facet.computeVertexNormals();
+     add(facet,[0x918b86,0xa79882,0x83858e,0xa2998c][i%4],4,U.tip);
+     strut(pt(mid,-.093,.643),pt(mid,.073,.601),.018,0x524d51,4,U.tip)
+   }
+   for(const pivot of U.tsm){
+     const band=add(new T.CylinderGeometry(.65,.65,.019,48,1,true),0x4a4850,4,pivot);
+     band.position.x=.063;band.rotation.z=pi*.5
+   }
    for(const [j,p] of U.tsm.entries()){
      // Overlapping titanium-coloured petals follow each moving bearing.
      for(let i=0;i<16;i++){
@@ -175,6 +307,36 @@ export function detailCraft(T,id,craft){
      }
    }
  }else if(id==='a-02'){
+   // The eight flaperons have different chord sweeps. Read the two
+   // end sections of each panel in its own hinge frame so mirrored
+   // surfaces keep their fitted trailing edges throughout the roll.
+   for(const hinge of c.slice(29,37)){
+     const panel=hinge.children[0],a=panel.geometry.attributes.position;
+     const bounds=new T.Box3().setFromBufferAttribute(a),ends=[];
+     for(const z of [bounds.min.z,bounds.max.z]){
+       let lo=Infinity,hi=-Infinity;
+       for(let i=0;i<a.count;i++)if(Math.abs(a.getZ(i)-z)<.001){
+         lo=Math.min(lo,a.getX(i));hi=Math.max(hi,a.getX(i))
+       }
+       ends.push({lo,hi,z})
+     }
+     function patch(t,v){
+       const [A,B]=ends,x=r=>r.lo+(r.hi-r.lo)*t;
+       return [(1-v)*x(A)+v*x(B),A.z+v*(B.z-A.z)]
+     }
+     for(const axis of sides){
+       const flap=surface(panel,4,axis,hinge);
+       flap([patch(.079,.02),patch(.079,.98)],.247,0x898f96,.042,.54);
+       flap([patch(.868,.02),patch(.868,.98)],.155,0x505b66,.044,.48);
+       for(const t of [.16,.84])flap([patch(.166,t),patch(.815,t)],.118,seal,.042,.33)
+     }
+   }
+   for(const rudder of c.slice(37,41)){
+     for(const s of sides){
+       box(-3.32,s*.071,0,.166,.046,3.53,steel,4,rudder);
+       box(-.47,s*.071,0,.145,.046,3.47,shadow,4,rudder)
+     }
+   }
    // The Raider sheet is authored in feet. Reference the sheet's leading
    // edge and each moving surface separately so seals stay on the hinges.
    for(const s of sides){
@@ -269,6 +431,33 @@ export function detailCraft(T,id,craft){
      for(const [y,r,h,col] of [[.52,.485,.092,rubber],[1.74,.559,.096,green],[2.27,.587,.063,black],[2.74,.568,.1,steel],[2.97,.52,.057,black]]){
        sleeve(y,r,h,col,part,g)
      }
+     // Wrap the nacelle sides along the original tapered profile. The
+     // spinner and root cuffs stay in the nested hub and blade frames.
+     const profile=[[.066,.456],[.4,.47],[1.1,.5],[1.8,.55],[2.3,.58],[2.7,.56],[2.94,.504]];
+     const rail=(a,r,y)=>[r*Math.cos(a),y,r*Math.sin(a)];
+     for(const a of [-.76,.76,pi-.76,pi+.76]){
+       const path=profile.map(([y,r])=>[rail(a-.038,r+.008,y),rail(a+.038,r+.008,y)]);
+       strip(path,0x53605a,part,g)
+     }
+     for(const a of [0,pi]){
+       for(let i=0;i<5;i++){
+         const y=1.89+i*.072,r=.558+i*.004;
+         const row=[];
+         for(let j=0;j<=12;j++){
+           const theta=a-.55+.09*j;
+           row.push([rail(theta,r+.013,y),rail(theta,r+.006,y+.041)])
+         }
+         strip(row,0x303c38,part,g)
+       }
+     }
+     for(let i=0;i<3;i++){
+       const edge=[];
+       for(let j=0;j<=18;j++){
+         const a=2*pi*i/3+.093*j;
+         edge.push([rail(a,.503,.207),rail(a,.484,.246)])
+       }
+       strip(edge,0x8a927f,part,head)
+     }
      // Root fairings and chordwise tip bands follow each individual
      // blade's pitch, coning, rotation and gearbox conversion.
      for(const pivot of head.userData.pitch){
@@ -285,6 +474,27 @@ export function detailCraft(T,id,craft){
    }
  }else if(id==='x-04'){
    const belly=surface(c[0],0),wing=surface(c[1],2);
+   const bellyTiles=surface(c[0],0,-1),underwing=surface(c[1],2,-1);
+   // Keep the dark underside continuous with the existing nose cap.
+   // Stagger the ceramic joints across the compound curvature.
+   for(const s of sides){
+     const lead=[[3.819,.891],[4.17,1.108],[4.559,1.388],[4.938,1.675],[5.239,1.994],[5.407,2.241]];
+     const path=lead.map(([x,z])=>[x+.045,s*z]);
+     underwing(path,.113,0x222831,.009,.058);
+     underwing([[4.541,s*.92],[4.985,s*1.238],[5.46,s*1.768],[5.576,s*2.225]],.022,seal,.007,.055);
+     for(const z of [.98,1.29,1.64,1.986]){
+       underwing([[3.965,s*z],[5.784,s*z]],.013,shadow,.006,.046)
+     }
+     for(const x of [.83,1.26,2.03,3.57,4.86,5.62,6.83,7.56]){
+       bellyTiles([[x,0],[x,s*.24],[x+.055,s*.24],[x+.055,s*.66]],.012,shadow,.005,.05)
+     }
+     bellyTiles([[1.078,s*.298],[2.03,s*.44],[5.94,s*.44],[7.712,s*.326]],.015,0x555b60,.007,.057);
+     // The flap uses a baked nose offset in the sheet. These seals use
+     // the same local coordinates and inherit its corrected hinge.
+     const flap=surface(U.flap,3,s,U.flap);
+     flap([[8.344,-.628],[8.344,.628]],.038,0x262d36,.005,.071);
+     for(const z of [-.365,0,.365])flap([[8.355,z],[8.904,z]],.016,shadow,.005,.061)
+   }
    for(const s of sides){
      const shell=surface(c[0],0,s*2);
      shell([[.91,.06],[1.58,.06],[1.8,.225],[2.97,.225],[3.25,.33],[5.81,.33],[6.14,.185],[7.09,.185]],.021,0x787e84,.007,.077);
@@ -311,7 +521,16 @@ export function detailCraft(T,id,craft){
      for(const z of [.116,.722]){
        lining([[3.35,-s*z],[5.65,-s*z]],.034,alloy,.016,.092,true)
      }
-     outer([[3.38,-s*.759],[5.62,-s*.759]],.024,rubber,.006,.09)
+     // Form the centre seal at the crown of the loft. A straight bar
+     // referenced to the hinge height would float above an open door.
+     const positions=g.children[0].geometry.attributes.position,seam=[],lip=[];
+     for(let i=0;i<positions.count;i++){
+       const x=positions.getX(i),y=positions.getY(i),z=positions.getZ(i);
+       if(Math.abs(z+g.position.z)>.0001)continue;
+       seam.push([[x,y+.006,z+s*.029],[x,y+.01,z]]);
+       lip.push([[x,y+.01,z],[x,y-.012,z]])
+     }
+     if(seam.length>1){strip(seam,rubber,1,g);strip(lip,seal,1,g)}
    }
    // Pick the four raised boxes in the sheet's cargo well. Fit the
    // edging separately to each outer cover so the moving array stays clear.
@@ -373,6 +592,26 @@ export function detailCraft(T,id,craft){
        const x=24+i*11.8;
        hull([[x,5.97],[x,3.8]],.105,0x727d84,.044,.65);
        hull([[x+4,8.63],[x+4,6.47]],.12,0x727d84,.044,.65)
+     }
+   }
+   // Use the individual catwalk quads to fit support brackets along
+   // the irregular deck perimeter. Existing elevator gaps remain open.
+   const walk=c[29],p=walk.geometry.attributes.position,rel=frame(walk);
+   for(let i=0;i+5<p.count;i+=6){
+     const point=j=>new T.Vector3().fromBufferAttribute(p,i+j).applyMatrix4(rel);
+     const a=point(0),b=point(1),c1=point(2),d=point(5);
+     if(a.distanceTo(b)<3.1)continue;
+     const n=Math.ceil(a.distanceTo(b)/5.7);
+     for(let j=0;j<n;j++){
+       const f=(j+.5)/n,toward=a.clone().lerp(b,f),edge=d.clone().lerp(c1,f);
+       const z=Math.sign(edge.z);
+       if(Math.abs(edge.z)>42.66||edge.x<.52||edge.x>336.48)continue;
+       toward.y-=1.21;edge.y-=.085;
+       strut(toward.toArray(),edge.toArray(),.163,0x89949f,0);
+       if(j%2===0){
+         box(edge.x,edge.y+.083,edge.z,.85,.236,.214,shadow,0);
+         box(edge.x,edge.y+.098,edge.z+z*.118,.534,.111,.047,0xf3d692,0)
+       }
      }
    }
    // Use the actual lift wells. Rails, diagonal braces and lower chords

@@ -1,8 +1,8 @@
 // The film runs on one absolute clock. Rig positions, camera, atmosphere,
 // focus and narration are sampled from it, including on a reverse seek.
-import {track,openingPose,openingShots} from './cinema.js?v=20';
+import {track,openingPose,openingShots} from './cinema.js?v=21';
 import {followFeature} from './moment.js?v=20';
-import {presentation} from './exhibit-motion.js?v=20';
+import {presentation} from './exhibit-motion.js?v=21';
 const clamp=n=>Math.max(0,Math.min(1,n));
 const ease=(x,a,b)=>{const f=clamp((x-a)/(b-a));return f*f*(3-2*f)};
 const mix=(a,b,k)=>a+(b-a)*k;

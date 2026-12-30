@@ -1,6 +1,6 @@
 // Atlas environments. Camera and contact cues share one model-space origin.
 // Generated textures stay local and are reused as the visitor rotates.
-import {presentation} from './exhibit-motion.js?v=20';
+import {presentation} from './exhibit-motion.js?v=21';
 import {project} from './project.js?v=20';
 const TAU=2*Math.PI, sat=n=>Math.max(0,Math.min(1,n));
 const smooth=n=>sat(n)**2*(3-2*sat(n));
@@ -348,6 +348,23 @@ function underwater(g,o,t){
 
 // Limit perspective convergence to the background. Inside the immediate
 // footprint, every contact shares the orthographic model's pixels per metre.
+// Studio renders the measured pose when parked. Only an active exterior
+// borrows the film's secondary effects. It never takes over the backdrop,
+// focal point, camera or time of day.
+function exterior(o){
+ const guide=o.guide||o.ambient;
+ if(!guide||o.still||o.inspect||o.eye||o.spread||o.xray||o.peel||guide.suppressExterior||
+   guide.drive||guide.cut||guide.movingLabel||guide.study||guide.layer!=='surface')return;
+ if(guide.studio&&!(guide.time>0&&guide.time<1))return;
+ return guide
+}
+function groundTravel(o){
+ const g=exterior(o);
+ if(!g?.articulated?.some(label=>/^(Wheels|Road wheels|Track links|Tractor wheels)$/.test(label)))return 0;
+ // Distances in motion.js are metres. The moving terrain and the static
+ // camera see equal and opposite travel in model-length units.
+ return 4.2*fade(g.time,.04,.94)/o.size
+}
 function groundPlane(g,o,kind,t,hz,floor){
  const {w,h,x,f,pitch,az,size,groundOffset}=o,light=timeOfDay(o);
  const runway=kind==='runway',terrain=kind==='ground',hangar=kind==='hangar',night=kind==='night'||light==='night';
@@ -429,18 +446,19 @@ function groundPlane(g,o,kind,t,hz,floor){
      }
    }
  }else{
-   const rnd=random(1068);
+   const rnd=random(1068),travel=groundTravel(o);
    for(let i=0;i<450;i++){
      // Consume all random values before culling. Otherwise each pebble
      // entering the picture moves every other pebble to a new location.
-     const a=rnd()*2.8-1.4,b=rnd()*3-1.5,u=proj(a,b),pale=rnd()>.4;
+     const a=((rnd()*2.8-travel)%2.8+2.8)%2.8-1.4,b=rnd()*3-1.5,u=proj(a,b),pale=rnd()>.4;
      if(depth(a,b)<=0||u[0]<0||u[0]>w||u[1]>h)continue;
      const l=Math.min(5,1.5*(u[1]-hz)/step);g.fillStyle=pale?'#e7be893d':'#160e054a';g.fillRect(...u,3*l,l)
    }
    for(const s of [-1,1]){
      const j=.415*s*o.extent[2]/size;
      strip(-3,j-.024,.3,j+.024,'#251c1650');
-     for(let i=-85;i<=-10;i++)stroke(i*.023,j-.024,i*.023,j+.024,'#eac99855',1)
+     const offset=travel%.023;
+     for(let i=-85;i<=-10;i++)stroke(i*.023-offset,j-.024,i*.023-offset,j+.024,'#eac99855',1)
    }
  }
  // Light pools, texture grain and horizon haze.
@@ -454,8 +472,8 @@ function groundPlane(g,o,kind,t,hz,floor){
    const tone=night?'#18314b':hangar?light==='sunset'?'#594753':'#15293c':light==='sunset'?'#fbaf75':terrain?'#a9b6a5':runway?'#c7bab0':'#a7c9d3';
    gradient(g,hz,hz+Math.min(step*.8,fog),tone+'cc',tone+'00');g.fillRect(0,hz,w,h-hz)
  }
- if(groundOffset>0&&o.id==='a-10'&&!o.still){
-   const phase=o.guide?.time??.6;
+ if(groundOffset>0&&o.id==='a-10'&&exterior(o)){
+   const phase=(o.guide||o.ambient).time;
    const lift=sat(groundOffset/size*7)*fade(phase,.39,.61),rnd=random(9);
    for(let i=0;i<78;i++){
      const radius=.2+.63*((rnd()+t*.55)%1),angle=TAU*rnd();
@@ -689,6 +707,8 @@ function contact(g,o,floor,store,sea){
  }
  const d=size*f*1.032;
  g.save();g.translate(x,floor);g.scale(1,Math.max(.046,Math.sin(pitch)));g.rotate(az);
+ const slip=exterior(o)?.slip;
+ if(slip){g.translate(slip.x*f,slip.z*f);g.rotate(-slip.yaw)}
  g.globalAlpha=(sea?.64:.53)/(1+groundOffset/size*6);
  g.drawImage(store.shadow,-d*.5,-d*.5,d,d);
  g.globalAlpha*=.34;g.translate(d*.036,d*.029);
@@ -714,8 +734,10 @@ function heatShimmer(g,o,t,store){
  const at=projector(o),u=guide.time,vertical=fade(u,.31,.64);
  const open=guide.intro,fadeout=open?1-.9*fade(u,.935,1):1;
  const height=.5*o.extent[1]+(open?.19*size*(1-fade(u,.58,.94)):o.groundOffset||0);
- const a=at(-size*(.475-.073*vertical),-.29-.95*vertical,0);
- const b=at(-size*(.823-.405*vertical),-.34-(height-.34)*vertical,0);
+ const {x:dx0=0,y:dy0=0,z:dz0=0,yaw=0}=guide.slip||{};
+ const tail=dz0+.405*size*yaw;
+ const a=at(dx0-size*(.475-.073*vertical),dy0-.29-.95*vertical,tail);
+ const b=at(dx0-size*(.823-.405*vertical),-.34-(height-.34)*vertical,tail);
  const dx=b[0]-a[0],dy=b[1]-a[1],len=Math.hypot(dx,dy);
  if(len<7)return;
  const radius=Math.min(.1*h,size*f*.06),r=radius/len;
@@ -770,9 +792,44 @@ function condensation(g,o,t){
  }
  g.restore()
 }
-// Modelled blade tips leave short arcs in humid air. Both the normal of
-// the disc and its hub position follow the actual nacelle rather than
-// an assumed camera angle.
+// Short exposure of the actual moving blade tips. Project a series of
+// sectors in the tilted disc plane. Unlike a fixed screen-space oval this
+// is still correct from below and when the viewer orbits a paused frame.
+function bladeSweep(g,o,guide){
+ if(!guide?.rotorTips||!guide.rotorAxis||!guide.anchors?.length||o.still)return;
+ const [cx,cy]=guide.rotorAxis,project=projector(o);
+ const gain=fade(guide.time,0,.055)*(1-fade(guide.time,.955,1));
+ if(!gain)return;
+ // At a grazing angle the three bands overlap, so soften the exposure.
+ const facing=Math.abs(cx*Math.sin(o.az)*Math.cos(o.pitch)+cy*Math.sin(o.pitch));
+ const alpha=gain*(.41+.59*fade(facing,.06,.32));
+ const samples=o.light?3:o.ultra?9:6;
+ const span=.37-.09*cx;
+ g.save();g.lineCap='round';
+ for(const hub of guide.anchors){
+   const [x,y,z]=hub.map((v,i)=>v*o.extent[i]);
+   for(const {side,point} of guide.rotorTips){
+     if(Math.sign(z)!==side)continue;
+     const dx=cy*(point[0]-x)-cx*(point[1]-y),dz=point[2]-z;
+     const angle=Math.atan2(dz,dx),radius=Math.hypot(dx,dz);
+     const load=cx*(point[0]-x)+cy*(point[1]-y);
+     function tip(u,k){
+       const a=angle+side*span*u,r=radius*k,bend=load*k*k;
+       return project(x+r*Math.cos(a)*cy+cx*bend,y-r*Math.cos(a)*cx+cy*bend,z+r*Math.sin(a))
+     }
+     let a=tip(0,.22),b=tip(0,1);
+     for(let i=1;i<=samples;i++){
+       const q=i/samples,c=tip(q,.22),d=tip(q,1);
+       g.globalAlpha=alpha*(1-(i-.5)/samples)**1.5;
+       path(g,[a,b,d,c],'#0a192f46');
+       line(g,...b,...d,'#dce7e5be',Math.max(.82,o.f*.063));
+       a=c;b=d
+     }
+   }
+ }
+ g.restore()
+}
+// Wet-air vortices advect away from the disc along its measured axis.
 function bladeMist(g,o,t){
  const {guide,extent}=o;
  if(o.still||!guide.anchors||!guide.rotorAxis||!guide.rotorTips||guide.weather==='clear')return;
@@ -785,11 +842,12 @@ function bladeMist(g,o,t){
    for(const {side,point} of guide.rotorTips){
      if(side!==s)continue;
      const [a,b,c]=point;
-     const phase=Math.atan2(c-z,cy*(a-x)-cx*(b-y));
+     const dx0=cy*(a-x)-cx*(b-y),dy0=cx*(a-x)+cy*(b-y);
+     const radius=Math.hypot(c-z,dx0),phase=Math.atan2(c-z,dx0);
      let last=project(...point);
      for(let i=1;i<=16;i++){
        const q=i/16,a=phase+s*q*1.73;
-       const dx=5.31*Math.cos(a),dz=5.31*Math.sin(a),aft=.16-q*.75;
+       const dx=radius*Math.cos(a),dz=radius*Math.sin(a),aft=dy0-q*.75;
        const p=project(x+cy*dx+cx*aft,y-cx*dx+cy*aft,z+dz);
        if(last){
          g.globalAlpha=show*.65*(1-q);
@@ -834,7 +892,7 @@ function breakingWake(g,o,floor,t){
 // Rigid exhibits never acquire a wheel trail, prop wash or a moving part.
 function particles(g,o,kind,t){
  const {guide,extent:[l,h,d],f}=o;
- if(o.still||o.light||!guide?.intro||!guide.articulated?.length)return;
+ if(o.still||o.light||!guide?.articulated?.length||guide.suppressExterior||guide.drive)return;
  const water=kind==='underwater',rain=guide.weather==='rain';
  const moving=water?/^(Rotor|Propellers|Pod propellers)$/:/^(Wheels|Road wheels|Track links|Tractor wheels)$/;
  if(!guide.articulated.some(label=>moving.test(label)))return;
@@ -1036,14 +1094,18 @@ function sunrise(g,o,R,cx,cy){
 function downwash(g,o,t,floor){
  if(o.light||o.still)return;
  const {w,h,x,f,pitch,az,extent,guide}=o,cs=Math.cos(az),sn=Math.sin(az);
+ if(guide.suppressExterior||guide.drive||guide.movingLabel||guide.study)return;
  const rotor=o.id==='l-04',a=guide.time;
+ const deck=!rotor&&guide.movie15;
+ const slip=guide.slip;
  const amount=rotor?(1-fade(a,.25,.68)):fade(a,.48,.67)*(guide.intro?1-fade(a,.945,1):.88);
  if(!amount)return;
  const points=rotor?guide.anchors||[]:[[.077,0,0],[-.406,0,0]];
  const rnd=random(9824);
  for(const [u,,z] of points){
-   const vx=x+f*(cs*u*extent[0]-sn*z*extent[2]);
-   const vy=floor+f*Math.sin(pitch)*(sn*u*extent[0]+cs*z*extent[2]);
+   const mx=u*extent[0]+(slip?.x||0),mz=z*extent[2]+(slip?.z||0)-u*extent[0]*(slip?.yaw||0);
+   const vx=x+f*(cs*mx-sn*mz);
+   const vy=floor+f*Math.sin(pitch)*(sn*mx+cs*mz);
    const unit=f*o.size,ring=rotor?.26:.19,life=rotor?.69:1.04;
    // Tattered curls build in each outflow, broaden and drift downwind.
    // Their parent follows the fan/nozzle or the individual rotor hub.
@@ -1060,7 +1122,7 @@ function downwash(g,o,t,floor){
        const dy=vy+Math.sin(phase)*tilt*radius-unit*.056*q*q*gust();
        const width=Math.min(w*.26,unit*(.041+.129*q));
        const height=width*(.23+.44*q+.26*tilt);
-       g.globalAlpha=amount*(wet?.48:rotor?.26:.34)*Math.sin(q*Math.PI);
+       g.globalAlpha=amount*(wet?.48:rotor||deck?.26:.34)*Math.sin(q*Math.PI);
        image(g,'clouds',dx-width*.5,dy-height*.63,width,height)
      }
      g.restore()
@@ -1072,7 +1134,7 @@ function downwash(g,o,t,floor){
      const px=vx+r*Math.cos(ang)-q*q*unit*.065;
      const size=Math.min(h*.115,unit*(.018+.052*q));
      g.globalAlpha=.28*amount*Math.sin(Math.PI*q);
-     glow(g,px,y,size,rotor?'#d9f6ff90':'#f4d3a986')
+     glow(g,px,y,size,rotor||deck?'#d9f6ff90':'#f4d3a986')
    }
    g.restore()
  }
@@ -1219,6 +1281,41 @@ function landingDeck(g,o,t,hz,floor,store){
    glow(g,px,py,f*(night?.44:.23),k+'ae');glow(g,px,py,f*.076,'#fdfffaff')
  }
 }
+// A shallow wall jet curls outward where each stream meets the flight
+// deck. Both emitters move with the airframe while the wind carries the
+// spray aft. Keep all disturbances on the deck, away from the sea below.
+function deckWash(g,o,t,floor){
+ const {guide,f,x,extent,pitch,az}=o;
+ if(pitch<=.014||o.eye||o.still||guide.suppressExterior||guide.drive||o.peel)return;
+ const u=guide.time,press=fade(u,.622,.69)*(1-fade(u,.945,.996));
+ if(!press)return;
+ const tilt=Math.sin(pitch),cs=Math.cos(az),sn=Math.sin(az),slip=guide.slip;
+ const pressure=.44+.56*fade(u,.72,.935);
+ const rough=guide.weather==='rain'||guide.weather==='mist';
+ const gust=rough?1.14:.81,count=o.light?12:o.ultra?64:36;
+ g.save();g.lineCap='round';
+ for(const center of [.077,-.406]){
+   const x0=center*extent[0]+(slip?.x||0),z0=(slip?.z||0)-center*extent[0]*(slip?.yaw||0);
+   const rnd=random(center>0?251:739),speed=center>0?.73:1;
+   const at=(a,b,h)=>[x+f*(cs*a-sn*b),floor+f*(tilt*(sn*a+cs*b)-h*Math.cos(pitch))];
+   for(let i=0;i<count;i++){
+     const q=(rnd()+t*speed*(.71+.28*rnd()))%1,angle=TAU*rnd()+.24*q;
+     const k=Math.sin(q*Math.PI),r=.53+(2.8+2.53*rnd())*Math.sqrt(q)*pressure;
+     const drift=q*q*(1.8+rnd()),rise=q*q*rnd()*.51,width=.06+.39*rnd();
+     const point=(d,a)=>at(x0+(r+d)*Math.cos(a)-drift,z0+(r+d)*Math.sin(a),rise);
+     const p=point(0,angle);
+     g.globalAlpha=gust*press*k*(.35+.38*pressure);
+     line(g,...p,...point(width,angle+.014),'#d1e9f991',Math.max(.55,.016*f));
+     if(i%3===0&&!o.light){
+       g.globalAlpha=gust*press*k*.29;
+       const arc=[p];
+       for(let j=1;j<=4;j++)arc.push(point(width*.38*j,angle+.035*j));
+       path(g,arc,'#d1edf9e0',Math.max(.8,f*.04))
+     }
+   }
+ }
+ g.restore()
+}
 function studioCurtain(g,o,sec){
  const {w,h}=o;
  g.save();
@@ -1282,6 +1379,7 @@ export function sky(kind){
        mirror(g,o,floor,store,sea)
      }
      contact(g,o,floor,store,sea);
+     if(landing&&!hangar)deckWash(g,o,t,floor);
      if(guide?.intro&&id==='a-10'&&groundOffset<1&&!o.inspect&&!o.eye&&pitch>0){
        const project=projector(o);
        for(const [x,z,s] of [[4.35,0,.42],[-1.7,1.6,.56],[-1.7,-1.6,.56]]){
@@ -1309,9 +1407,13 @@ export function sky(kind){
    if(!o.inspect&&!o.spread&&!o.xray){
      depthPass(g,o,actual,t,hz);
      if(guide&&presentation(id)==='Surface study')sweepLight(g,o,actual);
-     if(guide&&id==='a-02'&&actual==='sky')condensation(g,o,t);
-     if(guide&&hull)breakingWake(g,o,floor,t);
-     if(actual==='ground'||actual==='underwater')particles(g,o,actual,t);
+     const animation=exterior(o);
+     if(animation){
+       const stage=guide?o:{...o,guide:animation},clock=guide?t:animation.time*16;
+       if(id==='a-02'&&actual==='sky')condensation(g,stage,clock);
+       if(hull)breakingWake(g,stage,floor,clock);
+       if(actual==='ground'||actual==='underwater')particles(g,stage,actual,clock)
+     }
      haze(g,o,t,hz,actual);
      if(airState(o,actual).rain)drops(g,o,o.still?0:t,true,actual,hz)
    }
@@ -1324,23 +1426,26 @@ export function sky(kind){
    edge(g,w,h);g.restore()
  }
  function after(g,o){
+   const animation=exterior(o);
+   if(animation&&o.id==='l-04')bladeSweep(g,o,animation);
    if(kind==='hangar'&&!o.guide?.intro)return;
    if(o.inspect||o.xray||o.spread||o.guide?.cut||o.peel)return;
    const {w,h}=o,t=elapsed(o),actual=setting(kind,o);
    const {humidity,rain}=airState(o,actual);
    if(o.guide?.intro)cameraFinish(g,o,actual,t);
    if(o.id==='a-10'&&o.guide?.movie15&&actual==='hangar')studioCurtain(g,o,t);
-   if(o.guide){
+   if(animation){
+     const stage=o.guide?o:{...o,guide:animation},clock=o.guide?t:animation.time*16;
      if(o.id==='a-10'&&actual==='runway'){
-       heatShimmer(g,o,t,store);
-       if(!o.guide.intro)downwash(g,o,t,o.y+o.f*Math.cos(o.pitch)*(.5*o.extent[1]+(o.groundOffset||0)))
+       heatShimmer(g,stage,clock,store);
+       if(!animation.intro)downwash(g,stage,clock,o.y+o.f*Math.cos(o.pitch)*(.5*o.extent[1]+(o.groundOffset||0)))
      }
      if(o.id==='l-04'&&actual==='sky'){
-       if(!o.guide.intro)downwash(g,o,t,o.y+.31*o.size*o.f*Math.cos(o.pitch));
-       bladeMist(g,o,t)
+       if(!animation.intro)downwash(g,stage,clock,o.y+.31*o.size*o.f*Math.cos(o.pitch));
+       bladeMist(g,stage,clock)
      }
    }
-   if(actual==='sea'&&(o.id==='s-05'||o.id==='p-18'))deckVapor(g,o);
+   if(animation&&actual==='sea'&&(o.id==='s-05'||o.id==='p-18'))deckVapor(g,o.guide?o:{...o,guide:animation});
    if(humidity>.25&&actual!=='orbit'){
      g.save();g.globalAlpha=(humidity-.25)*.28;
      gradient(g,0,h,'#c0d8e300','#b4d1e2a3','#f4f9f819');g.fillRect(0,0,w,h);

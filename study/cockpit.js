@@ -1,6 +1,6 @@
 // Schematic forward view. Project the rim, coaming, dash and glazing
 // from a common eye point. All indications below are animation cues.
-import {sky} from './environment.js?v=20';
+import {sky} from './environment.js?v=21';
 const TAU=2*Math.PI;
 const smooth=t=>{const x=Math.max(0,Math.min(1,t));return x*x*(3-2*x)};
 const mint='#97ffdd',ice='#a5e6fa',amber='#ffc880';

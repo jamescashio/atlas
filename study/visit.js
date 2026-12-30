@@ -1,4 +1,4 @@
-import {lens} from './lens.js?v=20';
+import {lens} from './lens.js?v=21';
 import {assessOutline,compareDrawing,dimensionCheck,rankOutlines,photoGuides} from './reference.js?v=20';
 import {features} from './guide.js?v=20';
 import {ambientMusic} from './soundstage.js?v=20';
