@@ -1,9 +1,9 @@
-import {lens} from './lens.js?v=11';
-import {assessOutline,compareDrawing,rankOutlines} from './reference.js?v=11';
-import {features} from './guide.js?v=11';
-import {ambientMusic} from './soundstage.js?v=11';
-import {events} from './history.js?v=11';
-import {install,offline,installed,available,unpin} from './access.js?v=11';
+import {lens} from './lens.js?v=12';
+import {assessOutline,compareDrawing,rankOutlines} from './reference.js?v=12';
+import {features} from './guide.js?v=12';
+import {ambientMusic} from './soundstage.js?v=12';
+import {events} from './history.js?v=12';
+import {install,offline,installed,available,unpin} from './access.js?v=12';
 
 const el=(tag,text,cls)=>{const v=document.createElement(tag);if(cls)v.className=cls;if(text)v.textContent=text;return v};
 const button=(name,fn,cls)=>{const b=el('button',name,cls);b.type='button';b.onclick=fn;return b};
@@ -301,8 +301,17 @@ export function records(ctx,host,catalog,show){
    const subject=catalog[ctx.id],rows=rankOutlines(catalog),current=rows.find(r=>r.id===ctx.id);
    const measured=rows.filter(r=>r.rank),flagged=measured.filter(r=>r.status==='review');
    const percent=n=>(100*n).toFixed(1)+'%';
+   const provenance={cad:'CAD projection',profile:'Shared profile'};
+   const sameSource=measured.filter(r=>provenance[catalog[r.id].referenceSource]).length;
+   const differences={
+     'a-14':'The drawing and model show the propeller blades at different angles.',
+     'a-16':'Compare the projected span of the fins on the first missile in the lineup.',
+     'c-04':'Compare the glide vehicle and fins above the truck.',
+     'l-04':'The rotor blades account for much of the amber area here.',
+     'l-11':'The comparison uses the raised magazine shown in dashes. Look at its supports and edges.'
+   };
    const label=current.rank?(current.status==='review'?'Check outline':'Compare outlines'):'No matched outline';
-   const box=el('details',null,'mx-overlap'),caption=el('summary','Drawing review · '+label);
+   const box=el('details',null,'mx-overlap'),caption=el('summary',(provenance[subject.referenceSource]||'Drawing review')+' · '+label);
    box.append(caption);tools.before(box);
    const queue=el('section',null,'mx-audit'),choose=el('select'),open=el('a','Open selected evidence');
    choose.ariaLabel='Outline review order';
@@ -311,7 +320,8 @@ export function records(ctx,host,catalog,show){
      const group=el('optgroup');group.label=title;
      for(const r of rows.filter(a=>a.status===state)){
        const item=catalog[r.id],prefix=r.rank?r.rank+' · '+percent(r.score)+' · ':'';
-       group.append(new Option(prefix+r.id.toUpperCase()+' · '+(item.subject||item.name),r.id))
+       const source=provenance[item.referenceSource];
+       group.append(new Option(prefix+r.id.toUpperCase()+' · '+(source?source+' · ':'')+(item.subject||item.name),r.id))
      }
      if(group.childElementCount)choose.append(group)
    }
@@ -323,7 +333,8 @@ export function records(ctx,host,catalog,show){
    };
    choose.onchange();
    queue.style.marginTop='14px';
-   queue.append(el('h3','Collection review'),el('small',measured.length+' compared · '+flagged.length+' flagged · '+(rows.length-measured.length)+' unscored'),choose,open,
+   queue.append(el('h3','Collection review'),el('small',measured.length+' compared · '+flagged.length+' flagged · '+(rows.length-measured.length)+' unscored'),
+     el('small',(measured.length-sameSource)+' drawing comparisons · '+sameSource+' same-source checks'),choose,open,
      el('small','Saved comparisons rank the largest differences first. We flag overlap below 90% for review. A drop of more than 3 percentage points fails the visual check.'));
    choose.style.cssText='margin:8px 0;width:100%';
    open.style.marginRight='1em';
@@ -345,7 +356,8 @@ export function records(ctx,host,catalog,show){
          const key=el('span',label);key.style.borderLeftColor=shade;legend.append(key)
        }
        note.textContent=pct+'. '+flag+(fit.area?'Largest difference in the '+fit.area+' region.':'The outlines coincide in this view.');
-       const how=el('small','The compact model and drawing share a scale and origin. Overlap divides shared area by combined area. We compare nine regions. '+(ctx.id==='l-04'?'The rotor blades account for much of the amber area here. ':'Pose and drawing style can affect the result. ')+'Use the cited sources for real dimensions.');
+       const source=subject.referenceSource==='cad'?'The CAD outline comes from this exhibit’s 3D geometry. This checks how much detail the compact model retains. ':subject.referenceSource==='profile'?'The model and drawing use the same profile. This checks consistency between the two views. ':'The compact model and drawing share a scale and origin. ';
+       const how=el('small',source+'Overlap divides shared area by combined area. We compare nine regions. '+(differences[ctx.id]||'Pose and drawing style can affect the result.')+' Use the cited sources for real dimensions.');
        box.append(legend,fit.canvas,how)
      }catch{note.textContent='The drawing could not be compared. Reopen this exhibit to try again.'}
      box.append(queue)

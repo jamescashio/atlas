@@ -1,5 +1,5 @@
-import {el,button} from './guide.js?v=11';
-import {partNote} from './parts.js?v=11';
+import {el,button} from './guide.js?v=12';
+import {partNote} from './parts.js?v=12';
 
 // Short interpretive labels for the parts actually present on a given model.
 const notes=[
@@ -58,10 +58,11 @@ export function controls({id,art,canvas,open,get,choose,pause,session}){
  cut.append(peel,value);cut.className='dir-peel';
  const select=el('select'),solo=button('Isolate',()=>isolate(!get().engine.pose.solo));
  select.ariaLabel='Focus component';solo.ariaLabel='Isolate component';
+ const macro=button('Macro',()=>magnify(!close));macro.ariaLabel='Macro, Magnify component';
  const actions=el('div',null,'dir-focus'),note=el('p'),card=el('div',null,'dir-card'),badge=el('div',null,'dir-badge');
- actions.append(select,solo);card.append(actions,note);details.append(cut,card);panel.append(bar,details);
+ actions.append(select,solo,macro);card.append(actions,note);details.append(cut,card);panel.append(bar,details);
  const overlay=el('div',null,'dir-pins');art.append(overlay,badge);badge.hidden=true;
- let pins=false,current='cinematic',items=[],selected='',sig='',nodes=[],view='director',active=false,oldCue='';
+ let close=false,pending=null,pins=false,current='cinematic',items=[],selected='',sig='',nodes=[],view='director',active=false,oldCue='';
  function togglePins(on){
    pins=on;pinSwitch.ariaPressed=String(on);overlay.hidden=!on||view==='pilot';
    syncCard();get().engine?.redraw()
@@ -72,7 +73,7 @@ export function controls({id,art,canvas,open,get,choose,pause,session}){
    const item=items.find(a=>a.key===selected);
    cut.hidden=current!=='engineering'||view==='pilot';value.textContent=peel.value+'%';
    card.hidden=view==='pilot'||(!pins&&!item);details.hidden=cut.hidden&&card.hidden;
-   select.value=item?.key||'';solo.disabled=!item;
+   select.value=item?.key||'';solo.disabled=!item;macro.disabled=!item;macro.ariaPressed=String(close);macro.textContent=close?'Fit':'Macro';macro.ariaLabel=macro.textContent+', Magnify component';
    solo.ariaPressed=String(!!engine.pose.solo);solo.textContent=engine.pose.solo?'Restore':'Isolate';
    if(!item){
      note.textContent=state.status?.presentation==='Surface study'?'Play to see the model turn. Follow the light across its contours.':g.regions?.length?'Select a numbered part, then play to follow its motion.':'Select a section to examine it from any angle.';
@@ -83,20 +84,28 @@ export function controls({id,art,canvas,open,get,choose,pause,session}){
    for(const b of nodes)b.ariaPressed=String(b.dataset.key===selected)
  }
  function clear(){
-   const {engine,guide}=get();selected='';guide.movingLabel='';
+   const {engine,guide}=get();close=false;selected='';guide.movingLabel='';guide.closeUp=false;
    engine.set({part:-1,inspect:false,solo:false,zoom:1,panX:0,panY:0});syncCard()
  }
  function focus(key){
    const {engine,guide}=get(),item=items.find(a=>a.key===key);
    if(!item){clear();return}
-   if(engine.pose.solo&&key!==selected)engine.set({solo:false,zoom:1,panX:0,panY:0});
+   if(key!==selected)close=false;
+   if(key!==selected&&engine.pose.inspect)engine.set({solo:false,zoom:1,panX:0,panY:0});
    selected=key;guide.movingLabel=item.moving?item.label:'';
    engine.set({part:item.part,inspect:false,spin:false});syncCard()
+ }
+ function magnify(on){
+   if(!selected)return;
+   const {engine,guide}=get();close=on;
+   if(on)choose('manual',true);
+   guide.closeUp=on||engine.pose.solo;
+   engine.set({inspect:guide.closeUp,zoom:on?1.12:1,panX:0,panY:0,spin:false});syncCard()
  }
  function isolate(on){
    const {engine,guide}=get();if(!selected)return;
    if(on)choose('manual',true);
-   guide.closeUp=true;
+   close=false;guide.closeUp=on;
    engine.set({solo:on,inspect:on,part:items.find(a=>a.key===selected)?.part??-1,panX:0,panY:0,zoom:1,spin:false});
    syncCard()
  }
@@ -104,7 +113,7 @@ export function controls({id,art,canvas,open,get,choose,pause,session}){
    const {engine,guide}=get();
    if(!engine)return;
    if(k==='comparison'){mode.value=current;session.duetAt=guide.time;open('duet');return}
-   current=modeKey(k);mode.value=current;selected='';guide.movingLabel='';
+   current=modeKey(k);mode.value=current;close=false;selected='';guide.movingLabel='';
    engine.set({xray:current==='xray',part:-1,solo:false,inspect:false,panX:0,panY:0,zoom:1});
    if(!initial)choose(current==='free'?'manual':'director');
    if(current==='free'&&!initial)pause();
@@ -116,7 +125,7 @@ export function controls({id,art,canvas,open,get,choose,pause,session}){
  peel.oninput=()=>{const {engine,guide}=get();guide.peel=+peel.value/100;value.textContent=peel.value+'%';engine.redraw()};
  function apply(t){
    const {guide,status,layer}=get();if(!guide)return;
-   const film=current==='cinematic'&&layer==='surface'&&view!=='pilot'&&!guide.cut&&!selected;
+   const film=!guide.intro&&current==='cinematic'&&layer==='surface'&&view!=='pilot'&&!guide.cut&&!selected;
    guide.peel=current==='engineering'?+peel.value/100:film&&id==='a-10'&&status?.full&&t>.18&&t<.78?.78*Math.sin(Math.PI*(t-.18)/.6)**2:0;
    guide.layer=film&&id==='x-04'&&t>.24&&t<.62?'heat':film&&['a-02','l-04'].includes(id)&&t>.32&&t<.70?'flow':layer;
    const cue=view==='pilot'?'':current==='xray'?'X-RAY  /  ILLUSTRATION':current==='engineering'||guide.peel>.1?'CUTAWAY  /  ILLUSTRATION':guide.layer==='heat'?'THERMAL VIEW  /  ILLUSTRATION':guide.layer==='flow'?'FLOW  /  ILLUSTRATION':'';
@@ -140,6 +149,16 @@ export function controls({id,art,canvas,open,get,choose,pause,session}){
      if(selected&&!items.some(p=>p.key===selected))clear();
      syncCard()
    }
+   if(pending&&(!get().status?.pending||get().status?.full)){
+     const data=pending;pending=null;
+     if(items.some(p=>p.key===data.selected)){
+       focus(data.selected);
+       if(data.solo)isolate(true);
+       if(data.macro)magnify(true);
+     }
+     if(data.pose)get().engine.set(data.pose);
+   }
+   guide.linked?.update(items,selected,k=>{togglePins(true);focus(k)});
    if(!pins||view==='pilot')return;
    const {engine}=get(),w=canvas.clientWidth,h=canvas.clientHeight,narrow=w<540,seen=[];
    if(!w||!h)return;
@@ -185,10 +204,11 @@ export function controls({id,art,canvas,open,get,choose,pause,session}){
      active=true;mode.disabled=false;pinSwitch.disabled=false;
      if(saved?.reveal!=null)peel.value=saved.reveal;
      setMode(saved?.mode||key,true);
-     if(saved)togglePins(saved.pins);
-     if(current==='free'&&!saved)choose('manual');
+     if(saved?.pins!=null)togglePins(saved.pins);
+     if(saved?.selected||saved?.pose)pending=saved;
+     if(current==='free'&&!saved?.pose)choose('manual',true);
    },
-   save:()=>({mode:current,reveal:peel.value,pins}),
+   save:()=>({mode:current,reveal:peel.value,pins,selected,solo:!!get().engine?.pose.solo,macro:close}),
    reset:()=>{if(active)clear()}
  }
 }

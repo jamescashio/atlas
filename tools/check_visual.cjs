@@ -46,8 +46,8 @@ async function page(){
    await send({models});
    const keys=Object.keys(models);
    const summary={count:0,labels:0,compared:0,overlays:0,sheets:0,flagged:[]};
-   const {trace}=await import('/atlas/study/view.js?v=11');
-   const {compareDrawing,rankOutlines}=await import('/atlas/study/reference.js?v=11');
+   const {trace}=await import('/atlas/study/view.js?v=12');
+   const {compareDrawing,rankOutlines}=await import('/atlas/study/reference.js?v=12');
    const scores={};
    const catalog=await (await fetch('/atlas/study/catalog.json')).json();
    const f=document.createElement('iframe');f.width=1280;f.height=840;
@@ -137,10 +137,13 @@ const server=http.createServer(async(req,res)=>{
      if(data.progress!=null){console.log('Inspecting drawing set',data.progress+1);return}
      if(data.models){compare(data.models);seen=true;return}
      const s=data.summary;
-     if(s.overlays!==131||s.sheets!==100)throw Error('Expected 131 overlays on 100 sheets, got '+s.overlays+' on '+s.sheets);
+     if(s.overlays!==139||s.sheets!==108)throw Error('Expected 139 overlays on 108 sheets, got '+s.overlays+' on '+s.sheets);
      console.log(s.overlays+' drawing overlays on '+s.sheets+' sheets');
-     if(s.compared!==71)throw Error('Expected 71 model and drawing comparisons, got '+s.compared);
-     console.log(s.compared+' silhouettes compared to the Atlas drawings');
+     if(s.compared!==106)throw Error('Expected 106 model and drawing comparisons, got '+s.compared);
+     const projected=Object.values(catalog).filter(a=>a.referenceSource==='cad').length;
+     const profiles=Object.values(catalog).filter(a=>a.referenceSource==='profile').length;
+     if(projected!==11||profiles!==1)throw Error('Check same-source comparison labels');
+     console.log((s.compared-projected-profiles)+' drawing comparisons, '+projected+' CAD projections and '+profiles+' shared profile check');
      const rows=s.audit||[],flags=rows.filter(r=>r.status==='review'||r.status==='regression');
      const unsupported=rows.filter(r=>r.status==='unavailable').length;
      if(rows.length!==Object.keys(catalog).length||unsupported+s.compared!==rows.length||rows.some(r=>r.status==='missing'))

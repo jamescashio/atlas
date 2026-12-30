@@ -1,14 +1,14 @@
-import {lens} from './lens.js?v=11';
-import {routePanel,places,records,archive} from './visit.js?v=11';
+import {lens} from './lens.js?v=12';
+import {routePanel,places,records,archive} from './visit.js?v=12';
 
-import {hall} from './hall.js?v=11';
-import {curator,evolution,scale} from './research.js?v=11';
-import {duet} from './duet.js?v=11';
-import {documentary} from './documentary.js?v=11';
-import {calibrate} from './calibrate.js?v=11';
-import {film} from './feature.js?v=11';
-import {report,features} from './guide.js?v=11';
-import {partNames,partNote} from './parts.js?v=11';
+import {hall} from './hall.js?v=12';
+import {curator,evolution,scale} from './research.js?v=12';
+import {duet} from './duet.js?v=12';
+import {documentary} from './documentary.js?v=12';
+import {calibrate} from './calibrate.js?v=12';
+import {film} from './feature.js?v=12';
+import {report,features} from './guide.js?v=12';
+import {partNames,partNote} from './parts.js?v=12';
 const make=(tag,text,cls)=>{const e=document.createElement(tag);if(text)e.textContent=text;if(cls)e.className=cls;return e};
 const btn=(text,fn)=>{const b=make('button',text);b.type='button';b.onclick=fn;return b};
 const defaults={kind:'hangar',quality:'auto'};
@@ -30,7 +30,17 @@ export function museum(ctx,host,catalog,show){
  switch(tab){
    case 'duet':clear=duet(ctx,body,catalog,open);break;
    case 'documentary':clear=documentary(ctx,body,catalog,open);break;
-   case 'feature':clear=film(ctx,body,catalog,open);break;
+   case 'feature':clear=film(ctx,body,catalog,open,show);break;
+   case 'inside':
+   case 'floor':{
+     let disposed=false,leave;
+     if(tab==='floor'&&!document.querySelector('link[data-atlas-floor]')){
+       const sheet=document.createElement('link');sheet.rel='stylesheet';sheet.dataset.atlasFloor='';sheet.href='/atlas/study/floor.css?v=12';document.head.append(sheet)
+     }
+     const load=tab==='inside'?import('./inside.js?v=12'):import('./floor.js?v=12');
+     load.then(m=>{if(!disposed)leave=m.enter(ctx,body,catalog,open,goto)}).catch(e=>{console.warn('Gallery',e);if(!disposed)body.textContent='Reconnect to load this gallery.'});
+     clear=()=>{disposed=true;leave?.()};break
+   }
    case 'hall':clear=hall(ctx,body,catalog,open);break;
    case 'scale':clear=scale(ctx,body,catalog,show);break;
    case 'curator':clear=curator(ctx,body,catalog,open);break;

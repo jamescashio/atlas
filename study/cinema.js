@@ -1,4 +1,4 @@
-import {presentation} from './exhibit-motion.js?v=11';
+import {presentation} from './exhibit-motion.js?v=12';
 // Camera direction and sequence markers for Atlas films.
 // Each shot shares the mechanism clock. Angles are radians, t is normalized.
 const shows={
@@ -16,6 +16,49 @@ const shows={
  's-08':[[0,'Descent',.46,.2],[.28,'Glide',.03,-.33],[.52,'Wing profile',-.41,.72],[.76,'Climb',-1.06,.47],[1,'Level',-1.4,.16]],
  'a-23':[[0,'Long nose',.4,.25],[.32,'Flight deck',.25,.5],[.62,'Profile',-.12,.12],[.88,'Forward view',1.04,.3],[1,'Cruise',1.2,.35]]
 };
+// Optional 24-second opening films. Camera marks and the atmosphere share an
+// absolute clock, so a jump or a replay always returns to the same shot.
+// [time, chapter, bearing, elevation, magnification, horizontal, vertical]
+const openings={
+ 'a-10':[
+   [0,'Inbound',1.12,.17,.69,.1,-.12],[.16,'Doors',.33,.32,.91,.01,-.1],
+   [.39,'Lift fan',-.18,.97,1.03,-.03,-.055],[.6,'Hover',-1.01,.19,.95,.02,-.07],
+   [.77,'Descent',-.4,.085,.91,.02,-.01],[.94,'Touchdown',.17,.125,1,0,.045],[1,'Parked',.31,.14,.96,0,.05]],
+ 'a-02':[
+   [0,'Hangar',1.52,.066,.71,0,.05],[.135,'First light',1.29,.165,.9,0,.065],
+   [.28,'Reveal',.92,.21,.98,0,.01],[.44,'Climb',-.02,.61,.9,0,-.03],
+   [.66,'Planform',-1.18,1.28,1,0,0],[.85,'Bank',-1.98,.48,.89,0,-.01],[1,'Cruise',-2.57,.15,.67,-.08,-.05]],
+ 'l-04':[
+   [0,'Hover',1.44,.12,.69,0,.04],[.19,'Proprotors',1.12,.53,.95,.02,0],
+   [.43,'Transition',.44,.28,.96,.01,-.01],[.66,'Conversion',-.35,.13,.89,-.02,-.01],
+   [.82,'Climb',-.86,-.23,.84,-.035,0],[1,'Cruise',-1.23,.22,.65,.06,-.07]],
+ 'x-04':[
+   [0,'Dawn',-.83,.19,.62,-.1,-.05],[.15,'Sunrise',-.36,.41,.84,-.016,-.055],
+   [.34,'Reentry',-.08,-.62,.95,.02,0],[.53,'Heat shield',.64,-.89,.97,.01,0],
+   [.73,'Approach',.79,.12,.74,.02,-.08],[.92,'Flare',.07,.08,.93,.01,.015],[1,'Rollout',-.36,.14,.91,-.055,.035]],
+ 's-05':[
+   [0,'At sea',1.06,.114,.62,.035,.04],[.16,'Deck lift',.7,.32,.94,-.02,.05],
+   [.34,'Flight deck',.03,.68,1.025,0,.02],[.56,'Deck run',-.54,.89,1.035,0,0],
+   [.77,'Departure',-1.02,.39,.95,.015,.007],[.91,'Climb',-.54,.21,.76,0,.025],[1,'Underway',-.17,.146,.63,0,.045]]
+};
+export const openingShots=id=>openings[id]||shows[id];
+export function openingPose(id,t,pose){
+ const marks=openings[id];if(!marks)return pose;
+ let i=0;while(i<marks.length-2&&t>=marks[i+1][0])i++;
+ const a=marks[i],b=marks[i+1],span=b[0]-a[0],u=clamp((t-a[0])/span,0,1);
+ // Monotone Hermite tangents avoid stalls on long pans and overshoot at
+ // direction changes. In particular the runway horizon never flips over.
+ function read(j){
+   function slope(n){
+     if(!n||n===marks.length-1)return 0;
+     const p=marks[n-1],q=marks[n],r=marks[n+1];
+     const l=(q[j]-p[j])/(q[0]-p[0]),h=(r[j]-q[j])/(r[0]-q[0]);
+     return l*h>0?2*l*h/(l+h):0
+   }
+   return a[j]+(b[j]-a[j])*u*u*(3-2*u)+span*u*(1-u)*((1-u)*slope(i)-u*slope(i+1))
+ }
+ return {...pose,az:read(2),alt:read(3),zoom:read(4),panX:read(5),panY:read(6)}
+}
 export function environment(id,item){
  if(id==='x-04')return 'orbit';
  if(item.group==='sh'||id==='x-03')return 'sea';
@@ -52,6 +95,7 @@ export function closePose(zone,extent,canvas){
  return {az,alt,zoom,panX:-(ca*u*l-sa*z*d)*f/w,panY:(ce*v*y-se*(sa*u*l+ca*z*d))*f/h}
 }
 export function demonstration(g,{x,y,sa,ca,se,ce,f,w,h,extent:s},guide){
+ if(guide.intro&&guide.layer==='surface')return;
  const [u,v,z,dx,dy,dz]=guide.zone,t=guide.time,kind=guide.kind;
  const point=(a,b,c)=>[x+f*(ca*a*s[0]-sa*c*s[2]),y+f*(se*(sa*a*s[0]+ca*c*s[2])-ce*b*s[1])];
  const size=Math.min(w,h),px=Math.max(1,size/560),gold='#ffce79';

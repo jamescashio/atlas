@@ -1,0 +1,49 @@
+#atlas-study .ix-shortcuts,#atlas-study .ix-actions{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin:9px 0}
+#atlas-study .ix-shortcuts button,#atlas-study .ix-actions button{min-height:36px;min-width:0;flex:auto;background:#132b40;border:1px solid #3d5b72;color:#d6e8fa;border-radius:6px;padding:7px 8px;font:600 13px system-ui}
+#atlas-study .ix-shortcuts button:first-child:not(:only-child){border-color:#9d7951;background:#342d25;color:#ffdb9c}
+#atlas-study .ix-shortcuts button:hover,#atlas-study .ix-actions button:hover{border-color:#ffcc88;color:#ffdb97}
+#atlas-study .ix-linked{border-top:1px solid #314c60;margin:8px 0}
+#atlas-study .ix-linked summary{cursor:pointer;font:600 13px/1.4 system-ui;color:#8ddae7;padding:9px 0}
+#atlas-study .ix-linked:not([open]){display:none}
+#atlas-study .ix-linked p{color:#bbd0df;margin:7px 0;font-size:13px}
+#atlas-study .ix-plates>div{position:relative;margin-bottom:5px}
+#atlas-study .ix-plates canvas{width:100%;display:block;border:1px solid #2d536c;border-radius:5px;cursor:crosshair}
+#atlas-study .ix-plates span{position:absolute;left:8px;top:5px;font:600 10px monospace;letter-spacing:1px;color:#8fd9e9}
+#atlas-study .ix-target{position:absolute;transform:translate(-50%,-50%);background:#ffbf58;border:2px solid #241904;outline:2px solid #ffdc91;box-shadow:0 0 0 5px #ffae3533;border-radius:50%;padding:0;width:12px;height:12px;min-width:0;min-height:0}
+#atlas-study .mx-page[data-room=inside]{display:grid;padding:0;grid-template-columns:minmax(0,1fr) clamp(295px,27%,370px);background:#081725;grid-template-rows:minmax(0,1fr)}
+#atlas-study .ix-room{position:relative;overflow:hidden;isolation:isolate;background:radial-gradient(ellipse at 50% 30%,#42627a,#142b40 54%,#050f18)}
+#atlas-study .ix-mount{position:absolute;inset:0}
+#atlas-study .ix-mount canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
+#atlas-study .ix-mount canvas:active{cursor:grabbing}
+#atlas-study .ix-chip{position:absolute;top:16px;left:16px;font:600 11px/1.4 monospace;letter-spacing:1.3px;background:#04111dd9;padding:7px 10px;border-radius:4px;color:#a9e0ea;pointer-events:none}
+#atlas-study .ix-field{overflow:auto;padding:clamp(16px,2vw,32px);border-left:1px solid #314659;background:linear-gradient(160deg,#122c42,#071623)}
+#atlas-study .ix-field h2{font:650 clamp(23px,2.2vw,35px)/1.13 system-ui;letter-spacing:-.035em;color:#fff;margin:10px 0}
+#atlas-study .ix-field small{font:600 12px/1.5 monospace;color:#f5cd85;letter-spacing:.07em}
+#atlas-study .ix-field p{font:400 15px/1.55 system-ui;color:#d4e2ed;margin:8px 0 15px}
+#atlas-study .ix-field p:first-of-type{font-size:13px;color:#aec4d6}
+#atlas-study .ix-field label{display:grid;grid-template-columns:1fr auto;gap:6px;margin:15px 0 20px;font:600 14px system-ui;color:#eaf2ff}
+#atlas-study .ix-field input{width:100%;grid-column:1/-1;accent-color:#ffd490}
+#atlas-study .ix-field output{color:#ffd490}
+#atlas-study .ix-stops{display:grid;gap:6px;margin:16px 0}
+#atlas-study .ix-stops button{text-align:left;border:1px solid #38566f;color:#cfe6ff;background:#0b1c2c;font:600 15px system-ui;padding:11px 14px;border-radius:6px}
+#atlas-study .ix-stops button[aria-pressed=true]{color:#ffe1a9;background:#362c20;border-color:#b08a55}
+#atlas-study .ix-tours{margin-top:25px;display:grid;gap:10px}
+#atlas-study .ix-tours a,#atlas-study .ix-reference{color:#99dce9;font-size:14px}
+#atlas-study .ix-guides{margin-top:12px;display:flex;gap:6px;flex-wrap:wrap}
+#atlas-study .ix-guides button{font-size:13px;white-space:normal;text-align:left}
+#atlas-study .ix-notes{margin:8px 0;font-size:13px;line-height:1.55;color:#b2ccdf}
+#atlas-study .dir-focus button[aria-pressed=true]{border-color:#71c6d7;background:#143944;color:#baf4ff}
+@media(max-width:760px){
+ #atlas-study .mx-page[data-room=inside]{display:block}
+ #atlas-study .ix-room{height:clamp(216px,39dvh,400px);position:sticky;top:0;z-index:3}
+ #atlas-study .ix-field{border:0}
+ #atlas-study .ix-stops{display:flex;flex-wrap:wrap;margin:8px 0}
+ #atlas-study .ix-stops button{font-size:13px;padding:9px 6px;flex:auto;text-align:center}
+ #atlas-study .ix-chip{top:9px;left:9px;font-size:10px}
+ #atlas-study .ix-plates{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+}
+@media(min-width:761px) and (max-width:1070px),(max-width:355px){
+ #atlas-study .dir-focus{flex-wrap:wrap}
+ #atlas-study .dir-focus select{flex:1 0 100%}
+ #atlas-study .dir-focus button{flex:1}
+}

@@ -9,6 +9,26 @@ const samples={
  'a-01':[['runup',0],['jet_flyby',.51]],
  'p-32':[['hyd',.21],['winch',.48]],'a-14':[['heli',0],['hyd',.53]]
 };
+// The user's existing score stays on one uninterrupted media element.
+// Only playback gain, room acoustics and local exhibition effects change.
+const arrivals={
+ 'a-10':[['runup',0],['bay_doors',.13],['hyd',.32],['lift',.51],['touchdown',.94]],
+ 'a-02':[['hangar_door',.013],['bomber_takeoff',.27],['hyd',.45],['jet_flyby',.75]],
+ 'l-04':[['heli',0],['hyd',.22],['lift',.57]],
+ 'x-04':[['bay_doors',.12],['hyd',.69],['touchdown',.94]],
+ 's-05':[['ship_speed',0],['hyd',.04],['cat_launch',.42],['jet_flyby',.73]]
+};
+const bump=(u,c,w)=>Math.exp(-(((u-c)/w)**2));
+function intensity(id,t){
+ switch(id){
+ case 'a-10':return .75*bump(t,.57,.26)+.5*bump(t,.92,.045);
+ case 'a-02':return .77*bump(t,.29,.13)+.62*bump(t,.75,.18);
+ case 'l-04':return .95*bump(t,.55,.26);
+ case 's-05':return .5*bump(t,.29,.12)+.88*bump(t,.78,.14);
+ case 'x-04':return .75*bump(t,.15,.078)+bump(t,.46,.15)+.72*bump(t,.94,.05);
+ default:return .7*bump(t,.55,.25)
+ }
+}
 const ambient={ac:[['jet_flyby',.38]],dr:[['runup',.06]],sh:[['ship_speed',0]],su:[['sub_dive',.12]],la:[['hyd',.29]],so:[],el:[]};
 const spaceFor=(id,group)=>id==='x-04'?'space':id==='l-04'||id==='a-14'?'rotor':group;
 const storage='atlas.audio.levels.v7';
@@ -19,6 +39,7 @@ export function soundstage(id='',group=''){
  let ac,master,bus,pan,filter,noise,rotor,score,music,running=false,voicing=false,disposed=false,active=false;
  let direct,reflection,echo,air,wobble,bed,fadeTimer,paused=false,requests;
  let clock=0,speed=1,heading=0,distance=1,last=-1,revision=0;
+ let exhibit=id,exhibitGroup=group,intro=false,weather='auto',shower,detail,windBand;
  const saved=levels(),vol={music:.27,effects:.4,voice:1},loaded=new Map(),live=new Set();
  for(const k in vol)if(typeof saved[k]==='number')vol[k]=Math.min(1,Math.max(0,saved[k]));
  let list=samples[id]||ambient[group]||[],scene=spaceFor(id,group);
@@ -29,7 +50,10 @@ export function soundstage(id='',group=''){
  }
  function adjust(){
    if(bus)smooth(bus.gain,enabled.effects&&active&&running?vol.effects*(voicing?.28:.68)/Math.max(1,distance):0);
-   if(music)smooth(music.gain,enabled.music&&active&&!paused?vol.music*(voicing?.15:.52):0,voicing?.065:.16);
+   if(music){
+     const level=!running||!exhibit?1:(intro?.76:.88)+(intro?.42:.23)*intensity(exhibit,clock);
+     smooth(music.gain,enabled.music&&active&&!paused?vol.music*(voicing?.15:.52*level):0,voicing?.065:.16)
+   }
  }
  function init(){
    if(!ac){
@@ -59,7 +83,23 @@ export function soundstage(id='',group=''){
    noise.connect(filter).connect(bed).connect(air);noise.start();
    rotor=ac.createOscillator();rotor.frequency.value=17;
    wobble=ac.createGain();wobble.gain.value=0;
-   rotor.connect(wobble).connect(bed.gain);rotor.start()
+   rotor.connect(wobble).connect(bed.gain);rotor.start();
+   // The narrow air band adds moving detail above the low rumble without
+   // changing engine recordings. It shares the effects mute and voice duck.
+   windBand=ac.createBiquadFilter();windBand.type='bandpass';windBand.Q.value=1.22;
+   detail=ac.createGain();detail.gain.value=0;
+   noise.connect(windBand).connect(detail).connect(air);
+   // Short random tap envelopes filtered as rain. All data stays in memory.
+   const taps=ac.createBuffer(1,ac.sampleRate*4,ac.sampleRate),drops=taps.getChannelData(0);
+   for(let j=0;j<2000;j++){
+     const start=Math.floor(Math.random()*(drops.length-ac.sampleRate*.025));
+     const n=Math.floor((.003+.019*Math.random())*ac.sampleRate),a=.022+.18*Math.random()**4;
+     for(let i=0;i<n;i++)drops[start+i]+=a*(Math.random()*2-1)*(1-i/n)**3
+   }
+   const rain=ac.createBufferSource(),high=ac.createBiquadFilter();
+   rain.buffer=taps;rain.loop=true;high.type='highpass';high.frequency.value=1400;
+   shower=ac.createGain();shower.gain.value=0;
+   rain.connect(high).connect(shower).connect(air);rain.start()
  }
  function loadEffects(){
    ambience();
@@ -75,7 +115,7 @@ export function soundstage(id='',group=''){
    }
  }
  function startSample(name,at){
-   const buffer=loaded.get(name),offset=Math.max(0,(clock-at)*16);
+   const buffer=loaded.get(name),offset=Math.max(0,(clock-at)*(intro?24:16));
    if(!buffer||offset>=buffer.duration||[...live].some(q=>q.label===name))return;
    const src=ac.createBufferSource();src.buffer=buffer;src.playbackRate.value=speed;src.label=name;
    const envelope=src.envelope=ac.createGain();envelope.gain.value=0;
@@ -88,25 +128,44 @@ export function soundstage(id='',group=''){
  }
  function changeScene(key,category){
    requests?.abort();requests=null;stopSamples();loaded.clear();
+   exhibit=key;exhibitGroup=category;intro=false;weather='auto';
    list=samples[key]||ambient[category]||[];scene=spaceFor(key,category);clock=0;
    if(enabled.effects)loadEffects()
  }
- function sync(t,angle=0,zoom=1,rate=1){
+ function sync(t,angle=0,zoom=1,rate=1,opening=intro,conditions=weather){
+   const title=!!opening&&!!arrivals[exhibit];
+   if(title!==intro){
+     intro=title;requests?.abort();requests=null;loaded.clear();stopSamples();
+     list=intro?arrivals[exhibit]:samples[exhibit]||ambient[exhibitGroup]||[];
+     if(enabled.effects)loadEffects()
+   }
+   weather=conditions||'auto';
    clock=t;heading=angle;distance=1/Math.max(.55,Math.min(1.5,zoom));
    if(rate!==speed){speed=rate;for(const s of live)s.playbackRate.value=rate}
-   if(!enabled.effects||!filter||!active||!running)return;
+   if(!enabled.effects||!filter||!active||!running){
+     if(enabled.music&&running&&active)adjust();
+     return
+   }
    const sweep=(t-.5)*2,fly=scene==='ac'||scene==='dr',wind=Math.sin(t*Math.PI);
    const dry=scene==='space'||scene==='su',sea=scene==='sh';
    const position=Math.max(-.84,Math.min(.84,Math.sin(angle)*.52+(fly?sweep*.33:sea?Math.max(0,t-.38)*.9:0)));
    smooth(pan.pan,position,.055);smooth(reflection.pan,-position*.85,.12);
-   smooth(echo.gain,dry?.012:sea?.07:fly?.085:.145);
+   const enclosed=intro&&exhibit==='a-02'&&t<.27;
+   const rain=weather==='rain'&&scene!=='su'&&(scene!=='space'||t>.685);
+   const impact=intensity(exhibit,t),mist=weather==='mist';
+   smooth(echo.gain,enclosed?.26:dry?.012:sea?.07:fly?.085:.145);
+   smooth(shower.gain,rain?(enclosed?.24:.85):0,.17);
+   const airTone=sea?1550:scene==='su'?380:scene==='space'?690:scene==='rotor'?1040:fly?1720:720;
+   smooth(windBand.frequency,airTone*(.7+.7*impact+.11*Math.sin(7*t)));
+   const space=scene==='space'&&t<.32;
+   smooth(detail.gain,space?0:(rain?.09:.014)+impact*(intro?.11:.061),.09);
    smooth(air.pan,Math.sin(12*t-angle)*.13-position*.2);
-   smooth(direct.frequency,Math.min(19000,(scene==='su'?1450:18000)/(distance*distance)));
+   smooth(direct.frequency,Math.min(19000,(scene==='su'?1450:enclosed?5300:mist?9500:18000)/(distance*distance)));
    const hz=scene==='space'?(t<.39?31:180+900*wind):scene==='su'?152:sea?450+Math.sin(12*t)*125:fly?310+880*wind:scene==='rotor'?660:320;
    smooth(wobble.gain,scene==='rotor'?.25:scene==='la'?.14:sea?.052:0);
    smooth(rotor.frequency,scene==='rotor'?15+6*wind:sea?.26:36);
    smooth(bed.gain,scene==='space'&&t<.39?0:dry?.22:sea?.51:.37);
-   smooth(filter.frequency,hz);adjust();
+   smooth(filter.frequency,hz*(mist?.78:1)*(intro?.86+impact*.39:1));adjust();
    if(last>t||Math.abs(last-t)>.07)stopSamples();
    for(const [name,at] of list)if(last<at&&t>=at)startSample(name,at);
    last=t

@@ -1,12 +1,12 @@
-import {features,el,button} from './guide.js?v=11';
-import {ambientMusic} from './soundstage.js?v=11';
-import {roomtone} from './roomtone.js?v=11';
-import {lobbyCheck} from './calibrate.js?v=11';
+import {features,el,button} from './guide.js?v=12';
+import {ambientMusic} from './soundstage.js?v=12';
+import {roomtone} from './roomtone.js?v=12';
+import {lobbyCheck} from './calibrate.js?v=12';
 
 export async function lobby({read,save,recent}){
  const hall=document.querySelector('#hall'),bar=document.querySelector('.w6-bar'),buttons=document.querySelector('.as-visits');
  if(!hall||!bar||document.querySelector('.atlas-lobby'))return;
- const [catalog,library]=await Promise.all([fetch('/atlas/study/catalog.json?v=11').then(r=>r.json()),features()]);
+ const [catalog,library]=await Promise.all([fetch('/atlas/study/catalog.json?v=12').then(r=>r.json()),features()]);
  const keys=Object.keys(catalog),q=s=>hall.querySelector(s),motion=matchMedia('(prefers-reduced-motion:reduce)');
  const ago=recent().find(k=>catalog[k]);
  const today=keys[Math.floor(Date.now()/86400000)%keys.length];
@@ -36,7 +36,7 @@ export async function lobby({read,save,recent}){
  const changed=['a-10','x-04','p-17','a-01','s-15','p-30','p-29'].filter(k=>k!==today&&k!==ago);
  const unique=new Set();
  const add=(k,t,room)=>{if(!k||unique.has(k))return false;unique.add(k);row.append(card(k,t,room));return true};
- if(ago)add(ago,'Continue exploring','view');else add('a-10','Start here');
+ if(ago)add(ago,'Continue exploring','view');else add('a-10','Start here · 24s opening','feature&intro=1');
  add(today,'Exhibit of the day');
  for(const k of latest)if(add(k,'Recently added'))break;
  for(const k of changed)if(row.children.length<4)add(k,'Updated exhibit');

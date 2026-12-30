@@ -1,6 +1,6 @@
-// Compare an actual projected mesh with the filled exterior of an independently
-// drawn SVG, at its original scale and origin. Never optimize for a closer fit.
-import {getModel,planCenter} from './view.js?v=11';
+// Compare a projected mesh with an SVG at its native scale and origin.
+// A same-source CAD or profile check only measures consistency between views.
+import {getModel,planCenter} from './view.js?v=12';
 
 // The review threshold is an editorial triage rule, not a tolerance on
 // physical dimensions. The separate 3-point drop is the existing build gate.
@@ -49,10 +49,31 @@ const exterior={
  's-13':'rect.gal.fill,rect.gal.fill2',
  'p-12':'rect.gal.fill,rect.gal.fill2'
 };
+// Registered plates may contain multiple vehicles or poses. Only include the
+// named exterior at the drawing datum. The dashed Zumwalt waterline and the
+// raised Enduring Shield magazine are part of the selected projections.
+const plateLayers={
+ 'a-09':'path.gal.wing,path.gal.b5',
+ 's-01':'path.hull',
+ 's-05':'path.gal.deck,path.gal.fill,path.gal.fill2,path.gal.air',
+ 's-06':'path.gal.fill,path.gal.fill2,path.gal.dash',
+ 'x-02':'[data-k="gbi"] .mis-body',
+ 'n-01':'path.estl',
+ 'l-01':'path.gal.fill,path.gal.fill2',
+ 'l-02':'path.gal.e.f,path.gal.e.occ',
+ 'l-11':'rect.gal.fill,rect.gal.fill2,path.gal.dash.fill,path.gal.dash.fill2,rect.gal.fill2 + path.gal.fill',
+ 'c-02':'path.gal.fill,path.gal.fill2,rect.gal.fill2,ellipse.gal.fill,rect.gal.fill',
+ 'c-04':'rect.gal.fill,path.gal.fill2,path.gal.thin[d$="Z"]'
+};
+function layers(k,subject){
+ if(subject.referenceSource==='cad')return 'path.gal.cadf:not(.dash)';
+ if(subject.referenceSource)return plateLayers[k]||'path.gal.fill,path.gal.fill2,rect.gal.fill,rect.gal.fill2,circle.gal.fill,circle.gal.fill2';
+ return ['path.gal.fill','path.gal.fill2',exterior[k]].filter(Boolean).join(',')
+}
 function outline(node,rect){
  if(node.localName==='path')return new Path2D(node.getAttribute('d'));
  const p=new Path2D(),{x,y,width:w,height:h}=rect;
- if(node.localName==='ellipse')p.ellipse(x+w/2,y+h/2,w/2,h/2,0,0,Math.PI*2);
+ if(node.localName==='ellipse'||node.localName==='circle')p.ellipse(x+w/2,y+h/2,w/2,h/2,0,0,Math.PI*2);
  else p.rect(x,y,w,h);
  return p
 }
@@ -82,18 +103,20 @@ export async function compareDrawing(doc,k,subject){
    mesh.closePath();mesh.fill()
  }
  const origin=svg.getCTM();if(!origin)return null;
- const selector=['path.gal.fill','path.gal.fill2',exterior[k]].filter(Boolean).join(',');
+ const selector=layers(k,subject);
  const paths=legacy?[svg.querySelector('path.hull')]:svg.querySelectorAll(selector);
  let used=0;
  for(const path of paths){
-   if(!path||path.closest('defs,clipPath,symbol,mask')||k==='a-04'&&path.closest('[clip-path]'))continue;
+   if(!path||path.closest('defs,clipPath,symbol,mask')||(subject.referenceSource||k==='a-04')&&path.closest('[clip-path]'))continue;
    const matrix=path.getCTM();if(!matrix)continue;
-   const tr=origin.inverse().multiply(matrix),rect=path.getBBox();
-   const x=tr.a*(rect.x+rect.width/2)+tr.e,y=tr.d*(rect.y+rect.height/2)+tr.f;
+   // Sentinel's lineup animates a CSS reveal from scaleY(0). Its paths
+   // already use sheet coordinates, even while the sheet is off screen.
+   const tr=k==='n-01'?new DOMMatrix():origin.inverse().multiply(matrix),rect=path.getBBox();
+   const {x,y}=new DOMPoint(rect.x+rect.width/2,rect.y+rect.height/2).matrixTransform(tr);
    if(Math.abs(x-cx)>scale*(up?W:L)*.55||Math.abs(y-cy)>scale*(up?L:side?H:W)*.55)continue;
    drawing.setTransform(ratio,0,0,ratio,res/2-cx*ratio,res/2-cy*ratio);
    drawing.transform(tr.a,tr.b,tr.c,tr.d,tr.e,tr.f);
-   drawing.fill(outline(path,rect));used++;
+   drawing.fill(outline(path,rect),subject.referenceSource&&path.getAttribute('fill-rule')==='evenodd'?'evenodd':'nonzero');used++;
  }
  if(!used)return null;
  const a=mesh.getImageData(0,0,res,res).data,d=drawing.getImageData(0,0,res,res).data;

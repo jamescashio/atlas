@@ -1,9 +1,9 @@
-import {presentation} from './exhibit-motion.js?v=11';
-import {getModel} from './view.js?v=11';
+import {presentation} from './exhibit-motion.js?v=12';
+import {getModel} from './view.js?v=12';
 import {project} from './project.js?v=4';
-import {assembly,compact,displacement,family} from './collection.js?v=11';
-import {tracks} from './motion.js?v=11';
-import {coat,sky,applyLayer} from './light.js?v=11';
+import {assembly,compact,displacement,family} from './collection.js?v=12';
+import {tracks} from './motion.js?v=12';
+import {coat,sky,applyLayer} from './light.js?v=12';
 
 const clamp=(x,l,h)=>Math.max(l,Math.min(h,x)),PI=Math.PI;
 const deg=a=>a*PI/180;
@@ -216,6 +216,7 @@ export async function lens(ctx,item,canvas,options,changed){
  if(guide)attach(model.pos,model.extent);
  const guided=zone?accent(model,zone.slice(0,6).map((n,i)=>n*model.extent[i%3]/Math.max(...model.extent))):model;
  const pen=canvas.getContext('2d'),reduce=matchMedia('(prefers-reduced-motion:reduce)');
+ let budget=1,streak=0,late=0,priorFrame=0;
  let bg,skyId,bundle,quickMesh,detail,mesh,scene,camera,T,gl,shader,frame,disposed=false,resizing,angleAt,spinFrame,lastInput=0,tween,slow=0;
  let requestedMode='model',pickFrame,anchor;
  const pose={az:.57,alt:.35,zoom:1,part:-1,inspect:false,solo:false,peel:0,eye:false,blue:0,spread:0,xray:false,spin:false,panX:0,panY:0};
@@ -268,7 +269,8 @@ export async function lens(ctx,item,canvas,options,changed){
    if(skyId!==kind){bg=sky(kind);skyId=kind}
    let s=extent,ca=Math.cos(az),sa=Math.sin(az),ce=Math.cos(alt),se=Math.sin(alt);
    // The same pixels per metre drive the camera, shadow and drawing.
-   const motion=bundle?.animate?.(guide?.time??options.frame??0);
+   const at=guide?.time??options.frame??0;
+   const motion=bundle?.animate?.(guide?.intro&&id==='a-02'?Math.max(0,(at-.27)/.73):at);
    const [length,height,span]=motion?.framing||s;
    const viewW=Math.abs(ca)*length+Math.abs(sa)*span,depth=Math.abs(sa)*length+Math.abs(ca)*span;
    let f=Math.min(.868*w/viewW,.784*h/(Math.abs(se)*depth+ce*height))*zoom/(1+spread*.53);
@@ -320,7 +322,7 @@ export async function lens(ctx,item,canvas,options,changed){
      }
    }
    const floor=folding&&['ground','runway','hangar'].includes(kind)?cast(bundle,motion,guide?.time??options.frame??0,s,shadow):shadow;
-   const ultra=quality==='ultra',fine=quality==='fine'||ultra;
+   const ultra=quality==='ultra',fine=quality==='fine'||ultra||quality==='auto'&&inspect&&slow<2;
    const stage={finish,w,h,f,x,y,az,pitch,eye,distance,inspect:inspect||solo,xray,spread,shadow:floor,size,extent:s,id,guide,model,groundOffset,still:snapshot||reduce.matches,light:!fine&&(mobile||slow>1||quality==='light'),ultra,peel};
    if(blue<1)bg.draw(g,stage);
    if(gl&&blue<1){
@@ -394,7 +396,16 @@ export async function lens(ctx,item,canvas,options,changed){
    if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}
    paint(pen,w,h);
    const elapsed=performance.now()-start;
-   if(elapsed>75&&options.quality==='auto'&&gl)slow=Math.min(3,slow+1);
+   // Change resolution only during sustained activity. A single compilation
+   // or resize must not force a lower quality for the rest of a visit.
+   const gap=now-priorFrame;priorFrame=now;
+   if(options.quality==='auto'&&gl&&!pending&&gap>0&&gap<350&&!document.hidden){
+     const busy=elapsed>37||gap>48;
+     late=busy?late+1:Math.max(0,late-1);streak=gap<25&&elapsed<19?streak+1:0;
+     if(late>=9){budget=Math.max(.65,budget-.12);late=streak=0}
+     if(streak>=85&&budget<1){budget=Math.min(1,budget+.06);late=streak=0}
+     slow=budget<.83?2:budget<1?1:0
+   }
    options.onFrame?.(elapsed,{now,id,redraw,pending,quality:options.quality,web:!!gl,full:!!detail&&detail===bundle,
      paused:pose.blue>0||canvas.style.visibility==='hidden',reduced:slow>1&&options.quality==='auto'});
    if(tween||pose.spin&&!reduce.matches)redraw();
@@ -402,7 +413,7 @@ export async function lens(ctx,item,canvas,options,changed){
  }
  function qualityDpr(){
    if(options.quality==='ultra')return gl?clamp(devicePixelRatio*1.35,2,2.65):1.5;
-   return options.quality==='light'?.85:options.quality==='fine'?clamp(devicePixelRatio,1.45,2.2):slow>1?.82:Math.min(devicePixelRatio,mobile?1.1:1.55)
+   return options.quality==='light'?.85:options.quality==='fine'?clamp(devicePixelRatio,1.45,2.2):Math.max(.7,budget*Math.min(devicePixelRatio,mobile?1.1:pose.inspect?1.9:1.55))
  }
  function redraw(){if(!frame&&!disposed)frame=requestAnimationFrame(draw)}
  function set(d,animate=false){
@@ -497,7 +508,7 @@ export async function lens(ctx,item,canvas,options,changed){
      const source=typeof options.source==='function'?await options.source():options.source||window;
      if(!source||disposed)return;
      if(source.bytes){
-       const {decode}=await import('./bundle.js?v=11');
+       const {decode}=await import('./bundle.js?v=12');
        if(disposed)return;
        const loaded=await decode(T,source.bytes);
        if(disposed||!gl||loaded.bins.size<2){loaded.geo.dispose();return}
@@ -527,7 +538,7 @@ export async function lens(ctx,item,canvas,options,changed){
      status();redraw();upgrade()
    }catch(e){console.warn('Using software projections',e);gl?.dispose();gl=null;status();redraw()}
  }
- function change(){chooseMesh();status();redraw();if(gl)upgrade()}
+ function change(){late=slow=streak=0;budget=1;chooseMesh();status();redraw();if(gl)upgrade()}
  function destroy(){
    disposed=true;clearTimeout(resizing);cancelAnimationFrame(frame);observer.disconnect();abort.abort();
    quickMesh?.geo.dispose();detail?.geo.dispose();shader?.dispose();gl?.dispose();gl?.forceContextLoss()

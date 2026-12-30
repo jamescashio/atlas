@@ -1,4 +1,4 @@
-import {displayTurn,exhibitMotion,presentation} from './exhibit-motion.js?v=11';
+import {displayTurn,exhibitMotion,presentation} from './exhibit-motion.js?v=12';
 // The film uses the original exhibit's pivots and axes. Only the museum
 // copy of the vertex buffers is posed. Seeking never changes the live sheet.
 const eased=(t,a,b)=>{const s=Math.max(0,Math.min(1,(t-a)/(b-a)));return s*s*(3-2*s)};

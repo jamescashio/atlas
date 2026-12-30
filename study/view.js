@@ -1,4 +1,5 @@
 /* Compact, dimensioned meshes for orthographic studies. Metres throughout. */
+import {plateMarker} from './linked.js?v=12';
 import {reference,divider,gallery} from './display.js?v=5';
 const models=new Map();
 export async function getModel(key){
@@ -35,7 +36,7 @@ export function planCenter(registration,scale){
  const [x,y]=registration?.planOffset||[0,0];
  return [660+x*scale,300+y*scale]
 }
-export async function trace({id,registration},svg,paper,active){
+export async function trace({id,registration,session},svg,paper,active){
  const {pos,indices,extent}=await getModel(id);
  if(!active())return;
  // Some multi-view sheets specify a local scale for the plan only.
@@ -86,6 +87,8 @@ export async function trace({id,registration},svg,paper,active){
    const im=document.createElementNS(ns,'image');
    for(const [a,b] of Object.entries({x:cx-out.width/2/f,y:cy-out.height/2/f,width:out.width/f,height:out.height/f,href:out.toDataURL()}))im.setAttribute(a,b);
    layer.append(im);drawn++;
+   const mark=session?.ixMark;
+   if(mark?.id===id&&mark.key===svg.id)plateMarker(layer,mark,cx,cy,k,extent,top,front,vertical,left);
  }
  if(!drawn)throw Error('No registered view');
  paper.append(layer);return ()=>layer.remove();
@@ -599,7 +602,7 @@ export async function viewer(ctx,host,catalog,alive,openPlate,openDrawing){
  act('ar').onclick=async()=>{
    const model=group[0]?.data,k=a.value;if(!model)return;
    try{
-     const {openAR}=await import('./ar.js?v=11');
+     const {openAR}=await import('./ar.js?v=12');
      if(!disposed&&model===group[0]?.data) dismissAR=openAR(host,model,catalog[k],len,surface,act('ar'));
    }catch{q('.as-saved').textContent='Unable to load the AR preview.'}
  };

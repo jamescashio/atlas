@@ -1,7 +1,7 @@
 // Display geometry only. Work in metres in a separate scene and leave the
 // live exhibit's object hierarchy, motion, textures and materials untouched.
-import {partNames} from './parts.js?v=11';
-import {liftSection,solarPanel} from './interiors.js?v=11';
+import {partNames} from './parts.js?v=12';
+import {liftSection,solarPanel,galleryDetails} from './interiors.js?v=12';
 const flight=['ac','dr'];
 const names={
  'a-01':['Airframe','Canopy and cockpit','Wing panels','Tail surfaces','Aft group','Lower fittings'],
@@ -83,7 +83,9 @@ export function assembly(T,k,spec,expected,source=window){
        const p=g.attributes.position;box.makeEmpty();
        for(let i=0;i<p.count;i++)box.expandByPoint(v.fromBufferAttribute(p,i).applyMatrix4(mt));
        if(box.isEmpty()||!isFinite(box.min.x))continue;
-       full.union(box);
+       // Gallery details may sit just proud of the skin. Keep their
+       // dimensions out of the sheet's framing and scale measurement.
+       if(!o.userData.gallery)full.union(box);
        const color=m.color?.clone()||new T.Color(0x798798);
        if(o.instanceColor){o.getColorAt(j,vColor);color.multiply(vColor)}
        list.push({n,node:o,instance:j,name:o.name,mt,g,m,color,box:box.clone()});
@@ -95,6 +97,8 @@ export function assembly(T,k,spec,expected,source=window){
  visit(obj,0);
  const interior=k==='a-10'?liftSection(T,obj):null;
  if(interior)visit(interior,42);
+ const gallery=galleryDetails(T,k,obj);
+ if(gallery)visit(gallery,-1);
  // A three-bladed rotor changes the instantaneous span as it turns.
  // Frame the full swept discs instead of whichever azimuth was sampled
  // from the live page when the private scene happened to load.
@@ -113,15 +117,23 @@ export function assembly(T,k,spec,expected,source=window){
  for(const d of list){
    d.mt.premultiply(shift);d.box.translate(center.clone().negate());
    const a=d.box.getCenter(new T.Vector3()).divideScalar(size),b=d.box.getSize(new T.Vector3()).divideScalar(size);
-   d.part=groupOf(k,d.n,d.name,...a.toArray(),...b.toArray());
-   d.inside=interiorPart(k,d.n,d.node,obj);
+   const accent=d.node.userData.gallery;
+   d.part=accent?.part??groupOf(k,d.n,d.name,...a.toArray(),...b.toArray());
+   d.inside=accent?.inside??interiorPart(k,d.n,d.node,obj);
    if(k==='x-04'&&d.n===21&&Array.isArray(d.node.material)&&d.node.material[2]?.map){
      cells??=solarPanel(T,d.node);
      if(cells){d.g=cells;d.m={...d.m,vertexColors:true}}
      else d.color.setHex(0x263f70)
    }
-   d.glass=(k==='a-01'?d.n===1:k==='a-02'?/pane/i.test(d.name):k==='a-10'?d.n===7:k==='p-17'?d.n===2:d.m.isMeshPhysicalMaterial)&&
-        (d.m.transparent||/pane/i.test(d.name));
+   // Word boundaries matter. The B-21's serrated panel is opaque, while
+   // its forward pane and side windows share the sheet's glass marker.
+   const pane=!!d.node.userData.glass||/\bpane\b/i.test(d.name);
+   d.glass=accent?.glass??((k==='a-01'?d.n===1:k==='a-02'?pane:k==='a-10'?d.n===7:k==='p-17'?d.n===2:d.m.isMeshPhysicalMaterial)&&
+        (d.m.transparent||pane));
+   if(k==='s-05'&&[57,59,60].includes(d.n)&&d.m.map){
+     d.glass=true;d.color.setHex(0x27435a);d.part=1
+   }
+   if(k==='s-05'&&[34,41,48].includes(d.n)&&d.m.map)d.color.setHex(0x24303c);
    d.tiles=k==='x-04'&&!!d.g.attributes.aT;
    // Tractor and trailer tyres are white materials carrying a dark
    // procedural tread texture, separate from the matching metal rims.
@@ -134,9 +146,9 @@ export function assembly(T,k,spec,expected,source=window){
 // stay translucent. IDs below are indices in the source scene hierarchy.
 function interiorPart(k,i,o,root){
  switch(k){
- case 'a-10':return i===23||i>=42&&i<=45||i>=54&&i<=59;
+ case 'a-10':return i>=10&&i<=12||i===23||i>=42&&i<=45||i>=54&&i<=59;
  case 'a-02':return i>=29&&i<=41||[46,49,51,59].includes(i);
- case 'l-04':return o===root.userData.shaft||i>=43&&i<=45||i===60||i===61;
+ case 'l-04':return i>=2&&i<=9||o===root.userData.shaft||i>=43&&i<=45||i===60||i===61;
  case 'x-04':return i===17||i===20||i===21||i===23;
  case 's-05':return i>=33&&i<=53||i===135||i===141||i===175||i===177;
  case 's-08':return !!o.parent?.isGroup&&o.parent.position.x>7&&Math.abs(o.parent.position.z)>1;

@@ -1,7 +1,7 @@
-import {el,button,features,report} from './guide.js?v=11';
-import {surface,graphics,getModel} from './view.js?v=11';
-import {ambientMusic} from './soundstage.js?v=11';
-import {roomtone} from './roomtone.js?v=11';
+import {el,button,features,report} from './guide.js?v=12';
+import {surface,graphics,getModel} from './view.js?v=12';
+import {ambientMusic} from './soundstage.js?v=12';
+import {roomtone} from './roomtone.js?v=12';
 const clip=(x,a,b)=>Math.max(a,Math.min(b,x));
 const reduced=matchMedia('(prefers-reduced-motion:reduce)');
 const order=['ac','dr','de','sh','su','la','el','so','ms'];
@@ -70,7 +70,65 @@ function gallery(T,renderer,keys,catalog){
    const sign=new T.Mesh(plane,new T.MeshBasicMaterial({map,transparent:true}));sign.scale.set(9.28,1.63,1);sign.position.set(0,5.94,-5.89);node.add(sign);
    const slot={node,sign};deck.set(n,slot);return slot
  }
- let specimen,ground,prior;
+ // All dimensions in metres, including the figure's shoes and cap. The
+ // facade sits beyond the exhibit bounds and never scales with the camera.
+ const oval=new T.SphereGeometry(.5,12,9);
+ function landmarks([L,H,W],span){
+   const root=new T.Group(),person=new T.Group(),facade=new T.Group();
+   root.add(person,facade);
+   person.position.set(L*.5+.62,0,0);
+   function round(x,y,z,w,h,d,c){
+     const m=box(person,x,y,z,w,h,d,c);m.geometry=oval;return m
+   }
+   const gold=0xd9872c,navy=0x192d3e,skin=0xad7356;
+   shade(person,1.14,.008);
+   round(0,.89,0,.344,.24,.232,navy);
+   for(const s of [-1,1]){
+     round(s*.115,.067,.046+s*.071,.127,.134,.26,0x101d28);
+     round(s*.113,.29,s*.064,.123,.504,.14,navy).rotation.x=-s*.119;
+     round(s*.092,.674,s*.028,.16,.573,.18,navy).rotation.x=-s*.038;
+     round(s*.216,1.265,0,.135,.389,.16,gold).rotation.z=s*.14;
+     round(s*.239,.992,.037,.102,.312,.114,gold).rotation.x=-.274;
+     round(s*.242,.822,.091,.082,.169,.102,skin)
+   }
+   round(0,1.18,0,.41,.647,.251,gold);
+   round(0,1.356,0,.489,.224,.237,gold);
+   round(0,1.15,0,.414,.069,.257,0xf1e3aa);
+   round(0,1.47,0,.127,.164,.122,skin);
+   round(0,1.624,.01,.169,.23,.194,skin);
+   round(0,1.716,-.003,.192,.168,.216,navy);
+   round(0,1.692,.094,.18,.027,.141,navy);
+   const floors=clip(Math.ceil(span/11),1,16),width=clip(floors*1.78+1.75,3.5,14),depth=width*.65;
+   facade.position.set(-L*.5-width*.5-.65,0,Math.min(W*.18,depth*.5));
+   box(facade,0,floors*1.5,0,width,floors*3,depth,0x344b63);
+   box(facade,0,.12,0,width+.08,.24,depth+.08,0x213649);
+   box(facade,0,floors*3-.21,0,width+.05,.035,depth+.05,0xffcd84,true);
+   for(let i=0;i<floors;i++){
+     const y=i*3;
+     box(facade,0,y+2.91,0,width+.11,.18,depth+.11,0x859eb0);
+     for(const side of [-1,1]){
+       box(facade,side*width*.5,y+1.68,0,.06,1.47,depth-.56,0x102537);
+       box(facade,side*(width*.5+.04),y+1.68,0,.044,1.47,.104,0x697e8f)
+     }
+     const cols=Math.floor(width/1.6),pitch=width/cols;
+     for(let j=0;j<cols;j++){
+       const x=(j+.5)*pitch-width*.5,door=!i&&j===cols-1;
+       if(door){
+         box(facade,x,1.05,depth*.5+.04,.95,2.1,.08,0xb98a51);
+         box(facade,x,1.54,depth*.5+.09,.72,.89,.04,0x152b3b);
+         box(facade,x+.34,.92,depth*.5+.14,.043,.27,.07,0xffdbab,true);
+         box(facade,x,2.24,depth*.5+.33,1.33,.08,.72,0x8b9caa);
+         box(facade,x,2.18,depth*.5+.54,1.08,.03,.04,0xffddbb,true)
+       }else{
+         box(facade,x,y+1.68,depth*.5,pitch-.31,1.47,.05,(i+j)%4===0?0x7ea2ba:0x112c44);
+         box(facade,x,y+2,depth*.5+.04,pitch-.31,.04,.04,0x667e8f)
+       }
+     }
+   }
+   stand.add(root);
+   return {root,facade,person,horizontal:(L*.5+width+1.2)*1.72,vertical:Math.max(1.8,floors*3-H*.48)*1.87}
+ }
+ let specimen,ground,prior,marks;
  function build(n,data){
    const slot=bay(n);if(slot.model)return;
    const m=surface(T,data),s=data.extent;
@@ -85,10 +143,11 @@ function gallery(T,renderer,keys,catalog){
  function render(n,view,w,h,life){
    base.visible=!life;stand.visible=life;
    const data=deck.get(n)?.model?.data;
-   if(specimen&&(!life||prior!==n)){stand.remove(specimen.group,ground);specimen.dispose();ground.geometry.dispose();ground.material.dispose();specimen=null}
+   if(specimen&&(!life||prior!==n)){stand.remove(specimen.group,ground,marks.root);specimen.dispose();ground.geometry.dispose();ground.material.dispose();specimen=null}
    const span=data?Math.max(...data.extent):5;
    if(life&&data&&!specimen){
      prior=n;specimen=surface(T,data);specimen.group.position.y=data.extent[1]*.5+.015;stand.add(specimen.group);
+     marks=landmarks(data.extent,span);
      const div=Math.min(500,Math.max(80,Math.round(span*6)));ground=new T.GridHelper(div,div,0xcc9963,0x355675);stand.add(ground)
    }
    camera.aspect=w/h;camera.fov=life?61:clip(2*Math.atan(.53*h/w)*180/Math.PI,58,91);
@@ -97,7 +156,12 @@ function gallery(T,renderer,keys,catalog){
    if(life&&data){
      const [L,H,W]=data.extent,a=view.angle;
      const safe=Math.hypot(Math.sin(a)*L,Math.cos(a)*W)/2+.42;
-     const dist=safe+Math.max(.1,span*.76*view.distance/Math.min(1,w/h));
+     marks.root.visible=view.guides;
+     marks.facade.visible=Math.sin(a)>-.55&&Math.cos(a)>-.42;
+     marks.person.rotation.y=a-.35;
+     const framed=span*.76/Math.min(1,w/h);
+     const range=view.guides?Math.max(framed,marks.horizontal*h/w,marks.vertical):framed;
+     const dist=safe+Math.max(.1,range*view.distance);
      camera.position.set(Math.sin(a)*dist,1.65,Math.cos(a)*dist);camera.lookAt(0,H*.48+view.pitch*H,0)
    }else{
      camera.position.set(view.x,1.65,view.z);
@@ -109,7 +173,7 @@ function gallery(T,renderer,keys,catalog){
  return {build,render,remove,close(){
    for(const n of [...deck.keys()])remove(n);
    specimen?.dispose();ground?.geometry.dispose();ground?.material.dispose();
-   cube.dispose();plane.dispose();tex.dispose();shadowM.dispose();for(const m of materials.values())m.dispose();renderer.dispose();renderer.forceContextLoss()
+   cube.dispose();oval.dispose();plane.dispose();tex.dispose();shadowM.dispose();for(const m of materials.values())m.dispose();renderer.dispose();renderer.forceContextLoss()
  }}
 }
 export function hall(ctx,host,catalog,open){
@@ -118,10 +182,11 @@ export function hall(ctx,host,catalog,open){
  const limit=keys.length-1;let i=Math.max(0,keys.indexOf(ctx.session.station||ctx.id));
  let life=ctx.session.life||ctx.session.query.get('walk')==='1',closed=false,canvas,room,soft,frame,last,drag,journey,info,voice;
  const model=new Map(),pending=new Set(),held=new Set(),missing=new Set();
- const view={x:i*12,z:10.6,yaw:0,pitch:.092,angle:.58,distance:1};
+ const view={x:i*12,z:10.6,yaw:0,pitch:.092,angle:.58,distance:1,guides:true};
  const sound=button('Sound off'),quiet=roomtone(sound,()=>mix?.effectsLevel??.4);
  const next=button('Next ›',()=>move(1)),back=button('‹ Previous',()=>move(-1)),full=button('Walk around',toggle),focus=button('Open exhibit',()=>visit('view'),'fx-go'),play=button('Feature',()=>visit('feature')),listen=button('Listen',speak);
  const reset=button('Center',()=>go(i,true));
+ const guides=button('Scale cues',()=>{view.guides=!view.guides;view.distance=1;wall();redraw()});
  const cleanVoice=()=>{if(voice){voice.onend=voice.onerror=null;voice=null;speechSynthesis.cancel()}mix?.duck(false);listen.textContent='Listen'};
  function speak(){
    if(voice){cleanVoice();return}
@@ -137,12 +202,14 @@ export function hall(ctx,host,catalog,open){
  keys.forEach((k,n)=>pick.add(new Option(k.toUpperCase()+'   '+(catalog[k].subject||catalog[k].name),n)));
  pick.onchange=()=>go(+pick.value,true);
  const card=el('div',null,'walk-label');card.append(title,note);
- const modes=el('div',null,'walk-tools');modes.append(full,reset,listen,sound);const mix=ambientMusic(modes);
+ const modes=el('div',null,'walk-tools');modes.append(full,reset,listen,sound,guides);const mix=ambientMusic(modes);
  bar.append(back,pick,next);line.append(status,play,focus);stage.append(card,pad);root.append(bar,stage,modes,line);host.append(root);
  function wall(){
    const k=keys[i],data=catalog[k];
    ctx.session.station=k;pick.value=i;title.textContent=data.subject||data.name;
    note.textContent=(i+1)+' / '+keys.length+'    ·    '+names[order.indexOf(data.group)]+'   ·   '+(life?'1∶1 model   /   Eye 1.65 m':'Display scale')+(data.estimate?'   ·   Estimated':'');
+   guides.hidden=!life;guides.ariaPressed=String(view.guides);
+   if(life&&view.guides)note.textContent+='   ·   Person 1.80 m   /   3 m per floor';
    back.disabled=i===0;next.disabled=i===limit;
    full.textContent=life?'Return to hall':'Walk around';full.ariaPressed=String(life);
    full.disabled=!!soft;

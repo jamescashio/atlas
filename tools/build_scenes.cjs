@@ -39,8 +39,8 @@ async function pack(){
    console.debug('Assembling',id);
    const T=window.W104.view.THREE||await import('three');
    const [{assembly},{prepare},{getModel},{encode,decode},catalog]=await Promise.all([
-     import('/atlas/study/collection.js?v=11'),import('/atlas/study/lens.js?v=11'),
-     import('/atlas/study/view.js?v=11'),import('/atlas/study/bundle.js?v=11'),
+     import('/atlas/study/collection.js?v=12'),import('/atlas/study/lens.js?v=12'),
+     import('/atlas/study/view.js?v=12'),import('/atlas/study/bundle.js?v=12'),
      fetch('/atlas/study/catalog.json').then(r=>r.json())]);
    const src=assembly(T,id,catalog[id].extract,(await getModel(id)).extent);
    if(!src?.list?.length)throw Error('No mesh');

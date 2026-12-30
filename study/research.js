@@ -1,8 +1,8 @@
-import {features,el,button,chapter} from './guide.js?v=11';
-import {getModel} from './view.js?v=11';
+import {features,el,button,chapter} from './guide.js?v=12';
+import {getModel} from './view.js?v=12';
 import {project} from './project.js?v=4';
 let cache;
-const history=()=>cache??=fetch('/atlas/study/milestones.json?v=11').then(r=>{if(!r.ok)throw Error();return r.json()}).catch(e=>{cache=null;throw e});
+const history=()=>cache??=fetch('/atlas/study/milestones.json?v=12').then(r=>{if(!r.ok)throw Error();return r.json()}).catch(e=>{cache=null;throw e});
 const name=(catalog,k)=>catalog[k].subject||catalog[k].name;
 const link=(text,key,tab='feature')=>{const a=el('a',text);a.href='/atlas/'+key+'/?study=museum&room='+tab;return a};
 const label=(a,text)=>{a.setAttribute('aria-label',text);return a};
@@ -15,54 +15,111 @@ function picker(catalog,k,text){
  for(const id of Object.keys(catalog).sort((a,b)=>name(catalog,a).localeCompare(name(catalog,b))))sel.add(new Option(id.toUpperCase()+'   '+name(catalog,id),id));
  sel.value=k;return sel
 }
+// The feature script and the linked chapter are exhibit records. A source
+// appears beside a factual row only if the row itself contains the link.
+const guidePrompts={
+ 'a-10':['How does the lift fan work?',/lift fan|hover|swivel(?:ing)? nozzle/i],
+ 'a-02':['How does a flying wing turn?',/flying wing|trailing edge|elevons?/i],
+ 'l-04':['What tilts during conversion?',/tilt|proprotor|conversion/i],
+ 'x-04':['How does the spaceplane return?',/re.?entry|touchdown|heat shield|spaceplane return/i],
+ 's-05':['What makes the flight deck electric?',/electric flight deck|electromagnetic launch|flight deck electric/i]
+};
 export function curator(ctx,host,catalog,open){
- const k=ctx.id,left=el('article'),right=el('aside'),grid=el('div',null,'fx-research');
+ const k=ctx.id,item=catalog[k],left=el('article'),right=el('aside'),grid=el('div',null,'fx-research');
  const form=el('form',null,'fx-query'),q=label(el('input'),'Question about this exhibit'),submit=el('button','Ask','fx-go'),out=el('div',null,'fx-answer'),list=el('div',null,'fx-stack');
  q.type='search';q.maxLength=180;q.placeholder='Ask about the design, history or dimensions';submit.type='submit';out.setAttribute('aria-live','polite');
  form.append(q,submit);
- const hot=el('div',null,'fx-controls');
- left.append(el('small','ATLAS CURATOR    /    '+k.toUpperCase()),el('h2',name(catalog,k)),el('p','Search this exhibit’s chapters, milestones, specifications and source notes. Questions stay in this browser.'),form,hot,out);
- right.append(el('h3','Exhibit record'),list);grid.append(left,right);host.append(grid);
+ const hot=el('div',null,'ix-guides');
+ left.append(el('small','ATLAS CURATOR    /    '+k.toUpperCase()),el('h2',name(catalog,k)),el('p','Explore the original chapters, milestones and specifications. Questions stay in this browser.'),form,hot,out);
+ right.append(el('h3','Explore this exhibit'),list);grid.append(left,right);host.append(grid);
+ const prompts=[guidePrompts[k]?.[0]||'What makes this design distinctive?','How big is the model?','How certain is this outline?','Which chapter shows the feature?','What is its history?','What are the sources?'];
+ const sources=[...document.querySelectorAll('#notes a[href],#chr-drawing-notes a[href]')].filter(a=>/^https?:/.test(a.href));
+ const sourceLink=a=>{
+   const go=el('a',(clean(a.textContent)||a.hostname)+' ↗','ix-reference');
+   go.href=a.href;go.target='_blank';go.rel='noopener noreferrer';return go
+ };
  let seq=0;
  const ask=async query=>{
    const token=++seq;q.value=query;out.replaceChildren();
    const [library,events]=await Promise.all([features().catch(()=>({})),history().catch(()=>({}))]);if(token!==seq)return;
-   const f=library[k],rows=[],show=(tag,text,action)=>{
-     const card=el('div',null,'fx-response');card.append(el('small',tag),el('p',text));if(action)card.append(action);out.append(card)
+   let chapters=[];try{chapters=ctx.chapters()?.chapters?.()||[]}catch{}
+   const f=library[k],clip=chapters[f?.beat],rows=[];
+   const show=(tag,text,...actions)=>{
+     const card=el('div',null,'fx-response'),bar=el('div',null,'ix-guides');
+     card.append(el('small',tag),el('p',text));for(const a of actions)if(a)bar.append(a);
+     if(bar.childElementCount)card.append(bar);out.append(card)
    };
-   if(f&&/signature|stand.?out|special|unique|next.?gen|distinctive|highlight|best feature/i.test(query)){
-     show(f.title,f.lines.join(' '),button('Watch the feature',()=>open('feature')));return
+   const related=(...ids)=>{
+     const bar=el('div',null,'ix-guides');
+     for(const i of ids)bar.append(button(prompts[i],()=>ask(prompts[i])));
+     out.append(el('p','Follow up','ix-notes'),bar)
+   };
+   const evidence=()=>button('Open evidence',()=>open('sources'));
+   const play=()=>button('Watch the feature',()=>open('feature'));
+   const original=()=>clip?button('Chapter '+(f.beat+1)+' · '+(clip.title||f.cue),()=>chapter(ctx,f.beat,out)):null;
+   if(/\b(accuracy|accurate|certain|reliable|estimate[ds]?|confidence|uncertain|trust)\b/i.test(query)){
+     const score=item.referenceOverlap;
+     const basis=item.estimate?'The Atlas outline is an estimate. ':'This is an illustrated reconstruction. ';
+     show('Drawing review',basis+(Number.isFinite(score)?'The model silhouette overlaps its matched Atlas drawing by '+(score*100).toFixed(1)+'%. This compares two illustrations. It cannot verify real dimensions.':'There is no matched drawing for a percentage comparison. Check individual dimensions in the exhibit record.'),link('Review outline',k,'sources&review=1'),evidence());
+     related(1,5);return
+   }
+   if(/\b(dimensions|size|how big|how large)\b/i.test(query)){
+     const model=await getModel(k).catch(()=>null);if(token!==seq)return;
+     if(model){
+       const fmt=n=>Number((n/.3048).toFixed(2))+' ft ('+Number(n.toFixed(2))+' m)';
+       const [x,y,z]=model.extent;
+       show('Model bounds · Atlas comparison mesh','Length '+fmt(x)+', width '+fmt(z)+' and height '+fmt(y)+'. These values describe the displayed model in this pose. Check the specification sheet for published dimensions.',button('Compare at scale',()=>open('scale')),evidence());
+       related(2,5);return
+     }
+   }
+   if(/\b(sources?|citations?|bibliography|evidence|references?)\b/i.test(query)){
+     show('Sheet bibliography','These references belong to the whole exhibit. Check an individual specification for its supporting citation.',evidence());
+     for(const a of sources.slice(0,4)){const row=el('p',null,'ix-notes');row.append(sourceLink(a));out.append(row)}
+     related(2,3);return
+   }
+   if(f&&/\bchapter\b/i.test(query)){
+     show('Original scene · '+f.cue,clean(clip?.caption)||f.lines.join(' '),original(),play());
+     related(0,5);return
+   }
+   if(f&&(query===prompts[0]||/signature|stand.?out|special|unique|next.?gen|distinctive|highlight|best feature/i.test(query)||guidePrompts[k]?.[1].test(query))){
+     show(f.title,f.lines.join(' '),play(),original());
+     out.append(el('p','From the Atlas feature script · '+f.cue,'ix-notes'));
+     related(3,1,2);return
+   }
+   if(/\bhistory\b/i.test(query)&&events[k]?.length){
+     const points=events[k];
+     for(const i of new Set([0,Math.floor(points.length/2),points.length-1])){
+       const [date,story]=points[i];show('Milestone · '+date,story)
+     }
+     out.append(button('Open design history',()=>open('evolution')));related(0,5);return
    }
    const seen=new Set();
-   const put=(tag,text,action,weight=0)=>{
+   const put=(tag,text,action,weight=0,ref=null)=>{
      text=clean(text);if(!text||seen.has(text))return;seen.add(text);
      const search=new Set(words(tag+' '+text)),matches=terms(query).filter(w=>search.has(w));
      if(!matches.length)return;
      const score=matches.length*5+matches.filter(w=>words(tag).includes(w)).length*3+weight;
-     rows.push({tag,text,action,score})
+     rows.push({tag,text,action,score,ref})
    };
-   const tour=ctx.chapters();
-   let chapters=[];try{chapters=tour?.chapters?.()||[]}catch{}
    chapters.forEach((v,i)=>put('Chapter '+(i+1)+' · '+(v.title||''),v.caption,button('Open chapter',()=>chapter(ctx,i,out))));
    for(const row of document.querySelectorAll('#specs tr,#accTab tr')){
      if(row.closest('thead'))continue;
      const cells=Array.from(row.cells,a=>clean(a.innerText||a.textContent));if(cells.length<2)continue;
-     put(cells[0],cells.slice(1).join('  ·  '),button('View evidence',()=>open('sources')),1)
+     const a=row.querySelector('a[href^="https://"],a[href^="http://"]');
+     put(cells[0],cells.slice(1).join('  ·  '),evidence(),1,a&&sourceLink(a))
    }
    for(const [date,event] of events[k]||[])put('Milestone · '+date,event,button('Open design history',()=>open('evolution')),/when|year|first|date/i.test(query)?3:0);
-   if(f)put(f.title,f.lines.join(' '),button('Play feature',()=>open('feature')));
-   for(const a of document.querySelectorAll('#notes a[href],#chr-drawing-notes a[href]'))if(/^https?:/.test(a.href)){
-     const go=el('a','Open source ↗');go.href=a.href;go.target='_blank';go.rel='noopener noreferrer';put('Bibliography',a.textContent,go,-2)
-   }
-   if(!rows.length){show('No matching passage','Try a part name or a short phrase. The source list may contain more information.',button('Open evidence',()=>open('sources')));return}
-   for(const row of rows.sort((a,b)=>b.score-a.score).slice(0,4))show(row.tag,row.text,row.action)
+   if(f)put(f.title,f.lines.join(' '),play());
+   if(!rows.length)show('No matching passage','Try a part name or a short phrase. The bibliography may contain more information.',evidence());
+   for(const row of rows.sort((a,b)=>b.score-a.score).slice(0,4))show(row.tag,row.text,row.action,row.ref);
+   related(0,2,5)
  };
  form.onsubmit=e=>{e.preventDefault();ask(q.value.trim())};
- for(const [name,query] of [['Signature feature','What makes it distinctive?'],['Dimensions','Length and span'],['History','First design test flight launch'],['Sources','Sources']])hot.append(button(name,()=>name==='Sources'?open('sources'):ask(query)));
- list.append(el('p','Phase VIII   ·   Component motion, linked cameras, documentaries and drawing review'),el('p','Phase VII   ·   Moving assemblies, camera controls, sound mixing and personal tours'),el('p','Phase VI   ·   Signature animation, walkaround and comparison'),el('p','Phase V   ·   Detailed model, lighting and inspectable layers'),el('p','Phase IV   ·   Drawing tools and chapter cameras'));
- if(['s-15','p-29','p-30'].includes(k))list.prepend(el('p','Drawing update   ·   Restored ship annotations in the software renderer.'));
+ for(const [i,title] of ['Signature feature','Dimensions','Accuracy','History','Sources'].entries())hot.append(button(title,()=>ask(prompts[[0,1,2,4,5][i]])));
+ list.append(el('p','Select a question or enter your own.','ix-notes'));
+ for(const text of prompts)list.append(button(text,()=>ask(text)));
  list.append(button('Explore design history',()=>open('evolution')),button('Check original sources',()=>open('sources')));
- ask('What makes it distinctive?');return ()=>{seq++}
+ ask(prompts[0]);return ()=>{seq++}
 }
 // Branches refer to the individual records in milestones.json. They group
 // documented prototypes, ships or flights within the selected program.

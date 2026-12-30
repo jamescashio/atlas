@@ -1,7 +1,7 @@
 // Build-time animation capture for standalone exhibits. Only the animated
 // local transforms cross the wire. Keeping the parent and bind transforms
 // separate lets a blade spin about its own hub while its nacelle tilts.
-import {tracks,applyPoses} from './motion.js?v=11';
+import {tracks,applyPoses} from './motion.js?v=12';
 
 const round=n=>Math.round(n*1e7)/1e7;
 function ranges(body){

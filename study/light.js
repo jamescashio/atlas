@@ -1,4 +1,4 @@
-export {sky} from './environment.js?v=11';
+export {sky} from './environment.js?v=12';
 // Mirror the same illustrative regions in the software renderer. Cache a
 // separate color buffer to avoid both mesh mutation and per-frame allocation.
 const previews=new WeakMap();
@@ -31,17 +31,18 @@ export function coat(T,ctx){
  // textured markings and the space plane's original thermal tile boundary.
  const material=new T.ShaderMaterial({side:T.DoubleSide,uniforms,vertexShader:`
  attribute vec3 pigment;
+ attribute vec3 finishPosition;
  attribute vec3 shift;
  attribute vec3 props;
  attribute float groupID,interior,movingID;
  uniform float movingPick;
  varying vec2 deckUV;
  uniform float split,span;
- varying vec3 P,N,C,V,W;
+ varying vec3 P,N,C,V,W,F;
  varying float tag,core;
  void main(){
     vec3 a=position + shift*split*span;
-    P=position/span;C=pigment;W=props;tag=movingPick>0.?16.+movingID:groupID;core=interior;deckUV=uv;
+    F=finishPosition/span;P=position/span;C=pigment;W=props;tag=movingPick>0.?16.+movingID:groupID;core=interior;deckUV=uv;
     vec4 world=modelViewMatrix*vec4(a,1.);
     N=normalMatrix*normal;V=-world.xyz;
     gl_Position=projectionMatrix*world;
@@ -51,7 +52,7 @@ export function coat(T,ctx){
  uniform vec3 cue,reach,envelope,axis;
  uniform sampler2D deck;
  varying vec2 deckUV;
- varying vec3 P,N,C,V,W;
+ varying vec3 P,N,C,V,W,F;
  varying float tag,core;
  float grain(vec3 p){p=fract(p*.1031);p+=dot(p,p.yzx+33.33);return fract((p.x+p.y)*p.z);}
  float line(float k){float d=fwidth(k);return (1.-smoothstep(.0,max(.0001,d*1.2),abs(fract(k+.5)-.5)))*(1.-smoothstep(.04,.32,d));}
@@ -99,17 +100,19 @@ export function coat(T,ctx){
       lightColor*=mix(vec3(1.),vec3(1.10,.92,.78),late);
       spec+=late*(.29*rim+.37*glint)*vec3(1.,.48,.23);
     }
-    float chan=grain(floor(P*vec3(340.,1350.,1800.)));
-    float joint=max(line(P.x*(tile>.25?64.:13.)+abs(P.z)*1.6),line(P.z*(tile>.25?58.:20.)+P.y*9.));
+    // Surface coordinates remain attached to the same vertex throughout
+    // articulation. Optical effects and the cut plane still use live P.
+    float chan=grain(floor(F*vec3(340.,1350.,1800.)));
+    float joint=max(line(F.x*(tile>.25?64.:13.)+abs(F.z)*1.6),line(F.z*(tile>.25?58.:20.)+F.y*9.));
     float pattern=tile>.25?.16:(finish==2.?.032:.052);
     col*=1.-pattern*joint+(chan-.5)*(.033+W.y*.048);
     if(finish==3.)col+=vec3(.035,.018,.003)*key;
     // Presentation finishes preserve the colors of the original meshes.
     if(finish==6.){
       spec+=vec3(.07,.081,.09)*glint+vec3(.04,.06,.1)*rim*hi;
-      col*=1.-.025*line(P.x*27.+abs(P.z)*5.);
+      col*=1.-.025*line(F.x*27.+abs(F.z)*5.);
     }else if(finish==7.){
-      float streak=grain(floor(P*vec3(480.,25.,440.)));
+      float streak=grain(floor(F*vec3(480.,25.,440.)));
       col*=1.-.045*hi*(1.-W.y)+.04*(streak-.5)*(1.-hi);
       spec*=1.-.34*hi;
     }else if(finish==8.){
@@ -122,7 +125,7 @@ export function coat(T,ctx){
       spec+=vec3(.1,.13,.15)*W.y*(glint+.36*strip);
     }else if(finish==11.){
       spec*=.74+.39*W.y;
-      col*=1.-.022*line(P.x*19.);
+      col*=1.-.022*line(F.x*19.);
     }
     // Surface microfacets. A polished pane has a narrow reflection lobe,
     // powder-coated panels and non-slip decks scatter the same source.
@@ -153,7 +156,7 @@ export function coat(T,ctx){
     // Fine seams and recessed fasteners are artistic material details.
     // Suppress tiny features as the projected surface recedes.
     if(W.x<.5&&tile<.1&&mode==0.){
-      vec2 seam=vec2(P.x+.11*abs(P.z),P.z+P.y*.78)*vec2(13.,20.);
+      vec2 seam=vec2(F.x+.11*abs(F.z),F.z+F.y*.78)*vec2(13.,20.);
       float spacing=max(fwidth(seam.x),fwidth(seam.y));
       float enabled=1.-smoothstep(.018,.1,spacing);
       vec2 bolt=vec2(abs(fract(seam.x+.5)-.5)-.052,fract(seam.y*6.+.5)-.5);
@@ -167,15 +170,15 @@ export function coat(T,ctx){
       if(finish==3.&&core<.5&&tag<3.){
         // Broad sawtooth panel breaks on the illustrated airframe. Fade
         // details before their pitch drops below the pixel footprint.
-        float side=abs(P.z);
-        float zig=abs(fract((side+P.y*.14)*20.)-.5);
-        float track=P.x+.48*side-.019*zig;
+        float side=abs(F.z);
+        float zig=abs(fract((side+F.y*.14)*20.)-.5);
+        float track=F.x+.48*side-.019*zig;
         float join=max(line((track-.09)*4.4),line((track+.17)*6.4));
         float stripe=1.-smoothstep(.001,.005+fwidth(track),abs(track+.138));
         col*=1.+(.09*stripe-.12*join)*enabled;
       }
       if(detail>.5&&enabled>.02){
-        vec2 uv=vec2(P.x+.11*abs(P.z),P.z+.78*P.y);
+        vec2 uv=vec2(F.x+.11*abs(F.z),F.z+.78*F.y);
         // A paired bevel around each fastener adds a bright and a recessed
         // edge. Use derivative-sized anti-aliasing when a plate is distant.
         vec2 uvBolt=bolt*vec2(1.,.155);
@@ -186,6 +189,25 @@ export function coat(T,ctx){
         col*=1.+enabled*(ring*clamp((uvBolt.y-uvBolt.x)*13.,-fastener,fastener)+weave*(.014+.009*detail));
         float lip=line((seam.x-.024)*1.);
         spec+=vec3(.038,.045,.048)*lip*enabled*max(key,back);
+        // A narrow groove and the raised face beside it catch opposing
+        // light. Resolve the screw slot only when its recess spans pixels.
+        vec2 local=fract(seam+.5)-.5;
+        vec2 face=local/max(vec2(.0001),fwidth(seam));
+        float bevel=dot(face*exp(-face*face*.68),vec2(.075,.045));
+        float slot=(1.-smoothstep(.001,.003+spacing*.4,abs(uvBolt.x+uvBolt.y*.45)))*pin;
+        float plate=grain(vec3(floor(seam+.5),finish))-.5;
+        col*=1.+enabled*(bevel*key+plate*(finish==2.?.026:.054)-slot*fastener*.76);
+        if(finish==2.&&core<.5){
+          // Matte swept panels meet along the center of the flying wing.
+          float seamAxis=F.x+.59*abs(F.z);
+          col*=1.-enabled*.069*line(19.*seamAxis+.47);
+          spec*=.83;
+        }
+        if(W.z>1.5){
+          // Coarse deck aggregate stays below the authored paint.
+          float grit=grain(floor(F*vec3(880.,90.,880.)))-.5;
+          col*=1.+.19*grit*(1.-smoothstep(.41,.82,col.g))*enabled;
+        }
       }
       if(finish==7.&&timeOfDay==5.){
         float wet=1.-smoothstep(-.34,-.28,P.y/max(.001,envelope.y));
@@ -193,6 +215,13 @@ export function coat(T,ctx){
       }
     }
     col=col*lightColor*max(.22,light)+spec;
+    if(detail>.5&&tile>.5&&mode==0.){
+      vec2 tiles=vec2(F.x,F.z+.71*F.y)*vec2(77.,76.);
+      float visible=1.-smoothstep(.07,.29,max(fwidth(tiles.x),fwidth(tiles.y)));
+      float bond=max(line(tiles.x),line(tiles.y));
+      float batch=grain(vec3(floor(tiles),4.))-.5;
+      col*=1.+visible*(.084*batch-.19*bond);
+    }
     if(W.x>.5){
       vec3 pane=mix(vec3(.04,.095,.15),vec3(.31,.59,.76),smoothstep(-.15,.8,r.y));
       if(finish==1.||finish==3.)pane=mix(pane,vec3(.96,.62,.2),.23);
@@ -200,8 +229,20 @@ export function coat(T,ctx){
       pane+=horizon*(timeOfDay==4.?vec3(.48,.26,.075):vec3(.13,.19,.24));
       float sun=pow(max(0.,dot(r,normalize(vec3(-.59,.32,.71)))),131.);
       pane+=vec3(1.,.83,.51)*sun*.68;
-      if(detail>.5)pane+=vec3(.052,.018,.046)*sin(6.*nv+vec3(.4,2.,4.));
-      col=mix(pane,col,.14)+.46*rim+.27*strip+.66*glint;
+      if(detail>.5){
+        pane+=vec3(.052,.018,.046)*sin(6.*nv+vec3(.4,2.,4.));
+        if(timeOfDay==0.){
+          // Wide skylight reflections crossed by dark hangar mullions.
+          vec2 roof=r.xz/max(.095,r.y);
+          float rib=1.-smoothstep(.009,.035+fwidth(roof.x),abs(fract(roof.x*1.2)-.5));
+          float skylight=(1.-smoothstep(.11,.18,abs(fract(roof.y*.7)-.5)))*smoothstep(.24,.63,r.y);
+          pane+=vec3(.23,.28,.31)*skylight*(1.-rib);
+        }
+        // The source island's blue glass is distinct from gold canopies.
+        if(finish==7.)pane=mix(pane,C,.33);
+      }
+      float fresnel=.045+.955*pow(1.-min(nv,1.),5.);
+      col=mix(pane,col,.14)+.36*fresnel+.27*strip+.66*glint;
     }
     float edge=smoothstep(.08,.48,length(fwidth(n)));
     float alpha=W.x>.5?clamp(.42+.45*rim+.16*strip+.19*glint,.42,.94):1.;
@@ -216,7 +257,7 @@ export function coat(T,ctx){
       col=mix(col*mix(.73,.49,focus),col*vec3(1.14,.94,.57)+vec3(.27,.145,.03),pick);
       if(mode==1.)alpha=mix(alpha*.63,.94,pick);
     }
-    float brushed=grain(floor(P*vec3(34.,1170.,1440.)));
+    float brushed=grain(floor(F*vec3(34.,1170.,1440.)));
     if(W.x<.4 && mode==0.)col*=1.+(brushed-.5)*.046*W.y-.026*edge;
     if(progress>=0.){
        vec3 q=vec3(P.x,P.y,abs(P.z));
@@ -308,6 +349,10 @@ export function coat(T,ctx){
  function glazing(geometry){
    if(!geometry?.index)return false;
    if(prepared.has(geometry))return prepared.get(geometry);
+   // Only animated objects need a second coordinate buffer. Reuse the
+   // existing GPU attribute for unposed geometry and the compact path.
+   const a=geometry.attributes.position;
+   geometry.setAttribute('finishPosition',a.usage===T.DynamicDrawUsage?new T.BufferAttribute(a.array.slice(),3):a);
    const ix=geometry.index.array,attr=geometry.attributes.props.array;
    let end=0;const panes=[];
    for(let i=0;i<ix.length;i+=3){

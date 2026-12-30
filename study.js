@@ -74,9 +74,9 @@ body .w96-dk:has(.as-trigger) button[data-k]{font-size:min(3.1vw,12px)!important
 html body .as-notice{position:fixed;left:50%;bottom:75px;transform:translateX(-50%);padding:12px 18px;z-index:2147483610;background:#102537;border:1px solid #d7bf79;color:white}`;
  document.head.append(style);
  const manifest=document.createElement('link');manifest.rel='manifest';manifest.href='/atlas/atlas.webmanifest';document.head.append(manifest);
- import('/atlas/study/access.js?v=11').then(m=>m.prepare()).catch(()=>{});
+ import('/atlas/study/access.js?v=12').then(m=>m.prepare()).catch(()=>{});
  if(id){
-   const css=document.createElement('link');css.rel='stylesheet';css.href='/atlas/study/exhibit.css?v=11';
+   const css=document.createElement('link');css.rel='stylesheet';css.href='/atlas/study/exhibit.css?v=12';
    document.head.append(css);
  }
  function notice(t){
@@ -148,7 +148,7 @@ html body .as-notice{position:fixed;left:50%;bottom:75px;transform:translateX(-5
    }
    if(list){
      const browse=document.createElement('div');browse.className='as-hub as-visits';browse.dataset.w6v='sheets';
-     for(const [label,tail,id='a-01'] of [['Museum','museum'],['Documentary','museum&room=documentary','a-10'],['Side by side','museum&room=duet','a-10'],['3D studio','compare'],['Walk','museum&room=hall'],['Curator','museum&room=curator'],['Scale','museum&room=scale'],['Evolution','museum&room=evolution'],['Guided tours','museum&room=tours'],['Origins','museum&room=map'],['My collection','museum&room=shelf'],['Gallery','compare&gallery=1'],['Timeline','timeline']]){
+     for(const [label,tail,id='a-01'] of [['Museum','museum'],['Museum floor','museum&room=floor','a-10'],['Documentary','museum&room=documentary','a-10'],['Side by side','museum&room=duet','a-10'],['3D studio','compare'],['Walk','museum&room=hall'],['Curator','museum&room=curator'],['Scale','museum&room=scale'],['Evolution','museum&room=evolution'],['Guided tours','museum&room=tours'],['Origins','museum&room=map'],['My collection','museum&room=shelf'],['Gallery','compare&gallery=1'],['Timeline','timeline']]){
        const button=make(label,()=>goDirect('/atlas/'+id+'/?study='+tail));
        browse.append(button);
      }
@@ -159,7 +159,7 @@ html body .as-notice{position:fixed;left:50%;bottom:75px;transform:translateX(-5
    const go=make('Compare in 3D',async()=>{
      go.disabled=true;
      try{
-       const data=await (await fetch('/atlas/study/catalog.json?v=11')).json();
+       const data=await (await fetch('/atlas/study/catalog.json?v=12')).json();
        const pair=['a','b'].map(x=>{
          const sel=$('#c74'+x);
          return (sel.selectedOptions[0]?.textContent.match(/[a-z]{1,2}-\d\d/i)?.[0]||sel.value).toLowerCase();
@@ -221,7 +221,7 @@ html body .as-notice{position:fixed;left:50%;bottom:75px;transform:translateX(-5
    if(loading)return;
    loading=true;
    try{
-     const study=await import('/atlas/study/main.js?v=11');
+     const study=await import('/atlas/study/main.js?v=12');
      await study.open({id,read,save,chapters,recent,jump,notice,goDirect,session,favorites,favorite,bookmark},session.tab);
    }catch(err){console.warn('Atlas study',err);notice('Could not open Study. The sheet is still available.')}
    finally{loading=false}
@@ -306,7 +306,7 @@ html body .as-notice{position:fixed;left:50%;bottom:75px;transform:translateX(-5
      for(const key of ['pointerdown','mousedown','touchstart','click','dblclick'])bar.addEventListener(key,e=>e.stopPropagation());
      stage.append(bar);
      // The sheet can construct its toolbar after DOMContentLoaded.
-     import('/atlas/study/guide.js?v=11').then(m=>m.installCue({id,session,open})).catch(()=>{});
+     import('/atlas/study/guide.js?v=12').then(m=>m.installCue({id,session,open})).catch(()=>{});
    }
    panel.classList.add('ax-exhibit');measure();
  }
@@ -314,8 +314,8 @@ html body .as-notice{position:fixed;left:50%;bottom:75px;transform:translateX(-5
  function init(){
    if(!id){
      register();
-     const css=document.createElement('link');css.rel='stylesheet';css.href='/atlas/study/lobby.css?v=11';document.head.append(css);
-     import('/atlas/study/lobby.js?v=11').then(m=>m.lobby({read,save,recent})).catch(e=>console.warn('Museum lobby',e));return
+     const css=document.createElement('link');css.rel='stylesheet';css.href='/atlas/study/lobby.css?v=12';document.head.append(css);
+     import('/atlas/study/lobby.js?v=12').then(m=>m.lobby({read,save,recent})).catch(e=>console.warn('Museum lobby',e));return
    }
    addEventListener('atlas-units',e=>{if(e.detail?.mode)save('metric',e.detail.mode==='met')});
    if(window.top===window)save('recent',[id,...recent().filter(x=>x!==id)].slice(0,10));
@@ -339,7 +339,7 @@ html body .as-notice{position:fixed;left:50%;bottom:75px;transform:translateX(-5
      if(e.defaultPrevented||e.ctrlKey||e.altKey||e.metaKey||e.shiftKey||e.key!=='/'||e.target.closest?.('input,textarea,select,[contenteditable=true]')||$('dialog[open]')||chapters()?.on)return;
      e.preventDefault();e.stopImmediatePropagation();session.tab='library';session.search=true;open();
    },true);
-   import('/atlas/study/exhibit.js?v=11').then(m=>m.enhance({id,session,open,read})).catch(()=>{
+   import('/atlas/study/exhibit.js?v=12').then(m=>m.enhance({id,session,open,read})).catch(()=>{
      notice('Part shortcuts are unavailable. The original exhibit controls remain active.');
    });
  }

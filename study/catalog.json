@@ -45,7 +45,9 @@
    6,
    1,
    true
-  ]
+  ],
+  "referenceSource": "drawing",
+  "referenceOverlap": 0.9452
  },
  "a-04": {
   "name": "B-52J Stratofortress",
@@ -170,7 +172,9 @@
    [
     "5.13"
    ]
-  ]
+  ],
+  "referenceSource": "drawing",
+  "referenceOverlap": 0.9788
  },
  "a-09": {
   "name": "Barracuda and Roadrunner",
@@ -191,7 +195,9 @@
     300,
     "up"
    ]
-  ]
+  ],
+  "referenceSource": "drawing",
+  "referenceOverlap": 0.9588
  },
  "a-10": {
   "name": "F-35B Lightning II",
@@ -268,7 +274,9 @@
   "extract": {
    "path": 6,
    "level": true
-  }
+  },
+  "referenceSource": "cad",
+  "referenceOverlap": 0.9764
  },
  "a-13": {
   "name": "Rapid Dragon",
@@ -288,7 +296,9 @@
   "origin": "us",
   "extract": [
    5
-  ]
+  ],
+  "referenceSource": "cad",
+  "referenceOverlap": 0.9701
  },
  "a-14": {
   "name": "Bell X-76 SPRINT",
@@ -306,7 +316,9 @@
   "origin": "us",
   "extract": [
    5
-  ]
+  ],
+  "referenceSource": "cad",
+  "referenceOverlap": 0.765
  },
  "a-15": {
   "name": "X-68A LongShot",
@@ -317,14 +329,16 @@
   "reg": "views",
   "views": [
    [
-    430,
+    423.687,
     345
    ]
   ],
   "origin": "us",
   "extract": [
    5
-  ]
+  ],
+  "referenceSource": "cad",
+  "referenceOverlap": 0.9681
  },
  "a-16": {
   "name": "AIM-174B Gunslinger, AIM-424 Malice and AIM-260 JATM",
@@ -345,7 +359,9 @@
     210,
     "side"
    ]
-  ]
+  ],
+  "referenceSource": "drawing",
+  "referenceOverlap": 0.8486
  },
  "a-17": {
   "name": "YFQ-48A Talon Blue",
@@ -414,14 +430,16 @@
   "views": [
    [
     330,
-    355,
+    344.47,
     "up"
    ]
   ],
   "origin": "us",
   "extract": [
    5
-  ]
+  ],
+  "referenceSource": "drawing",
+  "referenceOverlap": 0.9274
  },
  "s-01": {
   "name": "Virginia Class Submarine",
@@ -441,7 +459,9 @@
   "extract": [
    31,
    0.3048
-  ]
+  ],
+  "referenceSource": "drawing",
+  "referenceOverlap": 0.9525
  },
  "s-02": {
   "name": "Columbia Ballistic Missile Sub",
@@ -485,7 +505,9 @@
    4,
    1,
    true
-  ]
+  ],
+  "referenceSource": "drawing",
+  "referenceOverlap": 0.9729
  },
  "s-04": {
   "name": "USS Defiant BBGN-1",
@@ -517,8 +539,8 @@
   "reg": "views",
   "views": [
    [
-    602.5,
-    560
+    602.72,
+    567.896
    ]
   ],
   "origin": "us",
@@ -526,7 +548,9 @@
    5,
    1,
    true
-  ]
+  ],
+  "referenceSource": "drawing",
+  "referenceOverlap": 0.925
  },
  "s-06": {
   "name": "Zumwalt Prompt Strike",
@@ -548,7 +572,9 @@
    "path": 7,
    "level": true,
    "flip": true
-  }
+  },
+  "referenceSource": "drawing",
+  "referenceOverlap": 0.987
  },
  "s-07": {
   "name": "Orca XLUUV",
@@ -632,7 +658,9 @@
   "extract": {
    "path": 5,
    "level": true
-  }
+  },
+  "referenceSource": "cad",
+  "referenceOverlap": 0.9728
  },
  "s-11": {
   "name": "SSN(X) Attack Submarine",
@@ -652,7 +680,9 @@
     534,
     "side"
    ]
-  ]
+  ],
+  "referenceSource": "cad",
+  "referenceOverlap": 0.9857
  },
  "s-12": {
   "name": "Landing Ship Medium, McClung Class",
@@ -720,7 +750,9 @@
    5,
    1,
    true
-  ]
+  ],
+  "referenceSource": "drawing",
+  "referenceOverlap": 0.967
  },
  "x-02": {
   "name": "Golden Dome",
@@ -733,7 +765,18 @@
   "origin": "us",
   "extract": {
    "profile": "gbi"
-  }
+  },
+  "reg": "views",
+  "drawing": "lineup",
+  "views": [
+   [
+    110,
+    240,
+    "up"
+   ]
+  ],
+  "referenceSource": "profile",
+  "referenceOverlap": 0.9883
  },
  "x-03": {
   "name": "Aegis BMD and SM-3",
@@ -776,7 +819,18 @@
   "extract": {
    "path": 7,
    "upright": true
-  }
+  },
+  "reg": "views",
+  "drawing": "lineup",
+  "views": [
+   [
+    704.4,
+    392.815,
+    "up"
+   ]
+  ],
+  "referenceSource": "drawing",
+  "referenceOverlap": 0.9522
  },
  "n-02": {
   "name": "Trident II D5",
@@ -809,7 +863,18 @@
   "extract": {
    "path": 7,
    "upright": true
-  }
+  },
+  "reg": "views",
+  "drawing": "sec",
+  "views": [
+   [
+    549.14,
+    250,
+    "side"
+   ]
+  ],
+  "referenceSource": "drawing",
+  "referenceOverlap": 0.931
  },
  "l-02": {
   "name": "M1E3 Abrams",
@@ -837,7 +902,9 @@
   "origin": "us",
   "extract": [
    18
-  ]
+  ],
+  "referenceSource": "drawing",
+  "referenceOverlap": 0.9722
  },
  "l-03": {
   "name": "Typhon Launcher",
@@ -926,7 +993,9 @@
     190,
     "side"
    ]
-  ]
+  ],
+  "referenceSource": "cad",
+  "referenceOverlap": 0.9239
  },
  "l-08": {
   "name": "THAAD",
@@ -948,7 +1017,9 @@
     170,
     "side"
    ]
-  ]
+  ],
+  "referenceSource": "cad",
+  "referenceOverlap": 0.97
  },
  "l-09": {
   "name": "XM30 Lynx and Wolf",
@@ -970,7 +1041,9 @@
     241.2,
     "side"
    ]
-  ]
+  ],
+  "referenceSource": "cad",
+  "referenceOverlap": 0.9347
  },
  "l-10": {
   "name": "NMESIS Launcher",
@@ -982,7 +1055,18 @@
   "extract": {
    "path": 5,
    "level": true
-  }
+  },
+  "reg": "views",
+  "drawing": "ln",
+  "views": [
+   [
+    569.3,
+    427,
+    "side"
+   ]
+  ],
+  "referenceSource": "cad",
+  "referenceOverlap": 0.9649
  },
  "l-11": {
   "name": "IFPC Inc 2 Enduring Shield",
@@ -994,7 +1078,17 @@
   "origin": "us",
   "extract": [
    5
-  ]
+  ],
+  "reg": "views",
+  "views": [
+   [
+    711.0464,
+    410.764,
+    "side"
+   ]
+  ],
+  "referenceSource": "drawing",
+  "referenceOverlap": 0.8254
  },
  "l-12": {
   "name": "Hunter WOLF Robot Mule",
@@ -1012,7 +1106,9 @@
   "origin": "us",
   "extract": [
    "5.0"
-  ]
+  ],
+  "referenceSource": "drawing",
+  "referenceOverlap": 0.9239
  },
  "e-01": {
   "name": "Directed Energy",
@@ -1075,7 +1171,7 @@
   "reg": "views",
   "views": [
    [
-    560,
+    519.175,
     640
    ]
   ],
@@ -1083,7 +1179,9 @@
   "extract": {
    "path": 5,
    "level": true
-  }
+  },
+  "referenceSource": "drawing",
+  "referenceOverlap": 0.9249
  },
  "i-01": {
   "name": "Squad Weapons M7 M8 M250",
@@ -1095,7 +1193,18 @@
   "origin": "us",
   "extract": [
    7
-  ]
+  ],
+  "reg": "views",
+  "drawing": "fam",
+  "views": [
+   [
+    585.8,
+    1194.23,
+    "side"
+   ]
+  ],
+  "referenceSource": "drawing",
+  "referenceOverlap": 0.9115
  },
  "i-02": {
   "name": "Precision Grenadier System",
@@ -1106,7 +1215,16 @@
   "origin": "us",
   "extract": [
    5
-  ]
+  ],
+  "reg": "views",
+  "views": [
+   [
+    550.57,
+    718.68
+   ]
+  ],
+  "referenceSource": "cad",
+  "referenceOverlap": 0.9689
  },
  "a-21": {
   "name": "AGM-188 Rusty Dagger (ERAM)",
@@ -1297,14 +1415,16 @@
   "reg": "views",
   "views": [
    [
-    650,
-    740
+    655.5,
+    702.6
    ]
   ],
   "origin": "cn",
   "extract": [
    5
-  ]
+  ],
+  "referenceSource": "drawing",
+  "referenceOverlap": 0.9741
  },
  "c-03": {
   "name": "Jiu Tian Drone Mothership",
@@ -1341,7 +1461,17 @@
    [
     "6.1"
    ]
-  ]
+  ],
+  "reg": "views",
+  "views": [
+   [
+    714,
+    202.005,
+    "side"
+   ]
+  ],
+  "referenceSource": "drawing",
+  "referenceOverlap": 0.8501
  },
  "c-05": {
   "name": "J-50 Tailless Fighter",
@@ -1429,14 +1559,16 @@
   "views": [
    [
     640,
-    420,
+    406.005,
     "up"
    ]
   ],
   "origin": "cn",
   "extract": [
    5
-  ]
+  ],
+  "referenceSource": "drawing",
+  "referenceOverlap": 0.9737
  },
  "c-10": {
   "name": "AJX002 Extra Large Undersea Vehicle",
@@ -1521,7 +1653,9 @@
   "extract": {
    "path": 5,
    "level": true
-  }
+  },
+  "referenceSource": "drawing",
+  "referenceOverlap": 0.9237
  },
  "p-03": {
   "name": "Iron Beam Laser",
@@ -1543,7 +1677,9 @@
    "omit": [
     "5.8"
    ]
-  }
+  },
+  "referenceSource": "drawing",
+  "referenceOverlap": 0.9586
  },
  "p-10": {
   "name": "REX MK II Robot Vehicle",
@@ -1574,13 +1710,15 @@
   "views": [
    [
     330,
-    690
+    728.805
    ]
   ],
   "origin": "gb",
   "extract": [
    5
-  ]
+  ],
+  "referenceSource": "drawing",
+  "referenceOverlap": 0.907
  },
  "p-13": {
   "name": "Herne Extra Large Autonomous Underwater Vehicle",
