@@ -3943,7 +3943,9 @@ K.shimmer=function(r,len){const g=new THREE.CylinderGeometry(r*2.2,r*1.05,1,24,1
     fragmentShader:`uniform float uT,uK;varying vec3 vP;varying float vF;float h(vec3 p){p=fract(p*.3183+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
       float n3(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(h(i),h(i+vec3(1,0,0)),f.x),mix(h(i+vec3(0,1,0)),h(i+vec3(1,1,0)),f.x),f.y),mix(mix(h(i+vec3(0,0,1)),h(i+vec3(1,0,1)),f.x),mix(h(i+vec3(0,1,1)),h(i+vec3(1,1,1)),f.x),f.y),f.z);}
       void main(){float u=vP.x;vec3 q=vec3(u*5.-uT*7.,vP.y*9.,vP.z*9.);float w=n3(q)*.6+n3(q*2.3+4.)*.4;float band=smoothstep(.42,.58,w)-smoothstep(.62,.8,w);
-        float fade=smoothstep(0.,.08,u)*smoothstep(1.,.45,u)*pow(max(vF,0.),1.2);float a=band*fade*uK*.16;gl_FragColor=vec4(vec3(w>.55?1.:.15),a);}`});
+        // Both walls of two neighboring plumes can overlap in a belly view.
+        float fade=smoothstep(0.,.08,u)*(1.-smoothstep(.14,.78,u))*pow(max(vF,0.),1.2);
+        float a=band*fade*uK*.028;gl_FragColor=vec4(vec3(mix(.24,.72,w)),a);}`});
   const me=new THREE.Mesh(g,m);me.scale.set(len,1,1);me.frustumCulled=false;me.renderOrder=5;me.userData.U=m.uniforms;return me;};
 
 /* condensation over a lifting surface during a hard pull: a shell over the wing geometry, noise that streams aft */
@@ -4187,6 +4189,47 @@ function addMarkings(C){const ink='#2c3238',put=(m,x,y,z,ry)=>{m.position.set(x,
     put(FX.decal(1.9,1.3,(g,W,H)=>FX.text(g,W,H,'LA',ink,`800 ${H*.82}px Arial,sans-serif`)),42.8,G3.fin.y+4.6,.3*s,s>0?0:Math.PI);
     put(FX.decal(1.6,.5,(g,W,H)=>FX.text(g,W,H,'AF',ink,`700 ${H*.7}px Arial,sans-serif`)),43.5,G3.fin.y+3.2,.32*s,s>0?0:Math.PI);}
   for(const [z,up] of [[21,1],[-21,-1]]){const x=(wLE(z)+wTE(z))/2,y0=WCY(z)+up*(WUP(z,.5)+.03);const m=FX.decal(3.4,1.65,(g,W,H)=>FX.insignia(g,W,H,ink));m.rotation.set(up>0?-Math.PI/2:Math.PI/2,0,Math.PI/2);m.position.set(x,y0,z);m.userData={y0,z,decal:1};C.add(m);decals.push(m);decalsW.push(m);}}
+// F130 inlet. The swept blades run ahead of the dark fan case, inside
+// the rolled intake lip. Build each rotor as one indexed mesh.
+function fan130(){
+  const pos=[],idx=[];
+  for(let i=0;i<24;i++){
+    for(let j=0;j<=8;j++){
+      const u=j/8,r=.122+.432*u;
+      for(let k=0;k<3;k++){
+        const a=(i+.42*u*u+.38*(k-1))*Math.PI/12,b=pos.length/3;
+        pos.push(.065*u*u+.055*(k-1)*(1-.6*u)+.013*(k%2),r*Math.cos(a),r*Math.sin(a));
+        if(k&&j)idx.push(b-4,b-3,b,b-4,b,b-1);
+      }
+    }
+  }
+  const geo=new THREE.BufferGeometry();
+  geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));geo.setIndex(idx);geo.computeVertexNormals();
+  return new THREE.Mesh(geo,M.blade);
+}
+const rolling=[];
+function wheel52(leg,L,z,r,w){
+  const hub=new THREE.Group();hub.position.set(0,-L,z);leg.add(hub);
+  const add=(profile,mat)=>{
+    const mesh=new THREE.Mesh(lathe(profile.map(([a,b])=>[a*r,b*w]),32),mat);
+    mesh.rotation.y=-Math.PI/2;hub.add(mesh);
+  };
+  add([[.51,-.48],[.75,-.5],[.91,-.46],[.98,-.34],[1,-.21],[1,.21],[.98,.34],[.91,.46],[.75,.5],[.51,.48]],M.tire);
+  add([[.002,-.51],[.24,-.51],[.29,-.43],[.46,-.43],[.48,-.5],[.55,-.5],[.55,.5],[.48,.5],[.46,.43],[.29,.43],[.24,.51],[.002,.51]],M.gear);
+  const holes=new THREE.InstancedMesh(new THREE.CylinderGeometry(.065*r,.065*r,.91*w,8).rotateX(Math.PI/2),M.fanH,10);
+  for(let i=0;i<10;i++)holes.setMatrixAt(i,new THREE.Matrix4().makeTranslation(.375*r*Math.cos(.2*i*Math.PI),.375*r*Math.sin(.2*i*Math.PI),0));
+  hub.add(holes);rolling.push({hub,r});
+}
+function oleo52(leg,L,r){
+  for(const [t,len,rad,mat] of [[.31,.62,1.24,M.rack],[.59,.08,1.46,M.dark],[.92,.2,1.22,M.gear]]){
+    const shell=new THREE.Mesh(new THREE.CylinderGeometry(r*rad,r*rad,L*len,16),mat);
+    shell.position.y=-L*t;leg.add(shell);
+  }
+  for(const k of [-1,1]){
+    const link=new THREE.Mesh(RB(.083,.32*L,.068),M.rack);
+    link.position.set(.08*L+r,-L*(.68+k*.13),0);link.rotation.z=-k*.55;leg.add(link);
+  }
+}
 const fans=[],navL=[],tanks=[],shims=[];
 function fanBlades(r,n){const pos=[],nor=[];const base=new THREE.BoxGeometry(.03,r*.78,.13).toNonIndexed();base.translate(0,r*.5,0);base.rotateY(.45);const P=base.attributes.position,Nn=base.attributes.normal;const m=new THREE.Matrix4(),v=new THREE.Vector3();
   for(let i=0;i<n;i++){m.makeRotationX(i/n*Math.PI*2);const nm=new THREE.Matrix3().getNormalMatrix(m);for(let k=0;k<P.count;k++){v.fromBufferAttribute(P,k).applyMatrix4(m);pos.push(v.x,v.y,v.z);v.fromBufferAttribute(Nn,k).applyMatrix3(nm);nor.push(v.x,v.y,v.z);}}
@@ -4196,20 +4239,46 @@ let craft,parts={},wingGeo,wingBase,pods=[],trucks=[],outrigs=[],doors=[],launch
 const WH=G3.wingHalf,wLE=z=>G3.le(z),wTE=z=>G3.te(z),wK=z=>Math.min(1,Math.abs(z)/28.2),WCY=z=>1.05+.37*wK(z),WTC=z=>.15-.06*wK(z),WHT=z=>.5*WTC(z)*(wTE(z)-wLE(z)),WUP=(z,xc)=>WTC(z)*(wTE(z)-wLE(z))*5*(.2969*Math.sqrt(xc)-.126*xc-.3516*xc*xc+.2843*xc**3-.1036*xc**4);
 const flexAt=(z,f=S.flex)=>f*Math.pow(Math.min(1,Math.abs(z)/(G3.span/2)),1.8);
 function nacelle(type){const d=G3[type],g=new THREE.Group();const mt=type==='tf33'?M.tf33:M.f130;
-  const body=new THREE.Mesh(lathe(d.prof),mt);g.add(body);const cone=new THREE.Mesh(lathe(d.cone),M.dark);g.add(cone);
-  const fan=new THREE.Mesh(new THREE.CircleGeometry(d.prof[0][0]*.96,24),M.fanH);fan.rotation.y=Math.PI/2;fan.position.x=d.fan;g.add(fan);
-  const bl=fanBlades(d.prof[0][0]*.92,type==='f130'?24:20);bl.position.x=d.fan+.05;g.add(bl);fans.push(bl);
-  const spin=new THREE.Mesh(new THREE.ConeGeometry(d.prof[0][0]*.3,.5,16),M.dark);spin.rotation.z=Math.PI/2;spin.position.x=d.fan-.12;g.add(spin);
+  const body=new THREE.Mesh(lathe(d.prof,type==='f130'?56:undefined),mt);g.add(body);const cone=new THREE.Mesh(lathe(d.cone),M.dark);g.add(cone);
+  const modern=type==='f130';
+  if(modern){
+    for(const [profile,mat] of [
+      [[[.585,.48],[.571,.18],[.571,.052],[.583,-.009],[.604,-.022],[.644,.024],[.692,.144]],M.gear],
+      [[[.748,.66],[.756,.71],[.755,.76]],M.dark],
+      [[[.743,3.57],[.746,3.64],[.734,3.69]],M.dark],
+      [[[.663,4.68],[.657,4.84],[.579,5.37],[.557,5.51],[.525,5.51],[.534,5.35]],M.blade]
+    ])g.add(new THREE.Mesh(lathe(profile,48),mat));
+  }
+  const fan=new THREE.Mesh(new THREE.CircleGeometry(d.prof[0][0]*.96,24),M.fanH);fan.rotation.y=Math.PI/2;fan.position.x=modern?.44:d.fan;g.add(fan);
+  const bl=modern?fan130():fanBlades(d.prof[0][0]*.92,20);bl.position.x=modern?.245:d.fan+.05;g.add(bl);fans.push(bl);
+  const spin=new THREE.Mesh(new THREE.ConeGeometry(d.prof[0][0]*.3,.5,16),M.dark);spin.rotation.z=Math.PI/2;spin.position.x=d.fan-.12;if(modern){
+    spin.geometry=lathe([[.002,.005],[.065,.039],[.104,.108],[.147,.265],[.153,.43]],32);
+    spin.position.x=spin.rotation.z=0;
+  }
+  g.add(spin);
   const ex=d.prof[d.prof.length-1];if(!SMALL){const sh=SKN.shimmer(ex[0]*.95,ex[0]*16);sh.position.x=ex[1]+.05;g.add(sh);shims.push({m:sh,type});}const hot=new THREE.Mesh(new THREE.RingGeometry(d.cone[0][0]*.9,ex[0]*.98,24),M.hot);hot.rotation.y=-Math.PI/2;hot.position.x=ex[1]-.02;g.add(hot);
   g.userData.exit=ex[1];g.userData.exitR=ex[0];return g;}
 function twinPod(type){const g=new THREE.Group(),dz=G3.podDz,d=G3[type],J=type==='f130';for(const s of [1,-1]){const n=nacelle(type);n.position.z=s*dz;g.add(n);}
-  const mt=J?M.f130:M.tf33;const web=new THREE.Mesh(RB(d.len*.72,.5,dz*1.6),mt);web.position.set(d.len*.38,.28,0);g.add(web);
+  const mt=J?M.f130:M.tf33;const web=new THREE.Mesh(J?loft([[.45,.06,.08,.07,2],[1.55,.54,.38,.43,2.2],[3.9,.54,.4,.4,2],[5.56,.04,.04,.04,2]],24,.25):RB(d.len*.72,.5,dz*1.6),mt);
+  if(!J)web.position.set(d.len*.38,.28,0);g.add(web);
   // the J pods ride higher on shorter struts (reported; amount estimated)
-  const ph=J?.85:1.1;const pyl=new THREE.Mesh((()=>{const sh=new THREE.Shape([[1.95,0],[5.95,0],[5.55,ph],[2.75,ph]].map(([a,b])=>new THREE.Vector2(a,b)));const g2=new THREE.ExtrudeGeometry(sh,{depth:.16,bevelEnabled:true,bevelThickness:.05,bevelSize:.05,bevelSegments:3,steps:1,curveSegments:4});g2.translate(0,0,-.08);g2.computeVertexNormals();return g2;})(),M.body);pyl.position.set(0,.5,0);g.add(pyl);g.userData.base=J?.25:0;g.position.y=g.userData.base;return g;}
+  const ph=J?1.04:1.1;const pyl=new THREE.Mesh((()=>{const sh=new THREE.Shape([[1.95,0],[5.95,0],[J?6.82:5.55,ph],[J?4.96:2.75,ph]].map(([a,b])=>new THREE.Vector2(a,b)));const g2=new THREE.ExtrudeGeometry(sh,{depth:.16,bevelEnabled:true,bevelThickness:.05,bevelSize:.05,bevelSegments:3,steps:1,curveSegments:4});g2.translate(0,0,-.08);g2.computeVertexNormals();return g2;})(),M.body);pyl.position.set(0,.5,0);g.add(pyl);g.userData.base=J?.25:0;g.position.y=g.userData.base;return g;}
 function buildCraft(){const C=new THREE.Group();
   const droop=x=>x<G3.droopX?G3.droop*Math.pow(1-x/G3.droopX,2):0;
-  const fuG=loft(G3.fuse,SMALL?28:44);{const P=fuG.attributes.position;for(let i=0;i<P.count;i++)P.setY(i,P.getY(i)-droop(P.getX(i)));fuG.computeVertexNormals();}
+  const fuG=loft(G3.fuse,SMALL?36:60);{const P=fuG.attributes.position;for(let i=0;i<P.count;i++)P.setY(i,P.getY(i)-droop(P.getX(i)));fuG.computeVertexNormals();}
   const fu=new THREE.Mesh(fuG,M.body);C.add(fu);parts.fuse=fu;
+  // Follow the bent nose stations with a conformal dielectric cap.
+  const cap=loft(densify(G3.fuse,12).filter(row=>row[0]<2.07),56,0,0,1);
+  const cp=cap.attributes.position;
+  for(let i=0;i<cp.count;i++){
+    cp.setY(i,cp.getY(i)*1.012-droop(cp.getX(i)));cp.setZ(i,cp.getZ(i)*1.012);
+  }
+  cap.computeVertexNormals();C.add(new THREE.Mesh(cap,M.dark));
+  for(const side of [-1,1]){
+    const glove=loft([[9.4,.1,.05,.08,2],[12,1.07,.68,.72,1.7],[15.1,1.72,.79,.93,1.7],
+      [19.3,1.46,.52,.84,1.6],[23.1,.22,.12,.17,2]],36,1.02,side*1.06);
+    C.add(new THREE.Mesh(glove,M.body));
+  }
   // cockpit glazing: windscreen, side and eyebrow panes set into the nose contour, body colored frames between
   {const ds=densify(G3.fuse,40),stAt=x=>{for(let i=0;i<ds.length-1;i++)if(x<=ds[i+1][0]){const k=(x-ds[i][0])/(ds[i+1][0]-ds[i][0]);return ds[i].map((v,j)=>v+(ds[i+1][j]-v)*k);}return ds[ds.length-1];};
    const sp=(x,a,off)=>{const [,w,t,b,e]=stAt(x),c=Math.cos(a),s2=Math.sin(a);const z=w*Math.sign(c)*Math.pow(Math.abs(c),2/e),y=(s2>=0?t:b)*Math.sign(s2)*Math.pow(Math.abs(s2),2/e);const r=Math.hypot(y,z)||1;return new THREE.Vector3(x,y+y/r*off-droop(x),z+z/r*off);};
@@ -4231,10 +4300,10 @@ function buildCraft(){const C=new THREE.Group();
    blade(9.2,90,.32);blade(13.5,90,.26);blade(22.5,90,.22);blade(7.4,270,.28);blade(35,270,.22);
    const hv=sp(6.2,270*D,.01);const hatch=new THREE.Mesh(RB(1.1,.02,.7),M.dark);hatch.position.copy(hv);C.add(hatch);}
   addMarkings(C);parts.blis=[];for(const s of [1,-1]){const b=new THREE.Mesh(new THREE.SphereGeometry(.34,16,10),M.dark);b.scale.set(1.5,.75,1.05);b.position.set(3.3,-1.62,s*.6);C.add(b);parts.blis.push(b);} // H sensor blisters under the nose
-  parts.hump=[];for(const x of [16.2,27.8]){const h=new THREE.Mesh(new THREE.SphereGeometry(.62,20,10,0,Math.PI*2,0,Math.PI/2),M.body);h.scale.set(1.9,.55,1);h.position.set(x,1.74,0);C.add(h);parts.hump.push(h);} // J dorsal humps, approximate
+  parts.hump=[];for(const x of [16.2,27.8]){const h=new THREE.Mesh(loft([[-.86,.06,.03,.06,2],[-.39,.57,.49,.26,2.4],[.16,.62,.62,.26,2.4],[.63,.41,.31,.24,2],[.99,.03,.04,.05,2]],28),M.tf33);h.scale.set(1.9,.55,1);h.position.set(x,x<20?1.79:1.753,0);C.add(h);parts.hump.push(h);} // J dorsal humps, approximate
   // wing with stored base positions so it can flex
   const half=G3.wingHalf,full=half.concat(half.slice().reverse().map(([x,z])=>[x,-z]));
-  wingGeo=FX.wingGeo({half:G3.wingHalf,tcRoot:.15,tcTip:.09,yRoot:1.05,yTip:1.42,nS:SMALL?20:30,nC:SMALL?16:24});if(0){const a=wingGeo.attributes.position.array;for(let i=0;i<a.length;i+=3){const t=1-.55*Math.min(1,Math.abs(a[i+2])/(G3.span/2));a[i+1]=G3.wingY+(a[i+1]-G3.wingY)*t;}}wingBase=wingGeo.attributes.position.array.slice();const wing=new THREE.Mesh(wingGeo,M.body);C.add(wing);parts.wing=wing;
+  wingGeo=FX.wingGeo({half:G3.wingHalf,tcRoot:.15,tcTip:.09,yRoot:1.05,yTip:1.42,nS:SMALL?30:52,nC:SMALL?24:36});if(0){const a=wingGeo.attributes.position.array;for(let i=0;i<a.length;i+=3){const t=1-.55*Math.min(1,Math.abs(a[i+2])/(G3.span/2));a[i+1]=G3.wingY+(a[i+1]-G3.wingY)*t;}}wingBase=wingGeo.attributes.position.array.slice();const wing=new THREE.Mesh(wingGeo,M.body);C.add(wing);parts.wing=wing;
   const hh=G3.htail,hf=hh.concat(hh.slice().reverse().map(([x,z])=>[x,-z]));C.add(new THREE.Mesh(FX.wingGeo({half:G3.htail,tcRoot:.1,tcTip:.08,yRoot:G3.htailY,yTip:G3.htailY+.12,nS:10,nC:16}),M.body));
   const fin=new THREE.Mesh(FX.finGeo(G3.fin,{tcRoot:.1,tcTip:.08}),M.body);fin.position.y=G3.fin.y;C.add(fin);
   // engine pods: each holds an H (TF33) and a J (F130) set for the swap
@@ -4248,15 +4317,21 @@ function buildCraft(){const C=new THREE.Group();
   for(const s of [1,-1]){const g=new THREE.Group();const z=G3.hwp.z*s;g.position.set(0,0,z);const b=new THREE.Mesh(RB(G3.hwp.x1-G3.hwp.x0,.5,.32),M.rack);b.position.set((G3.hwp.x0+G3.hwp.x1)/2,WCY(G3.hwp.z)-WHT(G3.hwp.z)*.9-.25,0);g.add(b);const w=new THREE.Group();w.position.set(G3.hwp.x0,WCY(G3.hwp.z)-WHT(G3.hwp.z)*.9-.5,0);g.add(w);g.userData={z,w};C.add(g);hwps.push(g);}
   // main gear trucks (they swivel for crosswind landings) and wingtip outriggers
   for(const [x,z] of G3.trucks){const t=new THREE.Group();t.position.set(x,-1.45,z);const leg=new THREE.Group();t.add(leg);const L=-G3.groundY-1.45-.56;
+    const fairing=loft([[x-1.45,.12,.12,.06,2],[x-.68,.52,.72,.35,2.3],[x+.55,.6,.67,.36,2.4],[x+1.72,.11,.08,.04,2]],24,-1.15,z*.83);
+    C.add(new THREE.Mesh(fairing,M.body));oleo52(leg,L,.11);
     const st=new THREE.Mesh(new THREE.CylinderGeometry(.11,.11,L,10),M.gear);st.position.y=-L/2;leg.add(st);
-    for(const dz of [-.36,.36]){const w=new THREE.Mesh(new THREE.CylinderGeometry(.56,.56,.36,20),M.tire);w.rotation.x=Math.PI/2;w.position.set(0,-L,dz);leg.add(w);}
+    for(const dz of [-.36,.36])wheel52(leg,L,dz,.56,.36);
     const axle=new THREE.Mesh(RB(.18,.18,.9),M.gear);axle.position.y=-L;leg.add(axle);t.userData={leg,side:Math.sign(z)};C.add(t);trucks.push(t);}
   for(const s of [1,-1]){const o=new THREE.Group(),z=G3.outrig.z*s;o.position.set(G3.outrig.x,0,z);const top=WCY(z)-WHT(z)*.8+flexAt(z,G3.flexGround),L=top-G3.groundY-.36;const leg=new THREE.Group();leg.position.y=top;o.add(leg);
-    const st=new THREE.Mesh(new THREE.CylinderGeometry(.07,.07,L,8),M.gear);st.position.y=-L/2;leg.add(st);const w=new THREE.Mesh(new THREE.CylinderGeometry(.36,.36,.22,16),M.tire);w.rotation.x=Math.PI/2;w.position.y=-L;leg.add(w);o.userData={leg,z};C.add(o);outrigs.push(o);}
+    const st=new THREE.Mesh(new THREE.CylinderGeometry(.07,.07,L,8),M.gear);st.position.y=-L/2;leg.add(st);wheel52(leg,L,0,.36,.22);oleo52(leg,L,.07);o.userData={leg,z};C.add(o);outrigs.push(o);}
   // bomb bay: doors, cavity, rotary launcher
   const bx0=G3.bay.x0,bx1=G3.bay.x1,bl=bx1-bx0;
   bayCav=new THREE.Mesh(RB(bl,1.6,2.5),M.bay);bayCav.position.set((bx0+bx1)/2,-.95,0);bayCav.visible=false;C.add(bayCav);
-  for(const s of [1,-1]){const d=new THREE.Group();d.position.set(bx0,-1.66,s*1.22);const pl=new THREE.Mesh(RB(bl,.06,1.22),M.door);pl.position.set(bl/2,0,-s*.61);d.add(pl);d.userData.s=s;C.add(d);doors.push(d);}
+  for(const s of [1,-1]){const d=new THREE.Group();d.position.set(bx0,-1.66,s*1.22);const pl=new THREE.Mesh(RB(bl,.06,1.22),M.door);pl.position.set(bl/2,0,-s*.61);d.add(pl);
+    for(const fraction of [.035,.25,.5,.75,.965]){
+      const rib=new THREE.Mesh(RB(.062,.09,1.18),M.rack);
+      rib.position.set(bl*fraction,.028,-s*.61);d.add(rib);
+    }d.userData.s=s;C.add(d);doors.push(d);}
   launcher=new THREE.Group();launcher.position.set(bx0+.4,-.86,0);C.add(launcher);
   const shaft=new THREE.Mesh(new THREE.CylinderGeometry(.14,.14,bl-.8,12),M.rack);shaft.rotation.z=Math.PI/2;shaft.position.x=(bl-.8)/2;launcher.add(shaft);
   extW=new THREE.Group();C.add(extW);
@@ -4275,14 +4350,37 @@ function buildCraft(){const C=new THREE.Group();
 /* ===== flaps and spoilers ===== */
 const teX=z=>G3.te(z),leX=z=>G3.le(z),halfT=z=>G3.wingT*(1-.55*Math.min(1,Math.abs(z)/(G3.span/2)))/2;
 function hingeGroup(A,B){const Z=B.clone().sub(A);const len=Z.length();Z.normalize();const X=new THREE.Vector3(1,0,0);X.sub(Z.clone().multiplyScalar(X.dot(Z))).normalize();const Y=new THREE.Vector3().crossVectors(Z,X);const g=new THREE.Group();g.matrixAutoUpdate=true;g.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(X,Y,Z));g.position.copy(A);g.userData.len=len;return g;}
-function buildSurfaces(){const fm=M.door;
+function buildSurfaces(){
+  // The hinged panels use local UVs. Projecting the bay door livery here
+  // stretches the entire airframe atlas across each narrow flap.
+  const fm=new THREE.MeshStandardMaterial({color:0x555e69,roughness:.68,metalness:.24});
+  const seam=new THREE.MeshStandardMaterial({color:0x303740,roughness:.74,metalness:.18});
   for(const s of [1,-1])for(const [z0,z1,ch] of [[1.9,9.4,1.9],[10.4,19.6,1.6]]){const A=new THREE.Vector3(teX(z0)-.05,G3.wingY,z0*s),B=new THREE.Vector3(teX(z1)-.05,G3.wingY,z1*s);const h=s>0?hingeGroup(A,B):hingeGroup(B,A);const slide=new THREE.Group(),rot=new THREE.Group();h.add(slide);slide.add(rot);
-    const m=new THREE.Mesh(RB(ch,.07,h.userData.len),fm);m.position.set(ch/2,0,h.userData.len/2);m.castShadow=true;rot.add(m);h.userData={...h.userData,slide,rot,ch,zm:(z0+z1)/2*s,y0:G3.wingY};craft.add(h);flaps.push(h);}
+    const m=new THREE.Mesh(RB(ch,.07,h.userData.len),fm);m.position.set(ch/2,0,h.userData.len/2);m.castShadow=true;rot.add(m);
+    const joint=new THREE.BoxGeometry(ch-.08,.074,.018);
+    for(let i=1;i<6;i++){
+      const strip=new THREE.Mesh(joint,seam);
+      strip.position.z=h.userData.len*(i/6-.5);m.add(strip);
+    }
+    h.userData={...h.userData,slide,rot,ch,zm:(z0+z1)/2*s,y0:G3.wingY};craft.add(h);flaps.push(h);}
   for(const s of [1,-1])for(const [z0,z1] of [[2.5,8.2],[11,15.8],[18.6,24.5]]){const f=.56,xa=z=>leX(z)+(teX(z)-leX(z))*f;const A=new THREE.Vector3(xa(z0),0,z0*s),B=new THREE.Vector3(xa(z1),0,z1*s);const h=s>0?hingeGroup(A,B):hingeGroup(B,A);const rot=new THREE.Group();h.add(rot);const ch=(teX((z0+z1)/2)-leX((z0+z1)/2))*.14;
     const m=new THREE.Mesh(RB(ch,.05,h.userData.len),fm);m.position.set(ch/2,.025,h.userData.len/2);rot.add(m);h.userData={...h.userData,rot,zm:(z0+z1)/2*s,z0,z1};craft.add(h);spoilers.push(h);}}
-function surfStep(dt){const ft=S.flapT??0,sp=S.spoilT??0;S.flap=(S.flap??0)+(ft-(S.flap??0))*Math.min(1,dt*.9);S.spoil=(S.spoil??0)+(sp-(S.spoil??0))*Math.min(1,dt*4);
-  for(const f of flaps){const u=f.userData;f.position.y=WCY(u.zm)-.07+flexAt(u.zm);u.slide.position.x=-u.ch*.96+S.flap*u.ch*.95;u.rot.rotation.z=-S.flap*32*D2R;u.slide.visible=S.flap>.01;}
-  for(const p of spoilers){const u=p.userData;p.position.y=WCY(u.zm)+WUP(u.zm,.56)-.01+flexAt(u.zm);u.rot.rotation.z=S.spoil*55*D2R;p.visible=S.spoil>.01;}}
+// Refit the spanwise hinge to both ends of the flexing wing. Using only
+// the midpoint leaves the outer edges hanging clear at full droop.
+function flexHinge(h,spoiler){
+  const u=h.userData;if(u.flex===S.flex)return;u.flex=S.flex;
+  const z=h.position.z,q=2*u.zm-z;
+  const height=v=>WCY(v)+flexAt(v)+(spoiler?WUP(v,.56)-.017:-.036);
+  h.position.y=height(z);
+  const x=v=>spoiler?leX(v)+.56*(teX(v)-leX(v)):teX(v);
+  const Z=new THREE.Vector3(x(q)-x(z),height(q)-height(z),q-z);
+  h.scale.z=Z.length()/u.len;Z.normalize();
+  const X=new THREE.Vector3(Z.z,0,-Z.x).normalize(),Y=new THREE.Vector3().crossVectors(Z,X);
+  h.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(X,Y,Z));
+}
+function surfStep(dt){const ft=S.flapT??0,sp=S.spoilT??0;S.flap=(S.flap??0)+(ft-(S.flap??0))*(1-Math.exp(-dt*.95));S.spoil=(S.spoil??0)+(sp-(S.spoil??0))*(1-Math.exp(-dt*4));
+  for(const f of flaps){const u=f.userData;flexHinge(f,false);u.slide.position.x=-u.ch*.96+S.flap*u.ch*.95;u.rot.rotation.z=-S.flap*32*D2R;u.slide.visible=S.flap>.01;}
+  for(const p of spoilers){const u=p.userData;flexHinge(p,true);u.rot.rotation.z=S.spoil*55*D2R;p.visible=S.spoil>.01;}}
 
 /* ===== time of day ===== */
 function applyTOD(k){TOD=FX.TOD[k];const U=sky.userData.U;U.uTop.value.set(TOD.top);U.uMid.value.set(TOD.mid);U.uHor.value.set(TOD.hor);U.uGnd.value.set(TOD.gnd);U.uSunC.value.set(TOD.sunC);U.uSun.value.set(...TOD.sunDir).normalize();
@@ -4514,7 +4612,7 @@ function seqStep(dt){const q=S.seq;if(!q)return;q.t=window.AtlasReader?.advance(
   else{S.flapT=t<15?1:0;S.spoilT=t>6.2&&t<14?1:0;S.air=1-sm(ss(0,6));S.gear=sm(ss(.5,3.5));S.flex=G3.flexAir+(G3.flexGround-G3.flexAir)*sm(ss(4.5,7.5));S.thr=t<6?.45:Math.max(0,.45-ss(6,7)*.45);S.speed=t<6?70:70*(1-sm(ss(6,15)));S.chute=t>6.4&&t<15.5?Math.min(1,(t-6.4)/.8):Math.max(0,1-(t-15.5));
     if(t>6&&!q.c1){q.c1=1;caption(BJ.caps.chute);}if(t>16.5){S.seq=null;S.speed=0;S.chute=0;S.thr=0;$('seqBtn').disabled=false;$('seqBtn').textContent='Take off';$('seqBtn').dataset.seq='takeoff';$('thr').value=0;}}
   $('thr').value=S.thr;}
-function bayStep(dt){const tgt=S.bayOpen?1:0;S.bay+=(tgt-S.bay)*Math.min(1,dt*3.2);if(Math.abs(tgt-S.bay)<.002)S.bay=tgt;
+function bayStep(dt){const tgt=S.bayOpen?1:0;S.bay+=(tgt-S.bay)*(1-Math.exp(-dt*3.45));if(Math.abs(tgt-S.bay)<.002)S.bay=tgt;
   doors.forEach(d=>{d.rotation.x=-d.userData.s*S.bay*82*D2R;});const open=S.bay>.02;bayCav.visible=open;launcher.visible=open||S.mode==='xray';M.body.clippingPlanes=open?clipPlanes:[];
   if(open){craft.updateMatrixWorld();clipLocal.forEach((p,i)=>clipPlanes[i].copy(p).applyMatrix4(craft.matrixWorld));}
   // rotary launcher steps one station per release
@@ -4584,6 +4682,7 @@ function loop(now){if(window.AtlasReader?.suspended||!S.vis||document.hidden){la
   if(lastFlex!==S.flex){const a=wingGeo.attributes.position.array;for(let i=0;i<a.length;i+=3)a[i+1]=wingBase[i+1]+flexAt(wingBase[i+2]);wingGeo.attributes.position.needsUpdate=true;wingGeo.computeVertexNormals();lastFlex=S.flex;
     pods.forEach(p=>p.position.y=G3.podY+flexAt(p.userData.z));tanks.forEach(t=>t.position.y=WCY(25.5)-WHT(25.5)-.42+flexAt(t.userData.z));decalsW.forEach(d=>d.position.y=d.userData.y0+flexAt(d.userData.z));hwps.forEach(h=>h.position.y=flexAt(h.userData.z));outrigs.forEach(o=>o.position.y=flexAt(o.userData.z)-flexAt(o.userData.z,G3.flexGround));}
   // gear swing and crab
+  for(const {hub,r} of rolling)hub.rotation.z+=S.speed*dt/r*Math.max(0,1-3*S.air);
   const gk=1-S.gear;trucks.forEach(t=>{t.userData.leg.rotation.x=t.userData.side*gk*Math.PI*.5;t.rotation.y=-S.crab*D2R;t.visible=S.gear>.02;});outrigs.forEach(o=>{o.userData.leg.rotation.x=-Math.sign(o.userData.z)*gk*Math.PI*.5;o.visible=S.gear>.02;});
   craft.rotation.y=S.crab*D2R;
   // ground roll, climb and fade
@@ -4599,7 +4698,7 @@ function loop(now){if(window.AtlasReader?.suspended||!S.vis||document.hidden){la
   // render modes
   for(const m of mats){const x=S.mode==='xray',b=S.mode==='blue';m.transparent=x;m.opacity=x?.22:1;m.depthWrite=!x;m.wireframe=b;}for(const d of decals)d.visible=S.mode==='solid';
   // fans, lights, sky
-  const fs=dt*(4+S.thr*46);for(const f of fans)f.rotation.x+=fs;
+  const fs=dt*(.24+S.thr*14);for(const f of fans)f.rotation.x+=fs;
   for(const l of navL){const k=l.userData.kind;let a=1;if(k==='beacon')a=Math.pow(Math.max(0,Math.sin(tt*5.2+(l.position.y>0?0:1.6))),6);else if(k==='strobe')a=((tt+.2)%2)<.06?.55:0;else if(l.userData.z)l.position.y=WCY(28.2)+flexAt(l.userData.z);if(l.userData.z&&k==='strobe')l.position.y=WCY(28.2)+flexAt(l.userData.z);l.userData.s.material.opacity=Math.min(1,.9*a*TOD.nav);l.userData.m.visible=k==='nav'||a>.05;l.userData.s.scale.setScalar(l.userData.base*(.6+.4*a));}
   sky.userData.U.uStars.value=Math.min(1,TOD.stars+S.air*.4);sky.userData.U.uGlow.value=1-S.air*.25;
   if(RTM)RTM.step(dt);controls.update();{const cd=camera.position.distanceTo(controls.target),nn=Math.min(3,Math.max(.05,cd*.012));if(Math.abs(nn-camera.near)>nn*.12){camera.near=nn;camera.updateProjectionMatrix();}}craft.updateMatrixWorld();SKN.update();{const h=S.swap<.5;for(const o of shims){const on=(o.type==='tf33')===h;o.m.visible=on;o.m.userData.U.uT.value=tt;o.m.userData.U.uK.value=on?(.25+S.thr*.9)*(1-.55*S.air):0;}}if(fxc)fxc.render();else renderer.render(scene,camera);projectLabels();if((tt*10|0)%2===0)hud();

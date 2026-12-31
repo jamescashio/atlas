@@ -4127,18 +4127,35 @@ const BL=[[6.2,.7,.15,.3,-.42],[4.6,1.5,.2,.5,-.5],[3.5,1.9,.25,.6,-.55],[-4.3,2
 const P={},ST={};let j36,runway,f22o,lastW=0;const V={},_q=new THREE.Quaternion();
 function rng36(seed){let s=seed;return ()=>(s=(s*16807)%2147483647)/2147483647;}
 function planTex(){const W=SMALL?1024:2048,H=Math.round(W*J.S/J.L),[c,g]=cv(W,H),r=rng36(37),X=x=>(x/J.L+.5)*W,Z=z=>(z/J.S+.5)*H,m=W/J.L;
- g.fillStyle='#7b858d';g.fillRect(0,0,W,H);for(let i=0;i<800;i++){g.fillStyle=`rgba(${r()<.5?'0,0,0':'255,255,255'},${(r()*.03).toFixed(3)})`;g.beginPath();g.arc(r()*W,r()*H,(6+r()*40)*m/100,0,7);g.fill();}
+ g.fillStyle='#657382';g.fillRect(0,0,W,H);for(let i=0;i<800;i++){g.fillStyle=`rgba(${r()<.5?'0,0,0':'255,255,255'},${(r()*.03).toFixed(3)})`;g.beginPath();g.arc(r()*W,r()*H,(6+r()*40)*m/100,0,7);g.fill();}
  for(let i=0;i<70;i++){g.fillStyle=`rgba(${r()<.5?'24,30,36':'225,230,234'},${(.02+r()*.035).toFixed(3)})`;g.fillRect(r()*W,r()*H,(.6+r()*2.4)*m,(.4+r()*1.6)*m);}
  const ln=(pts,w,col)=>{g.strokeStyle=col;g.lineWidth=w;g.lineJoin='round';for(const s of [1,-1]){g.beginPath();pts.forEach(([x,z],i)=>g[i?'lineTo':'moveTo'](X(x),Z(s*z)));g.stroke();}};
  const th=Math.max(1.5,m*.022),dk='rgba(16,22,28,.45)';
- ln(FULLJ.slice(0,6),m*.16,'rgba(170,180,188,.7)');ln([[1.27,4.04],[-2,4.6],[-5.4,7.4]],th,'rgba(16,22,28,.25)');
+ ln(FULLJ.slice(0,6),m*.31,'rgba(189,199,207,.91)');ln([[1.27,4.04],[-2,4.6],[-5.4,7.4]],th,'rgba(16,22,28,.25)');
  ln([[5,1.75],[2.6,2.1],[0,2.35],[-3,2.4],[-6,2.25],[-7.6,2.05]],th,'rgba(16,22,28,.3)');for(const x of [8.2,6.0,3.3,.4,-2.8,-5.6])ln([[x,0],[x,x>5?1.0:2.2]],th,'rgba(16,22,28,.24)');
  ln([[-1,4.7],[-5.6,7.6],[-7.2,7.4],[-3.2,4.7],[-1,4.7]],th,dk);ln([[-4.6,2.6],[-6.8,4.2],[-8.4,3.2],[-6.2,2.6],[-4.6,2.6]],th,'rgba(16,22,28,.3)');
  for(const z of [3.3,5.2,7.2])ln([[-.8+z*-.6,z],[-1.4+z*-.6,z+.5]],th,'rgba(16,22,28,.22)');
+ // Mirrored dielectric borders, sawtooth seams and flush service covers.
+ for(const seam of [
+  [[2.9,2.9],[1.1,3.8],[-7.56,9.18],[-8.58,9.18]],
+  [[.57,3.08],[-1.8,4.55],[-2.58,4.4],[-5.15,6],[-5.73,5.85],[-7.73,7.09]],
+  [[-7.25,9.07],[-7.85,5.9],[-9.58,2.58]],
+  [[-6.66,7.73],[-6.99,5.86],[-8.53,2.93],[-6.44,2.93],[-5.2,5.25]],
+  [[-.71,3.3],[-3.3,4.91],[-4.65,4.5],[-3.05,3.47],[-.71,3.3]]
+ ]){
+  ln(seam,.118*m,'#93a1aa');ln(seam,.032*m,'#293842');
+ }
+ for(let i=0;i<4;i++){
+  const x=-4.4-i*.7,z=3.4+i*.77;
+  ln([[x,z],[x-.44,z+.28],[x-.79,z+.16],[x-.35,z-.12],[x,z]],th,dk);
+ }
+ ln([[-7.39,9.36],[-8.64,9.36]],.16*m,'#323d48');
  const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;t.repeat.set(1/J.L,1/J.S);t.offset.set(.5,.5);return t;}
 function nozTex(){const N=256,[c,g]=cv(N,64);g.fillStyle='#4a4f55';g.fillRect(0,0,N,64);for(let i=0;i<16;i++){g.fillStyle=i%2?'rgba(0,0,0,.25)':'rgba(255,230,190,.06)';g.fillRect(i*16,0,14,64);g.fillStyle='rgba(0,0,0,.45)';g.fillRect(i*16+14,0,2,64);}const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t;}
-function mkMats(){M.top=std(0xffffff,.5,.25,{map:planTex()});M.body=skin('#7b858d',{seed:71,m:1.6,rough:.5,metal:.25});M.body2=skin('#727c84',{seed:77,m:1.6,rough:.52,metal:.25});M.cs=skin('#78828a',{seed:79,m:1.2,rough:.5,metal:.25});M.radome=std(0x8a949b,.5,.15);
- M.dk=std(0x15191c,.7,.3);M.duct=std(0x0c0f11,.9,.1,{side:THREE.DoubleSide});M.glass=std(0x4c4430,.06,.9,{transparent:true,opacity:.88});M.glass.userData.tr=1;M.glass.userData.op=.86;M.frame=std(0x3e474e,.5,.4);
+function mkMats(){M.top=std(0xffffff,.5,.25,{map:planTex()});M.body=skin('#738291',{seed:71,m:1.6,rough:.64,metal:.16});M.body2=skin('#606c78',{seed:77,m:1.6,rough:.52,metal:.25});M.cs=skin('#485766',{seed:79,m:1.2,rough:.64,metal:.16});M.radome=std(0x8a949b,.5,.15);
+ M.dk=std(0x15191c,.7,.3);M.duct=std(0x0c0f11,.9,.1,{side:THREE.DoubleSide});M.glass=std(0x785536,.184,.74,{transparent:true,opacity:.96});M.glass.userData.tr=1;M.glass.userData.op=.96;M.frame=std(0x3e474e,.5,.4);
+ M.seal=std(0x252f38,.49,.32);M.ram=std(0xa6b1b8,.68,.14,{side:THREE.DoubleSide});
+ M.hot=std(0x816f5f,.46,.62,{side:THREE.DoubleSide});
  M.tire=std(0x151617,.95,.05);M.strut=std(0xb4bbc0,.35,.7);M.hub=std(0xd8dcde,.5,.3);M.bay=std(0xd4d8d5,.75,.1,{side:THREE.BackSide});M.store=std(0xdfe3e4,.5,.3);M.storeD=std(0x30363b,.6,.3);
  M.noz=std(0xffffff,.42,.75,{map:nozTex(),side:THREE.DoubleSide});M.nozf=std(0x50565c,.45,.72,{side:THREE.DoubleSide});M.mark=new THREE.MeshBasicMaterial({color:0xe9e4d2});M.person=std(0x3d4a5a,.8,.1);
  M.ghost=new THREE.MeshBasicMaterial({color:0x7fd4ff,transparent:true,opacity:.2,depthWrite:false,side:THREE.DoubleSide});
@@ -4155,9 +4172,27 @@ function buildJ36(){const G=new THREE.Group(),U=G.userData={k:'j36',doors:[],gea
  /* five trailing edge surfaces a side (Wikipedia): two split ruddervons outboard that open up and down as photographed on approach, three elevons inboard; each turns about its hinge line */
  for(const s of [1,-1])CSZ.forEach(([z1,z2,split],i)=>{const x1=teX(z1),x2=teX(z2),dx=x2-x1,dz=z2-z1,ol=[[0,0],[dx,s*dz],[dx-CC,s*dz],[-CC,0]];
   const ax=new THREE.Vector3(dx,0,s*dz).normalize();if(ax.z>0)ax.negate();
-  for(const half of split?['u','l']:['e']){const g=grp(G,x1+CC,cy+(half==='u'?.055:half==='l'?-.055:0),s*z1);foil(ol,half==='e'?.2:.1,M.cs,g,.06);U.cs.push({g,ax,half,s,i});}});
+  for(const half of split?['u','l']:['e']){
+   const g=grp(G,x1+CC,cy+(half==='u'?.055:half==='l'?-.055:0),s*z1);
+   foil(ol,split?.1:.2,M.cs,g,.06);
+   const d=s*dz,strip=foil([[-1.1,0],[dx-1.1,d],[dx-1.19,d],[-1.19,0]],.012,M.ram,g,.005);
+   strip.position.y=half==='l'?-.05:split?.05:.1;
+   if(split){
+    const h=half==='u'?-1:1;
+    const inset=foil([[-.12+dx*.09,d*.09],[-.12+dx*.91,d*.91],[-1.12+dx*.91,d*.91],[-1.12+dx*.09,d*.09]],.016,M.duct,g,.005);
+    inset.position.y=h*.05;
+    for(const f of [.16,.5,.84])mesh(boxG(.94,.022,.033),M.nozf,dx*f-.62,h*.061,d*f,g);
+   }
+   U.cs.push({g,ax,half,s,i});
+  }});
  /* blended body with a lighter radome; it ends at the deck that carries the exhaust trenches */
  K.loft(CB.slice(0,3).map(([x,w,t,b])=>[x,w,t,b,cy]),M.radome,G,28,1.6,{capB:false});K.loft(CB.slice(2).map(([x,w,t,b])=>[x,w,t,b,cy]),M.body,G,30,1.6,{capA:false});
+ // Curved shoulders tie the chine into the wing, then taper into the exhaust deck.
+ for(const s of [-1,1]){
+  const shoulder=[[5.3,.46,.34,1.36],[3,.88,.55,1.56],[.5,1.18,.57,1.77],[-2.9,1.34,.52,1.88],[-5.7,1.22,.47,1.88],[-7.65,.91,.43,1.81],[-8.45,.63,.07,1.76]];
+  K.loft(shoulder.map(([x,w,h,z])=>[x,w,h,.07,cy+.08,z*s]),M.body,G,24,2.15);
+ }
+ K.loft([[8.85,.75,.55,.36,cy],[8.74,.78,.57,.37,cy]],M.frame,G,28,1.62,{capA:false,capB:false});
  K.loft(BL.map(([x,w,t,b,y])=>[x,w,t,b,cy+y]),M.body2,G,24,5,{skip:(i,j)=>i===2&&(j===17||j===18)});
  // The glazing needs a continuous lower sill where it overhangs the curved nose.
  {const sill=mesh(new THREE.SphereGeometry(1,32,9,0,2*Math.PI,Math.PI/2,Math.PI/2),M.body,CAN.x,cy+CAN.y,0,G);
@@ -4182,18 +4217,27 @@ function buildJ36(){const G=new THREE.Group(),U=G.userData={k:'j36',doors:[],gea
   U.hatches.push(hinge);
  }
  /* side by side cockpit under one tinted canopy with a centre frame between the two windscreens; EOTS window ahead of it (Wikipedia) */
- {const c=mesh(new THREE.SphereGeometry(1,30,14,0,PI*2,0,PI/2),M.glass,CAN.x,cy+CAN.y,0,G);c.scale.set(CAN.hl,CAN.h,CAN.hw);const f=mesh(new THREE.SphereGeometry(1,30,8,0,PI*2,0,PI/2),M.frame,CAN.x,cy+CAN.y,0,G);f.scale.set(CAN.hl+.01,CAN.h+.006,.035);
-  const r=mesh(new THREE.TorusGeometry(1,.022,8,30,PI),M.frame,CAN.x-CAN.hl*.55,cy+CAN.y,0,G);r.rotation.y=PI/2;r.scale.set(CAN.hw*.85,CAN.h*.86,1);
+ {const c=mesh(new THREE.SphereGeometry(1,60,24,0,PI*2,0,PI/2),M.glass,CAN.x,cy+CAN.y,0,G);c.scale.set(CAN.hl,CAN.h,CAN.hw);const f=mesh(new THREE.SphereGeometry(1,60,14,0,PI*2,0,PI/2),M.frame,CAN.x,cy+CAN.y,0,G);f.scale.set(CAN.hl+.01,CAN.h+.006,.021);
+  for(const f of [-.64,.4]){
+   const r=mesh(new THREE.TorusGeometry(1,.025,8,48,PI),M.seal,CAN.x+CAN.hl*f,cy+CAN.y,0,G);
+   r.rotation.y=PI/2;r.scale.set(CAN.hw*Math.sqrt(1-f*f),CAN.h*Math.sqrt(1-f*f),1);
+  }
+  const seal=mesh(new THREE.TorusGeometry(1,.032,8,72),M.ram,CAN.x,cy+CAN.y,0,G);
+  seal.rotation.x=PI/2;seal.scale.set(CAN.hl,CAN.hw,1);
   for(const z of [-.42,.42])inside(U,mesh(boxG(.5,.75,.45),M.iSeat,CAN.x-.2,cy+.62,z,G));const e=mesh(new THREE.CylinderGeometry(.15,.2,.08,6),M.dk,7.75,cy+.66,0,G);e.rotation.z=-.22;e.scale.set(1.5,1,1);}
  /* dorsal diverterless inlet behind the canopy (Wikipedia), with its bump ahead of the lip */
- {const b=mesh(new THREE.SphereGeometry(1,22,8,0,PI*2,0,PI/2),M.body,4.0,cy+1.02,0,G);b.scale.set(.95,.17,.55);
-  K.loft([[3.1,.86,.46,.02,cy+1.06],[1.5,.82,.5,.05,cy+1.1],[-.8,.55,.3,.05,cy+1.04],[-2.8,.15,.06,.05,cy+.96]],M.body,G,24,3.5,{capA:false});K.loft([[3.12,.78,.4,.01,cy+1.07],[2.0,.7,.38,.01,cy+1.09]],M.duct,G,20,3.5,{capA:false});}
+ {const b=mesh(new THREE.SphereGeometry(1,38,16,0,PI*2,0,PI/2),M.body,3.61,cy+1.035,0,G);b.scale.set(.92,.184,.63);
+  K.loft([[3.2,.89,.5,.035,cy+1.06],[2.66,.96,.56,.05,cy+1.08],[1,.89,.49,.07,cy+1.08],[-1.45,.72,.35,.08,cy+.92],[-4.8,.52,.18,.07,cy+.73],[-6.5,.26,.09,.1,cy+.55]],M.body,G,28,3.5,{capA:false});
+  K.loft([[3.26,.8,.423,.014,cy+1.076],[2.4,.69,.37,.02,cy+1.085]],M.duct,G,24,3.5,{capA:false});
+  K.loft([[3.26,.8,.423,.014,cy+1.076],[3.23,.89,.5,.035,cy+1.06],[3.04,.923,.53,.04,cy+1.07]],M.ram,G,28,3.5,{capA:false,capB:false});
+ }
  for(const s of [1,-1]){
   /* side inlet under the wing near the leading edge kink, feeding an outer engine; first prototype with caret ramps, second with a diverterless bump (Wikipedia) */
   K.loft([[INL.x,.45,.33,.36,cy-.5,s*INL.z],[2.6,.47,.35,.38,cy-.52,s*1.85],[.6,.4,.3,.34,cy-.55,s*1.65],[-1.4,.2,.18,.2,cy-.55,s*1.5]],M.body2,G,20,4,{capA:false});
   K.loft([[INL.x+.01,.4,.28,.31,cy-.5,s*INL.z],[3.4,.36,.24,.27,cy-.51,s*1.88]],M.duct,G,16,4,{capA:false});
+  K.loft([[INL.x+.035,.395,.28,.305,cy-.50,s*INL.z],[INL.x+.02,.46,.34,.37,cy-.50,s*INL.z],[INL.x-.18,.468,.35,.375,cy-.50,s*INL.z]],M.ram,G,24,4,{capA:false,capB:false});
   {const lip=foil([[INL.x,s*1.45],[5.0,s*2.37],[INL.x,s*2.37]],.05,M.body2,G,.02);lip.position.y=cy-.86;U.p1.push(lip);const w=extrude([[INL.x,cy-.15],[5.0,cy-.86],[INL.x,cy-.86]],.05,M.body2,G);w.position.z=s*2.37;U.p1.push(w);}
-  {const lip=foil([[INL.x,s*1.45],[4.6,s*1.45],[4.6,s*2.37],[INL.x,s*2.37]],.05,M.body2,G,.02);lip.position.y=cy-.86;U.p2.push(lip);const b=mesh(new THREE.SphereGeometry(1,20,8,0,PI*2,PI/2,PI/2),M.body2,5.15,cy-.14,s*INL.z,G);b.scale.set(1.0,.3,.5);U.p2.push(b);}
+  {const lip=foil([[INL.x,s*1.45],[4.6,s*1.45],[4.6,s*2.37],[INL.x,s*2.37]],.05,M.body2,G,.02);lip.position.y=cy-.86;U.p2.push(lip);const b=mesh(new THREE.SphereGeometry(1,36,16,0,PI*2,PI/2,PI/2),M.body2,4.86,cy-.12,s*INL.z,G);b.scale.set(.91,.34,.43);U.p2.push(b);}
   /* engine ducts in X ray (illustrative) */
   {const d=inside(U,K.strut(.36,M.iDuct,G));K.span(d,new THREE.Vector3(INL.x,cy-.5,s*INL.z),new THREE.Vector3(-2.6,cy+.12,s*1.75));}
   /* side bay: a dark recess behind a door that swings down and out (illustrative) */
@@ -4211,6 +4255,14 @@ function buildJ36(){const G=new THREE.Group(),U=G.userData={k:'j36',doors:[],gea
    door(GEAR.mx,cy-.22,s*(GEAR.mz-.63),-s,2.3,.85);
    leg(g,cy);}
  }
+ for(const d of U.doors){
+  const w=d.userData.side?.5:1.19,L=d.userData.side?SBAY.x0-SBAY.x1:BAY.x0-BAY.x1+.1,s=d.userData.s;
+  mesh(boxG(L-.08,.02,.048),M.seal,0,-.037,-s*(w-.032),d);
+  for(const f of [-.42,-.21,0,.21,.42]){
+   mesh(boxG(.09,.045,w*.84),M.ram,L*f,.013,-s*w*.5,d);
+   mesh(cylG(.05,.26,12),M.frame,L*f,0,0,d).rotation.z=PI/2;
+  }
+ }
  /* main bay: a cavity between the main legs, about 7.6 m long (ASPI) */
  {const L=BAY.x0-BAY.x1+.1,cx=(BAY.x0+BAY.x1)/2;mesh(boxG(L,.55,2.38),M.bay,cx,cy-.88,0,G).userData.noMeasure=true;mesh(boxG(L,.45,.06),M.dk,cx,cy-.86,0,G).userData.noMeasure=true;}
  /* nose gear: twin wheels (Wikipedia), doors either side */
@@ -4218,13 +4270,21 @@ function buildJ36(){const G=new THREE.Group(),U=G.userData={k:'j36',doors:[],gea
   for(const s of [1,-1])door(GEAR.nx+.1,cy-.7,s*.44,s,1.4,.63);leg(g,cy-.65);}
  /* three engines side by side (ASPI); exhausts: first prototype in recessed trenches on the upper trailing edge, second prototype flat vectoring nozzles (Wikipedia) */
  for(const z of TRZ){const fl=K.plate([[TRX[0],z-.55],[TRX[1]+(Math.abs(z)>1?-.3:0),z-.55],[TRX[1]+(Math.abs(z)>1?-.3:0),z+.55],[TRX[0],z+.55]],.04,M.duct,G);fl.position.y=cy+.155;
-  for(const x of [-8.6,-9.5,-10.3])mesh(boxG(.05,.03,1.06),M.dk,x,cy+.18,z,G);
+  for(let i=0;i<9;i++)mesh(boxG(.047,.021,1.06),i%3?M.nozf:M.hot,-8.44-i*.271,cy+.183,z,G);
+  const hood=grp(G,0,cy,z);U.p1.push(hood);
+  K.loft([[-7.31,.625,.32,.13,.42],[-7.86,.6,.27,.14,.42],[-8.23,.544,.215,.13,.42]],M.noz,hood,24,5,{capB:false});
+  K.loft([[-7.95,.467,.15,.105,.41],[-8.23,.491,.17,.117,.41]],M.duct,hood,24,5,{capB:false});
+  for(let j=0;j<6;j++){
+   const w=-.51+j*.17;
+   const tooth=foil([[-8.16,w],[-8.44,w+.085],[-8.16,w+.17]],.033,j%2?M.hot:M.nozf,hood,.008);
+   tooth.position.y=.628-.12*Math.abs(w+.085)**3;
+  }
   const nf=mesh(boxG(.3,.42,1.0),M.dk,TRX[0]-.12,cy+.38,z,G);U.p1.push(nf);for(const k of [-1,1]){const lp=mesh(boxG(.06,.06,1.04),M.nozf,TRX[0]-.28,cy+.38+k*.2,z,G);U.p1.push(lp);}
   {const p=mesh(new THREE.PlaneGeometry(3.2,.9),M.flame,-9.4,cy+.32,z,G);p.rotation.x=-PI/2;p.userData.noMeasure=true;U.fl1.push(p);U.flame.push(p);const c=mesh(new THREE.ConeGeometry(.42,3.4,14,1,true),M.flame,-12.6,cy+.32,z,G);c.rotation.z=PI/2;c.scale.z=1.5;c.scale.x=.45;c.userData.sx=.45;c.userData.noMeasure=true;c.userData.plume=1;U.fl1.push(c);U.flame.push(c);}
   const sh=K.loft([[TRX[0],.5,.24,.2,cy+.37,z],[-9.4,.5,.2,.2,cy+.36,z]],M.body,G,20,5,{capA:false,capB:false});U.p2.push(sh);
   const F=grp(G,-9.4,cy+.36,z);{K.loft([[0,.52,.22,.2,0],[-.4,.52,.19,.18,0],[-1.0,.5,.1,.1,0]],M.nozf,F,22,5,{capA:false,capB:false});K.loft([[-.15,.46,.17,.15,0],[-.99,.46,.08,.08,0]],M.duct,F,18,5,{capA:false});
    for(const k of [1,-1])for(let i=0;i<5;i++){const z0=-.5+i*.2;const t=K.plate([[-.98,z0],[-1.2,z0+.1],[-.98,z0+.2]],.02,M.nozf,F);t.position.y=k*.12;}}U.noz.push(F);U.p2.push(F);
-  for(const [L,r0] of [[2.8,.3],[1.3,.22]]){const p=mesh(new THREE.ConeGeometry(r0,L,16,1,true),M.flame,-10.6-L/2,cy+.36,z,G);p.rotation.z=PI/2;p.scale.z=1.5;p.userData.noMeasure=true;p.userData.plume=1;U.fl2.push(p);U.flame.push(p);}
+  for(const [L,r0] of [[2.8,.3],[1.3,.22]]){const p=mesh(new THREE.ConeGeometry(r0,L,16,1,true),M.flame,-1.10-L/2,0,0,F);p.rotation.z=PI/2;p.scale.z=1.5;p.userData.noMeasure=true;p.userData.plume=1;U.fl2.push(p);U.flame.push(p);}
   inside(U,mesh(cylG(.48,5.0,18),M.iEng2,-5.1,cy+.14,z,G)).rotation.z=PI/2;for(const x of [-2.9,-4.1,-5.3,-6.5])inside(U,mesh(cylG(.52,.12,18),M.iEng,x,cy+.14,z,G)).rotation.z=PI/2;}
  /* fairings between and outside the trenches */
  for(const z of [-2.6,-.875,.875,2.6])K.loft([[TRX[0],z*z>4?.3:.32,.37,.01,cy+.13,z],[-9.5,.3,.2,.01,cy+.13,z],[-10.8,.25,.03,.01,cy+.13,z]],M.body,G,16,4);
@@ -4249,7 +4309,7 @@ function state(t,sc){const o=ST,k=S.mis,mi=sc==='mission';o.p2=S.opt==='p2';o.op
  else if(k==='land'){const V0=72,td=10,b=td-t,gs=V0*Math.tan(3*Math.PI/180);
   if(t<td){o.x=-V0*b;o.y=b>2.2?b*gs:herm(b/2.2,0,.5*2.2,2.2*gs,gs*2.2);o.pitch=.12+.06*sm(ss(td-2.2,td-.2,t));o.el=.08+.14*sm(ss(td-2.2,td-.4,t));o.roll=Math.sin(t*.7)*.025*Math.max(0,1-t/7);o.dif=-Math.cos(t*.7)*.06*Math.max(0,1-t/7);}
   else{const e=Math.min(t-td,7.5);o.x=V0*e-.5*(V0/7.5)*e*e;o.pitch=.18*(1-sm(ss(td,td+1.6,t)));o.el=.22*(1-sm(ss(td+.4,td+1.8,t)));}
-  o.sp=.45*sm(ss(.6,2.4,t))+.5*sm(ss(td+.2,td+1.2,t))-.95*sm(ss(td+6.5,td+9,t));
+  o.sp=.48*sm(ss(.6,2.4,t))+.44*sm(ss(td+.2,td+1.4,t))-.92*sm(ss(td+6.5,td+9,t));
   o.st=t<td-2.2?'ON APPROACH':t<td?'FLARE':t<td+7.5?'ROLLOUT':'STOPPED';o.mode=t<td?'SPLIT SURFACES OPEN AS AIRBRAKES':t<td+6.5?'FULL AIRBRAKE ON THE ROLLOUT':'SURFACES CLOSING';}
  else if(k==='bays'){o.y=40;o.gear=0;o.burn=.5;if(!V.rng){o.open=sm(ss(3,6,t))*(1-sm(ss(13,16,t)));o.roll=Math.sin(t*.4)*.05;o.dif=Math.cos(t*.4)*.1;}
   o.st='IN FLIGHT · NOTIONAL';o.mode=t<3?'CRUISE':t<6?'DOORS OPENING':t<13?'BAYS OPEN, NOTHING RELEASED':'DOORS CLOSING';}
@@ -4266,10 +4326,21 @@ const SHEET={shadowR:30,fogD:.00045,focusD:14,minD:4,maxD:3000,bloomT:1.3,polar:
   SHEET.apply(0,S.scene,0);},
  checks(){return [{el:'Length, estimate',m:P.L,p:J.L,est:1,ref:'About 75 ft 6 in · ASPI estimate'},{el:'Span, estimate',m:P.S,p:J.S,est:1,ref:'About 62 ft 4 in · ASPI estimate'}];},
  apply(t,sc,wall){const o=state(t,sc);SHEET.st=o;const U=j36.userData;
-  j36.position.set(o.x,o.y+(o.y>2?Math.sin(wall*.9)*.3:0),0);j36.rotation.set(o.roll,0,o.pitch);
-  U.doors.forEach(D=>D.rotation.x=-D.userData.s*(D.userData.side?1.15:1.3)*o.open);U.stores.forEach(s=>s.userData.on=o.open>.05&&!V.rng);
+  // Pivot pitch at the rear tyre contact and blend the correction out in flight.
+  const pad=1-sm(ss(0,2,o.y)),aft=-GEAR.mx+(o.p2?0:.62);
+  const contact=.07+aft*Math.sin(o.pitch)+GEAR.mr*(1-Math.cos(o.pitch));
+  j36.position.set(o.x,o.y+pad*contact+(1-pad)*Math.sin(wall*.9)*.3,0);j36.rotation.set(o.roll,0,o.pitch);
+  U.doors.forEach(D=>{
+   const side=D.userData.side;
+   const k=side?sm(ss(0,.8,o.open)):sm(ss(.13,1,o.open));
+   D.rotation.x=-D.userData.s*(side?1.19:1.4)*k;
+  });U.stores.forEach(s=>s.userData.on=o.open>.05&&!V.rng);
   U.p1.forEach(m=>m.visible=!o.p2);U.p2.forEach(m=>m.visible=o.p2);U.fl1.forEach(m=>m.visible=!o.p2);U.fl2.forEach(m=>m.visible=o.p2);U.noz.forEach(n=>n.rotation.z=-o.vec);
-  for(const c of U.cs){const a=c.half==='e'?o.el+c.s*o.dif:c.half==='u'?o.sp+o.el*.5:-o.sp+o.el*.5;c.g.quaternion.setFromAxisAngle(c.ax,a);}
+  for(const c of U.cs){
+   const brake=o.sp*(c.i===0?1:.84),trim=o.el+c.s*o.dif;
+   const a=c.half==='e'?trim*(.72+.09*(c.i-1)):(c.half==='u'?brake:-brake)+trim*.42;
+   c.g.quaternion.setFromAxisAngle(c.ax,a);
+  }
   {const fk=.82+.18*Math.sin(wall*31)*Math.sin(wall*17);M.flame.opacity=Math.max(0,o.burn-.45)*.62*fk;U.flame.forEach(f=>{if(f.userData.plume)f.scale.x=(f.userData.sx||.9)+.1*Math.sin(wall*23+f.position.z);});}
   const folded=1-o.gear;
   U.gear.forEach(g=>{

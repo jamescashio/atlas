@@ -4038,33 +4038,94 @@ const SPN=[[1.0,.2,.14,.1,.6],[2.2,.34,.3,.2,.62],[5.2,.36,.32,.2,.6],[6.3,.42,.
 const HX=-6.3,HY=1.55,S0=-.6,N0=.98,X0=HX-N0,Y0=HY+S0,HH=55,DK=[64,0,-22],BOXL=[40*FOOT,6*FOOT,14*FOOT];
 const T_ER0=5,T_ER1=10.6,T_ST=11,T_UP=14,T_C1=24,T_C2=31,T_HV=37,T_DN=43;
 const P={},OUT=[],INB=[];let acP,ac,afG,engG,bayG,noz,nozMesh,nozFlame,nozGlow,trailer,cradle,arms=[],rams=[],deckG,deckAC=[],dust,phiCur=Math.PI/2,armK=0,lastW=0;
-function mkMats(){const DS={side:THREE.DoubleSide};M.af=skin('#8d949a',{seed:5,m:1.6,x:DS});M.af2=skin('#7a8187',{seed:11,m:1.4,x:DS});M.dark=std(0x23272b,.7,.3);M.noz=std(0x4c4f55,.42,.85,DS);M.hot=std(0x15110f,.6,.5);M.grille=std(0x14181c,.9,.1);M.door=std(0x636a70,.6,.3);
+function mkMats(){const DS={side:THREE.DoubleSide};M.af=skin('#a4b0bd',{seed:5,m:1.6,x:DS});M.af2=skin('#5e6e7d',{seed:11,m:1.4,x:DS});M.dark=std(0x23272b,.7,.3);M.noz=std(0x776f68,.39,.68,DS);M.hot=std(0x15110f,.6,.5);M.grille=std(0x14181c,.9,.1,DS);M.door=std(0x636a70,.6,.3);
   M.tr=skin('#59606a',{seed:3,m:2});M.tr2=std(0x3a3e44,.7,.4);M.tire=std(0x17181a,.92,0);M.hub=std(0x6a6f76,.6,.4);M.metal=std(0xb4b9bd,.35,.8);M.glass=std(0x0d141a,.25,.3,{envMapIntensity:1.2});M.cab=skin('#c5c9cc',{seed:8,m:1.2});M.person=std(0x8fa3b3,.8,0);M.yel=std(0xcf9f22,.6,.2);M.eng=std(0x6b6258,.5,.7);
   M.box=std(0x8fe0ff,.6,0,{transparent:true,opacity:.14,depthWrite:false});M.box.userData.tr=true;M.box.userData.op=.14;M.zone=std(0xffc94d,.9,0,{transparent:true,opacity:.1,depthWrite:false});M.zone.userData.tr=true;M.zone.userData.op=.1;}
 /* a body lofted through stations [x, half width, top, bottom, center height]; e squares the section off */
-function loft(st,mat,parent,n=24,e=2.5){const pos=[],idx=[],R=st.length,p=2/e;
+function loft(st,mat,parent,n=24,e=2.5,open=false){const pos=[],idx=[],R=st.length,p=2/e;
   for(const [x,w,t,b,y=0] of st)for(let j=0;j<n;j++){const a=j/n*Math.PI*2,c=Math.cos(a),s=Math.sin(a);pos.push(x,y+(s>=0?t:b)*Math.sign(s)*Math.pow(Math.abs(s),p),w*Math.sign(c)*Math.pow(Math.abs(c),p));}
   for(let i=0;i<R-1;i++)for(let j=0;j<n;j++){const a=i*n+j,b=i*n+(j+1)%n,c=a+n,d=b+n;idx.push(a,b,c,b,d,c);}
   const c0=pos.length/3;pos.push(st[0][0],st[0][4]||0,0);for(let j=0;j<n;j++)idx.push(c0,(j+1)%n,j);
-  const c1=c0+1,L=st[R-1];pos.push(L[0],L[4]||0,0);for(let j=0;j<n;j++)idx.push(c1,(R-1)*n+j,(R-1)*n+(j+1)%n);
+  const c1=c0+1,L=st[R-1];pos.push(L[0],L[4]||0,0);if(!open)for(let j=0;j<n;j++)idx.push(c1,(R-1)*n+j,(R-1)*n+(j+1)%n);
   const uv=[];for(let i=0;i<pos.length;i+=3)uv.push(pos[i]*.22,(pos[i+2]+pos[i+1])*.22);
-  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals();const m=new THREE.Mesh(g,mat);if(parent)parent.add(m);return m;}
-/* the wing: sharp edges on the published outline, thickest along a ridge. Thickness is illustrative. */
-function wingGeo(){const V=[[9.5,0,0],[9.5,.12,0],[7.2,.76,0],[1.9,HS,0],[1.1,HS,0],[2.5,2.6,0],[.9,1.05,0],[.9,0,.05],[7.0,0,.17],[3.0,0,.2],[4.6,1.0,.2],[3.0,2.75,.11],[1.5,HS,.025]];
-  const T=[[0,1,8],[1,2,8],[8,2,10],[8,10,9],[2,11,10],[2,3,11],[11,3,12],[11,12,4],[11,4,5],[10,11,5],[10,5,6],[10,6,9],[9,6,7]];const pos=[],uv=[],idx=[];let o=0;
-  for(const side of [1,-1])for(const sf of [1,-1]){for(const [x,z,h] of V){pos.push(x,sf>0?h:-h*.55,side*z);uv.push(x*.22,z*.22);}for(const [a,b,c] of T){if(side*sf>0)idx.push(o+a,o+c,o+b);else idx.push(o+a,o+b,o+c);}o+=V.length;}
-  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals();return g;}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(idx.reverse());g.computeVertexNormals();const m=new THREE.Mesh(g,mat);if(parent)parent.add(m);return m;}
+/* Split the loft at the wing crank. The aft strip pivots about the actual swept hinge. */
+function batWing(parent,s,hero,controls){
+ const lead=z=>7.2-(z-.76)*5.3/(HS-.76);
+ const trail=z=>z<1.05?.9:z<2.6?.9+1.6*(z-1.05)/1.55:2.5-1.4*(z-2.6)/(HS-2.6);
+ const depth=z=>z<2.6?.46:.46-.25*(z-2.6)/(HS-2.6);
+ const hinge=z=>trail(z)+depth(z);
+ for(const [a,b] of [[.35,1.05],[1.05,2.6],[2.6,HS]]){
+   const mid=(a+b)/2,axis=new THREE.Vector3(hinge(b)-hinge(a),0,s*(b-a)).normalize();
+   const pivot=grp(parent,hinge(mid),-.05,s*mid);
+   if(a>=1)controls.push({pivot,axis,s,outer:a>2});
+   function band(u0,u1,material,count,flap=false){
+     const p=[],uv=[],idx=[],rows=hero?16:6,n=count+1;
+     for(const face of [1,-1]){
+       const start=p.length/3;
+       for(let i=0;i<=rows;i++){
+         const z=lerp(a,b,i/rows),ch=lead(z)-trail(z),h=hinge(z);
+         for(let j=0;j<=count;j++){
+           const u=lerp(u0,u1,j/count),x=flap?h-.008-u*(depth(z)-.008):lerp(lead(z),h,u);
+           const t=(lead(z)-x)/ch;
+           const thickness=.009+ch*(.036+.068*Math.exp(-1.6*(z-.35)))*Math.sqrt(t)*(1-t)*2.55;
+           p.push(x,-.05+(face===1?1:-.66)*thickness,s*z);uv.push(x*.27,z*.27);
+           if(i&&j){const d=start+i*n+j,c=d-1,b=d-n,a0=b-1;
+             if(face*s>0)idx.push(a0,b,c,b,d,c);else idx.push(a0,c,b,b,c,d);}
+         }
+       }
+     }
+     const side=(rows+1)*n;
+     function close(l,r){idx.push(l,r,r+side,l,r+side,l+side);}
+     for(let i=0;i<rows;i++){
+       if(!u0)close(i*n,(i+1)*n);
+       if(u1===1)close((i+1)*n+count,i*n+count);
+     }
+     for(let j=0;j<count;j++){
+       close(j,j+1);close(rows*n+j+1,rows*n+j);
+     }
+     const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals();
+     if(flap)g.translate(-pivot.position.x,-pivot.position.y,-pivot.position.z);
+     const m=mesh(g,material,0,0,0,flap?pivot:parent);m.name=flap?'elevon':'wing';
+   }
+   band(0,.055,M.af2,6);band(.055,.955,M.af,hero?22:10);band(.955,1,M.af2,2);
+   band(0,1,a<1?M.af:M.af2,6,true);
+ }
+}
 function buildAC(hero){const G=new THREE.Group(),A1=new THREE.Group(),E1=new THREE.Group(),B1=new THREE.Group();G.add(A1,E1,B1);
-  const wing=mesh(wingGeo(),M.af,0,-.05,0,A1);wing.name='wing';const body=loft(STN,M.af,A1);body.name='body';loft(SPN,M.af2,A1,20,2.2);
-  loft([[6.79,.34,.17,.12,.5],[6.74,.36,.19,.13,.5]],M.grille,A1,18,2.2);                     // inlet face, position illustrative
-  for(const x of [3.1,4.3])mesh(boxG(.72,.02,.4),M.grille,x,.925,0,A1);                      // two mesh covered openings on the spine
-  for(const s of [1,-1]){loft([[.95,.16,.12,.1,.5],[1.6,.26,.2,.14,.52],[2.6,.24,.18,.12,.5],[3.4,.08,.05,.05,.46]],M.af2,A1,16,2.2).position.z=s*.5;
-    mesh(boxG(.5,.03,.16),M.grille,1.75,-.02,s*5.2,E1);mesh(boxG(2.6,.02,.44),M.door,5.0,-.548,s*.25,B1);mesh(boxG(1.0,.14,.07),M.dark,3.4,-.2,s*2.9,B1);}
+  const controls=[];
+  const body=loft(R104(STN,hero?7:3),M.af,A1,hero?64:32,2.85);body.name='body';
+  /* Raised dorsal shoulders flow into an open intake with rolled lip and recessed throat. */
+  loft(R104([[.95,.18,.13,.14,.44],[2.2,.34,.31,.19,.61],[5.2,.37,.32,.2,.6],[6.35,.42,.29,.19,.59],[6.75,.44,.26,.18,.58]],4),M.af2,A1,40,2.7,true);
+  loft([[6.73,.44,.26,.18,.58],[6.79,.439,.255,.18,.58],[6.812,.398,.216,.14,.58],[6.74,.385,.2,.13,.58]],M.noz,A1,40,2.7,true);
+  loft([[6.46,.34,.154,.12,.58],[6.76,.386,.202,.13,.58]],M.grille,A1,40,2.7,true);
+  for(let i=-3;i<=3;i++)mesh(boxG(.19,.177,.013),M.dark,6.633,.685,i*.088,A1);
+  for(const x of [3.1,4.3]){
+    mesh(boxG(.76,.045,.39),M.dark,x,.905,0,A1);
+    for(let i=-4;i<=4;i++)mesh(boxG(.043,.025,.35),M.hub,x+i*.077,.931,0,A1).rotation.z=.32;
+  }
+  for(const s of [1,-1]){
+    batWing(A1,s,hero,controls);
+    loft(R104([[.95,.12,.105,.12,.38],[1.6,.25,.2,.23,.48],[2.6,.22,.18,.18,.48],[3.4,.08,.05,.05,.41]],4),M.af2,A1,24,2.4).position.z=s*.49;
+    const tip=grp(E1,1.94,.018,s*5.2);
+    mesh(boxG(.48,.047,.2),M.grille,0,0,0,tip);
+    for(let i=-2;i<=2;i++)mesh(boxG(.026,.025,.175),M.noz,.081*i,.025,0,tip);
+    mesh(boxG(2.6,.02,.44),M.door,5.0,-.548,s*.25,B1);mesh(boxG(1.0,.14,.07),M.dark,3.4,-.2,s*2.9,B1);
+  }
   const e=mesh(cylG(.44,3.6,20),M.eng,3.3,0,0,E1);e.rotation.z=-Math.PI/2;
-  const nz=grp(E1,.9,0,0),nm=mesh(cylG(.42,.92,24,.52),M.noz,-.46,0,0,nz);nm.rotation.z=-Math.PI/2;nm.name='nozzle';const ex=mesh(cylG(.4,.03,24),M.hot,-.915,0,0,nz);ex.rotation.z=-Math.PI/2;
-  for(let i=0;i<12;i++){const a=i/12*6.283,p=mesh(boxG(.9,.012,.03),M.dark,-.46,Math.cos(a)*.475,Math.sin(a)*.475,nz);p.rotation.x=a;}
-  G.userData={A1,E1,B1,nz,nm};
-  if(hero){nozFlame=flame(.37,5.2,0xffb46e);nozFlame.position.x=-.93;nz.add(nozFlame);nozGlow=glow(0xffa860,3.2);nozGlow.position.x=-1.3;nz.add(nozGlow);}
+  const nz=grp(E1,.9,0,0);
+  const nm=K.lathe([[-.32,.344],[-.85,.355],[-.9,.377],[-.9,.406],[-.76,.43],[-.26,.49],[-.12,.497],[.04,.46]],M.noz,nz,64);
+  nm.name='nozzle';
+  mesh(cylG(.353,.02,48),M.hot,-.33,0,0,nz).rotation.z=-Math.PI/2;
+  K.lathe([[-.61,.021],[-.44,.109],[-.32,.13]],M.dark,nz,40);
+  K.lathe([[-.17,.48],[-.12,.52],[0,.527],[.13,.466]],M.dark,nz,56);
+  for(let i=0;i<20;i++){
+    const q=grp(nz);q.rotation.x=i*Math.PI/10;
+    mesh(boxG(.66,.017,.024),M.dark,-.49,.47,0,q).rotation.z=.13;
+    mesh(boxG(.104,.022,.075),M.metal,-.097,.523,0,q);
+  }
+  G.userData={A1,E1,B1,nz,nm,controls};
+  if(hero){nozFlame=flame(.37,5.2,0xffb46e);nozFlame.geometry.scale(-1,1,1).translate(-5.2,0,0);nozFlame.position.x=-.903;nz.add(nozFlame);nozGlow=glow(0xffa860,3.2);nozGlow.position.x=-1.3;nz.add(nozGlow);}
   return G;}
 function buildTrailer(){const T=new THREE.Group();
   mesh(boxG(13,.3,2.6),M.tr,0,1.2,0,T);for(const s of [1,-1])mesh(boxG(12.4,.26,.2),M.tr2,0,.93,s*.55,T);
@@ -4075,10 +4136,31 @@ function buildTrailer(){const T=new THREE.Group();
   mesh(boxG(6.4,.4,1.0),M.tr2,8.5,.8,0,T);mesh(boxG(2.2,1.9,2.4),M.cab,10.5,2.0,0,T);mesh(boxG(.06,.75,2.0),M.glass,11.62,2.45,0,T);for(const s of [1,-1])mesh(boxG(1.3,.6,.05),M.glass,10.6,2.45,s*1.21,T);mesh(boxG(.5,.8,2.3),M.tr2,11.7,1.1,0,T);
   for(const x of [10.7,7.3,6.1])axle(T,x,.5,1.02,.4,M.tire,M.hub);
   mesh(boxG(3.6,.1,3.6),M.tr2,X0-.1,.05,0,T);mesh(boxG(3.2,.02,3.2),M.hot,X0-.1,.105,0,T);
-  cradle=grp(T,HX,HY,0);mesh(boxG(9.4,.25,.7),M.tr,4.3,.12,0,cradle);for(const s of [1.3,4.4,7.4])mesh(boxG(.3,.18,1.7),M.tr2,s,.33,0,cradle);
-  const ring=mesh(new THREE.TorusGeometry(.72,.07,10,28),M.yel,.5,N0,0,cradle);ring.rotation.y=Math.PI/2;for(const s of [1,-1])mesh(boxG(.16,N0-.2,.12),M.yel,.5,(N0-.2)/2+.2,s*.3,cradle);
-  for(const s of [1,-1]){const a=grp(cradle,6.9,.42,s*.95);mesh(boxG(.16,1.5,.12),M.yel,0,.75,0,a);mesh(boxG(.16,.12,.5),M.yel,0,1.5,-s*.22,a);arms.push({a,s});
-    const r=mesh(cylG(.09,1,12),M.metal,0,0,0,T);r.userData={a:v3(-2.2,1.4,s*.5),b:v3(3.6,0,s*.5)};rams.push(r);}
+  cradle=grp(T,HX,HY,0);
+  mesh(boxG(9.4,.25,.7),M.tr,4.3,.12,0,cradle);
+  for(const s of [-1,1]){
+    mesh(boxG(9.3,.14,.14),M.tr2,4.3,.123,s*.42,cradle);
+    mesh(boxG(9.1,.042,.13),M.metal,4.35,.212,s*.42,cradle);
+    for(let i=0;i<8;i++){
+      const x=.5+i*1.1;
+      mesh(boxG(.17,.09,1.04),M.tr2,x,.259,0,cradle);
+      mesh(boxG(.38,.12,.034),M.yel,x,1.2,1.304*s,T).rotation.z=.32;
+    }
+    for(const x of [-5.5,-4.3]){
+      mesh(cylG(.276,.086,36),M.tr2,x,.52,s*1.236,T).rotation.x=Math.PI/2;
+      mesh(cylG(.143,.103,32),M.metal,x,.52,s*1.25,T).rotation.x=Math.PI/2;
+    }
+    for(const x of [1.3,4.4,7.4]){
+      mesh(boxG(.29,.128,.94),M.tr2,x,.306,s*.38,cradle);
+      mesh(boxG(.25,.1,.32),M.dark,x,.383,s*.28,cradle);
+    }
+    mesh(cylG(.18,.28,28),M.yel,HX,HY,s*.74,T).rotation.x=Math.PI/2;
+    mesh(cylG(.115,.3,24),M.metal,HX,HY,s*.75,T).rotation.x=Math.PI/2;
+    mesh(boxG(.105,.055,8.9),M.yel,0,1.19,s*1.32,T).rotation.y=Math.PI/2;
+  }
+  const ring=mesh(new THREE.TorusGeometry(.72,.07,10,28),M.yel,.04,N0,0,cradle);ring.rotation.y=Math.PI/2;for(const s of [1,-1])mesh(boxG(.16,.165,.12),M.yel,.04,.285,s*.3,cradle);
+  for(const s of [1,-1]){const a=grp(cradle,6.9,.42,s*.95);mesh(boxG(.16,1.5,.12),M.yel,0,.75,0,a);mesh(boxG(.16,.12,.5),M.yel,0,1.5,-s*.22,a);mesh(cylG(.12,.235,28),M.tr2,0,0,0,a).rotation.z=Math.PI/2;mesh(boxG(.19,.12,.26),M.dark,0,1.395,-s*.286,a);arms.push({a,s});
+    const r=mesh(cylG(.09,1,12),M.metal,0,0,0,T);r.userData={a:v3(-2.2,1.4,s*.5),b:v3(3.6,0,s*.5)};mesh(cylG(.135,.5,24),M.tr2,0,-.25,0,r);mesh(cylG(.146,.038,24),M.yel,0,0,0,r);rams.push(r);}
   return T;}
 const _a=v3(),_b=v3(),_yy=v3(0,1,0);
 function poseRams(){trailer.updateMatrixWorld(true);for(const r of rams){_a.copy(r.userData.a);cradle.localToWorld(_b.copy(r.userData.b));trailer.worldToLocal(_b);const L=_b.distanceTo(_a);r.position.copy(_a).add(_b).multiplyScalar(.5);r.scale.y=L;r.quaternion.setFromUnitVectors(_yy,_b.sub(_a).normalize());}}
@@ -4094,7 +4176,7 @@ function pose(t,mi,wall=0){const o=PO;o.roll=0;o.nz=0;
   if(!mi){o.phi=phiCur;o.fly=false;o.thr=0;}
   else{o.phi=Math.PI/2*sm(ss(T_ER0,T_ER1,t));o.fly=t>=T_UP&&t<T_DN;
     o.thr=t<T_ST?0:t<12?.3*ss(T_ST,12,t):t<T_UP?.3+.7*sm(ss(12.4,T_UP,t)):t<T_C1?1:t<34.3?.5:t<T_HV?.5+.5*ss(34.3,35.4,t):t<T_DN?.86:.86*(1-ss(T_DN,T_DN+1.3,t));
-    o.nz=t>=19&&t<T_C1?-.22*Math.sin(Math.PI*ss(19,T_C1,t)):t>=34.3&&t<T_HV?.22*Math.sin(Math.PI*ss(34.3,T_HV,t)):o.fly&&(t<19||t>=T_HV)?.03*Math.sin(wall*5.3):0;}
+    o.nz=t>=19&&t<T_C1?-.22*Math.sin(Math.PI*ss(19,T_C1,t)):t>=34.3&&t<T_HV?.22*Math.sin(Math.PI*ss(34.3,T_HV,t)):o.fly&&(t<19||t>=T_HV)?.03*Math.sin(t*5.3)*sm(ss(14,15,t))*(1-sm(ss(18,19,t)))+.03*Math.sin(t*5.3)*sm(ss(37,38,t))*(1-sm(ss(42,43,t))):0;}
   if(o.fly){if(t<T_C2){tab(OUT,(t-T_UP)*60,o);o.roll=.42*Math.sin((t-25.2)*.62)*sm(ss(T_C1,T_C1+1.6,t))*(1-sm(ss(T_C2-1.2,T_C2,t)));}else tab(INB,(t-T_C2)*60,o);}
   else{const c=Math.cos(o.phi),s=Math.sin(o.phi);o.x=HX+S0*c-N0*s;o.y=HY+S0*s+N0*c;o.th=o.phi;o.v=0;}
   o.h=o.y-Y0;return o;}
@@ -4124,8 +4206,15 @@ const SHEET={T:46,shadowR:44,fogD:.00045,focusD:14,maxD:400,focus:{1:20,2:13,3:1
  apply(t,sc,wall){const mi=sc==='mission',dtw=clamp(wall-lastW,0,.1);lastW=wall;
   if(!mi)phiCur+=((S.opt==='h'?0:Math.PI/2)-phiCur)*Math.min(1,dtw*2.4);
   const o=pose(t,mi,wall);SHEET.st=o;cradle.rotation.z=o.phi;acP.position.set(o.x,o.y,0);acP.rotation.z=o.th;ac.rotation.x=o.roll;noz.rotation.z=o.nz;
-  armK+=((o.fly?1:0)-armK)*Math.min(1,dtw*3+(mi&&!S.playing?1:0));for(const q of arms)q.a.rotation.x=q.s*armK*1.05;poseRams();
-  const fk=o.thr>0?(.82+.18*Math.sin(wall*47)):0;nozFlame.material.opacity=Math.min(1,o.thr*1.1)*fk*.85;nozFlame.scale.set(.25+o.thr*.85,.8+o.thr*.25,.8+o.thr*.25);nozGlow.material.opacity=o.thr*.85;nozGlow.scale.setScalar(1.6+o.thr*2.4);
+  /* Release the restraints before lift and wait for touchdown before relatching. */
+  armK=mi?sm(ss(12.55,T_UP,t))*(1-sm(ss(T_DN,T_DN+1.35,t))):0;
+  for(const q of arms)q.a.rotation.x=q.s*armK*1.05;
+  poseRams();
+  for(const {pivot,axis,s,outer} of ac.userData.controls){
+    const deflection=outer?o.nz*.61+s*o.roll*.24:-o.nz*.36;
+    pivot.quaternion.setFromAxisAngle(axis,s*deflection);
+  }
+  const fk=o.thr>0?(.82+.18*Math.sin(t*26)):0;nozFlame.material.opacity=Math.min(1,o.thr*1.1)*fk*.85;nozFlame.scale.set(Math.min(.25+o.thr*.85,Math.max(0,o.y-.14)/5.2),.8+o.thr*.25,.8+o.thr*.25);nozGlow.material.opacity=o.thr*.85;nozGlow.scale.setScalar(1.6+o.thr*2.4);
   deckG.userData.on=sc==='deck';
   {const U=dust.userData.u,k=o.thr*clamp(1-o.h/42,0,1),near=clamp(1-o.h/14,0,1);for(let i=0;i<U.length;i++){const u=U[i],age=(wall+u.ph)%u.P,q=age/u.P,rr=1.2+u.v*age*(.5+.5*near);ptSet(dust,i,X0+Math.cos(u.a)*rr,.25+u.up*age*(.4+near),Math.sin(u.a)*rr,k*.3*(1-q)*Math.min(1,q*8),u.sz+age*2.4,.8,.78,.72);}ptDone(dust);}},
  shots:[
