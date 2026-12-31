@@ -1,5 +1,5 @@
 import {catalog as register} from './guide.js?v=23';
-import {finishesFor,surface} from "./pbr.js";
+import {finishesFor,surface,liveFinish} from "./pbr.js";
 /* Work with the live scene's authored selection, shot and narration paths.
    Do not create a second speech queue, or time speech from a camera move. */
 const $=s=>document.querySelector(s);
@@ -119,6 +119,27 @@ function cinema(stage,read){
  stage.addEventListener('pointerdown',reset,true);
 }
 
+// Collect only visible exterior materials. An interior, cutaway or scenery
+// reference disqualifies a shared material even if it is also on the skin.
+function exteriorMaterials(scenes,spec){
+ const path=Array.isArray(spec)?spec[0]:spec.path;
+ const base=scenes.filter(Boolean)[spec.scene||0];
+ const root=String(path).split('.').reduce((o,i)=>o?.children[i],base);
+ const omitted=new Set((Array.isArray(spec)?spec[3]:spec.omit)?.map(p=>
+   String(p).split('.').reduce((o,i)=>o?.children[i],base)));
+ const skin=new Set(),other=new Set();
+ function visit(o,outer){
+   const d=o.userData;
+   const inside=d.isInt||d.inside||d.interior||d.gallery?.inside||d.w44||d.noMeasure||
+     d.noAO||o===o.parent?.userData.int||omitted.has(o);
+   const eligible=(o===root||outer)&&o.visible&&!inside;
+   if(o.isMesh)for(const m of [o.material].flat())(eligible?skin:other).add(m);
+   for(const c of o.children)visit(c,eligible)
+ }
+ for(const sc of scenes)if(sc)visit(sc,false);
+ for(const m of other)skin.delete(m);
+ return skin
+}
 // Use the existing live mesh, including the authored paint and cutaway flags.
 async function finish(id){
  const {THREE:T,renderer}=W104.view;
@@ -128,8 +149,17 @@ async function finish(id){
  const seen=new Set();
  const glass={'a-01':1.96,'a-02':1.13,'a-10':2.6,'p-17':2.62};
  if(renderer.shadowMap?.type===T.PCFSoftShadowMap)renderer.shadowMap.type=T.PCFShadowMap;
- for(const scene of [W104.scenes].flat()){
+ const scenes=[W104.scenes].flat(),skin=exteriorMaterials(scenes,data[id].extract);
+ const liveFamily=id==='a-03'?'ram':family;
+ for(const scene of scenes){
    scene?.traverse(o=>{
+     // The raised markings already clear the apron, which in turn sits
+     // above the terrain. A slope-dependent offset pulled the slab over
+     // the paint in shallow views, breaking the lines into dark bands.
+     const apron=o.userData.apron;
+     if(apron?.isMesh&&o.userData.mark&&apron.material.polygonOffset){
+       apron.material.polygonOffset=false
+     }
      if(!o.isMesh||o.userData.noMeasure||o.userData.noAO)return;
      for(const m of [o.material].flat()){
        if(!m?.isMeshStandardMaterial||seen.has(m)||m.wireframe||m.vertexColors||m.flatShading||m.emissive?.getHex())continue;
@@ -143,6 +173,7 @@ async function finish(id){
        }
        if(m.userData.noGrime||!o.geometry.attributes.uv)continue;
        if(m.normalMap||m.bumpMap||m.roughnessMap){
+         if(skin.has(m)&&m.roughness>=.14)liveFinish(m,liveFamily);
          if(family==='ram'&&m.map&&m.roughness>=.36){
            m.roughness=Math.max(.68,m.roughness);
            m.envMapIntensity=Math.min(.64,m.envMapIntensity);
@@ -152,7 +183,7 @@ async function finish(id){
          continue
        }
        const color=m.color,black=Math.max(color.r,color.g,color.b)<.035;
-       if(m.map&&!m.map.isDataTexture)continue;
+       if(m.map&&!m.map.isDataTexture){if(skin.has(m)&&m.roughness>=.25)liveFinish(m,liveFamily);continue}
        if(m.map&&m.map.image?.width!==64)continue;
        const role=black&&m.roughness>.65?'rubber':m.metalness>.65?'titanium':family;
        if(!m.map&&m.roughness<.36&&role!=='titanium')continue;
@@ -162,6 +193,7 @@ async function finish(id){
          m.clearcoat=role==='enamel'?1:role==='satin'?.7:role==='ram'?.035:0;
          m.clearcoatRoughness=role==='enamel'?.04:.46
        }
+       if(skin.has(m))liveFinish(m,liveFamily);
        m.needsUpdate=true
      }
    })

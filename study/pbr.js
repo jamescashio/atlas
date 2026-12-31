@@ -88,3 +88,28 @@ export function finishesFor(T,renderer){
    }
  }
 }
+
+// Live light rigs range from direct noon sun to low-angle water reflections.
+// Leave the isolated gallery, glass, emissive effects and chrome alone.
+const exterior={
+ ram:[.77,.12,.46,.025], enamel:[.39,.17,.62,.21],
+ acoustic:[.86,.08,.39,0], marine:[.69,.27,.63,.05],
+ armor:[.84,.12,.46,.025], satin:[.57,.22,.59,.11],
+ rubber:[.89,.035,.36,0], titanium:[.4,.78,.66,.06]
+};
+export function liveFinish(m,family){
+ const role=m.metalness>.64?'titanium':
+   m.roughness>.65&&Math.max(m.color.r,m.color.g,m.color.b)<.035?'rubber':family;
+ const [rough,metal,env,coat]=exterior[role]||exterior.satin;
+ m.roughness=Math.max(m.roughness,rough);
+ m.metalness=Math.min(m.metalness,metal);
+ m.envMapIntensity=Math.min(m.envMapIntensity,env);
+ if(m.isMeshPhysicalMaterial){
+   m.clearcoat=Math.min(m.clearcoat,coat);
+   m.clearcoatRoughness=Math.max(m.clearcoatRoughness,.32)
+ }
+ // Preserve authored normal maps and macro-scale weathering.
+ if(m.bumpMap&&!m.normalMap&&m.bumpScale>0&&m.bumpScale<.025)m.bumpScale*=1.42;
+ if(!m.map&&Math.min(m.color.r,m.color.g,m.color.b)>.78)m.color.multiplyScalar(.89);
+ m.needsUpdate=true
+}
