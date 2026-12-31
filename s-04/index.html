@@ -3896,12 +3896,12 @@ const L=262.1,BM=16.75,BW=15.9,TD=8.2,DM=11.5,DB=15,DF=8,XS=216;
 const deckH=x=>x<XS?DM+(DB-DM)*Math.pow(Math.max(0,1-x/95),2):DF;
 const stemX=y=>y>=0?9*Math.pow(Math.max(0,1-y/DB),1.15):9+13*(1-Math.sqrt(Math.max(0,1-Math.pow(Math.min(1,-y/TD),2))));
 const keelD=x=>TD-(TD-2.6)*Math.pow(ss(L-80,L,x),1.3);
-function entry(x,y){const d=x-stemX(y);if(d<=0)return 0;const Le=y>=0?100:100+28*Math.min(1,-y/TD);return Math.pow(Math.sin(Math.min(1,d/Le)*Math.PI/2),y>=0?.85-.13*ss(0,DB,y)*(1-ss(35,90,x)):.85+.2*ss(0,TD,-y));}
+function entry(x,y){const d=x-stemX(y);if(d<=0)return 0;const Le=y>=0?100:100+28*Math.min(1,-y/TD);return Math.pow(Math.sin(Math.min(1,d/Le)*Math.PI/2),y>=0?.85-.06*ss(0,DB,y)*(1-ss(35,90,x)):.85+.2*ss(0,TD,-y));}
 function runF(x,y){const r=ss(L-95,L,x);return 1-r*(y>=0?.08:.08+.5*Math.min(1,-y/keelD(x)));}
 function secZ(y,x){
   if(y>=0){
     const h=y/DM,chine=sm(ss(.55,.86,h));
-    return BW+(BM-BW)*sm(ss(0,.55,h))-.64*chine*sm(ss(32,92,x))
+    return BW+(BM-BW)*sm(ss(0,.55,h))-.22*chine*sm(ss(32,92,x))
   }const q=Math.min(1,-y/keelD(x));return BW*Math.pow(Math.max(0,1-Math.pow(q,3.2)),1/3.2);}
 const hb=(x,y)=>secZ(y,x)*entry(x,y)*runF(x,y);
 /* superstructure blocks: bottom x0..x1 and width, top inset by sf (front), sb (back), ss (sides) */
