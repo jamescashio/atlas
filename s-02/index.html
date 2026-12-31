@@ -3913,8 +3913,8 @@ function tileTex(){const TN=16,TS=SMALL?1024:2048,q=TS/512,s=TS/TN,cv=[],ch=[],c
   const col=canvas(TS,TS,(g,w,h)=>{g.fillStyle='#050607';g.fillRect(0,0,w,h);const e=1.1*q;
     for(let i=0;i<TN;i++)for(let j=0;j<TN;j++){const k=cv[i*TN+j],x=i*s,y=j*s;
       if(k<.012){g.fillStyle='rgb(58,50,44)';g.fillRect(x+.6*q,y+.6*q,s-1.2*q,s-1.2*q);g.fillStyle='rgba(130,70,38,.3)';g.fillRect(x+s*.2,y+s*.3,s*.45,s*.35);for(let m=0;m<6;m++){g.fillStyle=`rgba(${90+r2()*60|0},${60+r2()*30|0},40,.35)`;g.fillRect(x+r2()*s,y+r2()*s,2*q,(6+r2()*16)*q);}continue;}
-      let l=14+k*9,b=0;if(k>.94){l+=6;b=3;}const bp=inBP(i,j);if(bp){l=bp[4]<.5?9+k*3:24+k*5;b=bp[4]<.5?0:2;}
-      g.fillStyle=`rgb(${l|0},${(l+1)|0},${(l+3+b)|0})`;g.fillRect(x+e,y+e,s-2*e,s-2*e);
+      let l=22+k*13,b=0;if(k>.94){l+=6;b=3;}const bp=inBP(i,j);if(bp){l=bp[4]<.5?15+k*5:30+k*7;b=bp[4]<.5?0:2;}
+      g.fillStyle=`rgb(${l|0},${(l+4)|0},${(l+8+b)|0})`;g.fillRect(x+e,y+e,s-2*e,s-2*e);
       const gr=g.createLinearGradient(x,y,x,y+s);gr.addColorStop(0,'rgba(255,255,255,.035)');gr.addColorStop(1,'rgba(0,0,0,.07)');g.fillStyle=gr;g.fillRect(x+e,y+e,s-2*e,s-2*e);
       g.strokeStyle='rgba(120,124,124,.10)';g.lineWidth=.6*q;g.strokeRect(x+e+1.2*q,y+e+1.2*q,s-2*e-2.4*q,s-2*e-2.4*q);
       if(cw[i*TN+j]>.9){g.fillStyle='rgba(40,34,30,.95)';g.beginPath();g.moveTo(x+s-1*q,y+1*q);g.lineTo(x+s-1*q-s*.32,y+1*q);g.lineTo(x+s-1*q,y+1*q+s*.26);g.fill();}
@@ -3970,7 +3970,7 @@ const CLIP=[new THREE.Plane(v3(0,1,0),1e6),new THREE.Plane(v3(0,1,0),1e6),new TH
 const LCLIP=[new THREE.Plane(),new THREE.Plane(),new THREE.Plane()],LCLIPT=new THREE.Plane(v3(0,0,1),CM.z);
 let M={},decals=[];
 function makeMats(){const T=tileTex();M.T=T;
-  const tiled=(clip,key)=>{const m=skin(0xffffff,.04,.95,{map:T.map,normalMap:T.nor,normalScale:new THREE.Vector2(.8,.8),roughnessMap:T.rough});if(clip){m.clippingPlanes=CLIP;m.clipIntersection=true;m.clipShadows=true;}hullShade(m,key);return m;};
+  const tiled=(clip,key)=>{const m=skin(0xffffff,.085,.82,{map:T.map,normalMap:T.nor,normalScale:new THREE.Vector2(1.1,1.1),roughnessMap:T.rough});if(clip){m.clippingPlanes=CLIP;m.clipIntersection=true;m.clipShadows=true;}hullShade(m,key);return m;};
   M.hull=tiled(true,'a');M.hullN=tiled(false,'b');M.hullN.side=THREE.DoubleSide;
   M.inner=skin(0x5b6670,.45,.6,{side:THREE.BackSide,clippingPlanes:CLIP,clipIntersection:true});M.inner.map=FX.panelTex({div:6,rep:.12,seam:.3});
   M.frame=skin(0x76808a,.55,.5,{clippingPlanes:CLIP,clipIntersection:true});M.deck=skin(0x3f4a55,.4,.7,{clippingPlanes:CLIP,clipIntersection:true});
@@ -4010,51 +4010,124 @@ function flattenMerge(root,skip){root.updateMatrixWorld(true);const inv=new THRE
 let caps=[],SUBG,hatches=[],tubesIM,misIM,cutG,cutLine,rotor,flaps=[],splanes=[],masts=[],sonarAnchor;
 function buildSub(){const g=new THREE.Group();SUBG=g;const P=g.userData.parts={hull:[],cmc:[],prop:[],sens:[]};const add=(m,l='hull',p=g)=>{p.add(m);P[l].push(m);m.traverse(o=>{if(o.isMesh){o.castShadow=!SMALL;o.receiveShadow=!SMALL;}});return m;};
   // pressure hull and outer form
-  const prof=[];for(let x=0;x<G0.Lb;x+=.35)prof.push([x,HR(x)]);for(let x=G0.Lb;x<G0.Ps;x+=3)prof.push([x,R]);for(let x=G0.Ps;x<=G0.Pe+1e-6;x+=1.2)prof.push([x,HR(x)]);
-  g.userData.hullMesh=add(new THREE.Mesh(revolve(prof,SMALL?72:128),M.hull));
+  const prof=[];for(let x=0;x<G0.Lb;x+=.21)prof.push([x,HR(x)]);for(let x=G0.Lb;x<G0.Ps;x+=3)prof.push([x,R]);for(let x=G0.Ps;x<=G0.Pe+1e-6;x+=.6)prof.push([x,HR(x)]);
+  g.userData.hullMesh=add(new THREE.Mesh(revolve(prof,SMALL?88:160),M.hull));
   // missile deck fairing
   const yO=R+HP.yc,T4=HP.top-HP.yc,hw=HP.hw,x0=HP.x0,x1=HP.x1;
   const rows=[[x0,1.2,1.6,1.4,3],[x0+2,3.0,3.1,1.5,4],[x0+4.5,4.0,3.95,1.5,5],[x0+6.5,hw,T4,1.5,5],[x1-6.5,hw,T4,1.5,5],[x1-4.5,4.0,3.95,1.5,5],[x1-2,3.0,3.1,1.5,4],[x1,1.2,1.6,1.4,3]];
-  const hg=humpGeo(rows,SMALL?28:44,yO);add(new THREE.Mesh(hg,M.hull));
-  // sail
+  const hg=humpGeo(rows,SMALL?44:80,yO);add(new THREE.Mesh(hg,M.hull));
+  const edge=skin(0x46515b,.32,.64),seal=skin(0x10161b,.1,.78);
+  function part(parent,geo,mat,x=0,y=0,z=0){
+    const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);parent.add(m);return m;
+  }
+  // The sail rakes aft and narrows at the crown. Keep the forward plane roots buried.
+
   {const sh=new THREE.Shape(),a=SA.x0,b=SA.x1,w=SA.hw;sh.moveTo(a,0);sh.bezierCurveTo(a,-w*.78,a+1.2,-w,a+2.8,-w);sh.lineTo(b-4.2,-w);sh.quadraticCurveTo(b-.6,-w*.55,b,-.18);sh.lineTo(b,.18);sh.quadraticCurveTo(b-.6,w*.55,b-4.2,w);sh.lineTo(a+2.8,w);sh.bezierCurveTo(a+1.2,w,a,w*.78,a,0);
-    const geo=new THREE.ExtrudeGeometry(sh,{depth:SA.h-SA.base,bevelEnabled:true,bevelThickness:.22,bevelSize:.16,bevelSegments:3,curveSegments:22});geo.rotateX(-Math.PI/2);geo.translate(0,R+SA.base,0);scaleUV(geo,1/8);add(new THREE.Mesh(geo,M.hullN));
+    const geo=new THREE.ExtrudeGeometry(sh,{depth:SA.h-SA.base,steps:18,bevelEnabled:true,bevelThickness:.22,bevelSize:.16,bevelSegments:6,curveSegments:28});
+    geo.rotateX(-Math.PI/2);geo.translate(0,R+SA.base,0);
+    const p=geo.attributes.position;
+    for(let i=0;i<p.count;i++){
+      const v=Math.max(0,(p.getY(i)-R)/SA.h),u=(p.getX(i)-a)/(b-a);
+      p.setX(i,p.getX(i)+(.96-1.32*u)*v*v);
+      p.setZ(i,p.getZ(i)*(1-.11*v*v+.18*Math.pow(Math.max(0,1-v*1.9),3)));
+    }
+    geo.computeVertexNormals();scaleUV(geo,1/8);add(new THREE.Mesh(geo,M.hullN));
     {const fg=new THREE.ExtrudeGeometry(sh,{depth:.9,bevelEnabled:true,bevelThickness:.5,bevelSize:.42,bevelSegments:4,curveSegments:22});fg.rotateX(-Math.PI/2);const cx=(a+b)/2;fg.translate(-cx,0,0);fg.scale(1.035,1,1.16);fg.translate(cx,R-.55,0);scaleUV(fg,1/8);add(new THREE.Mesh(fg,M.hullN));}
     const top=R+SA.h+.22;const cock=new THREE.Mesh(new THREE.BoxGeometry(2.0,.06,1.3),M.dark);cock.position.set(a+2.6,top+.02,0);g.add(cock);
-    {const sl2=[cock];g.remove(cock);for(const [x,w2] of [[a+5.2,.9],[a+6.6,.7],[a+8.0,.9],[a+9.4,.6]]){const sl=new THREE.Mesh(new THREE.BoxGeometry(w2,.05,.6),M.dark);sl.position.set(x,top+.02,0);sl2.push(sl);}mergeList(sl2,g).forEach(m=>P.hull.push(m));}
+    {const sl2=[cock];g.remove(cock);for(const [x,w2] of [[a+5.2,.9],[a+6.6,.7],[a+8.0,.9],[a+9.4,.6]]){const sl=new THREE.Mesh(new THREE.BoxGeometry(w2,.05,.6),M.dark);sl.position.set(x,top+.02,0);sl2.push(sl);}for(const m of sl2)m.updateMatrix();mergeList(sl2,g).forEach(m=>P.hull.push(m));}
     // masts, raised at the pier
-    for(const [x,h,r,k] of [[a+5.2,4.6,.32,'pm'],[a+6.6,3.4,.22,'c'],[a+8.0,4.0,.32,'pm']]){const mg=new THREE.Group();mg.position.set(x,top,0);const sh2=new THREE.Mesh(new THREE.CylinderGeometry(r,r,h,14),M.steel);sh2.position.y=h/2;mg.add(sh2);
-      if(k==='pm'){const hd=new THREE.Mesh(new THREE.CylinderGeometry(.42,.42,.9,10),M.steel);hd.position.y=h+.2;mg.add(hd);const win=new THREE.Mesh(new THREE.BoxGeometry(.1,.3,.3),M.glass);win.position.set(-.42,h+.25,0);mg.add(win);}else{const wh=new THREE.Mesh(new THREE.CylinderGeometry(.03,.05,2.2,6),M.fit);wh.position.y=h+1.1;mg.add(wh);}
+    for(const [x,h,r,k] of [[a+5.2,4.6,.32,'pm'],[a+6.6,3.4,.22,'c'],[a+8.0,4.0,.32,'pm']]){
+      const mg=new THREE.Group();mg.position.set(x,top,0);
+      part(mg,latheY([[r+.14,0],[r+.13,.09],[r+.05,.18],[r,.18]],36),M.fit);
+      const lift=new THREE.Group(),head=new THREE.Group();mg.add(lift);lift.add(head);
+      const travel=h*.49;
+      part(lift,latheY([[r,0],[r,travel-.15],[r+.025,travel-.12],[r+.025,travel],[r*.68,travel]],32),edge);
+      part(head,new THREE.CylinderGeometry(r*.69,r*.71,h-travel,32),M.steel,0,(h+travel)/2);
+      part(head,new THREE.CylinderGeometry(r*.92,r*.92,.13,32),edge,0,h-.28);
+      if(k==='pm'){
+        part(head,latheY([[.27,h-.29],[.4,h-.12],[.403,h+.46],[.36,h+.59],[.18,h+.66],[0,h+.67]],36),M.fit);
+        part(head,new THREE.CylinderGeometry(.411,.411,.28,32),M.glass,0,h+.22);
+        for(const side of [-1,1])part(head,new THREE.BoxGeometry(.19,.35,.045),edge,.04,h+.22,side*.399);
+      }else part(head,latheY([[.18,h-.18],[.14,h+.24],[.05,h+.41],[.024,h+2.2]],24),edge);
+      mg.userData={lift,head,travel,h,tip:k==='pm'?.72:2.24,extension:1};
       add(mg);masts.push(mg);}
     // nav lights on the sail
-    for(const [z,m] of [[-w-.05,M.navR],[w+.05,M.navG]]){const l=new THREE.Mesh(new THREE.SphereGeometry(.12,8,6),m);l.position.set(a+3.2,R+SA.h-1.2,z);g.add(l);}}
+    for(const [z,m] of [[-w-.026,M.navR],[w+.026,M.navG]]){const l=new THREE.Mesh(new THREE.SphereGeometry(.12,8,6),m);l.position.set(a+3.2,R+SA.h-1.2,z);g.add(l);}}
   // sail planes on a pivot
   {const PL=G0.planes,piv=new THREE.Group();const px=PL.x+PL.c0*.35;piv.position.set(px,R+PL.y,0);
-    const wg=FX.wingGeo({half:[[PL.x,PL.root],[PL.x+PL.sweep,PL.root+PL.span],[PL.x+PL.sweep+PL.c1,PL.root+PL.span],[PL.x+PL.c0,PL.root]],tcRoot:.1,tcTip:.08,yRoot:0,yTip:0,nS:8,nC:12});wg.translate(-px,0,0);scaleUV(wg,1/8);piv.add(new THREE.Mesh(wg,M.hullN));add(piv);splanes.push(piv);}
+    const wg=FX.wingGeo({half:[[PL.x,PL.root],[PL.x+PL.sweep,PL.root+PL.span],[PL.x+PL.sweep+PL.c1,PL.root+PL.span],[PL.x+PL.c0,PL.root]],tcRoot:.1,tcTip:.08,yRoot:0,yTip:0,nS:18,nC:24});wg.translate(-px,0,0);scaleUV(wg,1/8);piv.add(new THREE.Mesh(wg,M.hullN));add(piv);splanes.push(piv);}
   // hull number on the sail
-  for(const s of [1,-1]){const m=FX.decal(3.0,1.35,(c,W,H)=>{c.fillStyle='rgba(236,238,236,.92)';c.font=`700 ${H*.86}px "Arial Narrow",Arial,sans-serif`;c.textAlign='center';c.textBaseline='middle';c.fillText('826',W/2,H*.54);c.globalCompositeOperation='destination-out';for(let k=0;k<160;k++){c.fillStyle=`rgba(0,0,0,${(.2+rnd()*.5).toFixed(2)})`;c.fillRect(rnd()*W,rnd()*H,1+rnd()*3,1+rnd()*5);}});
-    m.position.set(38.6,R+2.35,s*(SA.hw+.04));m.rotation.y=s>0?0:Math.PI;m.material.side=THREE.FrontSide;add(m);decals.push(m);}
+  for(const s of [1,-1]){const m=FX.decal(3.05,1.46,(c,W,H)=>{c.fillStyle='rgba(236,238,236,.92)';c.font=`700 ${H*.86}px "Arial Narrow",Arial,sans-serif`;c.textAlign='center';c.textBaseline='middle';c.fillText('826',W/2,H*.54);c.globalCompositeOperation='destination-out';for(let k=0;k<160;k++){c.fillStyle=`rgba(0,0,0,${(.2+rnd()*.5).toFixed(2)})`;c.fillRect(rnd()*W,rnd()*H,1+rnd()*3,1+rnd()*5);}});
+    m.position.set(37.2,R+2.35,s*(SA.hw+.163));m.rotation.y=s>0?0:Math.PI;m.material.side=THREE.FrontSide;add(m);decals.push(m);}
   // draft marks at bow and stern, both sides (feet above the keel)
   for(const [xc,d0,d1] of [[9,16,38],[138,14,36]])for(const s of [1,-1]){const y0=-R+d0*.3048-.15,y1=-R+d1*.3048+.15;const t=draftTex(d0-.5,d1+.5);const m=new THREE.Mesh(hullPatch(xc,.8,y0,y1,s),new THREE.MeshStandardMaterial({map:t,transparent:true,alphaTest:.3,roughness:.9,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}));if(s<0){const u=m.geometry.attributes.uv;for(let i=0;i<u.count;i++)u.setX(i,1-u.getX(i));}add(m);decals.push(m);}
-  // X stern: four surfaces at 45 degrees, aft part hinged
-  {const F=G0.fins,rr=HR(F.x0+F.c0)-.1;for(const a of [45,135,225,315]){const grp=new THREE.Group();grp.rotation.x=a*D2R;
-    const fixed=FX.finGeo({x0:F.x0,c0:F.c0*.62,x1:F.x1,c1:F.c1*.62,h:F.span},{tcRoot:.07,tcTip:.05});fixed.translate(0,rr,0);scaleUV(fixed,1/8);grp.add(new THREE.Mesh(fixed,M.hullN));
-    const hx=F.x0+F.c0*.62,fl=FX.finGeo({x0:0,c0:F.c0*.38,x1:(F.x1+F.c1*.62)-hx,c1:F.c1*.38,h:F.span*.98},{tcRoot:.05,tcTip:.04});fl.translate(0,rr,0);scaleUV(fl,1/8);const fp=new THREE.Group();fp.position.x=hx;fp.add(new THREE.Mesh(fl,M.hullN));grp.add(fp);flaps.push(fp);
+  // Raised access hatches and a flush casing seam over the cylindrical sections.
+  const casing=new THREE.Group();
+  for(const x of [24.7,96.4,111.8]){
+    part(casing,new THREE.CylinderGeometry(.85,.98,.16,40),M.fit,x,R+.012);
+    part(casing,new THREE.CylinderGeometry(.71,.74,.11,40),edge,x,R+.132);
+    part(casing,new THREE.CylinderGeometry(.59,.59,.035,40),seal,x,R+.195);
+  }
+  for(const s of [-1,1]){
+    for(const [x,len] of [[24.5,12],[104,22]]){
+      const z=1.42*s;
+      part(casing,new THREE.BoxGeometry(len,.09,.17),M.fit,x,Math.sqrt(R*R-z*z),z).rotation.x=-s*.22;
+    }
+    for(let i=0;i<6;i++){
+      const o=part(casing,new THREE.BoxGeometry(.7,.09,.29),seal,102+i*.98,Math.sqrt(R*R-3.1*3.1),3.1*s);
+      o.rotation.x=-s*.492;
+    }
+  }
+  flattenMerge(casing,new Set());add(casing);
+  // The hinge follows the swept edge of each fixed X-stern foil.
+  {const F=G0.fins,rr=HR(F.x0+F.c0)-.1,height=F.span+.72;for(const a of [45,135,225,315]){const grp=new THREE.Group();grp.rotation.x=a*D2R;
+    const fixed=FX.finGeo({x0:F.x0,c0:F.c0*.62,x1:F.x1,c1:F.c1*.62,h:height},{tcRoot:.07,tcTip:.05});fixed.translate(0,rr,0);scaleUV(fixed,1/8);grp.add(new THREE.Mesh(fixed,M.hullN));
+    const hx=F.x0+F.c0*.62,dx=F.x1+F.c1*.62-hx;
+    const fl=FX.finGeo({x0:0,c0:F.c0*.38,x1:dx,c1:F.c1*.38,h:height},{tcRoot:.075,tcTip:.06});scaleUV(fl,1/8);
+    const fp=new THREE.Group();fp.position.set(hx,rr,0);fp.userData.axis=v3(dx,height,0).normalize();
+    part(fp,fl,edge);grp.add(fp);flaps.push(fp);
+    const pin=part(grp,new THREE.CylinderGeometry(.072,.11,Math.hypot(height,dx),20),M.fit,hx+dx/2,rr+height/2);
+    pin.rotation.z=-Math.atan2(dx,height);
     add(grp,'prop');}}
   // pump jet: shroud, hub, stators, rotor
-  {const D=G0.duct;const dp=[[D.r0+.12,D.x0],[D.r1,D.x0+.9],[D.r1-.1,D.x0+5],[D.r0+.25,D.x1],[D.r0+.08,D.x1],[D.r0-.06,D.x0+2],[D.r0+.12,D.x0]];
-    add(new THREE.Mesh(scaleUV(lathe(dp,SMALL?40:72),1),M.hullN),'prop');
+  {const D=G0.duct,dp=[[D.r0+.1,D.x0],[2.86,D.x0+.08],[2.97,D.x0+.34],[D.r1,D.x0+1.25],[3.07,D.x0+2.6],[2.97,D.x0+6],[2.82,D.x1-.18],[2.78,D.x1],[2.65,D.x1],[2.585,D.x1-.7],[2.56,D.x0+2],[2.58,D.x0+.41],[2.625,D.x0+.09],[D.r0+.1,D.x0]];
+    add(new THREE.Mesh(scaleUV(lathe(dp,SMALL?56:96),1),M.hullN),'prop');
     const hub=lathe([[G0.rT+.05,G0.Pe-2],[G0.rT,G0.Pe],[1.42,164.5],[.95,167.8],[.5,169.6],[.12,L]],SMALL?28:48);g.userData.hubMesh=add(new THREE.Mesh(hub,M.fit),'prop');
-    {const sl=[];for(let i=0;i<11;i++){const bg=new THREE.BoxGeometry(1.15,D.r0-G0.rT+.1,.1);bg.rotateY(.25);bg.translate(D.x0+1.3,(D.r0+G0.rT)/2,0);const st=new THREE.Mesh(bg,M.fit);st.rotation.x=i/11*Math.PI*2+.15;sl.push(st);}mergeList(sl,g).forEach(m=>{P.prop.push(m);m.castShadow=!SMALL;});}
-    rotor=new THREE.Group();rotor.position.x=D.x0+4.2;{const bl=[];for(let i=0;i<9;i++){const bg=new THREE.BoxGeometry(.9,1.1,.08);bg.rotateY(.62);bg.translate(0,1.95,0);const b2=new THREE.Mesh(bg,M.bronze);b2.rotation.x=i/9*Math.PI*2;bl.push(b2);}mergeList(bl,rotor);}add(rotor,'prop');}
+    for(const [x,r] of [[D.x0+.52,2.99],[D.x1-.4,2.84]]){
+      const collar=new THREE.Mesh(lathe([[r-.035,x-.09],[r+.026,x-.07],[r+.026,x+.07],[r-.035,x+.09]],72),edge);
+      add(collar,'prop');
+    }
+    const vanes=new THREE.Group();rotor=new THREE.Group();rotor.position.x=D.x0+4.2;
+    for(const spinning of [true,false]){
+      const count=spinning?9:11,start=spinning?1.43:1.61,span=(spinning?2.49:2.59)-start;
+      const foil=FX.finGeo({x0:-.41,c0:.88,x1:spinning?-.04:-.36,c1:.56,h:span},{tcRoot:.13,tcTip:.07});
+      const p=foil.attributes.position;
+      for(let j=0;j<p.count;j++){
+        const u=p.getY(j)/span,x=p.getX(j),z=p.getZ(j),a=spinning?.74-.35*u:-.29;
+        p.setXYZ(j,x*Math.cos(a)-z*Math.sin(a),p.getY(j)+start,z*Math.cos(a)+x*Math.sin(a)+(spinning?.26*u*u:0));
+      }
+      foil.computeVertexNormals();
+      for(let i=0;i<count;i++){
+        const blade=part(spinning?rotor:vanes,foil,spinning?M.bronze:M.fit,spinning?0:D.x0+1.65);
+        blade.rotation.x=i/count*Math.PI*2;
+      }
+    }
+    for(const assembly of [vanes,rotor]){flattenMerge(assembly,new Set());add(assembly,'prop');}
+  }
   // bow sonar, notional horseshoe inside the dome
   {const so=[];for(const [x,r] of [[3.2,2.6],[5,3.5],[6.8,4.1],[8.6,4.6]]){const t=new THREE.TorusGeometry(r,.22,8,48,Math.PI*1.3);t.rotateZ(Math.PI/2-Math.PI*.15);t.rotateY(Math.PI/2);const m=new THREE.Mesh(t,M.sonar);m.position.x=x;so.push(m);}mergeList(so,g).forEach(m=>P.sens.push(m));
     sonarAnchor=new THREE.Object3D();sonarAnchor.position.set(5,0,0);g.add(sonarAnchor);}
   // missile hatches, coamings and tube mouths
   const rgl=[];for(let i=0;i<8;i++)for(const s of [-1,1]){const x=rowX(i),z=s*CM.z,piv=new THREE.Group();piv.position.set(x,TUBE_TOP+.02,z+s*CM.hatchR);
-    const lid=new THREE.Mesh(new THREE.CylinderGeometry(CM.hatchR,CM.hatchR,.24,36),M.hullN);lid.position.set(0,.12,-s*CM.hatchR);piv.add(lid);const hn=new THREE.Mesh(new THREE.BoxGeometry(1.1,.28,.32),M.fit);hn.position.set(0,.1,0);piv.add(hn);
+    // All lid fittings share the hatch pivot, including the hinge knuckles.
+    const dz=-s*CM.hatchR;
+    part(piv,latheY([[1.3,0],[1.3,.105],[1.254,.174],[1.17,.222],[.8,.246],[0,.246]],48),M.hullN,0,0,dz);
+    part(piv,new THREE.TorusGeometry(1.15,.044,8,44),edge,0,.222,dz).rotation.x=Math.PI/2;
+    part(piv,new THREE.CylinderGeometry(.29,.34,.06,24),M.fit,0,.272,dz);
+    part(piv,new THREE.BoxGeometry(1.28,.205,.33),M.fit,0,.115,0);
+    for(const side of [-1,1])part(piv,new THREE.CylinderGeometry(.148,.148,.42,20),edge,.37*side,.137,0).rotation.z=Math.PI/2;
     add(piv,'cmc');hatches.push({piv,s,i,a:0});
-    const ring=new THREE.Mesh(new THREE.TorusGeometry(CM.hatchR*.97,.06,6,36),M.fit);ring.rotation.x=Math.PI/2;ring.position.set(x,TUBE_TOP+.03,z);rgl.push(ring);
+    const ring=new THREE.Mesh(new THREE.TorusGeometry(CM.hatchR*.97,.06,6,36),M.fit);ring.rotation.x=Math.PI/2;ring.position.set(x,TUBE_TOP+.03,z);ring.updateMatrix();rgl.push(ring);
     const lin=new THREE.Mesh(new THREE.CylinderGeometry(CM.rt,CM.rt,2.2,28,1,true),M.liner);lin.position.set(x,TUBE_TOP-1.1,z);rgl.push(lin);}
   mergeList(rgl,g).forEach(m=>P.cmc.push(m));
   // inside the compartment, shown in the cutaway
@@ -4515,10 +4588,25 @@ function loop(now){if(window.AtlasReader?.suspended||!S.vis||document.hidden){la
   else{const want=S.hatch?1.95:0;hatches.forEach(h=>{h.a+=(want-h.a)*Math.min(1,dt*(2.2+h.i*.12));h.piv.rotation.x=h.s*h.a;});}
   cutK+=((S.cut&&S.scene!=='launch'?1:0)-cutK)*Math.min(1,dt*2.4);if(Math.abs(cutK-(S.cut?1:0))<.002)cutK=S.cut&&S.scene!=='launch'?1:0;
   // boat motion: masts, rotor, planes
-  const pat=S.scene==='patrol';masts.forEach((m,i)=>{const w=S.scene==='pier'||S.scene==='transit'?1:0;m.scale.y+=(Math.max(.001,w)-m.scale.y)*Math.min(1,dt*2);m.visible=m.scale.y>.01;});
-  if(rotor)rotor.rotation.x+=dt*(pat&&!RM?2.4:0);splanes.forEach(p=>p.rotation.z=pat&&!RM?Math.sin(tt*.35)*.07:0);flaps.forEach((f,i)=>f.rotation.y=pat&&!RM?Math.sin(tt*.3+i)*.06:0);
-  if(S.scene==='transit'){const tr=RM?0:tt;OU.uFlow.value=tr*7.2;bowW.material.uniforms.uT.value=tr;spray.material.uniforms.uT.value=tr;spray.material.uniforms.uPx.value=stage.clientHeight*1.1;SUBG.rotation.z=RM?0:Math.sin(tt*.31)*.004;SUBG.rotation.x=RM?0:Math.sin(tt*.23)*.006;SUBG.position.y=PIER_Y+(RM?0:Math.sin(tt*.5)*.08);if(rotor)rotor.rotation.x+=dt*(RM?0:3);}else OU.uFlow.value=0;
-  if(pat){SUBG.position.y=PATROL_Y+(RM?0:Math.sin(tt*.21)*.35);SUBG.rotation.z=RM?0:Math.sin(tt*.17)*.006;if(!RM&&tt-lastPing>9){lastPing=tt;doPing();}}
+  const pat=S.scene==='patrol',surface=S.scene==='pier'||S.scene==='transit';
+  masts.forEach((m,i)=>{
+    const u=m.userData,delta=(surface?1:-1)*dt/(1.9+.21*i);
+    u.extension=RM?Number(surface):Math.max(0,Math.min(1,u.extension+delta));
+    const extension=u.extension*u.extension*(3-2*u.extension);
+    u.lift.position.y=-(1-extension)*u.travel;
+    u.head.position.y=-(1-extension)*(u.h-u.travel+u.tip);
+    u.lift.visible=extension>.001;
+  });
+  if(rotor&&!RM)rotor.rotation.x+=dt*(pat?2.4:S.scene==='transit'?3:0);
+  const drive=RM?0:pat?1:S.scene==='transit'?.44:0;
+  const pitch=Math.sin(tt*.39)*.099*drive,yaw=Math.sin(tt*.25)*.081*drive;
+  splanes.forEach(p=>p.rotation.z=-pitch*.75);
+  flaps.forEach((f,i)=>{
+    const a=(45+i*90)*D2R;
+    f.quaternion.setFromAxisAngle(f.userData.axis,pitch*Math.sin(a)+yaw*Math.cos(a));
+  });
+  if(S.scene==='transit'){const tr=RM?0:tt;OU.uFlow.value=tr*7.2;bowW.material.uniforms.uT.value=tr;spray.material.uniforms.uT.value=tr;spray.material.uniforms.uPx.value=stage.clientHeight*1.1;SUBG.rotation.z=RM?0:Math.sin(tt*.31)*.004;SUBG.rotation.x=RM?0:Math.sin(tt*.23)*.006;SUBG.position.y=PIER_Y+(RM?0:Math.sin(tt*.5)*.13)-L*.5*Math.sin(SUBG.rotation.z);}else OU.uFlow.value=0;
+  if(pat){SUBG.position.y=PATROL_Y+(RM?0:Math.sin(tt*.21)*.35);SUBG.rotation.z=RM?0:Math.sin(tt*.17)*.006;SUBG.position.y-=L*.5*Math.sin(SUBG.rotation.z);if(!RM&&tt-lastPing>9){lastPing=tt;doPing();}}
   if(pingT>=0){pingT+=dt;const r=3+pingT*95;ping.scale.setScalar(r);ping.material.uniforms.uA.value=Math.max(0,.75*Math.pow(1-pingT/3.6,1.4));pingRing.scale.setScalar(r);pingRing.material.opacity=Math.max(0,.6*(1-pingT/3.6));if(pingT>3.6){pingT=-1;ping.visible=pingRing.visible=false;}}
   if(tween){if(tween.wall)tween.t=Math.max(tween.t+dt/tween.d,(performance.now()-tween.wall)/1000/tween.d);else tween.t+=dt/tween.d;const k=Math.min(1,Math.max(0,tween.t)),e=k<.5?4*k*k*k:1-Math.pow(-2*k+2,3)/2;if(tween.tg)controls.target.lerpVectors(tween.ta,tween.tg,e);
     if(tween.arc){const oa=tween.oa||(tween.oa=new THREE.Spherical().setFromVector3(tween.a.clone().sub(tween.ta))),ob=tween.ob||(tween.ob=new THREE.Spherical().setFromVector3(tween.b.clone().sub(tween.tg)));let dth=ob.theta-oa.theta;dth=Math.atan2(Math.sin(dth),Math.cos(dth));const r=oa.radius*Math.pow(ob.radius/oa.radius,e),ph=oa.phi+(ob.phi-oa.phi)*sm(Math.min(1,k*1.15));camera.position.setFromSpherical(new THREE.Spherical(r,ph,oa.theta+dth*e)).add(controls.target);}
