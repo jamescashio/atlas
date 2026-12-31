@@ -4008,11 +4008,19 @@ K.alt=function(k){k=clamp(k,0,1);if(Math.abs(k-K._k)<.002)return;K._k=k;const P=
    x forward, y up from the ground, z to the right, metres. It has not flown: every demo is notional. ===== */
 const XC={L:9.7,S:9.14,H:3.0,cy:1.35},ALT=500,VF=150;
 const P={},ST={};let ac,runway,clouds,shop;
-function mkMats(){M.body=skin('#c9cdd0',{seed:2001,m:.8,rough:.5,metal:.1,div:3});M.wing=skin('#c4c8cb',{seed:2003,m:.8,rough:.52,metal:.1,div:2});
- M.belly=skin('#b3b8bc',{seed:2005,m:.9,rough:.55,metal:.1,div:3});M.dk=std(0x1a1c1e,.6,.3);M.int=std(0x060708,.95,.05);M.lip=std(0x9aa0a4,.4,.4);M.noz=std(0x3c3a37,.4,.7);
- M.probe=std(0xd8dbdd,.3,.7);M.ctl=std(0xd3d7da,.5,.1);M.lock=std(0xf0a43a,.5,.1,{emissive:0x5a2c00});M.slot=std(0x23262a,.5,.3);M.fx=new THREE.MeshBasicMaterial({color:0x4fe0ff});
+function mkMats(){M.body=skin('#e0e5e7',{seed:2001,m:.8,rough:.5,metal:.1,div:3});M.wing=skin('#a1b0bc',{seed:2003,m:.8,rough:.52,metal:.1,div:2});
+ M.belly=skin('#73818c',{seed:2005,m:.9,rough:.55,metal:.1,div:3});M.dk=std(0x1a1c1e,.6,.3);M.int=std(0x060708,.95,.05);M.lip=std(0x9aa0a4,.4,.4);M.noz=std(0x3c3a37,.4,.7);
+ M.probe=std(0xd8dbdd,.3,.7);M.ctl=std(0x586976,.5,.1);M.lock=std(0xf0a43a,.5,.1,{emissive:0x5a2c00});M.slot=std(0x0f1925,.5,.3);M.fx=new THREE.MeshBasicMaterial({color:0x4fe0ff});
  M.tire=std(0x141516,.95,.05);M.strut=std(0xc4c8cb,.36,.6);M.mark=new THREE.MeshBasicMaterial({color:0xe9e4d2});M.person=std(0x3d4a5a,.8,.1);M.stand=std(0x3e5f7a,.6,.3);M.beam=std(0xc8a13a,.55,.4);
- M.jet=new THREE.MeshBasicMaterial({color:0x6fcaf0,transparent:true,opacity:0,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide,vertexColors:true});
+ /* A transparent fan with a bright core and separated pressure streaks. */
+ const cv=document.createElement('canvas');cv.width=256;cv.height=128;
+ const ctx=cv.getContext('2d'),fade=ctx.createLinearGradient(0,0,256,0);
+ fade.addColorStop(0,'#dcffff');fade.addColorStop(.18,'#31ecff');fade.addColorStop(.58,'#0096ddaa');fade.addColorStop(1,'#007fff00');
+ ctx.fillStyle=fade;ctx.globalAlpha=.7;ctx.fillRect(0,4,256,120);
+ ctx.globalAlpha=1;ctx.strokeStyle=fade;ctx.lineWidth=5;
+ for(let i=-4;i<=4;i++){ctx.beginPath();ctx.moveTo(0,64+i*14);ctx.lineTo(256,64+i*9);ctx.stroke();}
+ const jetMap=new THREE.CanvasTexture(cv);jetMap.colorSpace=THREE.SRGBColorSpace;
+ M.jet=new THREE.MeshBasicMaterial({map:jetMap,transparent:true,opacity:0,depthWrite:false,side:THREE.DoubleSide,toneMapped:false});
  M.glow=new THREE.MeshBasicMaterial({color:0x7a3a12,transparent:true,opacity:0,depthWrite:false,blending:THREE.AdditiveBlending});}
 const NQ=26,PT=2.1,PB=2.2;
 function half(w,t,b,yc,top,pt,pb,j){const th=j/NQ*Math.PI,c=Math.cos(th);const z=(top?1:-1)*w*c;const y=top?yc+t*(1-Math.pow(Math.abs(c),pt)):yc-b*(1-Math.pow(Math.abs(c),pb));return [z,y];}
@@ -4029,7 +4037,9 @@ function loftT(st,mat,parent,o={}){st=R104(st);const g=new THREE.Group();for(con
 function wingN(o){const g=FX.wingGeo({...o,half:o.half.map(([x,z])=>[-x,z])});g.rotateY(Math.PI);g.computeVertexNormals();return W104.mid(g);}
 function finN(f,tc=.06){const g=FX.finGeo({x0:-f.x0,x1:-f.x1,h:f.h,c0:f.c0,c1:f.c1},{tcRoot:tc,tcTip:tc*.8});g.rotateY(Math.PI);g.computeVertexNormals();return W104.mid(g);}
 /* fuselage stations [x, half width, top, bottom, centre height]: a bulbous nose, a deep body, tapering to the jet exhaust */
-function fusSt(cy){return R104([[4.7,.03,.03,.03,cy+.05],[4.4,.3,.28,.26,cy+.05],[3.8,.55,.52,.5,cy+.04],[2.9,.72,.68,.64,cy+.02],[1.8,.8,.74,.7,cy],[.4,.8,.74,.68,cy],[-1.2,.74,.68,.6,cy],[-2.8,.6,.56,.48,cy+.04],[-4.0,.42,.4,.34,cy+.08],[-4.7,.3,.3,.26,cy+.1]]);}
+function fusSt(cy){return R104([[4.7,.04,.045,.04,cy+.05],[4.58,.19,.17,.15,cy+.05],[4.2,.39,.34,.33,cy+.04],
+ [3.5,.55,.48,.48,cy+.03],[2.7,.68,.58,.56,cy+.01],[1.8,.8,.68,.64,cy],[.75,.91,.71,.66,cy],
+ [-.65,.87,.69,.63,cy],[-1.8,.72,.63,.56,cy+.02],[-3,.61,.53,.47,cy+.05],[-4,.45,.41,.35,cy+.08],[-4.7,.31,.31,.3,cy+.1]]);}
 const secAt=(st,x)=>{for(let i=0;i<st.length-1;i++){const a=st[i],b=st[i+1];if(x<=a[0]&&x>=b[0]){const k=(a[0]-x)/(a[0]-b[0]);return [1,2,3,4].map(j=>a[j]+(b[j]-a[j])*k);}}const e=x>st[0][0]?st[0]:st[st.length-1];return [e[1],e[2],e[3],e[4]];};
 const topAt=(st,x,z)=>{const [w,t,,yc]=secAt(st,x);return yc+t*(1-Math.pow(Math.min(1,Math.abs(z)/w),PT));};
 /* the triangular joined wing: a front wing swept back and a rear wing swept forward meet at a joint; an outboard panel with less sweep carries on to the tip.
@@ -4042,38 +4052,102 @@ function effectors(){const E=[];for(const s of [1,-1]){for(const z of [1.5,2.6])
   E.push({s,x:-2.45,y:WY,z:s*(ZJ+.65),part:'outer',ang:0});for(const f of [.35,.75])E.push({s,fin:1,f,z:s*(FIN.z+Math.sin(FIN.cant)*FIN.h*f),part:'tail'});}return E;}
 function buildXC(){const G=new THREE.Group(),U=G.userData={gear:[],gdoor:[],flap:[],rud:[],eff:[],jets:[],outer:[],wingP:[]};const cy=XC.cy,PI=Math.PI,st=fusSt(cy);
  loftT(st,M.body,G,{capA:true,capB:true,hole:[.27,cy+.1],matB:M.belly});
- /* three nose probes and the small nose opening for the heat exchanger */
- for(const [y,z] of [[.0,0],[-.1,.2],[-.1,-.2]]){const pr=mesh(cylG(.018,.9,8,.01),M.probe,4.7+.25,cy+.05+y,z,G);pr.rotation.z=-PI/2;pr.userData.noMeasure=true;}
- {const no=mesh(new THREE.CircleGeometry(.09,20),M.int,4.62,cy+.17,0,G);no.rotation.y=PI/2;no.position.x=4.5;no.scale.set(1,.7,1);no.userData.noMeasure=true;}
+ /* Air data rake. Each shaft seats in a ferrule that meets the forebody. */
+ const alloy=std(0x7e909f,.32,.64), graphite=std(0x354555,.44,.32), amber=std(0xe68c27,.43,.24);
+ for(const s of [0,-1,1]){
+   const probe=grp(G,0,cy+(s?-.055:.05),s*.19),x=s?4.42:4.67,end=s?5.11:5.85;
+   K.lathe([[x-.16,.071],[x,.066],[x+.13,.032],[x+.16,.029]],graphite,probe);
+   K.lathe([[x+.14,.026],[end-.21,.019],[end-.19,.012],[end,.008]],M.probe,probe);
+   for(const dx of [.035,.1])K.lathe([[x+.14+dx,.027],[x+.18+dx,.027]],amber,probe);
+   probe.traverse(o=>o.userData.noMeasure=true);
+ }
+ const port=grp(G,4.505,cy+.216,0);port.rotation.z=.61;
+ K.lathe([[-.1,.079],[.034,.074],[.04,.062],[.016,.057]],alloy,port);
+ mesh(cylG(.058,.015,32),M.int,.016,0,0,port).rotation.z=PI/2;
+ /* Fitted upper panel breaks and contrasting nose collar, following the actual loft. */
+ for(const x of [4.12,3.98,2.15,.48,-1.67,-3.64,-4.36]){
+   const wide=x===4.12||x===-4.36;
+   const strip=[x,x-(wide?.11:.015)].map(a=>{const [w,t,b,c]=secAt(st,a);return [a,w+.004,t+.004,b+.004,c];});
+   loftT(strip,wide?graphite:alloy,G);
+ }
  /* the large chin intake */
  {const yi=cy-.42,C=[[2.95,.56,.36,.3],[2.2,.58,.36,.32],[1.0,.55,.3,.26],[-.4,.4,.18,.14],[-1.3,.1,.05,.05]].map(([x,w,t,b])=>[x,w,t,b,yi]);loftT(C,M.belly,G,{yc:yi,pt:3,pb:3});
   const pts=[];for(let j=0;j<=NQ;j++){const [z,y]=half(.56,.36,0,yi,1,3,3,j);pts.push(new THREE.Vector2(z,y));}for(let j=NQ;j>=0;j--){const [z,y]=half(.56,0,.3,yi,0,3,3,j);pts.push(new THREE.Vector2(-z,y));}
   const fg=new THREE.ShapeGeometry(new THREE.Shape(pts));fg.rotateY(PI/2);mesh(fg,M.int,2.955,0,0,G);
   const rs=new THREE.Shape(pts.map(v=>new THREE.Vector2(v.x*1.06,(v.y-yi)*1.08+yi)));rs.holes.push(new THREE.Path(pts.map(v=>new THREE.Vector2(v.x*.95,(v.y-yi)*.94+yi))));const lg=new THREE.ShapeGeometry(rs);lg.rotateY(PI/2);mesh(lg,M.lip,2.962,0,0,G);}
- /* the APU exhaust on the spine and the jet exhaust at the tail */
- {const ax=mesh(cylG(.1,.22,16,.09),M.dk,-1.1,topAt(st,-1.1,0)+.06,0,G);ax.userData.noMeasure=true;}
- {/* W104: an open jet pipe: rolled lip, dark duct, tail cone and struts, where a solid disk sat */const zz=0,ey=cy+.1,du=new THREE.MeshBasicMaterial({color:0x050506}),EX=new THREE.Group();EX.position.y=ey;G.add(EX);const w=0.02,x0=-4.645,x1=-4.995,r0=0.3,r1=0.27,dp=x0-(x0-x1)*0.3;K.lathe([[dp,r1*.86],[x1+w*2,r1-w*1.15],[x1+w*.4,r1-w*.9],[x1,r1-w*.45],[x1+w*.4,r1],[x1+w*1.5,r1+w*.12],[x0,r0]],M.noz,EX,64);const bk=mesh(new THREE.CircleGeometry(r1*.87,40),du,dp,0,0,EX);bk.rotation.y=-PI/2;bk.userData.noMeasure=true;K.lathe([[dp-(dp-x1)*.92,r1*.02],[dp-(dp-x1)*.45,r1*.27],[dp,r1*.34]],M.dk,EX,32).userData.noMeasure=true;for(let i=0;i<6;i++){const q=new THREE.Group();q.rotation.x=i*PI/3;q.position.x=dp-(dp-x1)*.3;EX.add(q);mesh(boxG((dp-x1)*.4,r1*.55,.012),M.dk,0,r1*.58,0,q).userData.noMeasure=true;}}{const gl=mesh(new THREE.CircleGeometry(.22,40),M.glow,-4.99,cy+.1,0,G);gl.rotation.y=-PI/2;gl.userData.noMeasure=true;U.gl=gl;}
- /* the joined wing: front, rear, and outboard panels that can be taken off */
+ /* Low dorsal scoop and recessed, slatted APU outlet. Keep the main chin intake. */
+ const dy=cy+.70;
+ loftT([[.28,.33,.21,.09,dy],[.16,.36,.23,.11,dy],[-.32,.34,.19,.1,dy],[-.88,.27,.095,.12,dy],[-1.44,.18,.02,.13,dy-.06]],M.body,G,{yc:dy,pt:3});
+ loftT([[.32,.325,.206,.08,dy],[.27,.336,.216,.089,dy]],alloy,G,{yc:dy,pt:3});
+ loftT([[.305,.301,.185,.065,dy],[.22,.284,.15,.068,dy]],M.int,G,{yc:dy,capA:true,pt:3});
+ mesh(boxG(.09,.2,.014),alloy,.308,dy+.084,0,G);
+ const vent=grp(G,-1.06,dy+.035,0);vent.rotation.z=.19;
+ mesh(boxG(.4,.026,.28),M.int,0,0,0,vent);
+ for(let i=-2;i<=2;i++)mesh(boxG(.033,.038,.267),graphite,i*.07,.019,0,vent).rotation.z=-.38;
+ {/* W104: an open jet pipe: rolled lip, dark duct, tail cone and struts, where a solid disk sat */const zz=0,ey=cy+.1,du=new THREE.MeshBasicMaterial({color:0x050506}),EX=new THREE.Group();EX.position.y=ey;G.add(EX);const w=0.02,x0=-4.645,x1=-4.995,r0=0.3,r1=0.27,dp=x0-(x0-x1)*0.3;for(const x of [-4.72,-4.82,-4.92]){const r=.3+(x-x0)*.084;K.lathe([[x-.026,r],[x-.015,r+.008],[x+.005,r+.007],[x+.009,r]],alloy,EX,64);}K.lathe([[dp,r1*.86],[x1+w*2,r1-w*1.15],[x1+w*.4,r1-w*.9],[x1,r1-w*.45],[x1+w*.4,r1],[x1+w*1.5,r1+w*.12],[x0,r0]],M.noz,EX,64);const bk=mesh(new THREE.CircleGeometry(r1*.87,40),du,dp,0,0,EX);bk.rotation.y=-PI/2;bk.userData.noMeasure=true;K.lathe([[dp-(dp-x1)*.92,r1*.02],[dp-(dp-x1)*.45,r1*.27],[dp,r1*.34]],M.dk,EX,32).userData.noMeasure=true;for(let i=0;i<6;i++){const q=new THREE.Group();q.rotation.x=i*PI/3;q.position.x=dp-(dp-x1)*.3;EX.add(q);mesh(boxG((dp-x1)*.4,r1*.55,.012),M.dk,0,r1*.58,0,q).userData.noMeasure=true;}}{const gl=mesh(new THREE.CircleGeometry(.22,40),M.glow,-4.768,cy+.1,0,G);gl.rotation.y=-PI/2;gl.userData.noMeasure=true;U.gl=gl;}
+ /* Build each slot in the trailing edge frame. The outer ones travel with the swap panels. */
+ function effector(parent,e,x,y,z,sweep,rise,width,len){
+   const seat=grp(parent,x,y,z);seat.rotation.order='YXZ';seat.rotation.y=sweep;seat.rotation.x=rise;
+   mesh(boxG(.165,.032,width+.065),alloy,.072,0,0,seat);
+   const slot=mesh(boxG(.072,.023,width),M.slot,.027,.016,0,seat);
+   slot.userData.e=e;U.eff.push(slot);
+   const fan=new THREE.PlaneGeometry(1,1,18,6),p=fan.attributes.position,uv=fan.attributes.uv;
+   for(let i=0;i<p.count;i++){
+     const u=uv.getX(i),v=uv.getY(i)-.5;
+     p.setXYZ(i,-len*u,u*(.12+.15*u)+.036*Math.sin(PI*u)*(1-4*v*v),width*v*(1+.86*u));
+   }
+   fan.computeVertexNormals();
+   const j=mesh(fan,M.jet,0,.021,0,seat);j.userData.e=e;j.castShadow=false;U.jets.push(j);
+   seat.traverse(o=>o.userData.noMeasure=true);
+ }
  {const W=new THREE.Group();W.position.y=cy;G.add(W);U.wing=W;
   const fw=new THREE.Mesh(wingN({half:FW,tcRoot:.06,tcTip:.05,yRoot:WY,yTip:WY,nS:14,nC:14}),M.wing);fw.castShadow=true;W.add(fw);U.wingP.push(fw);
   const rw=new THREE.Mesh(wingN({half:RW,tcRoot:.06,tcTip:.05,yRoot:WY+RY,yTip:WY,nS:14,nC:14}),M.wing);rw.castShadow=true;W.add(rw);U.wingP.push(rw);
   for(const s of [1,-1]){const O=new THREE.Group();const ow=new THREE.Mesh(wingN({half:OW,tcRoot:.05,tcTip:.04,yRoot:0,yTip:0,nS:8,nC:12,mirror:false}),M.wing);ow.castShadow=true;ow.scale.z=-s;O.add(ow);
    O.position.set(0,WY,s*ZJ);O.userData.s=s;W.add(O);U.outer.push(O);
-   /* conventional flaps on the front wing, kept as a baseline */
-   const fz0=.9,fz1=2.9,fl=new THREE.Group();const fm=mesh(boxG(.34,.05,fz1-fz0),M.ctl,-.17,0,0,fl);fm.userData.noMeasure=true;fl.position.set(teF((fz0+fz1)/2)+.06,WY,s*(fz0+fz1)/2);fl.rotation.y=-s*Math.atan2(2.7,ZJ);fl.userData.s=s;W.add(fl);U.flap.push(fl);}
-  /* the effector slots */
-  for(const e of effectors()){if(e.fin)continue;const sl=mesh(boxG(.05,.018,.42),M.slot,e.x-.05,e.y+.035,e.z,W);sl.rotation.y=-e.s*e.ang;sl.userData.noMeasure=true;sl.userData.e=e;U.eff.push(sl);
-   const jg=new THREE.PlaneGeometry(1.6,.46,6,1);jg.translate(-.8,0,0);jg.rotateX(PI/2);{const p=jg.attributes.position,c=[];for(let i=0;i<p.count;i++){const k=Math.pow(1-Math.min(1,-p.getX(i)/1.6),1.5);c.push(k,k,k);}jg.setAttribute('color',new THREE.Float32BufferAttribute(c,3));}
-   const j=mesh(jg,M.jet,e.x-.05,e.y+.05,e.z,W);j.rotation.y=-e.s*e.ang;j.userData.noMeasure=true;j.userData.e=e;j.castShadow=false;U.jets.push(j);}}
+   /* Keep the hinged section clear of the forward swept panel at the join. */
+   const fz=1.53,fl=grp(W,teF(fz),WY,s*fz);
+   fl.rotation.order='YZX';fl.rotation.y=-s*Math.atan2(2.7,ZJ);
+   mesh(boxG(.235,.027,1.57),M.ctl,-.116,0,0,fl).userData.noMeasure=true;
+   fl.userData.s=s;U.flap.push(fl);
+   for(const e of effectors().filter(e=>!e.fin&&e.s===s)){
+     if(e.part==='outer')effector(O,e,e.x,0,s*.65,s*.078,0,.69,2.12);
+     else if(e.part==='front'&&Math.abs(e.z)<2)effector(fl,e,-.232,0,-s*.039,0,0,.74,1.48);
+     else effector(W,e,e.x,e.y,e.z,-s*e.ang,e.part==='rear'?s*.135:0,.64,e.part==='rear'?2.15:1.26);
+   }
+  }
+ }
  /* two canted tails with rudders and two effectors each */
  for(const s of [1,-1]){const F=new THREE.Group();const f=new THREE.Mesh(finN(FIN),M.wing);f.castShadow=true;F.add(f);F.position.set(0,cy+FIN.y,s*FIN.z);F.rotation.x=s*FIN.cant;G.add(F);
-  const rd=new THREE.Group();mesh(boxG(.2,FIN.h*.46,.03),M.ctl,-.1,0,0,rd).userData.noMeasure=true;rd.position.set(FIN.x0-FIN.c0+((FIN.x1-FIN.c1)-(FIN.x0-FIN.c0))*.4+.2,FIN.h*.4,0);rd.userData.s=s;F.add(rd);U.rud.push(rd);
-  for(const e of effectors().filter(e=>e.fin&&e.s===s)){const xx=FIN.x0-FIN.c0+(FIN.x1-FIN.c1-(FIN.x0-FIN.c0))*e.f,yy=FIN.h*e.f;const sl=mesh(boxG(.05,.3,.02),M.slot,xx+.03,yy,.03,F);sl.userData.noMeasure=true;sl.userData.e=e;U.eff.push(sl);
-   const jg=new THREE.PlaneGeometry(1.3,.36,6,1);jg.translate(-.65,0,0);{const p=jg.attributes.position,c=[];for(let i=0;i<p.count;i++){const k=Math.pow(1-Math.min(1,-p.getX(i)/1.3),1.5);c.push(k,k,k);}jg.setAttribute('color',new THREE.Float32BufferAttribute(c,3));}
-   const j=mesh(jg,M.jet,xx-.05,yy,0,F);j.userData.noMeasure=true;j.userData.e=e;j.castShadow=false;U.jets.push(j);}}
- /* gear: a nose leg under the intake, main legs under the wing roots */
- {const ng=new THREE.Group();const y0=cy-.62;ng.position.set(2.0,y0,0);const nl=y0-.22;mesh(cylG(.05,nl,10),M.strut,0,-nl/2,0,ng);const w=mesh(cylG(.22,.14,20),M.tire,0,-nl,0,ng);w.rotation.x=PI/2;G.add(ng);U.gear.push(ng);
-  for(const s of [1,-1]){const mg=new THREE.Group();const y1=cy-.6;mg.position.set(-1.3,y1,s*.95);const ml=y1-.27;mesh(cylG(.06,ml,10),M.strut,0,-ml/2,0,mg);const w=mesh(cylG(.27,.18,20),M.tire,0,-ml,s*.06,mg);w.rotation.x=PI/2;G.add(mg);U.gear.push(mg);}}
+  const sweep=Math.atan((FIN.x1-FIN.c1-FIN.x0+FIN.c0)/FIN.h);
+  const rd=grp(F,FIN.x0-FIN.c0+Math.tan(sweep)*FIN.h*.55,FIN.h*.55,0);
+  rd.rotation.order='ZYX';rd.rotation.z=-sweep;
+  mesh(boxG(.143,FIN.h*.84,.027),M.ctl,-.071,0,0,rd).userData.noMeasure=true;
+  rd.userData.s=s;U.rud.push(rd);
+  for(const e of effectors().filter(e=>e.fin&&e.s===s))
+    effector(rd,e,-.14,(e.f-.55)*FIN.h/Math.cos(sweep),0,0,-s*PI/2,.37,1.61);
+ }
+ /* Splayed oleos, braced trunnions, rounded tyres and recessed wheel hubs. */
+ for(const s of [0,1,-1]){
+   const h=cy-(s?.26:.63),r=s?.27:.216,leg=grp(G,s?-1.25:2,h,s*.55);
+   U.gear.push(leg);
+   const wheel=grp(leg,-.09,r+.031-h,s*.48),axle=wheel.position;
+   function rod(a,b,radius,mat){
+     const d=b.clone().sub(a),mid=a.clone().lerp(b,.5);
+     const m=mesh(cylG(radius,d.length(),20),mat,mid.x,mid.y,mid.z,leg);
+     m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize());
+   }
+   const pivot=new THREE.Vector3(),fork=axle.clone().add(new THREE.Vector3(.018,r+.054,-s*.092));
+   rod(pivot,fork,.039,M.probe);rod(pivot,pivot.clone().lerp(fork,.58),.063,alloy);
+   rod(new THREE.Vector3(.32,0,0),fork.clone().multiplyScalar(.7),.025,graphite);
+   for(const side of (s?[-s]:[-1,1]))rod(fork,axle.clone().add(new THREE.Vector3(0,0,side*r*.403)),.032,M.strut);
+   mesh(new THREE.TorusGeometry(r*.793,r*.207,16,48),M.tire,0,0,0,wheel).scale.z=1.72;
+   mesh(cylG(r*.618,r*.58,40),alloy,0,0,0,wheel).rotation.x=PI/2;
+   for(const side of [-1,1]){
+     mesh(cylG(r*.473,.018,36),graphite,0,0,side*r*.29,wheel).rotation.x=PI/2;
+     mesh(cylG(r*.232,.045,28),M.strut,0,0,side*r*.36,wheel).rotation.x=PI/2;
+   }
+ }
  G.traverse(o=>{if(o.isMesh&&!o.userData.noMeasure)o.castShadow=true;});return G;}
 /* a notional assembly bay: floor, stands and an overhead gantry with a hoist for the wings */
 function buildShop(){const G=new THREE.Group();const fl=mesh(boxG(40,.04,28),std(0x8e9296,.85,.05),0,.02,0,G);fl.receiveShadow=true;
@@ -4125,8 +4199,11 @@ const SHEET={shadowR:16,fogD:.0006,focusD:9,minD:2.5,maxD:6000,bloomT:1.6,polar:
   U.flap.forEach(f=>{f.rotation.z=f.userData.s*.38*c.flap;f.children[0].material=c.lock>.5?M.lock:M.ctl;});U.rud.forEach(r=>{r.rotation.y=.3*c.flap;r.children[0].material=c.lock>.5?M.lock:M.ctl;});
   /* the effectors: slots glow in the highlight option, jets blow by side */
   const hl=!mi&&S.opt==='fx';U.eff.forEach(e=>{e.material=hl?M.fx:M.slot;});
-  M.jet.opacity=.5+.08*Math.sin(wall*23);U.jets.forEach(j=>{const e=j.userData.e;let k=0;if(e.part==='rear'||e.part==='tail')k=Math.max(k,c.jP*(e.part==='rear'?1:0));if(e.s>0)k=Math.max(k,c.jR*(e.part!=='tail'?1:.6));else k=Math.max(k,c.jL*(e.part!=='tail'?1:.6));
-   j.userData.on=k>.02;j.scale.set(.4+.6*k+.06*Math.sin(wall*31+e.z*3),1,1);});
+  M.jet.opacity=.84+.14*Math.sin(t*17);U.jets.forEach(j=>{const e=j.userData.e;let k=0;if(e.part==='rear'||e.part==='tail')k=Math.max(k,c.jP*(e.part==='rear'?1:0));if(e.s>0)k=Math.max(k,c.jR*(e.part!=='tail'?1:.6));else k=Math.max(k,c.jL*(e.part!=='tail'?1:.6));
+   const pulse=.5+.5*Math.sin(t*17+e.z*2);
+   // The extracted motion rig needs a full rest transform while live jets are hidden.
+   j.userData.on=k>.002;
+   if(j.userData.on)j.scale.set(k*(.84+.23*pulse),.9+.2*pulse,1);else j.scale.set(1,1,1);});
   U.gl.material.opacity=o.burn*(.8+.1*Math.sin(wall*30));
   /* the wing assembly and the outboard panel swap */
   U.wing.visible=!!o.wing;U.wing.position.y=XC.cy+o.mateY;V.cab.visible=mi&&S.mis==='mate'&&o.mateY>.02;U.outer.forEach(O=>{const s=O.userData.s;O.position.z=s*(ZJ+o.swap*2.6);O.position.y=WY-o.swap*.6;O.children[0].material=(S.mis==='swap'&&mi&&t>7.5)?M.lock:M.wing;});
