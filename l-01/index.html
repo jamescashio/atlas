@@ -3994,26 +3994,80 @@ function buildTEL(hero){const T=new THREE.Group(),U=T.userData;const b=bin(),tr=
   b.add('dark',C(.16,.16,1.3,4.6,tl.deckY-.38,.45,'x',12));b.add('dark',C(.16,.16,1.3,4.6,tl.deckY-.38,-.3,'x',12));b.add('dark',B(.06,.08,2.2,-.02,1.08,0));
   /*W78 rear bumper reflective strip: red and white segments along the bumper's bottom edge, same photo; an estimate. Geometry by Argus.*/
   {const w=TD.W-.1,n=9,sw=w/n;for(let i=0;i<n;i++){const z=-w/2+sw*(i+.5),red=i%2===0;b.add(red?'red':'steel',B(.012,.06,sw-.004,-.006,.70,z));}}
+    if(hero){
+      // The color breaks and latches belong to the lower chassis, not the erector.
+      for(const s of [-1,1]){
+        const z=s*(W2-.15);
+        b.add('carc2',B(2.44,.48,.37,5.87,.72,z));
+        for(let i=0;i<3;i++){
+          const x=5.1+.77*i;
+          b.add('dark',B(.74,.395,.04,x,.72,z+s*.19));
+          b.add('carc',B(.68,.337,.038,x,.72,z+s*.213));
+          b.add('steel',B(.14,.052,.028,x,.803,z+s*.243));
+        }
+        for(const x of tl.axles){
+          b.add('steel',B(.43,.044,.034,x,tl.deckY-.152,s*(W2+.015)));
+          b.add('red',B(.17,.047,.036,x+.31,tl.deckY-.152,s*(W2+.016)));
+        }
+        b.add('carc2',C(.225,.225,.24,TD.can.piv[0]+.08,1.48,s*1.03,'z',28));
+        b.add('steel',C(.135,.135,.085,TD.can.piv[0]+.08,1.48,s*1.18,'z',24));
+      }
+    }
     bake(b,T);T.add(blobShadow(-.3,TD.L+.2,TD.W,[...tl.axles,...TD.tractor.axles],{op:.72}));
   // leveling jacks (move)
-  U.jacks=[];for(const [x,z] of tl.jacks){const j=new THREE.Group();j.position.set(x,tl.deckY-.25,z);const cyl=new THREE.Mesh(C(.09,.09,1,0,-.5,0),M.steel);const pad=new THREE.Mesh(C(.27,.31,.08,0,0,0,'y',16),M.dark);const sl=new THREE.Mesh(C(.14,.14,.5,0,-.12,0,'y',14),M.carc);sl.add(new THREE.Mesh(B(.36,.12,.36,0,.12,0),M.carc2));j.add(cyl,pad,sl);cyl.castShadow=pad.castShadow=true;T.add(j);U.jacks.push({j,cyl,pad});}
+  U.jacks=[];for(const [x,z] of tl.jacks){const j=new THREE.Group();j.position.set(x,tl.deckY-.25,z);const cyl=new THREE.Mesh(C(.09,.09,1,0,-.5,0),M.steel);const pad=new THREE.Mesh(C(.27,.31,.08,0,0,0,'y',16),M.dark);const sl=new THREE.Mesh(C(.14,.14,.5,0,-.12,0,'y',14),M.carc);sl.add(new THREE.Mesh(B(.36,.12,.36,0,.12,0),M.carc2));if(hero){
+      sl.add(new THREE.Mesh(C(.151,.151,.072,0,-.327,0,'y',28),M.dark));
+      pad.add(new THREE.Mesh(C(.146,.176,.089,0,.078,0,'y',24),M.rim));
+    }
+    j.add(cyl,pad,sl);cyl.castShadow=pad.castShadow=true;T.add(j);U.jacks.push({j,cyl,pad});}
   // erector with the canister pair: pivot at the trailer tail
   const er=new THREE.Group();er.position.set(TD.can.piv[0],TD.can.piv[1],0);T.add(er);U.er=er;const CN=TD.can,cb=bin();
   for(const s of [1,-1])cb.add('dark',B(CN.L-.4,.16,.14,CN.L/2,-.08,s*CN.z));for(let x=.6;x<CN.L;x+=2.4)cb.add('dark',B(.14,.14,2.5,x,-.08,0));
+  const roof=bin(),sides=bin();
+  function panelRibs(frame,zc,s,sep){
+    // Each removable panel carries its own hardware in cutaway mode.
+    const top=sep?roof:frame,side=sep?sides:frame,face=zc+s*CN.w/2;
+    for(const k of [-1,1])top.add('rim',B(CN.L-.19,.058,.088,CN.L/2,CN.h+.025,zc+k*.485));
+    for(const y of [.075,CN.h-.075])side.add('dark',B(CN.L-.1,.085,.042,CN.L/2,y,face+s*.013));
+    for(let x=.84;x<CN.L-.4;x+=1.55){
+      top.add('carc2',B(.148,.086,CN.w,x,CN.h+.04,zc));
+      side.add('rim',B(.145,CN.h,.074,x,CN.h*.5,face+s*.033));
+      side.add('carc2',B(.079,CN.h-.25,.024,x,CN.h*.5,face+s*.079));
+      for(const y of [.146,CN.h-.146]){
+        side.add('dark',B(.185,.143,.043,x,y,face+s*.086));
+        side.add('steel',C(.044,.044,.034,x,y,face+s*.115,'z',8));
+      }
+      if(x+.8<CN.L){
+        top.add('dark',B(.92,.026,.56,x+.753,CN.h+.011,zc));
+        top.add('rim',B(.863,.033,.508,x+.753,CN.h+.033,zc));
+      }
+    }
+    for(const x of [1.39,4.93,6.17,8.21,9.95]){
+      side.add('dark',B(.28,.125,.021,x,.264,face+s*.01));
+      side.add('steel',B(.187,.048,.035,x,.264,face+s*.025));
+    }
+  }
   const walls={};const half=CN.w/2,t=.05;
   for(const [s,key] of [[1,'A'],[-1,'B']]){const zc=s*CN.z,sep=hero&&key==='A';const tgt=sep?bin():cb;
     tgt.add('can',B(CN.L,t,CN.w,CN.L/2,t/2,zc));tgt.add('can',B(CN.L,t,CN.w,CN.L/2,CN.h-t/2,zc));tgt.add('can',B(CN.L,CN.h,t,CN.L/2,CN.h/2,zc+half-t/2));tgt.add('can',B(CN.L,CN.h,t,CN.L/2,CN.h/2,zc-half+t/2));
     tgt.add('dark',B(.08,CN.h+.02,CN.w+.02,.04,CN.h/2,zc));
-    for(let x=.9;x<CN.L-.4;x+=1.55){cb.add('can',B(.09,.06,CN.w+.02,x,CN.h+.03,zc));cb.add('can',B(.09,CN.h,.02,x,CN.h/2,zc+s*half));}
+    if(hero)panelRibs(cb,zc,s,sep);
+    else for(let x=.9;x<CN.L-.4;x+=1.55){cb.add('can',B(.09,.06,CN.w+.02,x,CN.h+.03,zc));cb.add('can',B(.09,CN.h,.02,x,CN.h/2,zc+s*half));}
     cb.add('dark',B(.34,.24,.012,CN.L*.18,CN.h*.6,zc+s*(half+.003)));cb.add('dark',B(.34,.24,.012,CN.L*.82,CN.h*.6,zc+s*(half+.003)));
     if(sep){const g=new THREE.Group();er.add(g);for(const [i,gm] of tgt.can.entries()){const m=new THREE.Mesh(gm,M.can);m.castShadow=m.receiveShadow=true;g.add(m);walls[['bot','top','outer','inner'][i]]=m;}const bc=new THREE.Mesh(tgt.dark[0],M.dark);g.add(bc);U.walls=walls;}
     // front cover, a separate part so it can blow off
-    const cap=new THREE.Mesh(B(.1,CN.h+.02,CN.w+.02,0,0,0),M.dark);cap.position.set(CN.L+.05,CN.h/2,zc);cap.castShadow=true;er.add(cap);(U.caps=U.caps||{})[key]=cap;}
+    const cap=new THREE.Mesh(B(.1,CN.h+.02,CN.w+.02,0,0,0),M.dark);cap.position.set(CN.L+.05,CN.h/2,zc);cap.castShadow=true;if(hero){
+      const face=new THREE.Mesh(C(.488,.488,.042,.067,0,0,'x',48),M.carc2);
+      const rim=new THREE.Mesh(new THREE.TorusGeometry(.474,.022,8,48).rotateY(Math.PI/2),M.rim);
+      rim.position.x=.09;cap.add(face,rim);
+    }
+    er.add(cap);(U.caps=U.caps||{})[key]=cap;}
   for(const s of [1,-1]){const zc=s*CN.z;for(const xa of [.02,CN.L-.2])for(const ya of [-.01,CN.h-.17])cb.add('dark',B(.18,.18,.2,xa+.09,ya+.09,zc+s*(CN.w/2-.095)));
     for(const x of [1.2,CN.L-1.4])cb.add('steel',C(.035,.035,.18,x,CN.h+.07,zc,'z',8));}
   /*W78 canister rear covers: a round cover with a raised rim and two small ports on each canister's rear end, read from US Army photo "Prototype hypersonic hardware delivered to unit on JBLM" (Oct 7, 2021); sizes are estimates. Geometry by Argus, reviewed by Daedalus (faces moved 1 mm off the end plate after its review).*/
   for(const s of [1,-1]){const zc=s*CN.z,yc=CN.h/2;cb.add('can',C(.51,.51,.05,-.026,yc,zc,'x',32));{const t=new THREE.TorusGeometry(.51,.025,6,32);t.rotateY(Math.PI/2);t.translate(-.05,yc,zc);cb.add('can',t);}
     for(const dz of [-.42,.42])cb.add('dark',C(.07,.07,.03,-.016,.16,zc+dz,'x',14));}
+    if(hero){bake(roof,walls.top);bake(sides,walls.outer);}
     bake(cb,er);
   if(hero||!SMALL)for(const s of [1,-1]){const zc=s*CN.z,zf=zc+s*(CN.w/2+.006);
     const st=FX.decal(2.2,.34,(g,W,H)=>{g.fillStyle='rgba(22,24,16,.85)';g.font=`700 ${H*.62}px "Arial Narrow",Arial,sans-serif`;g.textAlign='center';g.textBaseline='middle';g.fillText('U.S. ARMY',W/2,H*.55);});st.position.set(3.2,CN.h*.62,zf);st.rotation.y=s>0?0:Math.PI;const host=hero&&s>0&&U.walls?U.walls.outer:er;host.add(st);
@@ -4029,19 +4083,68 @@ function setErect(T,a,jk){const U=T.userData;const k=Math.min(1,a/(TD.can.erect*
 /* ===== the All Up Round: base at local 0, nose up +y ===== */
 function gliderMat(){const m=new THREE.MeshStandardMaterial({color:0x2a2b2e,roughness:.7,metalness:.25,emissive:0xffffff,emissiveIntensity:1});m.userData.u={uHeat:{value:0},uL:{value:2.35}};
   m.onBeforeCompile=sh=>{Object.assign(sh.uniforms,m.userData.u);sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vLP;varying vec3 vLN;').replace('#include <begin_vertex>','#include <begin_vertex>\nvLP=position;vLN=normal;');
-   sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nuniform float uHeat,uL;varying vec3 vLP;varying vec3 vLN;').replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>
+   sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nuniform float uHeat,uL;varying vec3 vLP;varying vec3 vLN;').replace('#include <color_fragment>',`#include <color_fragment>
+    float edge=smoothstep(.88,.922,vLP.y/uL);
+    diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.128,.085,.064),edge);
+    diffuseColor.rgb*=1.+.16*cos(atan(vLP.z,vLP.x)*12.)*(1.-edge);`)
+   .replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>
    {float s=clamp(vLP.y/uL,0.,1.);float nose=pow(s,5.)*1.6+pow(s,2.)*.25;float wind=smoothstep(.0,.9,-vLN.x)*.35;float streak=.82+.18*sin(atan(vLN.z,vLN.x)*7.+vLP.y*3.);float h=uHeat*(nose+wind*streak);vec3 hc=mix(vec3(1.,.28,.05),vec3(1.,.85,.6),clamp(h-.6,0.,1.));totalEmissiveRadiance=hc*h*2.2;}`);};m.customProgramCacheKey=()=>'glider';return m;}
 function buildAURs(){const R=new THREE.Group(),A=DM.aur,r=A.D/2;const b=lathe([[r*.5,-.3],[r*.74,.06],[r*.82,.05],[r,.22],[r,A.st2[1]],[.4,A.ad[1]]],16);const m=new THREE.Mesh(b,M.mis);const gm=new THREE.Mesh(lathe(DM.hgb.map(([s,rr])=>[rr,s]),16),M.carc2);gm.position.y=A.hgb[0];R.add(m,gm);return R;}
+// Illustrative exterior profiles. The existing three root groups own all
+// the detailing so the launch, cutaway, and comparison poses stay in sync.
+function stageDress(root,lower,upper,r,first){
+  const b=bin(),n=SMALL?36:64;
+  const band=(m,y,w,h)=>b.add(m,lathe([[r-.002,y],[r+h,y+.009],[r+h,y+w-.009],[r-.002,y+w]],n));
+  const start=first?.38:lower+.065;
+  for(const y of [start,upper-.245]){
+    band('steel',y,.053,.014);
+    band('misB',y+.061,.077,.009);
+    for(let i=0;i<16;i++){
+      const a=i*Math.PI/8;
+      b.add('noz',B(.042,.058,.021,(r+.012)*Math.sin(a),y+.099,(r+.012)*Math.cos(a),0,a,0));
+    }
+  }
+  const bell=first?-.22:lower;
+  b.add('noz',lathe([[.264,bell+.26],[.206,bell+.2],[.247,bell+.057],[.285,bell],
+    [.302,bell],[.316,bell+.029],[.294,bell+.055],[.273,bell+.167],[.332,bell+.28]],n));
+  b.add('misB',C(.25,.25,.015,0,bell+.221,0,'y',n));
+  b.add('steel',lathe([[.315,bell+.026],[.319,bell+.035],[.302,bell+.056]],n));
+  b.add('noz',lathe([[.33,bell+.279],[r*.84,bell+.265],[r*.93,bell+.337]],n));
+  if(first){
+    b.add('noz',C(r-.01,r-.01,.06,0,upper-.033,0,'y',n));
+    b.add('misB',C(r*.74,r*.74,.04,0,upper-.021,0,'y',n));
+  }
+  bake(b,root);
+}
+function sweptTrim(root,mat,outline,width){
+  const contour=new THREE.Shape(outline.map(([y,z])=>new THREE.Vector2(-z,y)));
+  const g=new THREE.ExtrudeGeometry(contour,{depth:width,bevelEnabled:true,bevelSegments:2,bevelSize:.006,bevelThickness:.005});
+  g.translate(0,0,-width/2);g.rotateY(Math.PI/2);
+  for(let i=0;i<4;i++){
+    const f=new THREE.Mesh(g,mat);f.rotation.y=Math.PI/4+i*Math.PI/2;root.add(f);
+  }
+}
 function buildAUR(full=true){const R=new THREE.Group(),A=DM.aur,r=A.D/2,U=R.userData;
   const st1=new THREE.Group(),st2=new THREE.Group(),gl=new THREE.Group();R.add(st1,st2,gl);U.st1=st1;U.st2=st2;U.gl=gl;
-  st1.add(new THREE.Mesh(lathe([[r*.82,.05],[r,.22],[r,A.st1[1]]]),M.mis));st1.add(new THREE.Mesh(lathe([[r*.5,-.22],[r*.74,.06]],18),M.noz));
-  for(const y of [.25,A.st1[1]-.12])st1.add(new THREE.Mesh(lathe([[r+.004,y],[r+.004,y+.08]],20),M.misB));
+  const n=SMALL?36:64;
+  st1.add(new THREE.Mesh(lathe([[r*.75,.05],[r*.82,.075],[r,.22],[r,A.st1[1]]],n),M.mis));
+  stageDress(st1,0,A.st1[1],r,true);
+  sweptTrim(st1,M.misB,[[.225,.423],[.24,.59],[.412,.586],[.785,.423]],.021);
+  for(const y of [.25])st1.add(new THREE.Mesh(lathe([[r+.004,y],[r+.004,y+.08]],n),M.misB));
   if(full){const rw=new THREE.Mesh(B(.07,A.st1[1]-.6,.06,0,A.st1[1]/2+.1,r+.02),M.misB);st1.add(rw);}
-  st2.add(new THREE.Mesh(lathe([[r,A.int[0]],[r,A.int[1]]]),M.misB));st2.add(new THREE.Mesh(lathe([[r*.62,A.int[0]-.05],[r*.8,A.int[0]+.15]],16),M.noz));
-  st2.add(new THREE.Mesh(lathe([[r,A.int[1]],[r,A.st2[1]]]),M.mis));st2.add(new THREE.Mesh(lathe([[r,A.st2[1]],[.4,A.ad[1]]]),M.misB));
+  st2.add(new THREE.Mesh(lathe([[r-.039,A.int[0]],[r,A.int[0]+.035],[r,A.int[1]]],n),M.misB));
+  stageDress(st2,A.int[0],A.st2[1],r,false);
+  st2.add(new THREE.Mesh(lathe([[r,A.int[1]],[r,A.st2[1]]],n),M.mis));st2.add(new THREE.Mesh(lathe([[r,A.st2[1]],[.4,A.ad[1]]],n),M.misB));
   if(full){st2.add(new THREE.Mesh(B(.06,A.st2[1]-A.st2[0]-.3,.05,0,(A.st2[0]+A.st2[1])/2,r+.015),M.misB));}
-  const gp=DM.hgb;const gm=new THREE.Mesh(lathe(gp.map(([s,rr])=>[rr,s]),SMALL?22:36),M.glider);gl.add(gm);gl.position.y=A.hgb[0];U.gmesh=gm;{const cg=new THREE.CircleGeometry(gp[0][1],SMALL?22:36);cg.rotateX(Math.PI/2);const cap=new THREE.Mesh(cg,M.misB);gl.add(cap);}
-  for(let i=0;i<4;i++){const a=Math.PI/4+i*Math.PI/2;const f=new THREE.Mesh(B(.02,.3,.16,0,.15,0),M.glider);const h=new THREE.Group();h.rotation.y=a;f.position.set(0,.06,.38);h.add(f);gl.add(h);}
+  st2.add(new THREE.Mesh(C(.394,.405,.041,0,A.ad[1]-.021,0,'y',n),M.noz));
+  const gp=[DM.hgb[0],DM.hgb[1],[.39,.376],[.89,.327],DM.hgb[2],[1.84,.17],
+    [2.16,.095],[2.27,.068],[2.316,.049],[2.343,.026],[A.hgb[1]-A.hgb[0],0]];const gm=new THREE.Mesh(lathe(gp.map(([s,rr])=>[rr,s]),n),M.glider);gl.add(gm);gl.position.y=A.hgb[0];U.gmesh=gm;{const cg=new THREE.CircleGeometry(gp[0][1],SMALL?22:36);cg.rotateX(Math.PI/2);const cap=new THREE.Mesh(cg,M.misB);gl.add(cap);}
+  sweptTrim(gl,M.glider,[[.031,.376],[.048,.586],[.254,.583],[.573,.36]],.027);
+  const trim=bin();
+  trim.add('noz',lathe([[.389,.015],[.399,.037],[.403,.088],[.395,.102]],n));
+  trim.add('steel',lathe([[.398,.122],[.401,.128],[.399,.153],[.395,.158]],n));
+  trim.add('noz',lathe([[.273,1.346],[.271,1.377]],n));
+  bake(trim,gl);
   R.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});return R;}
 
 /* ===== battery site: BOC shelter truck, support vehicle, net, people, trees ===== */
@@ -4419,13 +4522,13 @@ function applyMission(t,snap){
   if(!lit){placeAURField();}
   else{frameAt(t,_P,_F,_S,_U);AUR.position.copy(_P);AUR.quaternion.setFromUnitVectors(Y,_F);
     if(t>TSEP){const roll=-psiDot(t)*1.6;AUR.rotateOnWorldAxis(_F,roll);}
-    stagePart(stg1,t,TS1,0,1);stagePart(stg2,t,TSEP,0,2);glid.position.set(0,DM.aur.hgb[0]+(sep2?Math.min(1.1,(t-TSEP)*2.2):0),0);glid.quaternion.identity();}
+    stagePart(stg1,t,TS1,0,1);stagePart(stg2,t,TSEP,0,2);glid.position.set(0,DM.aur.hgb[0]+(sep2?1.1*sm(ss(TSEP,TSEP+.5,t)):0),0);glid.quaternion.identity();}
   // canister cover blows off at ignition
   {const cap=tel1.userData.caps.A,er=tel1.userData.er,dt=t-TI;if(dt<=0){cap.visible=true;cap.position.set(TD.can.L+.05,TD.can.h/2,TD.can.z);cap.rotation.set(0,0,0);}
    else{er.updateMatrixWorld(true);_o.set(TD.can.L+.05,TD.can.h/2,TD.can.z).applyMatrix4(er.matrixWorld);const vy=12,tl=(vy+Math.sqrt(vy*vy+19.6*(_o.y-.1)))/9.8,tc=Math.min(dt,tl);_o.x+=-3.2*tc;_o.z+=2.4*tc;_o.y+=vy*tc-4.9*tc*tc;
     cap.position.copy(_o).applyMatrix4(_m2.copy(er.matrixWorld).invert());cap.rotation.set(tc*5.2,0,tc*3.1);cap.visible=true;}}
   // plumes and light
-  const b1=lit&&!sep1,b2=t>=TS2+.1&&t<TB2+.15;plume1.material.uniforms.uK.value=b1?(t<TX?1.6:1.25):0;plume2.material.uniforms.uK.value=b2?.62:0;plume1.scale.setScalar(t<TX?.6:1);
+  const b1=lit&&!sep1,b2=t>=TS2+.1&&t<TB2+.15;plume1.material.uniforms.uK.value=b1?(t<TX?1.6:1.25)*(1-sm(ss(TS1-.17,TS1,t))):0;plume2.material.uniforms.uK.value=b2?.62*sm(ss(TS2+.1,TS2+.27,t)):0;plume1.scale.setScalar(t<TX?.6:1);
   {const dl=t-TI;baseGlow.position.copy(PAD).add(_o.set(-.4,-.3,0));baseGlow.material.opacity=dl>0&&dl<2.5?(1-dl/2.5)*.8:0;baseGlow.scale.setScalar(5+dl*7);flashS.position.copy(PAD).add(_o.set(-.4,.4,0));flashS.material.opacity=dl>0&&dl<.8?(1-dl/.8)*.85:0;flashS.scale.setScalar(9+dl*16);
    flashL.position.copy(PAD).add(_o.set(0,4,0));flashL.intensity=dl>0&&dl<4?260*Math.exp(-dl*1.4):0;if(lit&&!sep1&&dl>=0){const nz=AUR.position;flashL.position.lerp(nz,Math.min(1,dl/3));}}
   // pad smoke: hot exhaust boils out of the canister foot and rolls across the grass
@@ -4459,7 +4562,7 @@ function stagePart(o,t,ts,_,k){if(t<ts){o.position.set(0,0,0);o.quaternion.ident
   // world position of the separated stage: falls behind and below, tumbling
   _o.copy(_q).addScaledVector(_v,sp*dt-7*dt*dt).add(_p.set(0,-2.4*dt*dt,0)).addScaledVector(_s,dt*1.1*(k===1?1:-1));
   AUR.updateMatrixWorld(true);const inv=_m2.copy(AUR.matrixWorld).invert();o.position.copy(_o).applyMatrix4(inv);
-  _qq.setFromUnitVectors(Y,_v);const qa=AUR.quaternion.clone().invert().multiply(_qq);o.quaternion.copy(qa).multiply(_q2.setFromAxisAngle(TUMB,dt*(k===1?.9:1.3)));o.visible=dt<6;}
+  _qq.setFromUnitVectors(Y,_v);const qa=AUR.quaternion.clone().invert().multiply(_qq);o.quaternion.copy(qa).multiply(_q2.setFromAxisAngle(TUMB,dt*sm(ss(0,.38,dt))*(k===1?.9:1.3)));o.visible=dt<6;}
 const TUMB=v3(1,0,.4).normalize(),_q2=new THREE.Quaternion(),_m2=new THREE.Matrix4();
 
 /* ===== UI ===== */

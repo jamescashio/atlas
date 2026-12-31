@@ -4113,7 +4113,10 @@ function camoTx(seed){const [c,g]=cv(1024);g.fillStyle='#b4a678';g.fillRect(0,0,
  const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=8;return t;}
 function mkMats(){M.camo=std(0xffffff,.78,.12);M.camo.map=camoTx(61);M.camo2=std(0xe6e6e6,.8,.12);M.camo2.map=camoTx(97);M.camoC=std(0xffffff,.78,.12);M.camoC.map=camoTx(61).clone();M.camoC.map.repeat.set(.32,.32);M.camoC.map.needsUpdate=true;M.dk=std(0x23272a,.7,.3);M.glass=std(0x3e6b84,.08,.85,{emissive:0x0b1a24,emissiveIntensity:.4});M.tire=std(0x151617,.95,.05);
  M.rim=std(0x4e5a3c,.6,.3);M.red=std(0xb3261e,.5,.2);M.lamp=std(0xf1ead2,.2,.1,{emissive:0x332e20,emissiveIntensity:.4});
- M.boost=std(0x262d29,.5,.35);M.hgv=std(0x4f585e,.32,.5);M.hgv2=std(0x262b2f,.4,.4);M.steel=std(0x8a9095,.45,.6);M.mark=new THREE.MeshBasicMaterial({color:0xe9e4d2});M.person=std(0x3d4a5a,.8,.1);
+ M.boost=std(0x434b40,.66,.23);M.hgv=std(0x7d8889,.61,.28);M.hgv2=std(0x1b2026,.74,.19);M.steel=std(0x8a9095,.45,.6);M.mark=new THREE.MeshBasicMaterial({color:0xe9e4d2});M.person=std(0x3d4a5a,.8,.1);
+ M.band=std(0x878877,.42,.53);M.charcoal=std(0x2e3539,.63,.22,{side:THREE.DoubleSide});
+ M.olive=std(0x72764e,.74,.15);M.trim=std(0x363c2e,.7,.25);
+ M.optic=std(0x1d3542,.15,.58,{emissive:0x051319});
  M.r17=new THREE.MeshBasicMaterial({color:0xffb04a,transparent:true,opacity:.9,fog:false});M.r27=new THREE.MeshBasicMaterial({color:0x7fd4ff,transparent:true,opacity:.9,fog:false});}
 /* five axle launcher truck, read from the Oct 2022 exhibition photograph: a tall flat fronted cab with chamfered top edges, two pane windscreen, door windows, a grille with
    an emblem and a heavy bumper; a louvered engine module behind the cab; tall equipment lockers along the body; two axles forward and three aft; sizes estimated */
@@ -4123,32 +4126,148 @@ function buildTEL(){const G=new THREE.Group(),U=G.userData={k:'tel'};const L=TEL
  mesh(boxG(L-1.2,.42,1.1),M.dk,-.2,1.02,0,G);
  /* cab */
  {const C=grp(G,x0-2.75,1.05,0);const cb=extrude([[0,0],[2.75,0],[2.75,1.55],[2.6,2.05],[2.3,2.22],[0,2.22]],W,M.camoC,C);
-  for(const s of [-.62,.62])mesh(boxG(.04,.62,1.18),M.glass,2.64,1.82,s,C).rotation.z=.32;mesh(boxG(.05,.66,.08),M.dk,2.66,1.8,0,C).rotation.z=.32;
+  for(const s of [-.62,.62]){
+   mesh(boxG(.068,.64,1.215),M.dk,2.68,1.78,s,C).rotation.z=.29;
+   mesh(boxG(.055,.56,1.13),M.optic,2.71,1.79,s,C).rotation.z=.29;
+   mesh(boxG(.024,.037,.83),M.dk,2.798,1.59,s,C).rotation.x=.075;
+   mesh(boxG(.075,.05,.16),M.trim,2.793,1.49,s,C);
+  }
+  mesh(boxG(.34,.083,2.59),M.trim,2.544,2.105,0,C).rotation.z=-.1;
+  for(const s of [1,-1]){
+   for(const z of [.84,1.06,1.28]){
+    mesh(cylG(.093,.08,24),M.trim,2.762,.64,z*s,C).rotation.z=PI/2;
+    mesh(cylG(.069,.02,24),M.lamp,2.81,.64,z*s,C).rotation.z=PI/2;
+   }
+   mesh(boxG(.15,.16,.072),M.steel,3.03,.094,.72*s,C);
+   mesh(boxG(.124,.08,.55),M.trim,2.278,2.217,.93*s,C);
+   for(const y of [.9,1.25])mesh(boxG(.132,.088,.07),M.trim,2.35,y,s*(W/2+.04),C);
+  }
   mesh(boxG(.06,.5,1.5),M.dk,2.77,.62,0,C);for(let i=0;i<5;i++)mesh(boxG(.04,.04,1.42),M.steel,2.8,.42+i*.1,0,C);{const st=mesh(cylG(.1,.03,5),M.red,2.81,.66,0,C);st.rotation.z=PI/2;}
   mesh(boxG(.32,.28,W+.06),M.dk,2.86,.08,0,C);for(const s of [1,-1]){mesh(boxG(.05,.14,.28),M.lamp,3.03,.12,s*1.05,C);mesh(boxG(.05,.1,.12),M.lamp,2.79,1.2,s*1.3,C);}
   for(const s of [1,-1]){mesh(boxG(1.05,.62,.04),M.glass,1.75,1.78,s*(W/2+.005),C);mesh(boxG(.55,.5,.04),M.glass,.55,1.82,s*(W/2+.005),C);
    for(const x of [1.15,2.35,.15])mesh(boxG(.03,1.8,.03),M.dk,x,1.15,s*(W/2+.012),C);mesh(boxG(.5,.06,.04),M.dk,1.75,.95,s*(W/2+.02),C);
-   const ar=mesh(boxG(.5,.04,.04),M.dk,2.8,1.75,s*(W/2+.2),C);mesh(boxG(.06,.4,.24),M.dk,2.95,1.75,s*(W/2+.42),C);
+   for(const y of [1.57,1.93]){
+    const arm=K.strut(.027,M.dk,C);
+    K.span(arm,new THREE.Vector3(2.43,y,s*W/2),new THREE.Vector3(2.91,y,s*(W/2+.36)));
+   }
+   mesh(boxG(.092,.46,.264),M.dk,2.95,1.75,s*(W/2+.39),C);
+   mesh(boxG(.03,.38,.22),M.glass,2.899,1.75,s*(W/2+.39),C);
    for(let k=0;k<2;k++)mesh(boxG(.4,.04,.22),M.steel,1.75,.18+k*.32,s*(W/2+.1),C);}}
  /* engine module with louvers behind the cab */
- {const E=grp(G,x0-3.95,1.05,0);mesh(boxW(1.2,2.0,W),M.camo2,.6,1.0,0,E);for(const s of [1,-1])for(let i=0;i<9;i++)mesh(boxG(.9,.04,.03),M.dk,.6,.45+i*.14,s*(W/2+.01),E);}
+  {const E=grp(G,x0-3.95,1.05,0);mesh(boxW(1.2,2.0,W),M.camo2,.6,1.0,0,E);
+   for(const s of [1,-1]){
+    mesh(boxG(.97,1.32,.06),M.dk,.6,1.06,s*(W/2+.016),E);
+    for(let i=0;i<11;i++)mesh(boxG(.89,.049,.078),M.olive,.6,.49+i*.113,s*(W/2+.071),E).rotation.x=s*.49;
+    mesh(boxG(1.095,.095,.29),M.trim,.6,2.02,s*1.26,E);
+   }}
  /* equipment body with lockers along the bed */
- {const bx0=-L/2+.25,bx1=x0-3.95;mesh(boxW(bx1-bx0,1.3,W),M.camo,(bx0+bx1)/2,1.85,0,G).name='bed';const n=6;for(let i=0;i<n;i++){const x=bx0+(i+.5)*(bx1-bx0)/n;for(const s of [1,-1]){mesh(boxG(.03,1.1,.03),M.dk,x+(bx1-bx0)/n/2,1.85,s*(W/2+.012),G);mesh(boxG(.2,.05,.04),M.dk,x,1.55,s*(W/2+.02),G);}}
+ {const bx0=-L/2+.25,bx1=x0-3.95;mesh(boxW(bx1-bx0,1.3,W),M.camo,(bx0+bx1)/2,1.85,0,G).name='bed';const n=6;for(let i=0;i<n;i++){const x=bx0+(i+.5)*(bx1-bx0)/n;for(const s of [1,-1]){
+    const width=(bx1-bx0)/n,face=s*(W/2+.02);
+    mesh(boxG(width-.045,.97,.048),M.trim,x,1.91,face,G);
+    mesh(boxW(width-.1,.896,.064),i%2?M.camo2:M.camo,x,1.91,face+.025*s,G);
+    for(const dx of [-.31,.31]){
+     mesh(boxG(.15,.072,.076),M.dk,x+dx*width,2.36,face+.044*s,G);
+     mesh(boxG(.11,.164,.044),M.trim,x+dx*width,1.549,face+.075*s,G);
+     mesh(boxG(.062,.069,.032),M.band,x+dx*width,1.564,face+.109*s,G);
+    }
+    mesh(boxG(.28,.051,.069),M.dk,x,1.945,face+.077*s,G);
+   }}
   mesh(boxW(bx1-bx0,.08,W+.06),M.camo2,(bx0+bx1)/2,2.52,0,G);}
  /* wheels: two forward axles and three aft, with rims, hubs and arches */
- for(const x of [x0-1.35,x0-3.35,-2.7,-4.45,-6.2])for(const s of [1,-1]){const w=mesh(cylG(.62,.52,26),M.tire,x,.62,s*(W/2-.32),G);w.rotation.x=PI/2;const rm=mesh(cylG(.36,.54,18),M.rim,x,.62,s*(W/2-.32),G);rm.rotation.x=PI/2;const hb=mesh(cylG(.12,.58,10),M.steel,x,.62,s*(W/2-.32),G);hb.rotation.x=PI/2;}
- for(const s of [1,-1]){mesh(boxG(4.7,.08,.5),M.dk,-4.45,1.36,s*(W/2-.27),G);mesh(boxG(2.9,.08,.5),M.dk,x0-2.35,1.36,s*(W/2-.27),G);}
+ // Batch repeating tread blocks, retaining rings and wheel nuts by finish.
+ const tread=[],bolts=[],flanges=[],lug=boxG(.143,.049,.228),nut=cylG(.025,.045,8).rotateX(PI/2);
+ const rim=new THREE.TorusGeometry(.34,.027,8,40);
+ for(const x of [x0-1.35,x0-3.35,-2.7,-4.45,-6.2]){
+  mesh(cylG(.134,W-.56,20),M.dk,x,.62,0,G).rotation.x=PI/2;
+  for(const s of [1,-1]){
+   const z=s*(W/2-.32);
+   mesh(cylG(.6,.49,48),M.tire,x,.62,z,G).rotation.x=PI/2;
+   mesh(cylG(.351,.54,36),M.rim,x,.62,z,G).rotation.x=PI/2;
+   mesh(cylG(.186,.57,24),M.trim,x,.62,z,G).rotation.x=PI/2;
+   mesh(cylG(.118,.61,20),M.band,x,.62,z,G).rotation.x=PI/2;
+   flanges.push([rim,new THREE.Matrix4().makeTranslation(x,.62,z+s*.268)]);
+   for(let j=0;j<9;j++){
+    const t=j*PI*2/9;
+    bolts.push([nut,new THREE.Matrix4().makeTranslation(x+.25*Math.sin(t),.62+.25*Math.cos(t),z+s*.284)]);
+   }
+   for(const side of [-1,1])for(let j=0;j<20;j++){
+    const t=(j+side*.13)*PI/10;
+    const mat=new THREE.Matrix4().makeRotationZ(-t).multiply(new THREE.Matrix4().makeRotationY(.26*side));
+    mat.setPosition(x+.59*Math.sin(t),.62+.59*Math.cos(t),z+side*.117);
+    tread.push([lug,mat]);
+   }
+  }
+ }
+ for(const [pieces,mat] of [[tread,M.dk],[bolts,M.band],[flanges,M.trim]])mesh(mergeG(pieces),mat,0,0,0,G);
+ for(const s of [1,-1]){mesh(boxG(4.7,.08,.64),M.dk,-4.45,1.36,s*(W/2-.201),G);mesh(boxG(3.48,.08,.64),M.dk,x0-2.35,1.36,s*(W/2-.201),G);}
  /* erector: a cradle hinged at the rear of the bed that raises the missile */
- const E=U.er=grp(G,TEL.hx,TEL.bedY+.2,0);mesh(boxW(10.5,.25,1.2),M.camo2,5.25,-.1,0,E);for(let i=0;i<4;i++)mesh(boxG(.2,.6,1.3),M.camo2,1+i*3,.15,0,E);for(const s of [1,-1])mesh(boxG(10.2,.12,.12),M.dk,5.1,.1,s*.62,E);
- {const ra=mesh(cylG(.12,2.2,10),M.steel,1.2,-.7,0,E);ra.rotation.z=.9;}
+ const E=U.er=grp(G,TEL.hx,TEL.bedY+.2,0);
+ mesh(boxW(9.94,.24,1.18),M.camo2,4.97,-.1,0,E);
+ for(const s of [1,-1]){
+  mesh(boxG(9.93,.16,.105),M.trim,4.965,.1,s*.62,E);
+  mesh(cylG(.262,.36,32),M.dk,0,0,s*.76,E).rotation.x=PI/2;
+  mesh(cylG(.164,.39,28),M.band,0,0,s*.76,E).rotation.x=PI/2;
+  for(let i=0;i<8;i++)mesh(boxG(.66,.036,.073),M.olive,.72+1.2*i,-.016,s*.645,E).rotation.z=i%2?.34:-.34;
+ }
+ for(const x of [.82,3.42,6.24,8.75]){
+  mesh(boxG(.28,.27,1.31),M.trim,x,.15,0,E);
+  for(const s of [-1,1])mesh(boxG(.266,.29,.194),M.olive,x,.335,s*.482,E).rotation.x=-s*.28;
+ }
+ U.braces=[-1,1].map(s=>({
+   rod:K.strut(.057,M.steel,G),sleeve:K.strut(.098,M.trim,G),
+   foot:new THREE.Vector3(TEL.hx+.55,TEL.bedY-.14,s*.82),
+   head:new THREE.Vector3(3.22,0,s*.64),end:new THREE.Vector3(),joint:new THREE.Vector3()
+ }));
  G.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});return G;}
 /* the missile: booster and the DF-ZF glide vehicle (flat bottomed wedge, pointed nose, small rear fins), as photographed; sizes estimated */
-function buildHGV(){const G=new THREE.Group(),h=DF.hgv,r=DF.d/2;const sh=new THREE.Shape([new THREE.Vector2(h,0),new THREE.Vector2(0,r*.95),new THREE.Vector2(0,-r*.95)].map(v=>v));
- const g=new THREE.ExtrudeGeometry(new THREE.Shape([new THREE.Vector2(h-.085,0),new THREE.Vector2(.1,r*.98),new THREE.Vector2(0,r*.95),new THREE.Vector2(0,-r*.95),new THREE.Vector2(.1,-r*.98)]),{depth:.42,bevelEnabled:true,bevelSize:.06,bevelThickness:.08,bevelSegments:2});
- g.rotateX(Math.PI/2);g.translate(0,.25,0);const m=new THREE.Mesh(g,M.hgv);G.add(m);const top=mesh(new THREE.ConeGeometry(.32,h*.8,4,1),M.hgv,h*.42,.3,0,G);top.rotation.z=-Math.PI/2;top.scale.set(1,1,.5);
- for(const s of [1,-1]){const f=extrude([[0,0],[.5,0],[.15,.42],[0,.42]],.04,M.hgv2,G);f.position.set(-.02,.25,s*r*.7);f.rotation.x=-s*.5;}
+function buildHGV(){
+ const G=new THREE.Group(),h=DF.hgv;
+ // Cross sections of the museum wedge. Keep the belly flat and the chines sharp.
+ const stations=R104([[0,.419,.294,.255],[.14,.473,.304,.265],[.56,.464,.3,.25],[1.46,.365,.243,.204],[2.42,.223,.145,.134],[3.05,.106,.072,.064],[3.31,.046,.036,.027],[h,.002,.002,.002]],4);
+ const panels=[[],[],[]];
+ const section=([x,w,up,down])=>[[0,up],[.33,up*.91],[.78,up*.38],[.91,up*.13],[1,-down*.08],[.98,-down*.36],[.76,-down*.96],[0,-down]].map(([z,y])=>[x,y,w*z]);
+ for(let i=0;i<stations.length-1;i++){
+  const a=section(stations[i]),b=section(stations[i+1]);
+  for(let j=0;j<7;j++){
+   const k=i>=21||j>=3?1:j===2||i===3||i===11?2:0;
+   panels[k].push(...a[j],...a[j+1],...b[j],...b[j],...a[j+1],...b[j+1]);
+   if(!i)panels[1].push(0,0,0,...a[j+1],...a[j]);
+  }
+ }
+ for(const s of [1,-1]){
+  panels.forEach((p,i)=>{
+   const geo=new THREE.BufferGeometry();
+   geo.setAttribute('position',new THREE.Float32BufferAttribute(p,3));geo.computeVertexNormals();
+   const surface=mesh(geo,[M.hgv,M.hgv2,M.charcoal][i],0,0,0,G);surface.scale.z=s;
+  });
+  const hinge=grp(G,.022,.058,.35*s);hinge.rotation.x=.58*s;
+  extrude([[0,0],[.68,0],[.185,.382],[.024,.39]],.047,M.charcoal,hinge);
+  extrude([[.027,.026],[.605,.026],[.166,.334],[.05,.34]],.051,M.hgv,hinge);
+  mesh(cylG(.049,.57,24),M.hgv2,.3,.009,0,hinge).rotation.z=Math.PI/2;
+ }
+ mesh(cylG(.213,.022,40),M.charcoal,.011,0,0,G).rotation.z=Math.PI/2;
+
+
+
  G.traverse(o=>{if(o.isMesh)o.castShadow=true;});return G;}
-function buildMissile(){const G=new THREE.Group(),U=G.userData={},r=DF.d/2,b=DF.L-DF.hgv;K.lathe([[0,r*.9],[.15,r],[b-.2,r],[b,r*.98]],M.boost,G,24);
+function buildMissile(){const G=new THREE.Group(),U=G.userData={},r=DF.d/2,b=DF.L-DF.hgv;
+ // Keep the booster as one root so the gallery's glide-body pivot stays at index 8.
+ const skin=K.lathe([[0,r*.85],[.085,r*.97],[.155,r],[b-.32,r],[b-.12,r*.97],[b,r*.81]],M.boost,G,64);
+ for(const x of [.19,.42,1.35,3.02,5.55,6.85,b-.37]){
+  const wide=x===.42||x===6.85;
+  K.lathe([[x-.05,r],[x-.036,r+.013],[x+.036,r+.013],[x+.05,r]],wide?M.band:M.charcoal,skin,64);
+ }
+ for(const x of [.29,1.29,5.63,b-.51])mesh(new THREE.TorusGeometry(r,.011,8,64),M.band,x,0,0,skin).rotation.y=Math.PI/2;
+ K.lathe([[b-.265,r+.002],[b-.117,r-.006],[b-.067,r-.034],[b-.024,r-.062]],M.hgv2,skin,64);
+ // Close the exposed faces of the lathed shell when the two models part.
+ mesh(cylG(r*.83,.018,64),M.charcoal,b-.012,0,0,skin).rotation.z=Math.PI/2;
+ mesh(new THREE.TorusGeometry(r*.8,.012,8,64),M.band,b-.008,0,0,skin).rotation.y=Math.PI/2;
+ mesh(cylG(r*.87,.018,64),M.dk,.011,0,0,skin).rotation.z=Math.PI/2;
+ for(const s of [-1,1]){
+  mesh(boxG(5.18,.042,.083),M.trim,3.94,.378,.226*s,skin).rotation.x=.53*s;
+  for(const x of [1.63,2.59,3.43,4.96,6.19])mesh(boxG(.061,.073,.11),M.band,x,.38,.225*s,skin).rotation.x=.53*s;
+ }
+ mesh(new THREE.TorusGeometry(.31,.026,12,56),M.steel,.026,0,0,skin).rotation.y=Math.PI/2;
  const d=FX.decal(2.2,.5,(g,w,h)=>{g.fillStyle='#e8e4d8';g.font=`bold ${h*.7}px sans-serif`;g.textAlign='center';g.textBaseline='middle';g.fillText('DF-17',w/2,h/2);});d.position.set(b*.55,0,r+.01);G.add(d);
  for(let i=0;i<4;i++){const f=grp(G,0,0,0);f.rotation.x=Math.PI/4+i*Math.PI/2;extrude([[.1,0],[1.1,0],[.9,.32],[.2,.32]],.05,M.hgv2,f).position.y=r;}
  const fl=U.flame=flame(.42,4,0xffd090);fl.position.x=0;G.add(fl);const gl=U.glow=glow(0xffb060,6);gl.position.x=-1.2;G.add(gl);fl.material.opacity=0;gl.material.opacity=0;
@@ -4186,10 +4305,21 @@ const SHEET={shadowR:24,fogD:.00045,focusD:10,minD:3,maxD:20000,bloomT:1.3,focus
  checks(){return [{el:'DF-17 length',m:P.L,p:DF.L,ref:'36 ft · CSIS Missile Threat; Wikipedia'}];},
  apply(t,sc,wall){const o=state(t,sc);SHEET.st=o;const U=tel.userData,mi=sc==='mission';
   tel.userData.on=o.onT>0;U.er.rotation.z=o.ang;U.er.updateMatrixWorld(true);tel.updateMatrixWorld(true);
+  for(const brace of U.braces){
+   const {foot,head,end,joint}=brace;
+   end.copy(head).applyMatrix4(U.er.matrix);
+   joint.lerpVectors(foot,end,.56);
+   K.span(brace.sleeve,foot,joint);K.span(brace.rod,joint,end);
+  }
   const mf=msl.userData;if(!o.fly){msl.parent!==scene&&scene.add(msl);const p=U.er.localToWorld(new THREE.Vector3(1.6-1.2*Math.min(1,o.ang/(Math.PI/2)),.75,0));msl.position.copy(p);msl.rotation.set(0,0,o.ang);if(sc==='hgv'){msl.position.set(0,3,0);msl.rotation.set(0,0,0);}
    hgv.position.set(DF.L-DF.hgv+(sc==='hgv'&&S.opt==='apart'?1.8:0),0,0);hgv.rotation.set(0,0,0);msl.add(hgv);mf.flame.material.opacity=0;mf.glow.material.opacity=0;msl.visible=o.onT>0||sc==='hgv';}
-  else{const q=flyPath(Math.min(o.tau,BOOST),new THREE.Vector3());msl.position.copy(q).sub(new THREE.Vector3(Math.cos(q.pitch)*DF.L/2,Math.sin(q.pitch)*DF.L/2,0));msl.rotation.set(0,0,q.pitch);const burn=o.tau<BOOST;mf.flame.material.opacity=burn?.9:0;mf.glow.material.opacity=burn?1:0;
-   if(o.sep){if(hgv.parent!==scene){scene.add(hgv);}const g=flyPath(o.tau,new THREE.Vector3());hgv.position.copy(g);hgv.rotation.set(0,0,g.pitch);const e=o.tau-BOOST;msl.position.y-=e*e*9.8*.5;msl.position.x-=e*4;msl.rotation.z+=e*.25;}
+  else{const q=flyPath(Math.min(o.tau,BOOST),new THREE.Vector3());msl.position.copy(q).sub(new THREE.Vector3(Math.cos(q.pitch)*DF.L/2,Math.sin(q.pitch)*DF.L/2,0));msl.rotation.set(0,0,q.pitch);const burn=1-sm(ss(BOOST-.32,BOOST,o.tau));
+   mf.flame.material.opacity=burn*(.84+.06*Math.sin(wall*26));mf.glow.material.opacity=burn;
+   if(o.sep){if(hgv.parent!==scene){scene.add(hgv);}const g=flyPath(o.tau,new THREE.Vector3());hgv.position.copy(g);hgv.rotation.set(0,0,g.pitch);const e=o.tau-BOOST;
+    // Match the attached model's origin at handover, then ease out the display offset.
+    const offset=(DF.L/2-DF.hgv)*(1-sm(ss(0,.24,e)));
+    hgv.position.x+=offset*Math.cos(g.pitch);hgv.position.y+=offset*Math.sin(g.pitch);
+    msl.position.y-=e*e*9.8*.5;msl.position.x-=e*4;msl.rotation.z+=e*.25;}
    else{hgv.parent!==msl&&msl.add(hgv);hgv.position.set(DF.L-DF.hgv,0,0);hgv.rotation.set(0,0,0);}}
   smoke.visible=mi&&S.mis==='launch'&&o.tau>0;if(smoke.visible)K.smokeSet(smoke,o.tau,true,(e,w)=>{const q=flyPath(Math.min(e,BOOST),w);return w.set(q.x-Math.cos(q.pitch)*DF.L/2,q.y-Math.sin(q.pitch)*DF.L/2,0);},{life:6,grow:3,a:.42,c:[.94,.93,.9],up:.3,spread:1.2,gate:e=>e<=BOOST});
   blast.visible=mi&&S.mis==='launch'&&o.tau>0&&o.tau<4;if(blast.visible)K.smokeSet(blast,o.tau,true,(e,w)=>w.set(TEL.hx+(e*13%2-1)*3,1,(e*17%2-1)*4),{life:3,grow:3,a:.38,c:[.88,.85,.78],up:.8,spread:2});
