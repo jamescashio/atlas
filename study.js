@@ -86,12 +86,14 @@ html body .as-notice{position:fixed;left:50%;bottom:75px;transform:translateX(-5
  // The title card leaves once the stage stops moving. The card has its own time limit.
  const settled=async()=>{
    let last='',same=0;
-   for(let n=0;n<16&&same<3;n++){
+   // A slow machine adds the top bar and the studio frame late. Wait for both.
+   const built=()=>!id||($('.chr-bar')&&$('#v3dPanel.pg-lab'));
+   for(let n=0;n<60&&(same<3||!built());n++){
      await new Promise(r=>setTimeout(r,70));
-     const now=['#hall','#v3dStage','.atlas-lobby','.fl-plate'].map(s=>{const r=$(s)?.getBoundingClientRect();return r?[r.top,r.width,r.height].map(Math.round).join():''}).join('|');
+     const now=['#hall','#v3dPanel','#v3dStage','.atlas-lobby','.fl-plate'].map(s=>{const r=$(s)?.getBoundingClientRect();return r?[r.top,r.width,r.height].map(Math.round).join():''}).join('|');
      same=now===last?same+1:0;last=now
    }
-   window.AtlasBoot?.()
+   window.AtlasBoot?.('settled')
  };
  pegasus('pegasus');
  const manifest=document.createElement('link');manifest.rel='manifest';manifest.href='/atlas/atlas.webmanifest';document.head.append(manifest);

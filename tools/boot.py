@@ -29,8 +29,10 @@ STYLE = '''html.at-boot body{visibility:hidden}html.at-boot body #v3dLoading.loa
 
 SCRIPT = '''(()=>{const H=document.documentElement,c=document.createElement('div');c.id='atBoot';c.setAttribute('aria-hidden','true');
 c.innerHTML=%s;H.classList.add(%s,'at-boot');H.append(c);let done=false;
-const end=()=>{if(done)return;done=true;requestAnimationFrame(()=>{H.classList.remove('at-boot');c.classList.add('gone');setTimeout(()=>c.remove(),320)})};
-window.AtlasBoot=end;document.addEventListener('DOMContentLoaded',()=>setTimeout(end,5000),{once:true});setTimeout(end,15000)})()'''
+const end=why=>{if(done)return;done=true;H.dataset.boot=why==='settled'?why:'limit';requestAnimationFrame(()=>{H.classList.remove('at-boot');c.classList.add('gone');setTimeout(()=>c.remove(),320)})};
+window.AtlasBoot=end;document.addEventListener('DOMContentLoaded',()=>setTimeout(end,9000),{once:true});setTimeout(end,20000);
+// Without the loader nothing would ever settle, so show the page as it is.
+addEventListener('error',e=>{if(/\\/atlas\\/study\\.js/.test(e.target&&e.target.src||''))end()},true)})()'''
 
 
 def graph(root: Path, entries: list[str]) -> list[str]:

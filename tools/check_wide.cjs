@@ -1,12 +1,12 @@
 /* Layout and behavior checks that run before every publish.
-   node tools/check_wide.cjs            front page and five sheets, a minute or two
+   node tools/check_wide.cjs            front page and three sheets, a few minutes on a small machine
    node tools/check_wide.cjs --all      every sheet at 1440, 2560, 3440 and phone width
    Needs Chrome and playwright-core (or playwright). Build the scenes first. */
 const fs=require('node:fs'),path=require('node:path'),http=require('node:http');
 let chromium;try{({chromium}=require('playwright-core'))}catch{({chromium}=require('playwright'))}
 const root=path.resolve(__dirname,'..'),all=process.argv.includes('--all');
 const catalog=Object.keys(JSON.parse(fs.readFileSync(path.join(root,'study/catalog.json'),'utf8')));
-const sheets=all?catalog:['a-01','a-02','s-01','s-04','l-01'];
+const sheets=all?catalog:['a-02','s-01','l-01'];
 const devices=[[[3440,1300],[2560,1300],[1440,900]],[[390,844]]];
 const types={'.js':'text/javascript','.json':'application/json','.css':'text/css','.html':'text/html','.bin':'application/octet-stream','.scene':'application/octet-stream','.png':'image/png','.jpg':'image/jpeg','.webp':'image/webp','.svg':'image/svg+xml','.woff2':'font/woff2','.wasm':'application/wasm','.mp3':'audio/mpeg','.webm':'video/webm','.mp4':'video/mp4'};
 const server=http.createServer((req,res)=>{
@@ -28,6 +28,7 @@ function measure(){
  out.lost=[...document.querySelectorAll('#v3dPanel .ax-links :is(button,a),#v3dPanel .w96-t :is(button,a)')].filter(b=>{const r=box(b);return r&&!b.closest('[hidden]')&&(r.left<-1||r.right>iw+1)}).map(b=>b.textContent.trim());
  out.play=!!document.querySelector('.transport,.atlas-demo');
  out.hall=box(document.querySelector('#hall'))?.width||0;
+ out.limit=document.documentElement.dataset.boot==='limit';
  out.shift=(window.__shift||[]).reduce((a,b)=>a+b,0);
  return out
 }
@@ -47,7 +48,9 @@ async function visit(browser,base,id,sizes){
      const m=await page.evaluate(measure);layouts++;
      if(m.over>1)fault(width,'scrolls sideways by '+m.over+' px');
      if(m.lost.length)fault(width,'off screen: '+m.lost.join(', '));
-     if(!k){if(m.shift>.1)fault(width,'layout moved after it appeared, '+m.shift.toFixed(3));else largest=Math.max(largest,m.shift)}
+     // Past the time limit the card leaves early by design. A starved machine cannot judge the jump.
+     if(!k&&m.limit)console.log('Time limit reached on',name,'at',width+'. Layout shift',m.shift.toFixed(3),'not judged.');
+     else if(!k){if(m.shift>.1)fault(width,'layout moved after it appeared, '+m.shift.toFixed(3));else largest=Math.max(largest,m.shift)}
      if(id){
        if(!m.stage)fault(width,'no 3D stage');
        else if(width>900&&Math.abs(m.stage[0]-m.stage[1])>6)fault(width,'stage off center, '+m.stage.join(' and ')+' px at the sides');

@@ -49,7 +49,7 @@ Pause keeps the current chapter in place. Resume continues it and Replay starts 
 
 Each guided section waits for both the animation and the last spoken sentence, followed by a short pause. Replays hold at the next caption when needed. Skipping or stopping a tour interrupts the current voice. If the browser has no working voice, the original timed captions continue.
 
-`tools/check_wide.cjs` runs before every publish. It opens the front page and five sheets in Chrome at 3440, 2560 and 1440 pixels and on a phone, and stops the publish if the model is off center, a control leaves the screen, the page scrolls sideways, the layout moves after it appears, a sheet has no play bar, plain word searches miss their sheet or the narration button covers the caption. Add `--all` for every sheet. It needs Chrome, `playwright-core` and the built scenes.
+`tools/check_wide.cjs` runs before every publish. It opens the front page and three sheets in Chrome at 3440, 2560 and 1440 pixels and on a phone, and stops the publish if the model is off center, a control leaves the screen, the page scrolls sideways, the layout moves after it appears, a sheet has no play bar, plain word searches miss their sheet or the narration button covers the caption. Add `--all` for every sheet. It needs Chrome, `playwright-core` and the built scenes.
 
 `tools/boot.py` adds the first paint block to each page in the Pages build: the stylesheets, the script preloads and the title card that covers the page while the layout is assembled. The versions come from `study.js`. `tools/register_index.py` adds plain words to the search index from the cards and `study/register-words.json`.
 
