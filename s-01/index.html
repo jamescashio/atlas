@@ -1998,7 +1998,7 @@ const grid2=new THREE.GridHelper(2400,24,0x4a86ad,0x4a86ad);grid2.position.y=-45
 const skyU={top:{value:new THREE.Color(0x3d6fa3)},hor:{value:new THREE.Color(0xbfd6e6)},bot:{value:new THREE.Color(0x0b2233)}};
 const sky=new THREE.Mesh(new THREE.SphereGeometry(3200,32,16),new THREE.ShaderMaterial({uniforms:skyU,side:THREE.BackSide,depthWrite:false,fog:false,
   vertexShader:'varying vec3 vp;void main(){vp=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-  fragmentShader:'uniform vec3 top,hor,bot;varying vec3 vp;void main(){float h=vp.y;vec3 c=h>0.?mix(hor,top,pow(clamp(h,0.,1.),.55)):mix(hor,bot,clamp(-h*4.,0.,1.));gl_FragColor=vec4(c,1.);}'}));
+  fragmentShader:'uniform vec3 top,hor,bot;varying vec3 vp;void main(){float h=vp.y;vec3 c=h>0.?mix(hor,top,pow(clamp(h,0.,1.),.55)):mix(hor,bot,clamp(-h*4.,0.,1.));gl_FragColor=vec4(c,1.);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}'}));
 scene.add(sky);
 const starG=new THREE.BufferGeometry(),starP=[];for(let i=0;i<1800;i++){const a=rnd()*Math.PI*2,e=Math.asin(.05+rnd()*.95);starP.push(Math.cos(e)*Math.cos(a)*3000,Math.sin(e)*3000,Math.cos(e)*Math.sin(a)*3000);}
 starG.setAttribute('position',new THREE.Float32BufferAttribute(starP,3));const stars=new THREE.Points(starG,new THREE.PointsMaterial({map:dotTex,size:9,sizeAttenuation:true,transparent:true,depthWrite:false,fog:false,color:0xdfeaff}));scene.add(stars);
@@ -2416,10 +2416,10 @@ const TIMES={day:{top:0x3d6fa3,hor:0xbfd6e6,bot:0x0b2233,sun:0xfff2dc,si:2.6,sp:
 const fogA=new THREE.Fog(0xa9c3d6,700,2900),fogU=new THREE.FogExp2(0x0a3550,.0017),horC=new THREE.Color(),studioBg=new THREE.Color(0x071522);let wasUnder=null;
 const STORM={top:0x27313b,hor:0x56626c,bot:0x0b1620,sun:0xb8c4d0,si:.12,sp:[220,320,240],hemi:.7,exp:.95,ocean:0x0f2633,fog:0x4b5761};
 const ARC={top:0x6f8ea8,hor:0xc4d0d9,bot:0x0b2233,sun:0xffeedd,si:1.6,sp:[420,150,-260],hemi:.55,exp:.8,ocean:0x0b2a3a,fog:0xbccad4};
-function applyEnv(){const studio=V.env==='studio',arc=V.env==='arctic',stormy=V.storm&&(V.env==='ocean'||V.env==='harbor'),t=arc&&V.time==='day'?ARC:stormy&&V.time!=='night'?STORM:TIMES[V.time];floor.visible=grid.visible=grid2.visible=studio;if(!studio)fill.intensity=t.si*.12;cShadow.visible=studio;sky.visible=!studio;ocean.visible=!studio;
+function applyEnv(){const studio=V.env==='studio',arc=V.env==='arctic',stormy=V.storm&&(V.env==='ocean'||V.env==='harbor'),t=arc&&V.time==='day'?ARC:stormy&&V.time!=='night'?STORM:TIMES[V.time];floor.visible=grid.visible=grid2.visible=studio;if(!studio)fill.intensity=t.si*.12;if(studio){rim.intensity=.9;bloom.strength=.55;}cShadow.visible=studio;sky.visible=!studio;ocean.visible=!studio;
   stars.visible=!studio&&V.time==='night';sunDisc.visible=!studio;
   if(studio){scene.background=studioBg;scene.fog=null;wasUnder=null;sun.color.set(0xfff0dc);sun.intensity=3.1;sun.position.set(300,175,250);hemi.intensity=.5;renderer.toneMappingExposure=1.12;scene.environmentIntensity=.5;fill.intensity=.45;}
-  else{skyU.top.value.set(t.top);skyU.hor.value.set(t.hor);skyU.bot.value.set(t.bot);horC.set(t.hor);fogA.color.set(t.fog);fogU.color.set(V.time==='night'?0x072a42:0x0d4262);wasUnder=null;scene.background=horC;scene.fog=fogA;
+  else{skyU.top.value.set(t.top);skyU.hor.value.set(t.hor);skyU.bot.value.set(t.bot);horC.set(t.hor);fogA.color.set(t.hor);fogU.color.set(V.time==='night'?0x072a42:0x0d4262);wasUnder=null;scene.background=horC;scene.fog=fogA;
     sun.color.set(t.sun);sun.intensity=t.si;sun.position.set(...t.sp);hemi.intensity=t.hemi;renderer.toneMappingExposure=t.exp;oMat.color.set(t.ocean);scene.environmentIntensity=V.time==='night'?.12:.45;
     sunDisc.position.copy(sun.position).normalize().multiplyScalar(2900);sunDisc.material.color.set(V.time==='night'?0x7d90ad:t.sun);sunDisc.scale.setScalar(V.time==='night'?80:V.time==='dusk'?520:380);}
   oMat.roughness=stormy?.62:.3;fogA.near=stormy?220:700;fogA.far=stormy?1500:2900;if(stormy){stars.visible=false;sunDisc.visible=false;}hemiBase=hemi.intensity;
@@ -2869,7 +2869,7 @@ function degrade(){perfStep++;if(perfStep===1&&V.fx){V.fx=false;toast('Glow FX o
   else{renderer.setPixelRatio(window.__ARGUS_SOFT?.42:.7);resize();toast('Resolution lowered further. Turning on hardware acceleration in your browser will restore full quality');}syncUI();}
 let goodRun=0;function restore(){if(perfStep>=4){renderer.setPixelRatio(window.__ARGUS_SOFT?.5:1);perfStep=3;}else if(perfStep===3){renderer.setPixelRatio(Math.min(devicePixelRatio,SMALL?1.5:2));perfStep=2;}else if(perfStep===2){renderer.shadowMap.enabled=true;scene.traverse(o=>{if(o.material)o.material.needsUpdate=true;});perfStep=1;}else{V.fx=!SMALL;perfStep=0;}resize();syncUI();}
 let errSeen=new Set();function reportErr(err){const m=(err&&(err.stack||err.message))||String(err);const k=m.slice(0,160);if(errSeen.has(k))return;errSeen.add(k);console.error('[sub3d]',m);const d=document.getElementById('v3dDiag');if(d){d.hidden=false;d.textContent='3D diagnostic: '+String(err&&err.message||err).slice(0,220);}}
-let oceanStill=false,DTCAP=.34,fpsS=0,fpsF=0,fpsT=0,wet=0,perfAcc=0,perfN=0,perfStep=0,ventT=0,blowT=0,last=performance.now(),running=false,onscreen=true,time=0,hudT=0;
+let oceanStill=false,DTCAP=.34,fpsS=0,fpsF=0,fpsT=0,wet=0,perfAcc=0,perfN=0,perfFrom=performance.now()+8000,perfStep=0,ventT=0,blowT=0,last=performance.now(),running=false,onscreen=true,time=0,hudT=0;
 const mmCam=$('mmCam'),mmLine=$('mmLine'),mmTgt=$('mmTgt');
 function drawMinimap(){const el=$('mmHull');if(!el||!g)return;const k=128/g.L,top=[],bot=[];for(let ss=0;ss<=g.L;ss+=4){const x=(75+X(ss)*k).toFixed(1),r=rad(ss)*k;top.push(`${x},${(31-r).toFixed(1)}`);bot.unshift(`${x},${(31+r).toFixed(1)}`);}el.setAttribute('d',`M${top.join(' L')} L${bot.join(' L')} Z`);const sl=$('mmSail');sl.setAttribute('cx',(75+X(115)*k).toFixed(1));sl.setAttribute('rx',(17*k).toFixed(1));sl.setAttribute('ry',(4*k).toFixed(1));}
 const hud={b:$('hudBlock'),d:$('hudDepth'),t:$('hudTrim'),o:$('hudOrder'),v:$('hudView'),m:$('hudMbt'),db:$('gDepth'),tl:$('gTrim'),mf:$('gMbtF'),ma:$('gMbtA'),cam:$('camRead')};
@@ -2885,7 +2885,7 @@ const wp=new THREE.Vector3(),sph=new THREE.Spherical();
 function tick(now){try{tickInner(now);}catch(err){running=false;reportErr(err);setTimeout(wake,250);}}
 function tickInner(now){if(window.AtlasReader?.suspended){last=now;requestAnimationFrame(tick);return}if(document.hidden||!stageVisible()){running=false;return;}
   const rawDt=Math.max(0,(now-last)/1000),dt=Math.min(DTCAP,rawDt);last=now;
-  fpsF++;fpsT+=rawDt;if(fpsT>=.6){fpsS=fpsF/fpsT;fpsF=fpsT=0;}if(rawDt<1){perfAcc+=rawDt;perfN++;if(perfAcc>=2){const avg=perfAcc/perfN;perfAcc=perfN=0;if(avg>1/24&&perfStep<4){goodRun=0;degrade();}else if(avg<1/50&&perfStep>0&&!SOFT){if(++goodRun>=3){goodRun=0;restore();}}else goodRun=0;}}time+=dt;const k=REDUCE?1:1-Math.exp(-dt*2.6),ks=REDUCE?1:1-Math.exp(-dt*.55);
+  fpsF++;fpsT+=rawDt;if(fpsT>=.6){fpsS=fpsF/fpsT;fpsF=fpsT=0;}if(document.documentElement.classList.contains('at-boot')||HOLO||fly?.intro)perfFrom=now+5000;if(now<perfFrom)perfAcc=perfN=0;else if(rawDt<1){perfAcc+=rawDt;perfN++;if(perfAcc>=2){const avg=perfAcc/perfN;perfAcc=perfN=0;if(avg>1/24&&perfStep<4){goodRun=0;degrade();}else if(avg<1/50&&perfStep>0&&!SOFT){if(++goodRun>=3){goodRun=0;restore();}}else goodRun=0;}}time+=dt;const k=REDUCE?1:1-Math.exp(-dt*2.6),ks=REDUCE?1:1-Math.exp(-dt*.55);
   let busy=false;const ap=(cur,tgt,kk=k)=>{const v=lerp(cur,tgt,kk);if(Math.abs(v-tgt)>.001)busy=true;return Math.abs(v-tgt)<.0005?tgt:v;};
   const mastTarget=state.raised?1:0;
   T.mast=REDUCE?mastTarget:T.mast+Math.sign(mastTarget-T.mast)*Math.min(Math.abs(mastTarget-T.mast),dt*.47);
@@ -2922,7 +2922,8 @@ function tickInner(now){if(window.AtlasReader?.suspended){last=now;requestAnimat
   if(ocean.visible&&!(REDUCE&&oceanStill)){oceanStill=REDUCE;const p=oGeo.attributes.position.array,amp=V.env==='arctic'?.03:.25+(V.storm&&V.env!=='studio'?Math.max(V.sea,.85):V.sea)*2.6;for(let i=0;i<p.length;i+=3){const x=oBase[i],z=oBase[i+2];p[i+1]=amp*(Math.sin(x*.018+time*.8)*.55+Math.sin(z*.027+time*1.05)*.35+Math.sin((x+z)*.05+time*1.7)*.18);}oGeo.attributes.position.needsUpdate=true;oGeo.computeVertexNormals();
     oceanNor.offset.x+=dt*.004;oceanNor.offset.y+=dt*.0025;oMat.normalScale.setScalar(V.env==='arctic'?.12:.35+V.sea*.9);if(!REDUCE)busy=true;}
   const under=!floor.visible&&camera.position.y<WL;
-  if(ocean.visible&&under!==wasUnder){wasUnder=under;scene.fog=under?fogU:fogA;scene.background=under?fogU.color:horC;sky.visible=!under;stars.visible=!under&&V.time==='night'&&!stormOn();sunDisc.visible=!under&&!stormOn();}
+  sky.position.copy(camera.position);
+  if(ocean.visible&&under!==wasUnder){wasUnder=under;/* above the surface the backlight would mirror straight into the lens */rim.intensity=under?.9:V.time==='night'?.05:0;bloom.strength=under||V.time!=='day'?.55:.16;scene.fog=under?fogU:fogA;scene.background=under?fogU.color:horC;sky.visible=!under;stars.visible=!under&&V.time==='night'&&!stormOn();sunDisc.visible=!under&&!stormOn();}
   shafts.visible=under&&V.time!=='night'&&V.env!=='arctic';snow.visible=under;
   if(shafts.visible)shafts.children.forEach(s=>{s.lookAt(camera.position.x,s.position.y,camera.position.z);s.material.opacity=.22+.2*Math.sin(time*.7+s.userData.ph);});
   if(snow.visible&&!REDUCE){const p=snowG.attributes.position.array;for(let i=0;i<p.length;i+=3){p[i]-=dt*(1+T.speed*30);p[i+1]-=dt*.4;if(p[i]<-400)p[i]+=800;if(p[i+1]<WL-320)p[i+1]+=320;}snowG.attributes.position.needsUpdate=true;}
