@@ -18,14 +18,14 @@ STATIC = re.compile(r'''(?:^|[\n;])\s*import\s*(?:[^'"();]*?\sfrom\s*)?['"](\.{1
 
 STYLE = '''html.at-boot body{visibility:hidden}html.at-boot body #v3dLoading.loading.loading{visibility:hidden!important}html.at-boot body *{transition:none!important}html.at-boot dialog[open]{visibility:visible}
 #atBoot{position:fixed;inset:0;z-index:2147483000;display:grid;place-content:center;justify-items:center;gap:14px;background:#080b11;color:#f4f7fd;text-align:center;font-family:Figtree,"Segoe UI",sans-serif;transition:opacity .24s ease-out;padding:24px;box-sizing:border-box}
-#atBoot img{position:absolute;left:clamp(16px,4vw,56px);top:20px;width:98px;height:auto}
-#atBoot b{font-weight:600;font-size:clamp(30px,4vw,60px);line-height:1.05;letter-spacing:-.045em;max-width:18ch}
-#atBoot small{font-size:15px;color:#aab8cf}
-#atBoot i{width:min(240px,60vw);height:2px;border-radius:2px;background:#ffffff1f;overflow:hidden;position:relative}
-#atBoot i:after{content:"";position:absolute;inset:0;width:38%;background:#7ea6ff;border-radius:2px;animation:atBoot 1.1s ease-in-out infinite alternate}
+#atBoot>img{position:absolute;left:clamp(16px,4vw,56px);top:20px;width:98px;height:auto}
+#atBoot>b{font-weight:600;font-size:clamp(30px,4vw,60px);line-height:1.05;letter-spacing:-.045em;max-width:18ch}
+#atBoot>small{font-size:15px;color:#aab8cf}
+#atBoot>i{width:min(240px,60vw);height:2px;border-radius:2px;background:#ffffff1f;overflow:hidden;position:relative}
+#atBoot>i:after{content:"";position:absolute;inset:0;width:38%;background:#7ea6ff;border-radius:2px;animation:atBoot 1.1s ease-in-out infinite alternate}
 @keyframes atBoot{to{transform:translateX(163%)}}
 #atBoot.gone{opacity:0;pointer-events:none}
-@media(prefers-reduced-motion:reduce){#atBoot{transition:none}#atBoot i:after{animation:none;width:100%}}
+@media(prefers-reduced-motion:reduce){#atBoot{transition:none}#atBoot>i:after{animation:none;width:100%}}
 @media print{#atBoot{display:none}html.at-boot body{visibility:visible}}'''
 
 SCRIPT = '''(()=>{const H=document.documentElement,c=document.createElement('div');c.id='atBoot';c.setAttribute('aria-hidden','true');
