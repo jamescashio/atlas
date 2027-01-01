@@ -59,6 +59,9 @@ async function page(){
      const win=f.contentWindow;
      for(let n=0;n<80&&!(win.__setUnits&&win.document.querySelector('.panel .scroller svg text'));n++)await new Promise(r=>setTimeout(r,50));
      if(!win.__setUnits)throw Error(k+' did not load');
+     // The Pages build covers a page with a title card while the sheet is put
+     // together. Labels under it are hidden, so measure what a visitor first sees.
+     for(let n=0;n<140&&win.document.documentElement.classList.contains('at-boot');n++)await new Promise(r=>setTimeout(r,50));
      win.__setUnits('imp',true);
      const r=await win.checkLabels();
      const invalid=win.document.querySelector('.panel .scroller svg :is([d*="NaN"],[x="NaN"],[y="NaN"],[points*="NaN"],[transform*="NaN"],[cx="NaN"],[cy="NaN"])');
@@ -201,7 +204,7 @@ const server=http.createServer(async(req,res)=>{
 });
 server.listen(0,'127.0.0.1',async()=>{
  origin='http://127.0.0.1:'+server.address().port;
- timeout=setTimeout(()=>end(Error('Visual check timed out')),360000);
+ timeout=setTimeout(()=>end(Error('Visual check timed out')),600000);
  if(process.platform==='win32'||process.env.VISUAL_PLAYWRIGHT){
    try{
      const {chromium}=require('playwright');
