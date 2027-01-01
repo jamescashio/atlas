@@ -8,6 +8,7 @@ plain title card in front of the page until the layout has settled.
 Versions are read from the loader and the modules, so nothing here needs an edit
 when a file gets a new version.
 """
+import hashlib
 import html
 import re
 from pathlib import Path
@@ -33,6 +34,12 @@ const end=why=>{if(done)return;done=true;H.dataset.boot=why==='settled'?why:'lim
 window.AtlasBoot=end;document.addEventListener('DOMContentLoaded',()=>setTimeout(end,9000),{once:true});setTimeout(end,20000);
 // Without the loader nothing would ever settle, so show the page as it is.
 addEventListener('error',e=>{if(/\\/atlas\\/study\\.js/.test(e.target&&e.target.src||''))end()},true)})()'''
+
+
+def crew(root: Path) -> str:
+    """The ground crew of rollout.js, stamped with the file's own digest. A page is complete without it."""
+    digest = hashlib.sha256((root / 'rollout.js').read_bytes()).hexdigest()[:12]
+    return f'<script async src="/atlas/rollout.js?v={digest}"></script>'
 
 
 def graph(root: Path, entries: list[str]) -> list[str]:
@@ -86,11 +93,11 @@ def blocks(root: Path) -> tuple[str, str]:
             tags(home, [entry['lobby'], entry['access']]))
 
 
-def add(page: bytes, links: str, kind: str, name: str, note: str) -> bytes:
+def add(page: bytes, links: str, kind: str, name: str, note: str, after: str = '') -> bytes:
     card = ('<img src="/atlas/study/pegasus-wordmark.svg" alt="">'
             f'<b>{html.escape(name)}</b><small>{html.escape(note)}</small><i></i>')
     literal = "'" + card.replace('\\', '\\\\').replace("'", "\\'") + "'"
-    block = (f'<!--atlas-boot-->{links}<style>{STYLE}</style><script>{SCRIPT % (literal, repr(kind))}</script><!--/atlas-boot-->').encode()
+    block = (f'<!--atlas-boot-->{links}<style>{STYLE}</style><script>{SCRIPT % (literal, repr(kind))}</script>{after}<!--/atlas-boot-->').encode()
     page = MARK.sub(b'', page)
     if page.count(b'</head>') < 1:
         raise ValueError('Page has no head')
@@ -99,9 +106,10 @@ def add(page: bytes, links: str, kind: str, name: str, note: str) -> bytes:
 
 def write(root: Path, catalog: dict) -> None:
     sheet, home = blocks(root)
+    after = crew(root)
     front = root / 'index.html'
-    front.write_bytes(add(front.read_bytes(), home, 'pg-home', 'Cashio Arms Atlas', f'{len(catalog)} live 3D exhibits'))
+    front.write_bytes(add(front.read_bytes(), home, 'pg-home', 'Cashio Arms Atlas', f'{len(catalog)} live 3D exhibits', after))
     for key, item in catalog.items():
         page = root / key / 'index.html'
-        page.write_bytes(add(page.read_bytes(), sheet, 'pg-sheet', item.get('name') or key.upper(), f'Sheet {key.upper()}'))
+        page.write_bytes(add(page.read_bytes(), sheet, 'pg-sheet', item.get('name') or key.upper(), f'Sheet {key.upper()}', after))
     print(f'Added the first paint block to {len(catalog) + 1} pages')

@@ -82,7 +82,7 @@ html body .as-notice{position:fixed;left:50%;bottom:75px;transform:translateX(-5
    const item=document.createElement('link');
    item.rel='stylesheet';item.href=href;document.head.append(item)
  };
- const pegasus=file=>sheetLink('/atlas/study/'+file+'.css?v='+(['folio','pegasus-home','pegasus-sheet'].includes(file)?26:20));
+ const pegasus=file=>sheetLink('/atlas/study/'+file+'.css?v='+(['folio','pegasus-home','pegasus-sheet'].includes(file)?27:20));
  // The title card leaves once the stage stops moving. The card has its own time limit.
  const settled=async()=>{
    let last='',same=0;
