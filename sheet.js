@@ -142,19 +142,17 @@
     current = job;
     start();
   }
+  // Offered beside Pause and Replay, so it never sits on top of the caption.
   function hint() {
     if (tap) tap.hidden = true;
-    if (!enabled || !guided || activated || failed) return;
-    const stage = D.getElementById('v3dStage');
-    if (!stage) return;
+    if (!enabled || !guided || activated || failed || !strip) return;
     if (!tap) {
       tap = D.createElement('button');
       tap.type = 'button';
       tap.textContent = 'Hear narration';
       tap.className = 'atlas-hear';
-      tap.style.cssText = 'position:absolute;left:50%;bottom:12px;transform:translateX(-50%);padding:8px 14px;border:1px solid #82b8d3;background:#071725;color:white;font:600 14px system-ui;border-radius:20px;z-index:12;cursor:pointer';
-      tap.onclick = () => { if (!activated) set(true); };
-      stage.append(tap);
+      tap.onclick = e => { e.stopPropagation(); if (!activated) set(true); };
+      strip.append(tap);
     }
     tap.hidden = false;
   }
@@ -256,13 +254,16 @@
   if (D.getElementById) {
     const style=D.createElement('style');
     style.textContent=`
-    #v3dStage .atlas-transport{position:absolute;top:20px;left:50%;transform:translateX(-50%);display:flex;gap:3px;z-index:12;pointer-events:auto;padding:3px;background:#071524ed;border:1px solid #68899c;border-radius:6px}
+    #v3dStage .atlas-transport{position:absolute;top:20px;left:50%;transform:translateX(-50%);display:flex;gap:3px;z-index:12;pointer-events:auto;padding:4px;background:#0e1420e6;border:1px solid #ffffff2b;border-radius:40px;white-space:nowrap}
     #v3dStage .atlas-transport[hidden]{display:none}
-    #v3dStage .atlas-transport button{font:600 13px/1.15 system-ui;border:none;border-radius:3px;color:#d3ebff;background:#183147;min-height:34px;min-width:70px;cursor:pointer}
-    #v3dStage .atlas-transport button:first-child{background:#f3ce79;color:#092131}
+    #v3dStage .atlas-transport button{font:550 14px/1.15 Figtree,"Segoe UI",system-ui,sans-serif;border:none;border-radius:40px;color:#e3ebfa;background:transparent;min-height:36px;min-width:72px;padding:0 14px;cursor:pointer}
+    #v3dStage .atlas-transport button:hover{background:#ffffff1c}
+    #v3dStage .atlas-transport button:first-child{background:#f1f5fd;color:#0f1622}
+    #v3dStage .atlas-transport .atlas-hear{background:#3060ce;color:white}
+    #v3dStage .atlas-transport .atlas-hear[hidden]{display:none}
     #v3dStage .atlas-transport button:focus-visible{outline:2px solid white;outline-offset:2px}
-    #v3dStage .w71bar:has(.atlas-transport:not([hidden])) .w71chap{margin-top:52px!important}
-    #v3dStage .w71cap{overflow:auto;overscroll-behavior:contain}
+    #v3dStage .w71bar:has(.atlas-transport:not([hidden])) .w71chap{margin-top:56px!important}
+    #v3dStage .w71cap{overflow:auto;overscroll-behavior:contain;scrollbar-width:none}
     #v3dStage .w71pip[data-preparing]::after{content:'Preparing second view…';position:absolute;inset:0;display:grid;place-items:center;color:#bfe2fa;background:linear-gradient(150deg,#112f45,#0a1722);font:600 13px system-ui}
     @media(max-width:640px){#v3dStage .atlas-transport{left:8px;transform:none;top:19px}#v3dStage .atlas-transport button{min-width:63px}}
     html.atlas-warming #v3dLoading.done{visibility:visible!important;opacity:1!important;transition:none!important}`;
@@ -427,4 +428,75 @@ window.AtlasFinish = (() => {
     });
   }
   return {stations,apply};
+})();
+
+/* Three sheets have no event clock (F-22, B-21, Virginia). Their play bar runs
+   the guided demo instead: play, pause, and a track with one step per chapter. */
+(() => {
+  const W=window, D=document, bar=D.querySelector?.('#v3dPanel .atlas-demo');
+  if (!bar) return;
+  const [play,track,fill,marks,read]=['button','.ttrack','.tfill','.tmarks','span'].map(q=>bar.querySelector(q));
+  const start=D.getElementById('tourBtn'), tour=()=>W.W71 || W.AtlasSubTour;
+  let list=[], at=-1, watch=0;
+  const chapters=()=>{ try { return tour()?.chapters?.() || []; } catch { return []; } };
+  function paint() {
+    const on=!!tour()?.on, held=on && !!W.AtlasReader?.held, n=list.length;
+    if (!on) at=-1;
+    play.textContent=on && !held ? '\u275A\u275A' : '\u25B6';
+    play.setAttribute('aria-pressed',String(on && !held));
+    play.setAttribute('aria-label',!on ? 'Run the guided demo' : held ? 'Resume the guided demo' : 'Pause the guided demo');
+    fill.style.width=n && at>=0 ? (at+1)/n*100+'%' : '0';
+    const title=at>=0 && !/^Chapter \d+$/.test(list[at]?.title||'') ? list[at]?.title : '';
+    read.textContent=at>=0 ? (at+1)+' of '+n+(title ? ' \u00b7 '+title : '') : 'Guided demo'+(n ? ' \u00b7 '+n+' chapters' : '');
+    track.setAttribute('aria-valuemax',String(Math.max(1,n)));
+    track.setAttribute('aria-valuenow',String(Math.max(1,at+1)));
+    track.setAttribute('aria-valuetext',at>=0 ? 'Chapter '+(at+1)+' of '+n+(title ? ', '+title : '') : 'Not running');
+    if (!on && watch) { clearInterval(watch); watch=0; }
+    if (on && !watch) watch=setInterval(paint,300);
+  }
+  function jump(n) {
+    const t=tour();
+    if (!t || !list.length) return;
+    n=Math.max(0,Math.min(list.length-1,n));
+    if (W.AtlasReader?.held) W.AtlasReader.hold(false);
+    if (t.on && t.skip) { t.skip(n-t.i); return paint(); }
+    if (t.on) t.stop();
+    t.startAt=n;
+    start.click();
+    if (!t.on) t.startAt=0;
+    paint();
+  }
+  play.onclick=e=>{
+    e.stopPropagation();
+    if (tour()?.on) W.AtlasReader?.hold(!W.AtlasReader.held);
+    else start?.click();
+    paint();
+  };
+  track.onclick=e=>{
+    e.stopPropagation();
+    const r=track.getBoundingClientRect();
+    jump(Math.floor((e.clientX-r.left)/r.width*list.length));
+  };
+  track.onkeydown=e=>{
+    const step={ArrowRight:1,ArrowUp:1,ArrowLeft:-1,ArrowDown:-1}[e.key];
+    if (!step && e.key!=='Home' && e.key!=='End') return;
+    e.preventDefault(); e.stopPropagation();
+    jump(e.key==='Home' ? 0 : e.key==='End' ? list.length-1 : Math.max(0,at+step));
+  };
+  W.addEventListener('atlas-chapter',e=>{ at=Number.isInteger(e.detail) ? e.detail : -1; setTimeout(paint); });
+  // These three sheets never had a full screen button of their own.
+  const stage=D.getElementById('v3dStage'), full=bar.querySelector('.atlas-full');
+  if (full) {
+    full.hidden=!stage?.requestFullscreen || !D.fullscreenEnabled;
+    full.onclick=e=>{ e.stopPropagation(); D.fullscreenElement ? D.exitFullscreen() : stage.requestFullscreen(); };
+  }
+  // The demo's own button changes its label when the demo starts or stops.
+  if (start && W.MutationObserver) new MutationObserver(paint).observe(start,{attributes:true,childList:true,characterData:true,subtree:true});
+  let tries=0;
+  const wait=setInterval(()=>{
+    list=chapters();
+    if (list.length) marks.innerHTML=list.slice(1).map((c,i)=>'<i style="left:'+(i+1)/list.length*100+'%"></i>').join('');
+    if (list.length || ++tries>240) { clearInterval(wait); paint(); }
+  },250);
+  paint();
 })();

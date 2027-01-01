@@ -6,7 +6,7 @@ const root=new URL('./',import.meta.url).href;
 function library(){
  if(files)return files;
  const styles=['study.css','nav.css','documentary.css','director.css','calibrate.css','duet.css','museum9.css','phase10.css','phase11.css','phase12.css','evidence.css','globe.css','finder.css','pegasus-museum.css'].map(file=>{
-   const link=document.createElement('link');link.rel='stylesheet';link.href=root+file+'?v=20';return link
+   const link=document.createElement('link');link.rel='stylesheet';link.href=root+file+'?v='+(['finder.css','pegasus-museum.css'].includes(file)?21:20);return link
  });
  const ready=styles.map(link=>new Promise((ok,no)=>{link.onload=ok;link.onerror=no;document.head.append(link)}));
  return files=Promise.all([fetch(root+'catalog.json?v=20').then(r=>r.json()),...ready]).then(r=>r[0]).catch(e=>{files=null;styles.forEach(link=>link.remove());throw e});
@@ -107,6 +107,8 @@ export async function open(ctx,page){
      const b=buttons[key];if(!b)continue;
      b.ariaPressed=String(key===current);tools.append(b)
    }
+   // Five links stay on the bar. The rest wait under All tools.
+   [...tools.children].forEach((b,i)=>b.classList.toggle('v7-more',i>4));
    expand(false);tools.scrollLeft=0;
    if(restore)(focus.hidden?head.querySelector('[aria-pressed=true]'):focus)?.focus({preventScroll:true})
  }
@@ -424,7 +426,7 @@ export async function open(ctx,page){
    if(mode==='tour')transcript();
    if(mode==='library')explore();
    if(mode==='museum'){
-     import('./museum.js?v=23').then(m=>{
+     import('./museum.js?v=24').then(m=>{
        if(seq===turn&&dialog.open)done=m.museum(ctx,content,catalog,show);
      }).catch(e=>{if(seq===turn){console.warn('Museum',e);content.textContent='Museum unavailable. Open 3D studio to inspect the model.'}});
    }

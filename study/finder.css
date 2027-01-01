@@ -7,11 +7,11 @@
 .xi-find small{display:block;font:600 12px/1.5 system-ui;letter-spacing:.04em;color:#93c9d8;padding-top:9px}
 .xi-find [hidden]{display:none}
 .xi-hits{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr));gap:8px}
-.xi-hits a,#atlas-study .xi-hits a{display:block;border:1px solid #35516a;background:#0a2034;padding:6px 14px 14px;color:#f1f7fc;text-decoration:none;overflow-wrap:anywhere;border-radius:7px;min-width:0}
-.xi-hits a:hover,#atlas-study .xi-hits a:hover{border-color:#ffc77c;background:#153149}
-.xi-hits a small{color:#ffd083}
-.xi-hits strong{font:650 17px/1.45 system-ui;display:block;margin:3px 0}
-.xi-hits span{color:#bed4e3}
+.xi-hits a,#atlas-study .xi-hits a{display:block;border:1px solid #ffffff21;background:#10151e;padding:10px 16px 16px;color:#f3f5fa;text-decoration:none;overflow-wrap:anywhere;border-radius:16px;min-width:0}
+.xi-hits a:hover,#atlas-study .xi-hits a:hover{border-color:#8499bf;background:#182132}
+.xi-hits a small{color:#8cafff}
+.xi-hits strong{font:600 17px/1.35 Figtree,"Segoe UI",system-ui,sans-serif;letter-spacing:-.02em;display:block;margin:3px 0}
+.xi-hits span{color:#b4c0d4}
 .xi-find button,.xi-recent a,#atlas-study .xi-find button{cursor:pointer;display:inline-block;padding:9px 12px;margin:6px 6px 0 0;text-decoration:none;border-radius:6px;background:#10273b;border:1px solid #38617a;color:#d2eafb;font:600 13px/1.4 system-ui}
 .xi-recent{margin-bottom:14px;color:#e8ba7a;font:600 13px/1.4 system-ui}
 .xi-recent a:hover,.xi-find button:hover{color:#fff;border-color:#ffd083}
@@ -19,6 +19,6 @@
 
 .xi-find select,#atlas-study .xi-find select{border:1px solid #43627a;background:#10273b;color:#dcebf8;border-radius:6px;height:45px;box-sizing:border-box;max-width:100%;padding:6px 10px;font:550 14px system-ui;cursor:pointer}
 .xi-find label input[type=search],#atlas-study .xi-find label input[type=search]{width:100%}
-.xi-hits a img{float:right;width:min(34%,125px);aspect-ratio:1.92;object-fit:cover;margin:7px 0 9px 10px;border-radius:4px;background:#152d41}
+.xi-hits a img{float:right;width:min(34%,125px);aspect-ratio:1.92;object-fit:cover;margin:7px 0 9px 10px;border-radius:10px;background:#182132}
 .xi-hits a span{display:block;clear:both;overflow-wrap:anywhere}
 @media(max-width:550px){.xi-find label{grid-template-columns:1fr 1.25fr;gap:8px}.xi-find label input[type=search]{grid-row:2;grid-column:1/-1}.xi-find select,#atlas-study .xi-find select{width:100%;height:37px}}

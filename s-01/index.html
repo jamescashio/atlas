@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><head><meta charset=utf8><script defer src="/atlas/sheet.js?v=6d8ed9b54c3f"></script><script defer src="/atlas/study.js?v=3"></script><title>Virginia · S-01 · Cashio Arms Atlas</title><meta name="description" content="Attack submarine by block, with X ray, cutaway and blueprint views, masts, payload tubes and scenes from harbor to arctic ice."><link rel="canonical" href="https://cashio.us/atlas/s-01/"><meta name="theme-color" content="#0b1420"><meta property="og:type" content="website"><meta property="og:site_name" content="Cashio Arms Atlas"><meta property="og:title" content="Virginia · S-01 · Cashio Arms Atlas"><meta property="og:description" content="Attack submarine by block, with X ray, cutaway and blueprint views, masts, payload tubes and scenes from harbor to arctic ice."><meta property="og:url" content="https://cashio.us/atlas/s-01/"><meta property="og:image" content="https://cashio.us/atlas/og/s-01.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="Virginia, drawn in 3D"><meta name="twitter:card" content="summary_large_image"><meta name=viewport content="width=device-width,initial-scale=1"><style id="w108all">/* the loading screen rests once the model is up */#v3dLoading.done{visibility:hidden;transition:opacity .5s,visibility 0s .6s}#v3dLoading.done .w70s,#v3dLoading.done .w70b i{animation:none}</style><style id="w108css">html.w108 main>:is(section:not(#v3dPanel),div#sheets,div.namefix,#tblock):not(.w108on){content-visibility:auto;contain-intrinsic-size:none 900px}
+<!doctype html><html lang="en"><head><meta charset=utf8><script defer src="/atlas/sheet.js?v=1625c3376d1d"></script><script defer src="/atlas/study.js?v=3"></script><title>Virginia · S-01 · Cashio Arms Atlas</title><meta name="description" content="Attack submarine by block, with X ray, cutaway and blueprint views, masts, payload tubes and scenes from harbor to arctic ice."><link rel="canonical" href="https://cashio.us/atlas/s-01/"><meta name="theme-color" content="#0b1420"><meta property="og:type" content="website"><meta property="og:site_name" content="Cashio Arms Atlas"><meta property="og:title" content="Virginia · S-01 · Cashio Arms Atlas"><meta property="og:description" content="Attack submarine by block, with X ray, cutaway and blueprint views, masts, payload tubes and scenes from harbor to arctic ice."><meta property="og:url" content="https://cashio.us/atlas/s-01/"><meta property="og:image" content="https://cashio.us/atlas/og/s-01.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="Virginia, drawn in 3D"><meta name="twitter:card" content="summary_large_image"><meta name=viewport content="width=device-width,initial-scale=1"><style id="w108all">/* the loading screen rests once the model is up */#v3dLoading.done{visibility:hidden;transition:opacity .5s,visibility 0s .6s}#v3dLoading.done .w70s,#v3dLoading.done .w70b i{animation:none}</style><style id="w108css">html.w108 main>:is(section:not(#v3dPanel),div#sheets,div.namefix,#tblock):not(.w108on){content-visibility:auto;contain-intrinsic-size:none 900px}
 /* blurring what is behind a panel, and shining text, cost a phone a repaint on every frame */
 html.w108 *,html.w108 ::before,html.w108 ::after{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
 html.w108 .chr-bar{background:var(--bg,#081726)}html.w108 .hud{background:rgba(7,21,34,.82)}
@@ -832,6 +832,7 @@ LOA AND BEAM <b>PUBLISHED</b></div></div><div class="hullno"><span id="hullNo">S
         </div>
       </aside>
     </div>
+    <div class="transport atlas-demo"><button type="button" aria-label="Run the guided demo" aria-pressed="false">▶</button><div class="ttrack" role="slider" tabindex="0" aria-label="Guided demo chapter" aria-valuemin="1" aria-valuemax="1" aria-valuenow="1"><div class="tfill"></div><div class="tmarks"></div></div><span>Guided demo</span><button type="button" class="atlas-full" aria-label="Full screen" title="Full screen" hidden><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4H4v5M15 4h5v5M9 20H4v-5M15 20h5v-5"/></svg></button></div>
   </section>
 
   <div id="sheets" class="off-dds">
@@ -2380,7 +2381,9 @@ function vaAcc(){const t=document.getElementById('accTab');if(!t||!model)return;
     row(`Length overall, ${g.b.label}`,len,L,'3D mesh, every vertex outside the mooring lines · Navy fact file')+row('Beam',beam,34,'3D mesh, hull at the parallel midbody · Navy fact file')+row('Elevation drawing, end to end',dl,L,'hull and propulsor outline × data-mpu, the Measure tool math · Navy fact file')+`</tbody>`;}
 
 /* ---------- materials by mode ---------- */
-const V={mode:'solid',env:'studio',time:'day',sea:.35,cut:2,explode:0,depth:'surf',doors:false,hatches:false,planes:true,tow:false,underway:false,nav:false,labels:'all',orbit:false,fx:!SMALL,measure:false,sound:false,pip:false,ddsOpen:false,sonar:false,cmp:'off',storm:false,cine:false};
+/* The boat opens at sea. Software rendering keeps the lighter drafting floor. */
+const AT_SEA=!window.__ARGUS_SOFT;
+const V={mode:'solid',env:AT_SEA?'ocean':'studio',time:'day',sea:.35,cut:2,explode:0,depth:'surf',doors:false,hatches:false,planes:true,tow:false,underway:AT_SEA,nav:false,labels:'all',orbit:false,fx:!SMALL,measure:false,sound:false,pip:false,ddsOpen:false,sonar:false,cmp:'off',storm:false,cine:false};
 const T={ddsDoor:0,mast:1,planes:1,doors:0,hatch:0,explode:0,y:0,trim:0,speed:0,tow:0,cut:40,mbt:0};
 function applyMaterials(){const hl=state.hl;model.traverse(o=>{if(!o.isMesh||o.userData.noMat||o.userData.k===undefined)return;const u=o.userData;let m;
   if(hl&&u.n===hl)m=HL;else if(V.mode==='blueprint')m=BP;
@@ -2439,7 +2442,7 @@ function placeHot(){const w=stage.clientWidth,h=stage.clientHeight,items=[],plac
 
 /* ---------- camera ---------- */
 let fly=null;const DEPTH={surf:0,peri:-30,deep:-150};
-function presetPos(k){const L=g.L,y=model.position.y;const P={iso:[[L*.42,L*.3,L*.98],[0,2,0]],bow:[[L*.72,18,70],[L/2-60,4,0]],stern:[[-L*.72,34,-L*.32],[-L/2+50,0,0]],top:[[0,L*1.15,2],[0,0,0]],
+function presetPos(k){const L=g.L,y=model.position.y;const P={sea:[[L*.68,L*.15,L*.45],[L*.16,6,0]],iso:[[L*.42,L*.3,L*.98],[0,2,0]],bow:[[L*.72,18,70],[L/2-60,4,0]],stern:[[-L*.72,34,-L*.32],[-L/2+50,0,0]],top:[[0,L*1.15,2],[0,0,0]],
   sail:[[X(115)+48,58,62],[X(115),34,0]],profile:[[0,6,L*1.08],[0,6,0]],keel:[[L*.18,-L*.42,L*.36],[0,-6,0]],port:[[-L*.1,40,-L*.85],[0,6,0]],
   room:[[X(110)+34,20,58],[X(106),0,0]],reactor:[[X(180+g.d)+46,26,70],[X(180+g.d),-1,0]],peri:[[X(115)+95,WL+9-DEPTH.peri,130],[X(115)-10,WL-DEPTH.peri-3,0]],deep:[[L*.46,22,L*.9],[0,0,0]],wake:[[-L*1.05,L*.5,L*.42],[-L*.25,WL-y,0]],ice:[[X(115)+150,44,165],[X(115)-15,22,0]],cmp:[[L*.3,L*.62,L*1.05+75],[0,0,75]]}[k];
   const t=new THREE.Vector3(P[1][0],P[1][1]+y,P[1][2]),f=Math.max(1,Math.min(2.6,1.55/camera.aspect));const pos=new THREE.Vector3(P[0][0],P[0][1]+y,P[0][2]).sub(t).multiplyScalar(k==='room'||k==='reactor'?Math.min(f,1.6):f).add(t);return [pos,t];}
@@ -2523,10 +2526,16 @@ function runTour(mode){const ddsPrev=state.off.dds;const pip=on=>{V.pip=on;pipEl
   [()=>{setDepth('surf',false);cam('ice');},'Surfacing through the ice: USS Texas first did it for the class in 2009, USS New Mexico at ICEX 2014',16000],
   [()=>{V.underway=false;V.env='studio';applyEnv();V.explode=.8;$('explode').value=.8;V.mode='xray';applyMaterials();applyVis();},'Exploded modules in X ray',7000],
   [()=>{V.explode=0;$('explode').value=0;V.mode='solid';applyMaterials();applyVis();V.cmp='all';applyCompare(false);cam('cmp');},'Size check: Los Angeles, Seawolf and the World War II Gato class in wireframe, bows aligned',9000],
-  [()=>{V.cmp='off';applyCompare(false);V.explode=0;$('explode').value=0;V.mode='solid';V.env='studio';pip(false);son(false);if(state.off.dds!==ddsPrev){state.off.dds=ddsPrev;applyLayers();}applyMaterials();applyEnv();if(!state.raised){state.raised=true;state.rising=true;render();}cam('iso');say('');},'',0]];
+  [()=>{V.cmp='off';applyCompare(false);V.explode=0;$('explode').value=0;V.mode='solid';V.env=AT_SEA?'ocean':'studio';V.time='day';V.underway=AT_SEA;pip(false);son(false);if(state.off.dds!==ddsPrev){state.off.dds=ddsPrev;applyLayers();}applyMaterials();applyEnv();if(!state.raised){state.raised=true;state.rising=true;render();}cam(AT_SEA?'sea':'iso');say('');},'',0]];
   if(mode==='list')return steps.slice(0,-1).map((s,i)=>({title:'Chapter '+(i+1),caption:s[1]}));
   let i=Math.min(window.AtlasSubTour.startAt||0,steps.length-2);
   window.AtlasSubTour.startAt=0;
+  /* a jump to a later chapter first sets the place that the earlier chapters would have left */
+  if(i>0){V.cmp='off';applyCompare(false);V.explode=0;$('explode').value=0;V.hatches=V.doors=V.tow=false;pip(false);son(false);
+    const cutaway=i===3,ice=i===14,sea=i>=5&&i<=12;
+    V.mode=cutaway?'cutaway':'solid';if(cutaway){V.cut=0;$('cut').value=0;}
+    V.env=i===1?'harbor':sea?'ocean':ice?'arctic':'studio';V.time=i===1?'dusk':'day';V.underway=sea&&i!==5;
+    if(sea||ice)setDepth(i===5?'peri':i===12?'surf':'deep',false);else setDepth('surf',false);applyMaterials();applyEnv();applyVis();}
   const next=()=>{
     window.dispatchEvent(new CustomEvent('atlas-chapter',{detail:i<steps.length-1?i:-1}));
     tourIndex=i;const st=steps[i++];st[0]();say(st[1]);applyVis();wake();
@@ -2971,7 +2980,7 @@ if(SOFT){V.fx=false;renderer.shadowMap.enabled=false;renderer.setPixelRatio(1);p
  enter:R=>{R._e=V.env;R._m=V.mode;if(tourT)stopTour();fly=null;stage.classList.remove('intro');if(V.env!=='ocean'){V.env='ocean';if(V.mode==='blueprint')V.mode='solid';applyMaterials();applyEnv();}syncUI();wake();},
  exit:R=>{if(V.env!==R._e||V.mode!==R._m){V.env=R._e;V.mode=R._m;applyMaterials();applyEnv();}syncUI();wake();},
  caps:["Range test, notional. A Tomahawk of the kind this boat launches comes in low over open water toward a target hull: a stripped, decommissioned ship with no crew. No real place.", "Sea skimming run in. The path, height and timing are illustrative.", "On the mark. The simulated target is struck; the effect is illustrative."]});}catch(e){console.warn('range test unavailable',e);}/*W29H2 end*/
-build();applyEnv();resize();startHolo();applyCompare(false);{const[p,t]=presetPos('iso');controls.target.copy(t);camera.position.copy(p);if(!REDUCE){camera.position.copy(t).add(p.clone().sub(t).applyAxisAngle(new THREE.Vector3(0,1,0),-.85).multiplyScalar(2.3));camera.position.y+=120;flyTo(p,t,3.4);if(fly){fly.wall=performance.now();fly.arc=1;fly.intro=1;stage.classList.add('intro');}}}
+build();applyEnv();resize();startHolo();applyCompare(false);{const[p,t]=presetPos(AT_SEA?'sea':'iso');controls.target.copy(t);camera.position.copy(p);if(!REDUCE){camera.position.copy(t).add(p.clone().sub(t).applyAxisAngle(new THREE.Vector3(0,1,0),-.85).multiplyScalar(2.3));camera.position.y+=120;flyTo(p,t,3.4);if(fly){fly.wall=performance.now();fly.arc=1;fly.intro=1;stage.classList.add('intro');}}}
 $('v3dLoading').hidden=true;wake();
 {let kin=false;new MutationObserver(()=>{const k=stage.classList.contains('cine-in');if(kin&&!k&&tourT)stopTour();kin=k;}).observe(stage,{attributes:true,attributeFilter:['class']});} // W3: leaving the kit cinema mode also ends the guided demo
 window.__sub3d={get calls(){return renderer.info.render.calls;},V,T,bloom,renderer,composer,scene,camera,controls,presetPos,get model(){return model;},get secs(){return secs;},wake,get MS(){return MS;},get TOR(){return TOR;},get EB(){return EB;},set dtcap(v){DTCAP=v;},get gpu(){return GPU;},get running(){return running;},get flying(){return fly?+fly.t.toFixed(3):null;},get fps(){return fpsS;},stopFly(){fly=null;stage.classList.remove('intro');},set y(v){T.y=v;model.position.y=v;}};

@@ -20,7 +20,7 @@ html.pg-sheet body #app .chr-in .as-trigger{background:#3769e2!important;border-
 html.pg-sheet body #app .chr-prog{height:1px!important;background:#ffffff15!important}
 html.pg-sheet body #app .chr-prog i{background:var(--pg-blue)!important}
 html.pg-sheet body #app .chr-prog b{display:none!important}
-html.pg-sheet body #app #v3dPanel.pg-lab{--ax-warm:#99b6ff;--ax-rule:#ffffff1a;--ax-field:#111620;--ax-quiet:#aab6c9;margin:0!important;padding:0!important;border:0!important;box-shadow:none!important;background:none!important;overflow:visible!important;clip-path:none!important}
+html.pg-sheet body #app #v3dPanel.pg-lab{--ax-warm:#99b6ff;--ax-rule:#ffffff1a;--ax-field:#111620;--ax-quiet:#aab6c9;margin-block:0!important;padding:0!important;border:0!important;box-shadow:none!important;background:none!important;overflow:visible!important;clip-path:none!important}
 html.pg-sheet #app #v3dPanel.pg-lab :is(.v3d,.w96-t){background:transparent!important;box-shadow:none!important;border:none!important}
 html.pg-sheet #app #v3dPanel.pg-lab .v3d{display:grid!important;grid-template-columns:minmax(0,1fr) clamp(300px,24vw,390px)!important;grid-template-rows:auto auto auto!important;gap:0 16px!important}
 html.pg-sheet #app #v3dPanel.pg-lab .w96-t{display:grid!important;grid-column:1/-1;grid-template-columns:minmax(0,1fr) auto auto!important;gap:5px 16px!important;width:100%!important;max-width:none!important;box-sizing:border-box;padding:9px 3px 16px!important;align-items:center}
@@ -39,6 +39,8 @@ html.pg-sheet #app #v3dPanel.pg-lab .pg-switch [data-pg-mode=live][aria-pressed=
 html.pg-sheet #app #v3dPanel.pg-lab .pg-switch [data-pg-mode=studio][aria-pressed=false]{color:#abb9cf!important}
 html.pg-sheet #app #v3dPanel.pg-lab #v3dStage{grid-row:2;grid-column:1;border:0!important;border-radius:0!important;box-shadow:none;overflow:hidden!important}
 html.pg-sheet #app #v3dPanel.pg-lab #v3dStage:not(:fullscreen):not(.kit-pfs){height:clamp(360px,calc(100svh - 184px),990px)!important}
+/* a tall window shows the whole stage and its play bar without a scroll */
+@media(min-height:1150px){html.pg-sheet #app #v3dPanel.pg-lab #v3dStage:not(:fullscreen):not(.kit-pfs){height:clamp(360px,calc(100svh - 354px),990px)!important}}
 html.pg-sheet #app #v3dPanel.pg-lab #v3dStage:is(:fullscreen,.kit-pfs){border-radius:0!important}
 html.pg-sheet #app #v3dPanel.pg-lab #v3dDock{grid-column:2;grid-row:2/4;min-height:0!important;height:auto!important;max-height:none!important;align-self:stretch!important;contain:size;border:1px solid #ffffff1f!important;border-radius:22px!important;background:rgba(20,23,29,.82)!important;backdrop-filter:blur(26px) saturate(1.5);box-shadow:0 12px 36px #0003;overflow:hidden auto!important;scrollbar-width:thin;scrollbar-color:#52617b transparent}
 html.pg-sheet #app #v3dPanel.pg-lab .w96-f{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-column:1;grid-row:3;align-items:start;text-align:center;gap:6px;margin:0;padding:18px 0 16px}
@@ -62,6 +64,24 @@ html.pg-sheet #app #v3dPanel.pg-lab .transport{margin:8px 0!important;border-rad
 html.pg-sheet #app #v3dPanel.pg-lab .transport #mPlay{border:none!important;border-radius:50%!important;background:#edf3ff!important;color:#10141d!important}
 html.pg-sheet #app #v3dPanel.pg-lab .transport #mRead{font:500 14px/1.2 var(--pg-font)!important;color:#c0ccdf!important}
 html.pg-sheet #app #v3dPanel.pg-lab .transport #mFill{background:#749fff!important}
+.atlas-demo{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;gap:14px;align-items:center;padding:8px 15px}
+.atlas-demo>button{width:40px;height:40px;display:grid;place-items:center;font:600 14px/1 system-ui,sans-serif;cursor:pointer;padding:0}
+.atlas-demo .ttrack{position:relative;height:28px;cursor:pointer;touch-action:manipulation}
+.atlas-demo .ttrack::before,.atlas-demo .tfill{content:'';position:absolute;left:0;top:12px;height:4px;border-radius:4px}
+.atlas-demo .ttrack::before{right:0;background:#ffffff24}
+.atlas-demo .tmarks{position:absolute;inset:0;pointer-events:none}
+.atlas-demo .tmarks i{position:absolute;top:8px;width:2px;height:12px;margin-left:-1px;border-radius:2px;background:#8794ab}
+.atlas-demo>span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:42vw;font-variant-numeric:tabular-nums}
+@media(pointer:coarse){.atlas-demo>button{width:44px;height:44px}.atlas-demo .ttrack{height:44px}.atlas-demo .ttrack::before,.atlas-demo .tfill{top:20px}.atlas-demo .tmarks i{top:16px}}
+@media print{.atlas-demo{display:none}}
+html.pg-sheet #app #v3dPanel.pg-lab .atlas-demo>button{border:none!important;border-radius:50%!important;background:#edf3ff!important;color:#10141d!important}
+html.pg-sheet #app #v3dPanel.pg-lab .atlas-demo>.atlas-full{background:#ffffff12!important;color:#e3ebfa!important}
+html.pg-sheet #app #v3dPanel.pg-lab .atlas-demo>.atlas-full[hidden]{display:none!important}
+html.pg-sheet #app #v3dPanel.pg-lab .atlas-demo>span{font:500 14px/1.2 var(--pg-font)!important;color:#c0ccdf!important}
+html.pg-sheet #app #v3dPanel.pg-lab .atlas-demo .tfill{background:#749fff!important;transition:width .5s}
+html.pg-sheet #app #v3dPanel.pg-lab .atlas-demo .ttrack:focus-visible{outline:2px solid #fff;outline-offset:4px;border-radius:6px}
+/* the Camera menu carries every one of these angles */
+html.pg-sheet #app #v3dPanel.pg-lab .camrow{display:none!important}
 #v3dStage .pg-art{position:absolute;inset:0;z-index:8;overflow:hidden;background:radial-gradient(ellipse at 50% 42%,#25344b,#060912);isolation:isolate}
 #v3dStage .pg-art [hidden],#v3dStage .pg-art[hidden]{display:none!important}
 html.pg-sheet #app #v3dPanel.pg-lab .pg-art canvas{display:block;position:absolute!important;inset:0!important;width:100%!important;height:100%!important;touch-action:none;cursor:grab;filter:none!important;outline-offset:-4px}
@@ -201,3 +221,49 @@ html.pg-sheet #app #v3dPanel.pg-lab .pg-status select{font-size:12px!important;p
  html.pg-sheet body #app #v3dPanel.fl-sheet .w96-t .ax-links .pg-panel-toggle {min-width:0!important}
  html.pg-sheet body #app #v3dPanel.fl-sheet .w96-t {grid-template-columns:minmax(0,1fr)!important}
 }
+
+/* One caption style for every demo: the guided tour, the film card and the
+   launch replay used three typefaces between them. */
+html.pg-sheet body #app #v3dStage :is(.w71cap,#tourCap,#cine>.cap,#cineCap):not(:empty){
+ font:500 clamp(15px,1.05vw,18px)/1.45 var(--pg-font)!important;letter-spacing:0!important;text-transform:none!important;
+ color:#f2f6ff!important;text-shadow:none!important;text-align:left!important;
+ background:#0b111ce8!important;border:1px solid #ffffff24!important;border-radius:16px!important;
+ padding:12px 18px 12px 20px!important;box-shadow:inset 4px 0 0 #6c97ff,0 10px 30px #0006!important;clip-path:none!important}
+html.pg-sheet body #app #v3dStage #cine>.cap::before,html.pg-sheet body #app #v3dStage #cineCap::before{display:none!important}
+html.pg-sheet body #app #v3dStage .w71chap span{font:600 13px/1.2 var(--pg-font)!important;letter-spacing:0!important;text-transform:none!important;color:#dfe8fb!important;background:#0b111cd9!important;border:1px solid #ffffff24!important;border-radius:20px!important;padding:7px 13px!important}
+html.pg-sheet body #app #v3dStage .w71chap em{color:#9dbcff!important}
+@media(max-width:640px){html.pg-sheet body #app #v3dStage :is(.w71cap,#tourCap,#cine>.cap,#cineCap):not(:empty){font-size:13.5px!important;padding:9px 12px 9px 15px!important;border-radius:13px!important}}
+
+/* Four edge vignettes had piled up over the years and made daylight scenes
+   dim. The lens overlay and the grade stay; the two older ones go. */
+html.pg-sheet #app #v3dPanel.pg-lab #v3dCanvas::after,html.pg-sheet #app #v3dPanel.pg-lab .gl-v{display:none!important}
+
+/* The sheet picker, search and key list share the rounded surfaces of the page. */
+@media screen {
+html.pg-sheet body .chr-dlg .chr-pan {background:#10151ef5!important;background-image:none!important;border:1px solid #ffffff24!important;border-radius:26px!important;box-shadow:0 24px 80px #000a!important;overflow:hidden!important;backdrop-filter:blur(26px) saturate(1.4)}
+html.pg-sheet body .chr-dlg .chr-pan::before,html.pg-sheet body .chr-dlg .chr-pan::after {display:none!important}
+html.pg-sheet body .chr-dlg .chr-pan :not(svg,svg *) {font-family:Figtree,"Segoe UI",sans-serif!important;letter-spacing:normal!important;text-transform:none!important}
+html.pg-sheet body .chr-dlg .chr-dtt h2 {font-size:25px!important;font-weight:600!important;letter-spacing:-.035em!important;color:#f8f9fc!important}
+html.pg-sheet body .chr-dlg .chr-dtt :is(small,.chr-dsub) {font-size:14px!important;color:#b0bbcf!important}
+html.pg-sheet body .chr-dlg .chr-x {border-radius:50%!important;border:1px solid #ffffff24!important;background:#ffffff0c!important}
+html.pg-sheet body .chr-dlg .chr-x:hover {background:#ffffff22!important}
+html.pg-sheet body .chr-dlg .chr-q {border-radius:26px!important;border:1px solid #ffffff2e!important;background:#090d14!important;box-shadow:none!important;padding-inline:16px!important}
+html.pg-sheet body .chr-dlg .chr-q:focus-within {border-color:#7ea5ff!important;box-shadow:0 0 0 3px #4d7dff40!important}
+html.pg-sheet body .chr-dlg .chr-qi {font-size:16px!important;color:#f3f5fa!important;border:0!important;outline:0!important;box-shadow:none!important;background:none!important}
+html.pg-sheet body .chr-dlg .chr-esc {right:14px!important}
+html.pg-sheet body .chr-dlg .chr-gh {border-color:#ffffff1c!important;color:#9dbcff!important;font-size:14px!important;background:#10151e!important}
+html.pg-sheet body .chr-dlg .chr-gh>svg {display:none!important}
+html.pg-sheet body .chr-dlg .chr-o {border-radius:14px!important;border-color:transparent!important;font-size:15.5px!important;color:#e6ecfa!important;box-shadow:none!important}
+html.pg-sheet body .chr-dlg .chr-o::before {display:none!important}
+html.pg-sheet body .chr-dlg .chr-o:is(:hover,.sel,.on,[aria-selected=true]) {background:#ffffff14!important}
+html.pg-sheet body .chr-dlg .chr-o.chr-cur1 {background:#3060ce40!important}
+html.pg-sheet body .chr-dlg .chr-oc {color:#9dbcff!important;font-weight:560!important;font-variant-numeric:tabular-nums}
+html.pg-sheet body .chr-dlg .chr-om {font-size:13.5px!important;color:#9aa8c0!important}
+html.pg-sheet body .chr-dlg .chr-here {border-radius:20px!important;padding:4px 11px!important;background:#3060ce!important;color:white!important}
+html.pg-sheet body .chr-dlg kbd {border-radius:7px!important;border:1px solid #ffffff2b!important;background:#ffffff12!important;color:#dfe8fb!important}
+html.pg-sheet body .chr-dlg .chr-df {border-color:#ffffff1c!important;background:none!important;font-size:13px!important;color:#a9b8d1!important}
+}
+
+/* The old raster sweep moved a hidden bar down the stage all day, which the
+   browser counts as the layout moving, and its lines dulled the picture. */
+html.pg-sheet #app #v3dPanel.pg-lab #v3dStage :is(.scan,.scanfx){display:none!important}

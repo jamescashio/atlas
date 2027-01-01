@@ -72,19 +72,32 @@ body .w96-dk:has(.as-trigger) button[data-k]{font-size:min(3.1vw,12px)!important
 .as-recent a:hover{border-color:#f4c877}.as-recent a.as-bookmark{color:#ffdb87;border-color:#bca065}
 .as-recent button{font:inherit;color:#afbfcd;margin-left:auto}
 html body .as-notice{position:fixed;left:50%;bottom:75px;transform:translateX(-50%);padding:12px 18px;z-index:2147483610;background:#102537;border:1px solid #d7bf79;color:white}`;
- document.head.append(style);
+ // The Pages build links these stylesheets before the first paint. Keep the
+ // original order either way: this block first, then the shared stylesheets.
+ const linked=$('link[rel=stylesheet][href^="/atlas/study/"]');
+ if(linked)linked.before(style);else document.head.append(style);
  document.documentElement.classList.add(id?'pg-sheet':'pg-home');
- const pegasus=file=>{
+ const sheetLink=href=>{
+   if($('link[rel=stylesheet][href="'+href+'"]'))return;
    const item=document.createElement('link');
-   item.rel='stylesheet';item.href='/atlas/study/'+file+'.css?v='+(['folio','pegasus-home','pegasus-sheet'].includes(file)?24:20);
-   document.head.append(item)
+   item.rel='stylesheet';item.href=href;document.head.append(item)
+ };
+ const pegasus=file=>sheetLink('/atlas/study/'+file+'.css?v='+(['folio','pegasus-home','pegasus-sheet'].includes(file)?25:20));
+ // The title card leaves once the stage stops moving. The card has its own time limit.
+ const settled=async()=>{
+   let last='',same=0;
+   for(let n=0;n<16&&same<3;n++){
+     await new Promise(r=>setTimeout(r,70));
+     const now=['#hall','#v3dStage','.atlas-lobby','.fl-plate'].map(s=>{const r=$(s)?.getBoundingClientRect();return r?[r.top,r.width,r.height].map(Math.round).join():''}).join('|');
+     same=now===last?same+1:0;last=now
+   }
+   window.AtlasBoot?.()
  };
  pegasus('pegasus');
  const manifest=document.createElement('link');manifest.rel='manifest';manifest.href='/atlas/atlas.webmanifest';document.head.append(manifest);
  import('/atlas/study/access.js?v=20').then(m=>m.prepare()).catch(()=>{});
  if(id){
-   const css=document.createElement('link');css.rel='stylesheet';css.href='/atlas/study/exhibit.css?v=20';
-   document.head.append(css);
+   sheetLink('/atlas/study/exhibit.css?v=20');
    pegasus('folio');pegasus('pegasus-sheet');pegasus('hangar');pegasus('studio');pegasus('companion');
  }
  function notice(t){
@@ -252,7 +265,7 @@ html body .as-notice{position:fixed;left:50%;bottom:75px;transform:translateX(-5
    if(loading)return;
    loading=true;
    try{
-     const study=await import('/atlas/study/main.js?v=23');
+     const study=await import('/atlas/study/main.js?v=24');
      await study.open({id,read,save,chapters,recent,jump,notice,goDirect,session,favorites,favorite,bookmark},session.tab);
    }catch(err){console.warn('Atlas study',err);notice('Could not open Study. The sheet is still available.')}
    finally{loading=false}
@@ -340,14 +353,18 @@ html body .as-notice{position:fixed;left:50%;bottom:75px;transform:translateX(-5
 
    }
    panel.classList.add('ax-exhibit');measure();
-   import('/atlas/study/pegasus.js?v=24').then(m=>m.install({id,read,save,open,session,stage,panel,query})).catch(e=>console.warn('Studio preview unavailable',e));
+   import('/atlas/study/pegasus.js?v=25').then(async m=>{
+     m.install({id,read,save,open,session,stage,panel,query});
+     // The first drawing moves up beside the model. Wait for it, briefly.
+     for(let n=0;n<12&&!$('.fl-plate');n++)await new Promise(r=>setTimeout(r,60));
+   }).catch(e=>console.warn('Studio preview unavailable',e)).finally(settled);
  }
 
  function init(){
    if(!id){
      register();
-     const css=document.createElement('link');css.rel='stylesheet';css.href='/atlas/study/lobby.css?v=20';const finder=css.cloneNode();finder.href='/atlas/study/finder.css?v=20';document.head.append(css,finder);pegasus('pegasus-home');
-     import('/atlas/study/lobby.js?v=23').then(m=>m.lobby({read,save,recent})).catch(e=>console.warn('Museum lobby',e));return
+     sheetLink('/atlas/study/lobby.css?v=20');sheetLink('/atlas/study/finder.css?v=21');pegasus('pegasus-home');
+     import('/atlas/study/lobby.js?v=24').then(m=>m.lobby({read,save,recent})).catch(e=>console.warn('Museum lobby',e)).finally(settled);return
    }
    addEventListener('atlas-units',e=>{if(e.detail?.mode)save('metric',e.detail.mode==='met')});
    session.visit(query.get('room'));

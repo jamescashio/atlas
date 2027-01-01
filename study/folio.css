@@ -32,7 +32,7 @@ html.pg-sheet body #app #v3dPanel.fl-sheet .pg-art .fl-zoom button:nth-child(2){
 html.pg-sheet body #app .fl-values{display:flex!important;align-items:flex-start;justify-content:space-evenly;gap:12px;text-align:center;font:500 clamp(14px,1.5vw,22px)/1.4 var(--pg-font);padding:15px 0 24px;color:#deebff}
 html.pg-sheet body #app .fl-values>*{display:grid;gap:5px;flex:1;min-width:0}
 #app .fl-values small{display:block;color:#b4c6da;font-size:14px}
-html.pg-sheet body #app:has(.fl-sheet) nav.w96-nav{margin:8px 0 12px!important}
+html.pg-sheet body #app:has(.fl-sheet) nav.w96-nav{margin-block:8px 12px!important}
 @media(max-width:900px){
  #v3dPanel .fl-story{display:grid;gap:4px;padding:12px 15px;font-size:14px}
  #v3dPanel .fl-story strong{max-width:100%}
@@ -63,7 +63,7 @@ html.pg-sheet body #app:has(.fl-sheet) nav.w96-nav{margin:8px 0 12px!important}
  html.pg-sheet body #app #v3dPanel.fl-sheet .w96-t .ax-links button.pg-panel-toggle{display:inline-flex!important}
  html.pg-sheet body #app #v3dPanel.fl-sheet .w96-t h1.hero-h1 .ln2{letter-spacing:-.015em!important;font-weight:450!important}
  html.pg-sheet body #app:has(.fl-sheet){row-gap:12px!important}
- html.pg-sheet body #app:has(.fl-sheet) nav.w96-nav{margin:0!important}
+ html.pg-sheet body #app:has(.fl-sheet) nav.w96-nav{margin-block:0!important}
  html.pg-sheet body #app #v3dPanel.fl-sheet .pg-art .fl-zoom{z-index:18}
  html.pg-sheet body #app #v3dPanel.fl-sheet .pg-art{min-height:0!important}
 }

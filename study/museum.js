@@ -1,4 +1,4 @@
-import {enter as search} from './finder.js?v=22';
+import {enter as search} from './finder.js?v=23';
 import {lens} from './lens.js?v=23';
 import {routePanel,places,records,archive} from './visit.js?v=23';
 

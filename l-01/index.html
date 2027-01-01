@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><head><meta charset=utf8><script defer src="/atlas/sheet.js?v=6d8ed9b54c3f"></script><script defer src="/atlas/study.js?v=3"></script><title>Dark Eagle · L-01 · Cashio Arms Atlas</title><meta name="description" content="The Army&#x27;s first hypersonic weapon: a two stage booster that throws a glide body above Mach 5."><link rel="canonical" href="https://cashio.us/atlas/l-01/"><meta name="theme-color" content="#0b1420"><meta property="og:type" content="website"><meta property="og:site_name" content="Cashio Arms Atlas"><meta property="og:title" content="Dark Eagle · L-01 · Cashio Arms Atlas"><meta property="og:description" content="The Army&#x27;s first hypersonic weapon: a two stage booster that throws a glide body above Mach 5."><meta property="og:url" content="https://cashio.us/atlas/l-01/"><meta property="og:image" content="https://cashio.us/atlas/og/l-01.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="Dark Eagle, drawn in 3D"><meta name="twitter:card" content="summary_large_image"><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style id="w108all">/* the loading screen rests once the model is up */#v3dLoading.done{visibility:hidden;transition:opacity .5s,visibility 0s .6s}#v3dLoading.done .w70s,#v3dLoading.done .w70b i{animation:none}</style><style id="w108css">html.w108 main>:is(section:not(#v3dPanel),div#sheets,div.namefix,#tblock):not(.w108on){content-visibility:auto;contain-intrinsic-size:none 900px}
+<!doctype html><html lang="en"><head><meta charset=utf8><script defer src="/atlas/sheet.js?v=1625c3376d1d"></script><script defer src="/atlas/study.js?v=3"></script><title>Dark Eagle · L-01 · Cashio Arms Atlas</title><meta name="description" content="The Army&#x27;s first hypersonic weapon: a two stage booster that throws a glide body above Mach 5."><link rel="canonical" href="https://cashio.us/atlas/l-01/"><meta name="theme-color" content="#0b1420"><meta property="og:type" content="website"><meta property="og:site_name" content="Cashio Arms Atlas"><meta property="og:title" content="Dark Eagle · L-01 · Cashio Arms Atlas"><meta property="og:description" content="The Army&#x27;s first hypersonic weapon: a two stage booster that throws a glide body above Mach 5."><meta property="og:url" content="https://cashio.us/atlas/l-01/"><meta property="og:image" content="https://cashio.us/atlas/og/l-01.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="Dark Eagle, drawn in 3D"><meta name="twitter:card" content="summary_large_image"><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style id="w108all">/* the loading screen rests once the model is up */#v3dLoading.done{visibility:hidden;transition:opacity .5s,visibility 0s .6s}#v3dLoading.done .w70s,#v3dLoading.done .w70b i{animation:none}</style><style id="w108css">html.w108 main>:is(section:not(#v3dPanel),div#sheets,div.namefix,#tblock):not(.w108on){content-visibility:auto;contain-intrinsic-size:none 900px}
 /* blurring what is behind a panel, and shining text, cost a phone a repaint on every frame */
 html.w108 *,html.w108 ::before,html.w108 ::after{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
 html.w108 .chr-bar{background:var(--bg,#081726)}html.w108 .hud{background:rgba(7,21,34,.82)}
@@ -4228,34 +4228,44 @@ function vnJ(x,y){const ix=Math.floor(x),iy=Math.floor(y);let fx=x-ix,fy=y-iy;fx
 function fbmJ(x,y){let v=0,a=.5;for(let i=0;i<5;i++){v+=a*vnJ(x,y);x=x*2.03+17;y=y*2.03+9;a*=.5;}return v;}
 const smJ=(a,b,x)=>{const k=Math.min(1,Math.max(0,(x-a)/(b-a)));return k*k*(3-2*k);};
 function hillJ(x,z){const r=Math.hypot(x-8,z);return smJ(160,760,r)*(fbmJ(x*.0035,z*.0035)*95-26)+smJ(600,1400,r)*30;}
-/* ===== trees: layered conifers and broadleaf clumps, five instanced templates, wind sway in the vertex shader ===== */
+/* ===== trees: conifers and broadleaf crowns built from leaf cards, five instanced templates, wind sway in the vertex shader ===== */
 const WIND={value:0};
-function treeGeo(kind,R){const parts=[],lin=c=>c.map(v=>Math.pow(v,2.2));
-  const col=(g,f)=>{const P=g.attributes.position,c=[];for(let i=0;i<P.count;i++){const v=f(P.getX(i),P.getY(i),P.getZ(i));c.push(v[0],v[1],v[2]);}g.setAttribute('color',new THREE.Float32BufferAttribute(c,3));return g;};
-  const hsh=(x,y,z)=>{const v=Math.sin(x*127.1+y*311.7+z*74.7)*43758.5453;return v-Math.floor(v);};
-  const bark=lin([.27,.21,.16]);
-  if(kind<3){const tiers=[7,5,4][kind],wid=[.19,.29,.26][kind],base=[.15,.11,.07][kind],tint=[[.13,.24,.15],[.15,.25,.13],[.2,.32,.16]][kind];
-    const tr=new THREE.CylinderGeometry(.011,.022,base+.25,6);tr.translate(0,(base+.25)/2,0);parts.push(col(tr,()=>bark));
-    for(let i=0;i<tiers;i++){const f=i/(tiers-1),h=(1-base)/tiers*2.15*(1-f*.3),y0=base+f*(1-base-h*.92),r=wid*(1-f*.8)+.022,seg=11;
-      const g=new THREE.ConeGeometry(r,h,seg,2,true);g.translate(0,-h/2,0);const P=g.attributes.position;
-      for(let j=0;j<P.count;j++){let x=P.getX(j),y=P.getY(j),z=P.getZ(j);const rr=Math.hypot(x,z);if(rr>1e-4){const a=Math.atan2(z,x),k=rr/r,ix=Math.round((a+Math.PI)/(Math.PI*2/seg));const jag=1+((ix%2)?.2:-.1)*k+(hsh(ix,i,kind)-.5)*.22*k;x*=jag;z*=jag;y-=k*k*h*(.16+hsh(ix,i+9,kind)*.22);}P.setXYZ(j,x,y,z);}
-      g.translate(0,y0+h,0);g.computeVertexNormals();
-      parts.push(col(g,(x,y,z)=>{const k=Math.min(1,Math.hypot(x,z)/r),top=f*.18;const d=.5+.62*k+top;return lin(tint.map(c=>Math.min(1,c*d)));}));}}
-  else{const n=kind===3?6:8,spread=kind===3?.13:.2,tint=kind===3?[.3,.38,.16]:[.26,.35,.15];
-    const tr=new THREE.CylinderGeometry(.018,.032,.52,6);tr.translate(0,.26,0);parts.push(col(tr,()=>bark));
-    if(kind===4)for(const s of [1,-1]){const t2=new THREE.CylinderGeometry(.012,.022,.42,5);t2.translate(0,.21,0);t2.rotateZ(s*.35);t2.translate(s*.03,.02,s*.02);parts.push(col(t2,()=>bark));}
-    for(let i=0;i<n;i++){const a=i*2.4+R()*.6,rd=i?spread*(.6+R()*.5):0,s=(kind===3?.17:.15)+R()*.08,cy=.5+s*.55+(i?R()*.22:.18);
-      const g=new THREE.IcosahedronGeometry(s,2);const P=g.attributes.position;
-      for(let j=0;j<P.count;j++){const x=P.getX(j),y=P.getY(j),z=P.getZ(j),q=1+(hsh(x*9+i,y*9,z*9)-.5)*.42;P.setXYZ(j,x*q,y*q*.85,z*q);}
-      g.translate(Math.cos(a)*rd,cy,Math.sin(a)*rd);g.computeVertexNormals();
-      parts.push(col(g,(x,y,z)=>{const d=.55+.75*Math.min(1,Math.max(0,(y-.45)/.5))+.25*Math.min(1,Math.hypot(x,z)/(spread+.2));return lin(tint.map(c=>Math.min(1,c*d)));}));}}
-  return mergeGeometries(parts.map(g=>{const q=g.index?g.toNonIndexed():g;for(const a of Object.keys(q.attributes))if(!['position','normal','color'].includes(a))q.deleteAttribute(a);return q;}));}
-function treeMat(flat=true){const m=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.92,metalness:0,flatShading:flat,side:THREE.DoubleSide});
-  m.onBeforeCompile=sh=>{sh.uniforms.uWind=WIND;sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nuniform float uWind;').replace('#include <begin_vertex>',`#include <begin_vertex>
+/* one opaque atlas for the alpha and one for the light: leaf clump, second clump, needle spray, plain bark */
+function leafTex(){const W=512,H=W/2,[a,ga]=cv(W,W),[b,gb]=cv(W,W);let sd=31;const R=()=>(sd=(sd*16807)%2147483647)/2147483647;
+  ga.fillStyle='#000';ga.fillRect(0,0,W,W);gb.fillStyle='#9c9c9c';gb.fillRect(0,0,W,W);
+  const put=(fn,l)=>{const v=l*255|0;ga.fillStyle=ga.strokeStyle='#fff';gb.fillStyle=gb.strokeStyle=`rgb(${v},${v},${v})`;fn(ga);fn(gb);};
+  for(let k=0;k<2;k++)for(let i=0;i<230;i++){const t=R()*Math.PI*2,r=Math.pow(R(),.62)*H*.43*(1+.2*Math.sin(t*3+k*2)),x=k*H+H/2+Math.cos(t)*r,y=H/2+Math.sin(t)*r*.86,l=H*(.036+R()*.034),q=R()*6.28;
+    put(g=>{g.beginPath();g.ellipse(x,y,l,l*.52,q,0,6.29);g.fill();},.58+R()*.42);}
+  {const x0=H/2,y0=W-6;for(let i=0;i<34;i++){const f=i/33,y=H+10+f*(H-22),w=H*(.07+.4*Math.pow(f,.8))*(.8+R()*.3);for(const sg of [1,-1]){const lum=.55+R()*.45;put(g=>{g.lineWidth=H*.02;g.beginPath();g.moveTo(x0,y-w*.34);g.quadraticCurveTo(x0+sg*w*.55,y-w*.2,x0+sg*w,y+H*.05+R()*0);g.stroke();},lum);
+      for(let n=1;n<8;n++){const u=n/8,nx=x0+sg*w*u,ny=y-w*.34+(w*.34+H*.05)*u*u;put(g=>{g.lineWidth=H*.011;g.beginPath();g.moveTo(nx,ny);g.lineTo(nx+sg*H*.02,ny+H*(.055+.03*((n*7+i)%3)/2));g.stroke();},lum*(.8+R()*.2));}}}}
+  ga.fillStyle='#fff';ga.fillRect(H,H,H,H);for(let i=0;i<60;i++){gb.fillStyle=`rgba(${R()<.5?'40,40,40':'210,210,210'},.35)`;gb.fillRect(H+R()*H,H,2+R()*7,H);}
+  const T=c=>{const t=new THREE.CanvasTexture(c);t.anisotropy=8;return t;},A=T(a),B=T(b);B.colorSpace=THREE.SRGBColorSpace;return {alpha:A,light:B};}
+/* crowns are leaf cards around a branch skeleton. Normals point out of the crown, so a card never flashes as it turns. */
+function treeGeo(kind,R){const P=[],N=[],C=[],U=[],lin=c=>c.map(v=>Math.pow(Math.min(1,Math.max(0,v)),2.2)),a=v3(0,0,0),b=v3(0,0,0),n=v3(0,0,0);
+  const uvq=q=>[[0,.5],[.5,.5],[0,0],[.5,0]][q];
+  const quad=(c,ax,ay,q,nr,col)=>{const [u,v]=uvq(q),cs=[[-1,-1],[1,-1],[1,1],[-1,1]];for(const k of [0,1,2,0,2,3]){const [x,y]=cs[k];P.push(c.x+ax.x*x+ay.x*y,c.y+ax.y*x+ay.y*y,c.z+ax.z*x+ay.z*y);N.push(nr.x,nr.y,nr.z);C.push(...col);U.push(u+.25+x*.228,v+.25+y*.228);}};
+  const trunk=(r0,r1,h,tilt=0,yaw=0,y=0)=>{const g=new THREE.CylinderGeometry(r1,r0,h,7,1,true).toNonIndexed();g.translate(0,h/2,0);g.rotateZ(tilt);g.rotateY(yaw);g.translate(0,y,0);const p=g.attributes.position,m=g.attributes.normal,t=g.attributes.uv,c=lin([.25,.21,.17]);for(let i=0;i<p.count;i++){P.push(p.getX(i),p.getY(i),p.getZ(i));N.push(m.getX(i),m.getY(i),m.getZ(i));C.push(...c);U.push(.52+t.getX(i)*.46,.02+t.getY(i)*.46);}};
+  if(kind<3){const tiers=[13,10,8][kind],wid=[.17,.235,.23][kind],base=[.13,.09,.05][kind],tint=[[.225,.31,.215],[.245,.32,.2],[.28,.37,.22]][kind];
+    trunk(.02,.004,.97);
+    for(let i=0;i<tiers;i++){const f=i/(tiers-1),y0=base+(.96-base)*f,r=(wid*Math.pow(1-f,.82)+.018)*(.9+R()*.2),m=Math.max(5,Math.round(9-f*4)),off=R()*6.28;
+      for(let k=0;k<m;k++){const t=off+k/m*6.283+(R()-.5)*.35,L=r*(.88+R()*.4),dr=.58+f*.3+R()*.2;
+        a.set(Math.cos(t),0,Math.sin(t));const ay=v3(a.x*L*.5,-L*.5*dr,a.z*L*.5),ax=v3(-a.z,(R()-.5)*.3,a.x).multiplyScalar(L*.46);
+        b.set(a.x*L*.5,y0-L*.5*dr,a.z*L*.5);n.set(a.x*.75,.75,a.z*.75).normalize();const s=.74+f*.3+R()*.2;quad(b,ax,ay.multiplyScalar(-1),2,n,lin(tint.map(c=>c*s)));}}
+    a.set(.03,0,0);b.set(0,.05,0);quad(v3(0,.955,0),a,b,2,v3(0,1,0),lin(tint));quad(v3(0,.955,0),v3(0,0,.03),b,2,v3(0,1,0),lin(tint));}
+  else{const wide=kind===4,tint=wide?[.33,.40,.215]:[.365,.43,.235],lobes=wide?9:7,sp=wide?.2:.145,mid=wide?.66:.68;
+    trunk(.026,.013,.5);for(let k=0;k<(wide?5:4);k++)trunk(.013,.004,.34,.38+R()*.35,k*2.2+R(),.24+R()*.12);
+    for(let i=0;i<lobes;i++){const t=i*2.4+R()*.7,rd=i?sp*(.55+R()*.6):0,c=v3(Math.cos(t)*rd,mid+(i?(R()-.45)*.27:.15),Math.sin(t)*rd),s=(wide?.135:.12)*(.85+R()*.4),m=15;
+      for(let k=0;k<m;k++){const z=1-2*(k+.5)/m,q=Math.sqrt(1-z*z),e=k*2.399+R();n.set(q*Math.cos(e),z,q*Math.sin(e));b.copy(c).addScaledVector(n,s*(.62+R()*.4));b.y=c.y+(b.y-c.y)*.8;
+        const w=s*(.6+R()*.3);a.set(R()-.5,R()-.5,R()-.5).cross(n).normalize();const ax=a.clone().multiplyScalar(w),ay=n.clone().cross(a).normalize().addScaledVector(n,(R()-.5)*1.1).normalize().multiplyScalar(w);
+        const hi=(b.y-.42)/.52,d=.5+.5*Math.min(1,Math.max(0,hi))+.18*Math.min(1,Math.hypot(b.x,b.z)/(sp+s))+(R()-.5)*.16;
+        quad(b,ax,ay,k&1,v3(b.x*1.4,(b.y-mid)*1.5+.34,b.z*1.4).normalize(),lin(tint.map(v=>v*d)));}}}
+  const g=new THREE.BufferGeometry();for(const [k,v,z] of [['position',P,3],['normal',N,3],['color',C,3],['uv',U,2]])g.setAttribute(k,new THREE.Float32BufferAttribute(v,z));return g;}
+function treeMat(){const t=leafTex(),m=new THREE.MeshStandardMaterial({vertexColors:true,map:t.light,alphaMap:t.alpha,alphaTest:.36,roughness:1,metalness:0,side:THREE.DoubleSide});
+  m.onBeforeCompile=sh=>{sh.uniforms.uWind=WIND;sh.fragmentShader=sh.fragmentShader.replace('#include <normal_fragment_begin>','#include <normal_fragment_begin>\nnormal=normalize(vNormal);');sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nuniform float uWind;').replace('#include <begin_vertex>',`#include <begin_vertex>
    #ifdef USE_INSTANCING
    {float sw=max(0.,transformed.y-.3);vec2 ip=vec2(instanceMatrix[3][0],instanceMatrix[3][2]);float ph=uWind*1.1+ip.x*.11+ip.y*.07;transformed.x+=(sin(ph)+.4*sin(ph*2.3+1.))*sw*sw*.022;transformed.z+=cos(ph*.8+.5)*sw*sw*.014;}
-   #endif`);};m.customProgramCacheKey=()=>'treesway'+flat;mats.push(m);return m;}
-function buildTrees(){let s2=4242;const R=()=>(s2=(s2*16807)%2147483647)/2147483647;const G=new THREE.Group(),mat=treeMat(true),mat2=treeMat(false);
+   #endif`);};m.customProgramCacheKey=()=>'treeleaf';mats.push(m);return m;}
+function buildTrees(){let s2=4242;const R=()=>(s2=(s2*16807)%2147483647)/2147483647;const G=new THREE.Group(),mat=treeMat();
   const avoid=[...LAYOUT.map(([x,z])=>[x+8,z,26]),[BOCP[0]+3,BOCP[1]+4,22],[BSVP[0]+3,BSVP[1]+3,20]];
   const lists=[[],[],[],[],[]],N=SMALL?110:210;let tries=0;
   while(lists.reduce((a,l)=>a+l.length,0)<N&&tries++<6000){const a=R()*Math.PI*2,r=70+Math.pow(R(),.8)*260,x=8+Math.cos(a)*r,z=-20+Math.sin(a)*r;
@@ -4263,7 +4273,7 @@ function buildTrees(){let s2=4242;const R=()=>(s2=(s2*16807)%2147483647)/2147483
     const dens=fbmJ(x*.018+3,z*.018-2);if(dens<.47&&R()>.12)continue;
     const bl=fbmJ(x*.01-7,z*.01+5);let kind;const u=R();if(bl>.56)kind=u<.55?3:u<.85?4:2;else kind=u<.5?0:u<.82?1:u<.95?2:3;lists[kind].push([x,z]);}
   const geos=[0,1,2,3,4].map(k=>treeGeo(k,R)),m4=new THREE.Matrix4(),q=new THREE.Quaternion(),col=new THREE.Color();
-  lists.forEach((L,k)=>{if(!L.length)return;const I=new THREE.InstancedMesh(geos[k],k>2?mat2:mat,L.length);L.forEach(([x,z],i)=>{const H=[18+R()*10,13+R()*8,6+R()*5,9+R()*5,10+R()*6][k],wf=[.95,1.05,1,1.1,1.25][k]*(.85+R()*.3);
+  lists.forEach((L,k)=>{if(!L.length)return;const I=new THREE.InstancedMesh(geos[k],mat,L.length);L.forEach(([x,z],i)=>{const H=[18+R()*10,13+R()*8,6+R()*5,9+R()*5,10+R()*6][k],wf=[.95,1.05,1,1.1,1.25][k]*(.85+R()*.3);
       m4.compose(v3(x,hillJ(x,z)-.4,z),q.setFromAxisAngle(Y,R()*6.28),v3(H*wf,H,H*wf));I.setMatrixAt(i,m4);const v=.82+R()*.32;col.setRGB(v*(.94+R()*.1),v,v*(.9+R()*.12));I.setColorAt(i,col);});
     I.castShadow=true;I.receiveShadow=true;G.add(I);});
   return G;}
@@ -4428,7 +4438,10 @@ function init(){host.appendChild(renderer.domElement);renderer.setPixelRatio(Mat
    caps:['Range test, notional. Far downrange, one glide body comes in over a painted bullseye with a stack of old containers. The warhead is conventional. No people, no real place.','Terminal dive. The path, speed and angle are illustrative; the real profile is classified.','On the mark. The simulated target is struck; the effect is illustrative.']});}catch(e){console.warn('range test unavailable',e);}
   $('v3dLoading').classList.add('done');renderer.setAnimationLoop(loop);}
 function aurInCanister(out){const er=tel1.userData.er;er.updateMatrixWorld(true);_m.compose(v3(.3,TD.can.h/2,TD.can.z),_qq.setFromAxisAngle(v3(0,0,1),-Math.PI/2),v3(1,1,1));return out.multiplyMatrices(er.matrixWorld,_m);}
-let lastWH='';function resize(){const w=stage.clientWidth,h=stage.clientHeight;if(!w||!h||lastWH===w+'x'+h)return;lastWH=w+'x'+h;renderer.setSize(w,h,false);if(fxc)fxc.size(w,h);camera.aspect=w/h;camera.updateProjectionMatrix();for(const p of PX)p.material.uniforms.uPx.value=h*renderer.getPixelRatio()*.5;if(GLB.pts)GLB.pts.material.uniforms.uPx.value=h*renderer.getPixelRatio()*.5;}
+let lastWH='',viewed=false;for(const e of ['pointerdown','wheel','keydown'])stage.closest('#v3dPanel').addEventListener(e,()=>{viewed=true;},{passive:true,capture:true});
+function resize(){const w=stage.clientWidth,h=stage.clientHeight;if(!w||!h||lastWH===w+'x'+h)return;lastWH=w+'x'+h;renderer.setSize(w,h,false);if(fxc)fxc.size(w,h);camera.aspect=w/h;camera.updateProjectionMatrix();for(const p of PX)p.material.uniforms.uPx.value=h*renderer.getPixelRatio()*.5;if(GLB.pts)GLB.pts.material.uniforms.uPx.value=h*renderer.getPixelRatio()*.5;
+  /* the opening view was framed before the page settled into its final width */
+  if(!viewed&&S.scene==='field'&&!tween&&!tour.on&&!location.hash.startsWith('#v-'))setShot('iso',0);}
 
 /* ===== globe for the glide comparison (built when first opened) ===== */
 const RE=6.371,EXG=2.5,GLB={g:null};
@@ -4473,7 +4486,7 @@ function fitDist(dir,tg,fx=.6,fy=.58){const cam=camera.clone(),v=new THREE.Vecto
   for(let it=0;it<5;it++){cam.position.copy(tg).addScaledVector(n,d);cam.lookAt(tg);cam.updateMatrixWorld(true);let mx=0,my=0;for(let i=0;i<8;i++){v.set(TELB[i&1?1:0],TELB[i&2?3:2],TELB[i&4?5:4]).project(cam);mx=Math.max(mx,Math.abs(v.x));my=Math.max(my,Math.abs(v.y));}d*=Math.max(mx/fx,my/fy)*.4+.6;}return d;}
 function setShot(k,dur=1.1){let tg,to;if(S.scene==='glide'){tg=GLB.mid.clone().multiplyScalar(1.12);const d=GLB.nrm.clone().multiplyScalar(-1);const up=GLB.mid.clone().normalize();const dir={iso:d.clone().add(up.clone().multiplyScalar(.45)),side:d.clone(),top:up.clone(),front:d.clone().add(up.clone().multiplyScalar(.15)),rear:d.clone().add(up.clone().multiplyScalar(.9))}[k]||d;to=tg.clone().add(dir.normalize().multiplyScalar(5.6*fitK()));}
   else if(S.scene==='launch'){S.drive=false;tg=controls.target.clone();to=tg.clone().add(v3(...shots[k]).normalize().multiplyScalar(camera.position.distanceTo(tg)));}
-  else{const wide=k==='top'||k==='wide';tg=(wide?FC:ISO_T).clone();const dv=v3(...shots[k]);const dist=wide?(k==='top'?78:52)*fitK():fitDist(dv,tg,k==='iso'?.6:.7);to=tg.clone().add(dv.normalize().multiplyScalar(dist));if(to.y<1.2)to.y=1.2;}
+  else{const wide=k==='top'||k==='wide';tg=(wide?FC:ISO_T).clone();const dv=v3(...shots[k]);const dist=wide?(k==='top'?78:52)*fitK():fitDist(dv,tg,k==='iso'?.68:.72);to=tg.clone().add(dv.normalize().multiplyScalar(dist));if(to.y<1.2)to.y=1.2;}
   if(!dur){tween=null;camera.position.copy(to);controls.target.copy(tg);controls.update();return;}tween={a:camera.position.clone(),b:to,t:0,d:dur,tg,ta:controls.target.clone()};}
 function setScene(sc,cam=true){S.scene=sc;document.querySelectorAll('#sceneSeg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.scene===sc?'true':'false'));
   const gl=sc==='glide';if(gl&&!GLB.g)buildGlobe();if(GLB.g)GLB.g.visible=gl;SITE.visible=!gl;ground.visible=!gl;sky.visible=!gl;AUR.visible=!gl;for(const p of PX)p.visible=sc==='launch';baseGlow.visible=flashS.visible=sc==='launch';

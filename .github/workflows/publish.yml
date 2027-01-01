@@ -16,7 +16,7 @@ concurrency:
 jobs:
   check:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -28,6 +28,12 @@ jobs:
         run: python -B tools/version_study.py --write
       - name: Private data, links and sheet count
         run: python -B tools/safety_check.py
+      - name: Narration timing
+        run: node --test tools/check_narration.cjs
+      - name: Wide screens, phone, search and narration in Chrome
+        run: |
+          npm install --prefix "$RUNNER_TEMP/browser" --no-save --ignore-scripts --no-audit --no-fund playwright-core@1.63.0
+          NODE_PATH="$RUNNER_TEMP/browser/node_modules" node tools/check_wide.cjs
       - name: Pack the site
         if: github.event_name != 'pull_request'
         uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5

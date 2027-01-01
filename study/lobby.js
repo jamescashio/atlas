@@ -1,5 +1,5 @@
 import {tours} from './galleries.js?v=20';
-import {finder} from './finder.js?v=22';
+import {finder} from './finder.js?v=23';
 import {features,el,button} from './guide.js?v=23';
 import {ambientMusic} from './soundstage.js?v=20';
 import {roomtone} from './roomtone.js?v=20';

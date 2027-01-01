@@ -31,7 +31,8 @@
 #atlas-study[open] .v7-nav .v7-ribbon .v7-all{background:var(--pg-soft)}
 #atlas-study[open] .v7-all::after{content:"";width:6px;height:6px;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:translateY(-2px) rotate(45deg);margin:0 3px}
 #atlas-study[open] .v7-all[aria-expanded=true]::after{transform:translateY(2px) rotate(225deg)}
-#atlas-study[open] .v7-ribbon:not(.v7-open) #v7-tools{gap:1px;scrollbar-width:none;mask-image:linear-gradient(90deg,black 93%,transparent);padding-right:24px}
+#atlas-study[open] .v7-ribbon:not(.v7-open) #v7-tools{gap:1px;scrollbar-width:none;justify-content:flex-end}
+#atlas-study[open] .v7-ribbon:not(.v7-open) #v7-tools .v7-more{display:none}
 #atlas-study[open] .v7-ribbon #v7-tools button{background:none;border-radius:12px;border:none;padding:6px 10px;min-height:36px;color:#c2cbd8;font-weight:480;font-size:14px;flex:none;white-space:nowrap}
 #atlas-study[open] .v7-nav button:not(:disabled):hover,#atlas-study[open] #v7-tools button:hover,#atlas-study[open] #v7-tools button[aria-pressed=true]{background:var(--pg-soft);color:white}
 #atlas-study[open] .v7-ribbon.v7-open{justify-content:flex-end}
