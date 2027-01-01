@@ -87,7 +87,8 @@ html body .as-notice{position:fixed;left:50%;bottom:75px;transform:translateX(-5
  const settled=async()=>{
    let last='',same=0;
    // A slow machine adds the top bar and the studio frame late. Wait for both.
-   const built=()=>!id||($('.chr-bar')&&$('#v3dPanel.pg-lab'));
+   // Inside a frame the sheet keeps its plain layout and has no studio.
+   const built=()=>!id||window.top!==window||($('.chr-bar')&&$('#v3dPanel.pg-lab'));
    for(let n=0;n<60&&(same<3||!built());n++){
      await new Promise(r=>setTimeout(r,70));
      const now=['#hall','#v3dPanel','#v3dStage','.atlas-lobby','.fl-plate'].map(s=>{const r=$(s)?.getBoundingClientRect();return r?[r.top,r.width,r.height].map(Math.round).join():''}).join('|');
